@@ -64,14 +64,47 @@ test("saving the finished job is a separate final activity", () => {
   assert.doesNotMatch(html, /opening the saved search|99% complete|4 of 4 in this step/i);
 });
 
-test("a completed search reports a successful source lookup with zero matches", () => {
+test("a completed search folds its screening link, terms and source history under one summary", () => {
   const html = panel("done", "Complete", [
     phase("ClinicalTrials.gov", "done", "0 trials with posted results found."),
     phase("GEO", "done", "2 dataset records retrieved.", 2, 2),
   ]);
   assert.match(html, /0 trials with posted results/);
   assert.match(html, /2 dataset records/);
+  assert.match(html, /^<details class="lc-search-history"><summary><strong>Search complete/);
+  assert.match(html, /#research\/project\/screening/);
+  assert.match(html, /test query/);
+  assert.equal(html.split("Search complete").length - 1, 1);
+  assert.match(html, /<\/details><span class="sr-only" id="lc-job-announcement"/);
   assert.doesNotMatch(html, /data-lc="(?:start|stop)"/);
+});
+
+test("the last polling update folds the activity and keeps keyboard focus on its summary", t => {
+  let focused = false;
+  const summary = {focus() { focused = true; }};
+  const announcement = {};
+  const host = {
+    innerHTML: panel("running", "Finishing", []),
+    contains() { return true; },
+    querySelector(selector) {
+      if (selector === ".lc-search-history") return null;
+      if (selector === "#lc-job-announcement") return announcement;
+      return summary;
+    },
+  };
+  t.mock.method(document, "querySelector", () => host);
+  context.updateJobPanel({id:"project"}, {status:"done", message:"All extractions saved."});
+  assert.match(host.innerHTML, /^<details class="lc-search-history">/);
+  assert.ok(focused);
+  assert.equal(announcement.textContent, "All extractions saved.");
+});
+
+test("searches with work left keep the active panel and controls visible", () => {
+  for (const status of ["idle", "running", "stopping", "stopped", "needs attention"]) {
+    const html = panel(status, "Screening", []);
+    assert.match(html, /^<section class="panel lc-panel">/);
+    assert.doesNotMatch(html, /lc-search-history/);
+  }
 });
 
 test("interrupted work retains saved steps and identifies what is pending", () => {

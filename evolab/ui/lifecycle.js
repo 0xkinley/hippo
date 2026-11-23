@@ -183,7 +183,7 @@ function knowProgress(job) {
   const phases = job.phases || [];
   const active = phases.find(phase => phase.state === "running");
   const working = job.status === "running" || job.status === "stopping";
-  const titles = {done:"Search complete", stopped:"Search paused", stopping:"Stop requested",
+  const titles = {stopped:"Search paused", stopping:"Stop requested",
     "needs attention":"The search needs attention"};
   const heading = titles[job.status] || knowSteps[job.step]?.[1] ||
     (job.step === "Finishing" ? "Saving the evidence map" : "Opening the saved search");
@@ -207,7 +207,8 @@ function knowProgress(job) {
   const needsRetry = job.status === "needs attention" && phases.find(phase => phase.name === "Extraction")?.issues?.length;
   const message = needsRetry ? needsRetry + (needsRetry === 1 ? ' paper needs' : ' papers need') +
     ' another extraction attempt. Open the paper details below to see what failed.' : job.message;
-  return '<div class="lc-progress"><h3>' + escapeHTML(heading) + '</h3><p>' + escapeHTML(message) + '</p>' +
+  return '<div class="lc-progress">' + (job.status === "done" ? '' : '<h3>' + escapeHTML(heading) + '</h3>') +
+    '<p>' + escapeHTML(message) + '</p>' +
     (paper ? '<p class="lc-active-paper"><b>Current paper</b> ' + paperReference(paper) + '</p>' : '') + meter +
     (eta ? '<p class="lc-step-note">' + eta + '</p>' : '') +
     (next ? '<p class="lc-step-note">Next · ' + escapeHTML(knowSteps[next.name]?.[0] || next.name) + '</p>' : '') +
@@ -241,15 +242,28 @@ function jobPanel(p, job) {
   const privacy = 'Search terms go to PubMed, ClinicalTrials.gov and GEO. EvoLab checks the OpenML catalog locally. ' +
     'Screening and extraction send your question, eligibility criteria and public paper text to OpenAI. Uploaded datasets stay on this computer.';
   const started = job.status !== "idle";
-  return lcPanel("Evidence search",
-    '<div id="lc-job-activity">' + knowProgress(job) + '</div>' + (!started ? '<p>' + privacy + '</p>' : '') +
+  const body = '<div id="lc-job-activity">' + knowProgress(job) + '</div>' + (!started ? '<p>' + privacy + '</p>' : '') +
     '<div id="lc-job-actions">' + jobActions(p, job) + '</div><details class="lc-disclosure"><summary>' +
     (started ? 'Search terms and data sharing' : 'Search terms') + '</summary><p class="lc-source-text">' +
     escapeHTML(p.query || 'Confirm the question in Ask first.') + '</p>' + (started ? '<p>' + privacy + '</p>' : '') +
-    '</details><span class="sr-only" id="lc-job-announcement" role="status"></span><p class="form-error" role="alert"></p>');
+    '</details>';
+  const feedback = '<span class="sr-only" id="lc-job-announcement" role="status"></span><p class="form-error" role="alert"></p>';
+  if (job.status === "done") {
+    return '<details class="lc-search-history"><summary><strong>Search complete</strong> ' +
+      '<span>View search activity</span></summary><div class="panel-body">' + body + '</div></details>' + feedback;
+  }
+  return lcPanel("Evidence search", body + feedback);
 }
 
 function updateJobPanel(p, job) {
+  const host = document.querySelector("#lc-job");
+  if ((job.status === "done") !== Boolean(host.querySelector(".lc-search-history"))) {
+    const hadFocus = host.contains(document.activeElement);
+    host.innerHTML = jobPanel(p, job);
+    if (hadFocus) host.querySelector("summary, button, a")?.focus({preventScroll:true});
+    host.querySelector("#lc-job-announcement").textContent = job.message;
+    return;
+  }
   const activity = document.querySelector("#lc-job-activity");
   const expanded = new Set([...activity.querySelectorAll("details[open]")].map(el => el.dataset.knowDisclosure));
   const focus = activity.contains(document.activeElement) ? document.activeElement : null;
@@ -358,7 +372,10 @@ async function openLifecycle(id, stage) {
         '<div id="lc-screening">' + screeningView(review, job) + '</div>';
     }
     else if (stage === 'know') {
-      content.innerHTML = lcHeader(p, "Know · Evidence map") + '<div id="lc-job">' + jobPanel(p, job) +
+      content.innerHTML = '<header class="lc-header lc-know-header"><nav class="lc-crumb" aria-label="Breadcrumb">' +
+        '<a href="#home">My research</a><span aria-hidden="true">/</span><a href="' + lcHref(p.id) +
+        '">Project journey</a><span aria-hidden="true">/</span><span aria-current="page">Know · Evidence map</span></nav>' +
+        '<h1>' + escapeHTML(p.question) + '</h1></header><div id="lc-job">' + jobPanel(p, job) +
         '</div><div id="lc-results"></div>';
       if (job.status !== "idle") {
         try { await loadMap(p, live); }
@@ -437,9 +454,9 @@ function contextLine(row) {
     row.comparator ? "vs " + row.comparator : "", row.time_point, row.cell_system].filter(Boolean).join(" · ");
 }
 
-function entryHeading(row) {
-  return '<h3>' + escapeHTML(row.endpoint) + (row.species ? ' <span class="lc-tag">' + escapeHTML(row.species) + '</span>' : '') +
-    '</h3><p>' + escapeHTML(contextLine(row)) + '</p>';
+function entryHeading(row, heading = "h3") {
+  return '<' + heading + '>' + escapeHTML(row.endpoint) + (row.species ? ' <span class="lc-tag">' + escapeHTML(row.species) + '</span>' : '') +
+    '</' + heading + '><p>' + escapeHTML(contextLine(row)) + '</p>';
 }
 
 function listed(items, html, empty) {
@@ -567,29 +584,36 @@ function discoveryDetails(resources, key) {
 }
 
 function humanSection(human, resources) {
-  return '<h3>Mouse and human findings</h3>' + listed(human.comparisons, c => entryHeading(c) +
-    '<p><b>' + escapeHTML(c.label) + '</b></p><p>Mouse ' + citationChips(c.mouse_pmids) + '</p>' +
-    (c.human_pmids.length ? '<p>Human ' + citationChips(c.human_pmids) + '</p>' : ''),
-    'No paired mouse and human comparisons are available in the extracted evidence.') +
-    '<h3>Included human studies</h3>' + (human.pmids?.length ? citationChips(human.pmids) : '<p>No included human studies identified.</p>') +
+  const paired = [], mouseOnly = [];
+  for (const finding of human.comparisons || []) {
+    if (finding.human_pmids?.length) paired.push(finding);
+    else mouseOnly.push(finding);
+  }
+  const unmatched = mouseOnly.length ? '<details class="lc-disclosure"><summary>Mouse findings without a human comparison (' +
+    mouseOnly.length + ')</summary>' + listed(mouseOnly, c => entryHeading(c) + citationChips(c.mouse_pmids)) + '</details>' : '';
+  return '<h3>Included human studies</h3>' +
+    (human.pmids?.length ? citationChips(human.pmids) : '<p>No included human studies identified.</p>') +
+    '<h3>Paired mouse and human findings</h3>' + listed(paired, c => entryHeading(c) +
+      '<p><b>' + escapeHTML(c.label) + '</b></p><p>Mouse ' + citationChips(c.mouse_pmids) +
+      '</p><p>Human ' + citationChips(c.human_pmids) + '</p>',
+      'No paired mouse and human findings in this review.') +
     '<h3>Trials with posted results</h3>' + listed(human.trials, item => sourceCard(item, "ClinicalTrials.gov"), sourceEmpty(resources, "trials")) +
     discoveryDetails(resources, "trials") +
     '<h3>Human GEO datasets</h3>' + listed(human.geo, item => sourceCard(item, "GEO"), resources.geo?.length ?
-      'No returned dataset records identify a human organism.' : sourceEmpty(resources, "geo"));
+      'No returned dataset records identify a human organism.' : sourceEmpty(resources, "geo")) + unmatched;
 }
 
 function comparableFindings(map) {
-  let panels = "";
+  let findings = "";
   if (map.established?.length) {
-    panels += lcPanel("Where papers agree", listed(map.established, r => entryHeading(r) +
-      '<p>' + escapeHTML(label(r.direction)) + '</p>' + citationChips(r.pmids)),
-      'At least two papers reported the same direction under comparable study conditions.');
+    findings += '<h3>Where papers agree</h3><p>At least two papers reported the same direction under comparable study conditions.</p>' +
+      listed(map.established, r => entryHeading(r, "h4") + '<p>' + escapeHTML(label(r.direction)) + '</p>' + citationChips(r.pmids));
   }
   if (map.disagree?.length) {
-    panels += lcPanel("Where studies disagree", listed(map.disagree, r => entryHeading(r) +
-      '<p>Increase ' + citationChips(r.increase) + '</p><p>Decrease ' + citationChips(r.decrease) + '</p>'));
+    findings += '<h3>Where studies disagree</h3>' + listed(map.disagree, r => entryHeading(r, "h4") +
+      '<p>Increase ' + citationChips(r.increase) + '</p><p>Decrease ' + citationChips(r.decrease) + '</p>');
   }
-  return panels || '<p class="lc-comparison-note">No matching or opposing findings across comparable papers in this review.</p>';
+  return findings || '<p class="lc-comparison-note">No matching or opposing findings across comparable papers in this review.</p>';
 }
 
 function evidenceRow(row) {
@@ -609,6 +633,39 @@ function evidenceRow(row) {
     '<div class="split-line"><button class="secondary" data-lc="edit" data-pmid="' + escapeHTML(row.pmid) + '">Check or correct row</button></div></details>';
 }
 
+function reviewFindings(map, rows, partial) {
+  const reported = (map.matrix?.rows || []).reduce((total, row) => total + row.cells.filter(cell => cell.count > 0).length, 0);
+  const measures = [
+    [rows.length, "Paper with extraction", "Papers with extractions"],
+    [map.matrix?.columns.length || 0, "Outcome mapped", "Outcomes mapped"],
+    [reported, "Comparison with evidence", "Comparisons with evidence"],
+  ];
+  const counts = measures.map(([count, singular, plural]) =>
+    '<div><dt>' + (count === 1 ? singular : plural) + '</dt><dd>' + count + '</dd></div>').join("");
+  const cautions = map.reviewer || [];
+  return '<section aria-labelledby="lc-findings-heading" class="lc-review-findings"><h2 id="lc-findings-heading" tabindex="-1">Review findings</h2>' +
+    (partial ? '<p class="lc-partial-map">Partial results from the search so far.</p>' : '') +
+    '<dl class="lc-review-counts">' + counts + '</dl>' + comparableFindings(map) +
+    (cautions.length ? '<details class="lc-review-cautions"><summary>Review limitations (' + cautions.length + ')</summary>' +
+      listed(cautions, finding => '<span class="lc-tag">' + escapeHTML(label(finding.severity)) + '</span> ' + escapeHTML(finding.message)) +
+      '</details>' : '') + '</section>';
+}
+
+function reviewSources(p, map, rows, resources) {
+  const provenance = [...new Set(rows.map(r => r.by || "unverified"))];
+  return '<section aria-labelledby="lc-sources-heading" class="lc-review-sources"><h2 id="lc-sources-heading" tabindex="-1">Sources</h2>' +
+    '<details class="lc-source-group"><summary>Paper extractions (' + rows.length + ')</summary><div class="lc-source-body">' +
+    (p.review_id || knowJob?.review_id ? '<a href="' + lcHref(p.id, "screening") + '">Screening decisions and citations</a>' : '') +
+    (provenance.length ? '<p>Extracted by ' + provenance.map(escapeHTML).join(" · ") + '.</p>' : '') +
+    (rows.length ? rows.map(evidenceRow).join("") : '<p>No included papers have extraction records yet.</p>') + '</div></details>' +
+    '<details class="lc-source-group"><summary>Human evidence</summary><div class="lc-source-body">' +
+    humanSection(map.human, resources) + '</div></details>' +
+    '<details class="lc-source-group"><summary>Open datasets</summary><div class="lc-source-body"><h3>GEO expression datasets</h3>' +
+    listed(resources.geo, item => sourceCard(item, "GEO"), sourceEmpty(resources,"geo")) +
+      discoveryDetails(resources,"geo") + '<h3>OpenML catalog matches</h3>' + listed(resources.openml, item => sourceCard(item, "OpenML"), sourceEmpty(resources,"openml")) +
+    discoveryDetails(resources,"openml") + '</div></details></section>';
+}
+
 async function loadMap(p, live) {
   const [map, rows, resources] = await Promise.all(["/gap","/evidence","/resources"].map(suffix => api(lcPath(p.id, suffix))));
   if (!live()) return;
@@ -617,24 +674,26 @@ async function loadMap(p, live) {
   currentMap = map;
   evidenceRows = rows;
   const partial = knowJob?.status !== "done";
-  const provenance = [...new Set(rows.map(r => r.by || "unverified"))];
-  const title = '<div class="lc-map-head"><h2>Evidence map</h2><p>' + (partial ? 'Partial results · ' : '') +
-    'Based on ' + rows.length + ' included ' + (rows.length === 1 ? 'paper' : 'papers') + ' with extraction records.' +
-    (provenance.length ? ' Sources of extraction: ' + provenance.map(escapeHTML).join(" · ") + '.' : '') + '</p></div>';
-  host.innerHTML = title + lcPanel("Evidence matrix and research opportunities", matrixView(map.matrix, partial),
-    'An empty cell means no direct evidence in this review. Priorities suggest what to read next based on how closely other findings match. Select a comparison for its sources and starting plan.') +
-    comparableFindings(map) +
-    lcPanel("Human evidence", humanSection(map.human, resources),
-      'Compare reported directions across species. Trial and dataset listings give leads for follow-up.') +
-    lcPanel("Open datasets", '<h3>GEO expression datasets</h3>' + listed(resources.geo, item => sourceCard(item, "GEO"), sourceEmpty(resources,"geo")) +
-      discoveryDetails(resources,"geo") + '<h3>OpenML catalog matches</h3>' + listed(resources.openml, item => sourceCard(item, "OpenML"), sourceEmpty(resources,"openml")) +
-      discoveryDetails(resources,"openml"),
-      'Dataset records show the organism and available metadata. Open the source to assess suitability.') +
-    lcPanel("Reviewer 2", listed(map.reviewer, finding => '<span class="lc-tag">' + escapeHTML(label(finding.severity)) +
-      '</span> ' + escapeHTML(finding.message), 'No rule-based flags for the available extraction records.')) +
-    lcPanel("Extracted evidence", rows.length ? rows.map(evidenceRow).join("") : '<p>No included papers have extraction records yet.</p>',
-      'Open a paper to inspect its reported findings and compare the extraction with the source.');
+  host.innerHTML = '<div class="lc-report"><div class="lc-report-nav" role="group" aria-label="Jump to a review section">' +
+    '<span>On this page</span><button type="button" data-review-jump="lc-findings-heading">Findings</button>' +
+    '<button type="button" data-review-jump="lc-opportunities-heading">Opportunities</button>' +
+    '<button type="button" data-review-jump="lc-sources-heading">Sources</button></div>' +
+    reviewFindings(map, rows, partial) +
+    '<section aria-labelledby="lc-opportunities-heading" class="panel lc-panel lc-opportunities">' +
+    '<div class="panel-head"><div><h2 id="lc-opportunities-heading" tabindex="-1">Research opportunities</h2>' +
+    '<p>Each lead has no direct evidence in this review. Select one to see the related papers and a starting plan.</p></div></div>' +
+    '<div class="panel-body">' + matrixView(map.matrix, partial) + '</div></section>' +
+    reviewSources(p, map, rows, resources) + '</div>';
 }
+
+document.addEventListener("click", event => {
+  const jump = event.target.closest("[data-review-jump]");
+  if (jump) {
+    const heading = document.getElementById(jump.dataset.reviewJump);
+    heading.focus({preventScroll:true});
+    heading.scrollIntoView({block:"start"});
+  }
+});
 
 function cellDetail(map, rows, i, j, partial = false) {
   const row = map.matrix.rows[i], cell = row.cells[j], endpoint = map.matrix.columns[j];
@@ -878,7 +937,16 @@ document.addEventListener("submit", async event => {
     } else if (form.id === "lc-correction") {
       await api(lcPath(p.id, "/evidence/" + encodeURIComponent(form.dataset.pmid)), {fields:correctionData(form), digest:form.dataset.digest});
       detailDialog.close();
-      if (location.hash === hash) await loadMap(p, () => location.hash === hash);
+      if (location.hash === hash) {
+        await loadMap(p, () => location.hash === hash);
+        if (location.hash !== hash) return;
+        const edit = [...document.querySelectorAll('#lc-results [data-lc="edit"]')].find(el => el.dataset.pmid === form.dataset.pmid);
+        if (edit) {
+          edit.closest(".lc-source-group").open = true;
+          edit.closest(".lc-record").open = true;
+          edit.focus();
+        }
+      }
     } else {
       const [kind,id] = form.elements.piece.value.split("/");
       await api(lcPath(p.id, "/pieces"), {kind,id});

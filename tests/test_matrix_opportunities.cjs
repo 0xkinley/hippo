@@ -63,11 +63,11 @@ test("a large opportunity list remains browsable without rendering every card at
   assert.ok(a.every(title => !b.includes(title)));
 });
 
-async function renderKnowMap(findings = {}) {
+async function renderKnowMap(findings = {}, evidence = []) {
   const matrix = {columns: ["Recall"], rows: [{...comparison, cells: [cell("check")]}]};
   const map = {matrix, established: [], disagree: [], untested: [{...comparison, endpoint: "Recall"}],
     reviewer: [], human: {comparisons: [], pmids: [], trials: [], geo: []}, ...findings};
-  const data = {gap: map, evidence: [], resources: {geo: [], openml: []}};
+  const data = {gap: map, evidence, resources: {geo: [], openml: []}};
   ui.api = async url => data[url.split("/").at(-1)];
   await ui.loadMap({id: "local"}, () => true);
   return document.innerHTML;
@@ -81,6 +81,28 @@ test("the Know page offers one explorer and labels rankings from an unfinished r
   assert.match(page, /incomplete|partial results/i);
   assert.match(page, /no direct evidence in this review/i);
   assert.doesNotMatch(page, /What nobody has tested|show \d+ more gaps|0 · gap/i);
+});
+
+test("the Know report links to ordered findings, opportunities and sources with scoped counts", async () => {
+  const evidence = [{pmid: "101", title: "First paper"}, {pmid: "102", title: "Second paper"}];
+  const matrix = {columns: ["Recall", "Accuracy", "Time"], rows: [{...comparison, cells: [
+    cell("reported", {count: 2, pmids: ["101", "102"], direction: "increase"}), cell("check"), cell("defer"),
+  ]}]};
+  const page = await renderKnowMap({matrix, reviewer: [{severity: "major", message: "Small evidence base."}]}, evidence);
+  const headings = [...page.matchAll(/<h2 id="([^"]+)" tabindex="-1">([^<]+)<\/h2>/g)];
+  assert.deepEqual(headings.map(heading => heading[2]), ["Review findings", "Research opportunities", "Sources"]);
+  assert.deepEqual([...page.matchAll(/data-review-jump="([^"]+)"/g)].map(jump => jump[1]), headings.map(heading => heading[1]));
+  const findings = page.slice(headings[0].index, headings[1].index);
+  assert.match(findings, /<dt>Papers with extractions<\/dt><dd>2<\/dd>/);
+  assert.match(findings, /<dt>Outcomes mapped<\/dt><dd>3<\/dd>/);
+  assert.match(findings, /<dt>Comparison with evidence<\/dt><dd>1<\/dd>/);
+  assert.match(findings, /Small evidence base/);
+  assert.match(page.slice(headings[1].index, headings[2].index), /id="lc-map-explorer"/);
+  const sources = page.slice(headings[2].index);
+  for (const title of ["Paper extractions (2)", "Human evidence", "Open datasets"]) {
+    assert.ok(sources.includes('<summary>' + title + '</summary>'));
+  }
+  assert.match(sources, /Second paper/);
 });
 
 test("the Know page shows only populated comparison sections or one empty summary", async () => {
@@ -168,4 +190,27 @@ test("matrix colors distinguish review priorities and paper counts across outcom
   assert.match(one, /lc-cell tier-single/);
   assert.match(one, /no clear difference/i);
   assert.doesNotMatch(one, /lc-key-swatch tier-(check|multiple)/);
+});
+
+test("human sources lead with human evidence and group unmatched mouse findings separately", () => {
+  const paired = {...comparison, species: "mouse", endpoint: "Memory", label: "matches the mouse finding",
+    mouse_pmids: ["123"], human_pmids: ["456"]};
+  const unmatched = {...paired, endpoint: "Sleep", human_pmids: [], mouse_pmids: ["789"]};
+  const human = {comparisons: [unmatched, paired], pmids: ["456"], geo: [],
+    trials: [{id: "NCT12345678", title: "Memory outcomes", url: "https://clinicaltrials.gov/study/NCT12345678"}]};
+  const html = ui.humanSection(human, {geo: []});
+  const group = html.match(/<details[^>]*><summary>Mouse findings without a human comparison \(1\)<\/summary>([\s\S]*?)<\/details>/);
+  assert.ok(group);
+  assert.doesNotMatch(group[0], /<details[^>]*\bopen\b|PMID 456/);
+  assert.match(group[1], /Sleep/);
+  assert.match(group[1], /PMID 789/);
+  const main = html.slice(0, group.index);
+  assert.ok(main.indexOf("Included human studies") < main.indexOf("Paired mouse and human findings"));
+  assert.match(main, /matches the mouse finding/);
+  assert.match(main, /Mouse <a[^>]+123\//);
+  assert.match(main, /Human <a[^>]+456\//);
+  assert.match(main, /https:\/\/clinicaltrials.gov\/study\/NCT12345678/);
+  assert.doesNotMatch(main, /Sleep|PMID 789/);
+  const noMouse = ui.humanSection({...human, comparisons: [paired]}, {geo: []});
+  assert.doesNotMatch(noMouse, /Mouse findings without a human comparison/);
 });
