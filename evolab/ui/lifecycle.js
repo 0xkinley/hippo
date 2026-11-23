@@ -491,23 +491,29 @@ function matrixTable(matrix, endpoint = "all") {
   const columns = matrix.columns.map((title, j) => ({title,j})).filter(col => endpoint === "all" || col.j === Number(endpoint));
   const options = matrix.columns.map((name, j) => '<option value="' + j + '"' + (j === Number(endpoint) ? ' selected' : '') +
     '>' + escapeHTML(name) + '</option>').join("");
+  const keyLabels = {...reviewTiers, single:"1 paper", multiple:"2+ papers", unranked:"Unranked"};
+  const visibleColors = new Set();
   const body = matrix.rows.map((row, i) => '<tr><th scope="row">' + escapeHTML(contextLine(row)) +
     '<small>' + escapeHTML(row.species) + '</small></th>' + columns.map(({title,j}) => {
       const cell = row.cells[j], tier = cell.review?.priority;
-      const supported = ["increase","decrease","mixed","no clear difference","unclear"];
-      const dir = cell.count && supported.includes(cell.direction) ? cell.direction : "empty";
+      const color = cell.count > 0 ? (cell.count === 1 ? "single" : "multiple") :
+        (Object.hasOwn(reviewTiers, tier) ? tier : "unranked");
+      visibleColors.add(color);
       const unit = cell.count === 1 ? "paper" : "papers";
       const main = cell.count ? cell.count + " " + unit : "No direct evidence";
-      const hint = cell.count ? label(cell.direction) : (reviewTiers[tier] || "Unranked");
-      return '<td><button type="button" class="lc-cell dir-' + dir.replaceAll(" ", "-") +
-        (cell.count > 1 ? ' multiple' : '') + '" data-map-cell data-row="' + i + '" data-col="' + j +
+      const hint = cell.count ? label(cell.direction) : keyLabels[color];
+      return '<td><button type="button" class="lc-cell tier-' + color +
+        (cell.count ? '' : ' lc-empty-cell') + '" data-map-cell data-row="' + i + '" data-col="' + j +
         '" aria-pressed="false" aria-controls="lc-cell-result" aria-label="' +
         escapeHTML([title, contextLine(row), row.species, main + " in this review", hint].join(", ")) +
         '"><strong>' + main + '</strong><small>' + escapeHTML(hint) + '</small></button></td>';
     }).join("") + '</tr>').join("");
+  const key = Object.entries(keyLabels).filter(([color]) => visibleColors.has(color)).map(([color, name]) =>
+    '<li><i class="lc-key-swatch tier-' + color + '" aria-hidden="true"></i>' + name + '</li>').join("");
   return '<div class="lc-map-tools"><label for="lc-outcome-filter">Outcome to compare</label><select id="lc-outcome-filter">' +
     '<option value="all">All outcomes</option>' + options + '</select></div>' +
     '<p class="lc-grid-note">Each filled cell shows how many publications report the comparison and the direction they found. Related publications can share a cohort.</p>' +
+    '<ul class="lc-color-key" aria-label="Matrix color key">' + key + '</ul>' +
     '<div class="lc-matrix-wrap" tabindex="0" role="region" aria-label="Evidence matrix, scroll across for more outcomes"><table class="lc-matrix">' +
     '<thead><tr><th scope="col">Comparison</th>' + columns.map(({title}) => '<th scope="col">' + escapeHTML(title) +
     '</th>').join("") + '</tr></thead><tbody>' + body + '</tbody></table></div>';

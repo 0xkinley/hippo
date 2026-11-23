@@ -126,3 +126,22 @@ test("direct evidence and unsupported synthetic pairings stay distinguishable", 
   assert.match(grid, /decrease/i);
   assert.doesNotMatch(grid, /0 · gap|What nobody has tested/i);
 });
+
+test("matrix colors distinguish review priorities and paper counts across outcome filters", () => {
+  const columns = ["Recall", "Accuracy", "Duration", "Distance", "Strength", "Rate"];
+  const cells = [
+    cell("explore"), cell("check"), cell("defer"), cell("unlinked"),
+    cell("reported", {count: 1, direction: "no clear difference"}),
+    cell("reported", {count: 2, direction: "mixed"}),
+  ];
+  const matrix = {columns, rows: [{...comparison, cells}]};
+  const full = ui.matrixTable(matrix);
+  for (const color of ["explore", "check", "defer", "unranked", "single", "multiple"]) {
+    assert.ok(full.includes('class="lc-cell tier-' + color));
+    assert.ok(full.includes('class="lc-key-swatch tier-' + color + '"'));
+  }
+  const one = ui.matrixTable(matrix, "4");
+  assert.match(one, /lc-cell tier-single/);
+  assert.match(one, /no clear difference/i);
+  assert.doesNotMatch(one, /lc-key-swatch tier-(check|multiple)/);
+});
