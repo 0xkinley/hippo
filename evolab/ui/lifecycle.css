@@ -443,6 +443,8 @@ button.lc-intake-card:is(:hover,:focus-visible) { background:var(--soft); }
 .evo-intro, .evo-actions { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
 .evo-intro span { color: var(--muted); }
 .evo-bubble p { margin: 5px 0; }
+.evo-alternatives { margin: 10px 0; padding-left: 21px; }
+.evo-alternatives li + li { margin-top: 7px; }
 .evo-actions { margin-top: 10px; }
 .evo-actions details[open] { flex-basis: 100%; }
 .evo-bubble summary { cursor: pointer; font-weight: 700; }
@@ -483,6 +485,20 @@ button.lc-intake-card:is(:hover,:focus-visible) { background:var(--soft); }
   max-width:68ch; margin:10px 0 0; font-size:clamp(14px,1.5vw,17px); line-height:1.36;
 }
 .lc-stage-mark { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px; font-weight:800; }
+.lc-hero-text h1:has(.lc-know-contrasts) { max-width:52rem; }
+.lc-know-contrasts {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(8px,1.5vw,16px);
+  margin-top:clamp(12px,2vw,20px);
+}
+.lc-know-contrast {
+  display:flex; flex-direction:column; justify-content:space-between; gap:6px; min-width:0;
+  padding:clamp(8px,2vw,20px); background:#fff8e8; border:2px solid #141414; border-radius:8px;
+}
+.lc-know-group {
+  font:750 clamp(14px,1.9vw,20px)/1.25 var(--research-text); letter-spacing:normal;
+  overflow-wrap:anywhere;
+}
+.lc-know-effect { font-size:clamp(28px,5vw,56px); font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
 .lc-sticker {
   display:grid; place-items:center; flex:none; width:38px; height:38px;
   border:2.5px solid #141414; border-radius:12px 8px 11px 7px; background:var(--stage-tone);

@@ -10,10 +10,13 @@ function evoNotebook(entries) {
 }
 
 function evoView(next, notes, stage) {
+  const alternatives = next.alternatives?.length ? '<ul class="evo-alternatives">' + next.alternatives.map(item =>
+    '<li><strong>' + escapeHTML(item.label) + '</strong><p>' + escapeHTML(item.reason) + '</p></li>').join("") + '</ul>' : '';
+  const action = next.stage ? '<button class="' + (stage ? 'quiet' : 'primary') +
+    '" type="button" data-evo-approve>' + escapeHTML(next.label) + '</button>' : '';
   return '<aside class="evo-card" aria-label="Evo’s next step"><span class="evo-avatar" aria-hidden="true"><i></i></span>' +
     '<div class="evo-bubble"><div class="evo-intro"><b>Evo</b><span>Next step</span></div><p>' + escapeHTML(next.reason) + '</p>' +
-    '<div class="evo-actions"><button class="' + (stage ? 'quiet' : 'primary') +
-    '" type="button" data-evo-approve>' + escapeHTML(next.label) + '</button>' +
+    alternatives + '<div class="evo-actions">' + action +
     '<details><summary>Project notebook</summary><div data-evo-notebook>' + evoNotebook(notes) + '</div></details></div>' +
     '<p class="form-error" role="alert"></p><div class="evo-reply" role="status" hidden></div></div></aside>';
 }
@@ -21,41 +24,33 @@ function evoView(next, notes, stage) {
 async function mountEvo(project, stage, live) {
   const header = content.querySelector(".lc-header");
   if (!header) return;
+  const page = stage || "project";
   let state;
   try {
-    state = await api(lcPath(project.id, "/evo"));
+    state = await api(lcPath(project.id, "/evo/" + encodeURIComponent(page)));
   } catch {
     return;
   }
   if (!live() || !header.isConnected) return;
   const current = content.querySelector(".evo-card");
-  if (current?.dataset.stepKey === state.next.key) return;
+  const suggestion = JSON.stringify(state.next);
+  if (current?.dataset.suggestion === suggestion) return;
   if (current) current.outerHTML = evoView(state.next, state.notebook, stage);
   else {
     const position = content.querySelector("[data-evo-anchor]") || header;
     position.insertAdjacentHTML("afterend", evoView(state.next, state.notebook, stage));
   }
   const card = content.querySelector(".evo-card");
-  card.dataset.stepKey = state.next.key;
+  card.dataset.suggestion = suggestion;
   const button = card.querySelector("[data-evo-approve]");
-  button.addEventListener("click", async () => {
+  button?.addEventListener("click", async () => {
     button.disabled = true;
     const error = card.querySelector(".form-error");
     error.textContent = "";
     try {
-      const step = await api(lcPath(project.id, "/evo/approve"), {key: state.next.key});
-      if (!live()) return;
-      if (step.stage !== stage) {
-        location.hash = lcHref(project.id, step.stage);
-      } else {
-        await refreshEvoNotebook(project, live);
-        const selector = {ask:"#lc-ask", know:"#lc-job", design:"#m2-design-stage", simulate:"#m2-sim-stage"}[stage];
-        const target = content.querySelector(selector);
-        if (target) {
-          target.setAttribute("tabindex", "-1");
-          target.focus();
-        }
-      }
+      const step = await api(lcPath(project.id, "/evo/approve"), {key: state.next.key, page});
+      if (live()) location.hash = lcHref(project.id, step.section ?
+        step.stage + "/" + encodeURIComponent(step.section) : step.stage);
     } catch (problem) {
       if (live()) error.textContent = problem.message;
     } finally {

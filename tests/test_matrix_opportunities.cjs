@@ -9,7 +9,11 @@ function escapeHTML(value) {
   return String(value ?? "").replace(/[&<>"']/g, character => entities[character]);
 }
 
-const document = {addEventListener() {}, querySelector() { return document; }};
+const caption = {};
+const headline = {closest() { return {querySelector() { return caption; }}; }};
+const document = {addEventListener() {}, querySelector(selector) {
+  return selector === "[data-know-headline]" ? headline : document;
+}};
 const ui = vm.createContext({
   document, URL, escapeHTML,
   tip: escapeHTML,
@@ -99,18 +103,48 @@ test("the default shortlist shows at most five supported ideas and leaves visit 
   assert.match(empty, /another visit label/);
 });
 
-test("the Know summary shows each observed contrast with its scope and a source receipt", async () => {
+test("the Know headline names and compares both observed groups against the shared control", async () => {
   const finding = {kind: "published_measurement", pmid: "12345", title: "The source paper", endpoint: "Ejection fraction",
     exposure: "Treatment", coexposure: "Stress", comparator: "vehicle", species: "mouse", day: 27, scale: "percentage_points",
     effect: -12.9312, locator: "Figure 4", by: "Researcher transcription", dose_mg_kg: 24};
   const page = await renderKnowMap({}, [], {finding, comparison: {...finding, coexposure: "", effect: -5.6007},
     included_count: 4, publication_count: 3});
-  assert.match(document.textContent, /12\.9 points lower versus vehicle/);
+  assert.match(headline.innerHTML, /^Ejection fraction /);
+  assert.match(headline.innerHTML, /Treatment alone[\s\S]*−5\.6[\s\S]*Treatment \+ Stress[\s\S]*−12\.9/);
+  assert.match(caption.textContent, /One mouse study · day 27\. Each difference is versus vehicle in percentage points\./);
   assert.match(page, /Treatment plus Stress versus vehicle/);
-  assert.match(page, /The same mouse study reported that Ejection fraction was about 5\.6 percentage points lower.+Treatment versus vehicle/);
   assert.match(page, /Show the receipts[\s\S]*12345[\s\S]*Figure 4[\s\S]*Researcher transcription/);
   assert.match(page, /4 records met the screening criteria\. 3 publications supplied usable extractions/);
   assert.doesNotMatch(page, /interaction|prediction|12\.9312|5\.6007/);
+});
+
+test("the Know headline supports an unpaired finding and an empty search", () => {
+  const observed = {kind:"published_measurement", endpoint:"Recall <score>", exposure:"Reading",
+    comparator:"Rest", species:"human", day:0, scale:"percentage_points", effect:0};
+  const unpaired = ui.knowLead({finding:observed});
+  assert.match(unpaired.title, /One human study reported the same Recall &lt;score&gt; at day 0 with Reading versus Rest\./);
+  assert.equal(unpaired.caption, "One human study · day 0");
+  assert.doesNotMatch(unpaired.title, /lc-know-contrast/);
+  const empty = ui.knowLead({}, "Will recall change?");
+  assert.match(empty.title, /reviewed papers have yet to answer/);
+  assert.equal(empty.caption, "Will recall change?");
+});
+
+test("the Project headline is the question and its caption names the current stage", () => {
+  const stages = {ask:{name:"Ask", help:"Shape the question"}, know:{name:"Know", help:"Read the papers"},
+    design:{name:"Design", help:"Plan the study"}, simulate:{name:"Simulate", help:"Check the setting"}};
+  const project = {id:"local", question:"Will recall <score> change?", confirmed_at:"yesterday", pieces:[],
+    study_flow:{name:"Lab experiment", stages, design_available:true, simulate:true},
+    stages:{ask:{status:"done"}, know:{status:"done"}, design:{status:"done"}, simulate:{status:"needs attention"}},
+    experiment_design:{versions:[{design:{primary_outcome:"Recall", time_points:["day 0"], arms:[{}]}}]}};
+  const finding = {kind:"published_measurement", pmid:"12345", endpoint:"Recall", exposure:"Reading",
+    comparator:"Rest", species:"human", scale:"percentage_points", effect:12.9};
+  const page = ui.journeyView(project, {finding});
+  assert.match(page, /<h1>Will recall &lt;score&gt; change\?<\/h1>/);
+  assert.match(page, /data-lc-caption>Current stage · Simulate<\/p>/);
+  assert.match(page, /href="#research\/local\/simulate" aria-current="step"/);
+  assert.match(page, /See the findings in Know/);
+  assert.doesNotMatch(page, /12\.9|lc-know-contrast/);
 });
 
 test("the Know report links to ordered findings, opportunities and sources with scoped counts", async () => {

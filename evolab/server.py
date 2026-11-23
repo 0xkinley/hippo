@@ -325,10 +325,11 @@ def serve(store, port):
             folder = lifecycle.project_dir(store, identifier)
             if not action and method == "GET":
                 result = lifecycle.present(project)
-            elif action == ["evo"] and method == "GET":
+            elif action[:1] == ["evo"] and len(action) <= 2 and method == "GET":
                 from . import project_agent
 
-                result = {"next": project_agent.suggest(store, project), "notebook": project_agent.notebook(store, project)}
+                page = action[1] if len(action) == 2 else "project"
+                result = {"next": project_agent.suggest(store, project, page), "notebook": project_agent.notebook(store, project)}
             elif action == ["evo", "approve"] and method == "POST":
                 from . import project_agent
 

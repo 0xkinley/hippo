@@ -134,7 +134,7 @@ function lcHeader(p, title, route = "project", caption = p.question) {
     '<span>' + escapeHTML(name || p.study_flow.name) + '</span>' +
     (name ? '<span data-stage-stamp>' + lcStageStamp(stage, p.stages[stage].status) + '</span>' : '') +
     '</div><h1' + (stage === "know" && route !== "screening" ? ' data-know-headline' : '') + '>' +
-    escapeHTML(title || p.question) + '</h1>' + (title && title !== p.question ?
+    escapeHTML(title || p.question) + '</h1>' + (caption && caption !== (title || p.question) ?
       '<p class="lc-stage-question" data-lc-caption>' + escapeHTML(caption) + '</p>' : '') + '</div></header>';
 }
 
@@ -176,10 +176,14 @@ function pieceRow(piece, owner) {
 
 function journeyView(p, summary = {}) {
   const next = nextStage(p);
+  const stages = lcStages(p);
+  const comesLater = key => key === "analyse" || key === "write" || key === "design" && !p.study_flow.design_available ||
+    key === "simulate" && !p.study_flow.simulate;
+  const progress = !next ? "All stages complete" : comesLater(next) ? "Next stage · " + stages[next].name + " (coming soon)" :
+    "Current stage · " + stages[next].name;
   const design = p.experiment_design?.versions?.at(-1)?.design;
-  const cards = Object.entries(lcStages(p)).map(([key, {name, help}]) => {
-    const coming = key === "analyse" || key === "write" || key === "design" && !p.study_flow.design_available ||
-      key === "simulate" && !p.study_flow.simulate;
+  const cards = Object.entries(stages).map(([key, {name, help}]) => {
+    const coming = comesLater(key);
     const accessible = !coming && (key === "ask" || key === "know" && p.confirmed_at ||
       key === "design" && (p.stages.know.status === "done" || p.experiment_design) ||
       key === "simulate" && design);
@@ -192,11 +196,10 @@ function journeyView(p, summary = {}) {
     return '<li data-stage="' + key + '"' + (current ? ' class="lc-map-current"' : '') + '>' + node + '</li>';
   }).join("");
   const finding = summary.finding;
-  const headline = finding ? knownHeadline(finding, {brief:true}) : p.question;
   const receipts = finding ? '<div class="lc-project-receipt"><h2>Published evidence</h2>' +
     '<p>' + escapeHTML(findingComparison(finding)) + '</p>' +
     '<small>' + escapeHTML(finding.by || "unverified") + '</small>' +
-    (summary.comparison ? '<p>' + escapeHTML(knownHeadline(summary.comparison, {sameStudy:true})) + '</p>' : '') +
+    '<p><a href="' + lcHref(p.id, "know") + '">See the findings in Know</a></p>' +
     '<details class="lc-disclosure"><summary>Show the receipts</summary><ul class="lc-list">' +
     [finding, summary.comparison].filter(Boolean).map(findingReceipt).join("") + '</ul></details></div>' : '';
   const plan = design ? '<div class="lc-project-receipt"><h2>Locked design</h2><p>' +
@@ -205,7 +208,7 @@ function journeyView(p, summary = {}) {
     '</p><a href="' + lcHref(p.id, "design") + '">Review the plan</a></div>' : '';
   const pieces = p.pieces.length ? '<details class="lc-disclosure lc-project-pieces"><summary>Linked research</summary><ul class="recent">' +
     p.pieces.map(piece => pieceRow(piece, p)).join("") + '</ul></details>' : '';
-  return lcHeader(p, headline, "project", finding ? findingScope(finding) : p.question) +
+  return lcHeader(p, p.question, "project", progress) +
     '<section class="lc-level-map" data-evo-anchor aria-label="Project stages"><ol>' + cards + '</ol></section>' +
     (receipts || plan ? '<section class="lc-project-receipts" aria-label="Project findings and design">' + receipts + plan + '</section>' : '') + pieces;
 }
@@ -781,20 +784,21 @@ function findingComparison(finding) {
   return groups + " versus " + finding.comparator + ".";
 }
 
-function findingScope(finding) {
-  const study = {mouse:"mouse study", rat:"rat study", human:"human study", cells:"cell study"}[finding.species] || "study";
-  const visit = Number.isFinite(finding.day) ? " · day " + finding.day : finding.time_point ? " · " + finding.time_point : "";
-  return "One " + study + visit + " · " + [finding.exposure, finding.coexposure].filter(Boolean).join(" plus ");
+function findingStudy(finding) {
+  return {mouse:"mouse study", rat:"rat study", human:"human study", cells:"cell study"}[finding.species] || "study";
 }
 
-function knownHeadline(finding, {sameStudy = false, brief = false} = {}) {
+function findingScope(finding) {
+  const visit = Number.isFinite(finding.day) ? " · day " + finding.day : finding.time_point ? " · " + finding.time_point : "";
+  return "One " + findingStudy(finding) + visit;
+}
+
+function knownHeadline(finding) {
   if (!finding) return "The reviewed papers have yet to answer this question.";
-  const study = {mouse:"mouse study", rat:"rat study", human:"human study", cells:"cell study"}[finding.species] || "study";
-  const source = (sameStudy ? "The same " : "One ") + study + " reported ";
+  const source = "One " + findingStudy(finding) + " reported ";
   const groups = [finding.exposure, finding.coexposure].filter(Boolean).join(" plus ");
   const visit = Number.isFinite(finding.day) ? " at day " + finding.day : finding.time_point ? " (" + finding.time_point + ")" : "";
-  const context = brief ? visit + (finding.coexposure ? " with both exposures" : "") + " versus " + finding.comparator :
-    visit + " with " + groups + " versus " + finding.comparator;
+  const context = visit + " with " + groups + " versus " + finding.comparator;
   if (finding.kind === "published_measurement") {
     const effect = finding.effect, endpoint = finding.endpoint;
     if (effect === 0) return source + "the same " + endpoint + context + ".";
@@ -805,10 +809,6 @@ function knownHeadline(finding, {sameStudy = false, brief = false} = {}) {
     const value = Math.abs(effect).toFixed(1);
     const amount = value === "0.0" ? "less than 0.1" : "about " + value;
     const unit = finding.scale === "percentage_points" ? " percentage points" : "%";
-    if (brief) {
-      return endpoint + " was " + amount + (finding.scale === "percentage_points" ? " points" : unit) +
-        (effect < 0 ? " lower" : " higher") + " versus " + finding.comparator + ".";
-    }
     return source + "that " + endpoint + " was " + amount + unit +
       (effect < 0 ? " lower" : " higher") + context + ".";
   }
@@ -818,6 +818,29 @@ function knownHeadline(finding, {sameStudy = false, brief = false} = {}) {
   }
   return source + (direction === "decrease" ? "lower " : "higher ") +
     finding.endpoint + context + ".";
+}
+
+function knowLead(summary = {}, question = "") {
+  const {finding, comparison} = summary;
+  const units = {percentage_points:"percentage points", percent_change:"percent change", log2_fold:"log₂ fold change"};
+  const unit = units[finding?.scale];
+  // The API supplies a companion only when the publication and reference group match.
+  const paired = unit && finding.kind === "published_measurement" && comparison?.kind === "published_measurement" &&
+    comparison.scale === finding.scale && Number.isFinite(finding.effect) && Number.isFinite(comparison.effect);
+  if (!paired) return {title:escapeHTML(knownHeadline(finding)), caption:finding ? findingScope(finding) : question};
+  const contrast = (name, value) => {
+    const magnitude = Math.abs(value);
+    const effect = (value < 0 ? "−" : value > 0 ? "+" : "") +
+      (magnitude && magnitude < 0.1 ? magnitude.toPrecision(2) : magnitude.toFixed(1));
+    return '<span class="lc-know-contrast"><span class="lc-know-group">' + escapeHTML(name) +
+      '</span><strong class="lc-know-effect">' + escapeHTML(effect) + '</strong></span>';
+  };
+  return {
+    title:escapeHTML(finding.endpoint) + ' <span class="lc-know-contrasts">' +
+      contrast(comparison.exposure + " alone", comparison.effect) + ' ' +
+      contrast(finding.exposure + " + " + finding.coexposure, finding.effect) + '</span>',
+    caption:findingScope(finding) + ". Each difference is versus " + finding.comparator + " in " + unit + ".",
+  };
 }
 
 function findingReceipt(finding) {
@@ -857,7 +880,6 @@ function reviewFindings(map, rows, partial, summary = {}) {
   const cautions = map.reviewer || [];
   const finding = summary.finding, comparator = summary.comparison;
   const agreement = map.established?.[0], dispute = map.disagree?.[0];
-  const comparisonReadout = comparator ? '<p>' + escapeHTML(knownHeadline(comparator, {sameStudy:true})) + '</p>' : '';
   let comparisonScope = '<p>This review found no pair of papers with opposing results for the same comparison.</p>';
   if (dispute) comparisonScope = '<p>Papers disagree about ' + escapeHTML(dispute.endpoint) + ' under comparable conditions.</p>';
   else if (agreement) comparisonScope = '<p>At least two papers reported the same direction for ' + escapeHTML(agreement.endpoint) + ' under comparable conditions.</p>';
@@ -869,7 +891,7 @@ function reviewFindings(map, rows, partial, summary = {}) {
   return '<section aria-labelledby="lc-findings-heading" class="lc-review-findings"><h2 id="lc-findings-heading" tabindex="-1">Review findings</h2>' +
     (partial ? '<p class="lc-partial-map">Partial results from the search so far.</p>' : '') +
     (finding ? '<p>' + escapeHTML(findingComparison(finding)) + '</p><small>' +
-      escapeHTML(finding.by || "unverified") + '</small>' : '') + comparisonReadout + comparisonScope + receipts +
+      escapeHTML(finding.by || "unverified") + '</small>' : '') + comparisonScope + receipts +
     '<dl class="lc-review-counts lc-technical">' + counts + '</dl>' +
     (cautions.length ? '<details class="lc-review-cautions"><summary>Review limitations (' + cautions.length + ')</summary>' +
       listed(cautions, finding => '<span class="lc-tag">' + escapeHTML(label(finding.severity)) + '</span> ' + escapeHTML(finding.message)) +
@@ -897,9 +919,10 @@ async function loadMap(p, live) {
   const host = document.querySelector("#lc-results");
   if (!host) return;
   const headline = document.querySelector("[data-know-headline]");
-  if (headline) headline.textContent = knownHeadline(summary?.finding, {brief:true});
+  const lead = knowLead(summary, p.question);
+  if (headline) headline.innerHTML = lead.title;
   const caption = headline?.closest?.(".lc-stage-hero")?.querySelector("[data-lc-caption]");
-  if (caption) caption.textContent = summary?.finding ? findingScope(summary.finding) : p.question;
+  if (caption) caption.textContent = lead.caption;
   currentMap = map;
   evidenceRows = rows;
   const partial = knowJob?.status !== "done";

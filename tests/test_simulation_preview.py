@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from evolab import design_workflow, experiment_design, lifecycle, virtual_mouse
+from evolab import design_workflow, dox_ef_model, experiment_design, lifecycle, virtual_mouse
 from evolab.storage import Store, write_json
 
 
@@ -142,3 +142,64 @@ class SimulationPreviewTests(unittest.TestCase):
             for run in (design_workflow.preview_simulation, design_workflow.simulate):
                 with self.subTest(changes=changes, path=run.__name__), self.assertRaisesRegex(ValueError, message):
                     run(self.store, self.project, {**self.payload, "n": 6, "seed": 0, **changes})
+
+    def _lock_dose_model_arm(self, **changes):
+        version = self.project["experiment_design"]["versions"][0]
+        version.pop("fingerprint")
+        version["design"]["time_points"] = ["Day 35"]
+        arm = version["design"]["arms"][1]
+        arm.update(name="Doxorubicin alone", intervention="Doxorubicin", coexposure="", dose_mg_kg=4,
+                   cumulative_dose_mg_kg=20, route="i.p.", schedule="Days 0, 7, 14, 21, and 28")
+        arm.update(changes)
+        version["fingerprint"] = experiment_design._hash(version)
+        write_json(self.project_path, self.project)
+        return {**self.payload, "fingerprint": version["fingerprint"], "day": 35, "dose": None,
+                "include_coexposure": True}
+
+    def test_supported_locked_schedule_uses_the_fitted_point_estimate_without_a_cohort(self):
+        payload = self._lock_dose_model_arm()
+        preview = design_workflow.preview_simulation(self.store, self.project, payload)
+        fitted = preview["prediction"]["model_forecast"]
+        report = dox_ef_model.report()
+        expected = dox_ef_model.prediction(report["model"], 35, [(day, 4) for day in (0, 7, 14, 21, 28)])
+        self.assertAlmostEqual(fitted["effect"], expected["contrast"])
+        self.assertEqual(fitted["training_studies"], 3)
+        self.assertEqual(fitted["validation"]["studies"], 1)
+        self.assertEqual(fitted["validation"]["mae"], report["validation"]["mae"])
+        self.assertIsNone(preview["prediction"]["prediction_interval"])
+        self.assertFalse((self.folder / "simulations").exists())
+        run = design_workflow.simulate(self.store, self.project, {**payload, "n": 6, "seed": 0})
+        self.assertEqual(run["predictions"]["Doxorubicin alone"]["model_forecast"], fitted)
+        self.assertEqual(run["cohort_count"], 0)
+        self.assertFalse((self.store.root / "virtual-mouse").exists())
+
+    def test_excludes_unverified_administrations_and_combined_arms(self):
+        for changes, reason in [
+            ({"route": ""}, "documented intraperitoneal route"),
+            ({"route": "oral"}, "documented intraperitoneal route"),
+            ({"schedule": ""}, "unambiguous administration schedule"),
+            ({"schedule": "weekly × 4"}, "unambiguous administration schedule"),
+            ({"schedule": "days 0, 6, 12, 18, 24"}, "training support"),
+            ({"coexposure": "Stress"}, "covers the drug alone"),
+        ]:
+            with self.subTest(changes=changes):
+                payload = self._lock_dose_model_arm(**changes)
+                preview = design_workflow.preview_simulation(self.store, self.project, {**payload, "include_coexposure": False})
+                self.assertNotIn("model_forecast", preview["prediction"])
+                self.assertIn(reason, preview["model_note"])
+
+    def test_nearest_fitted_setting_stays_on_the_locked_schedule(self):
+        payload = self._lock_dose_model_arm(schedule="weekly for 5 weeks")
+        preview = design_workflow.preview_simulation(self.store, self.project, {**payload, "day": 28, "dose": 24})
+        self.assertNotIn("model_forecast", preview["prediction"])
+        self.assertIn("joint support", preview["model_note"])
+        nearest = preview["options"][0]
+        self.assertEqual((nearest["kind"], nearest["day"], nearest["dose"]), ("fitted", 35, 20))
+        applied = design_workflow.preview_simulation(self.store, self.project, {**payload, "day": nearest["day"], "dose": nearest["dose"]})
+        self.assertIn("model_forecast", applied["prediction"])
+
+    def test_day_and_dose_must_be_supported_together(self):
+        payload = self._lock_dose_model_arm(schedule="single dose", dose_mg_kg=2, cumulative_dose_mg_kg=2)
+        result = design_workflow.preview_simulation(self.store, self.project, {**payload, "day": 3, "dose": 2})
+        self.assertNotIn("model_forecast", result["prediction"])
+        self.assertIn("joint support", result["model_note"])

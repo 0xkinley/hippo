@@ -11,6 +11,7 @@ const ctx = vm.createContext({
   lcPath: (id, route) => "/api/research/" + id + route,
   citationChips: ids => ids.map(id => "PMID " + id).join(" "),
   label: value => value,
+  efSource: source => source.title,
   measurementScales: {percentage_points:"Percentage points"},
 });
 for (const script of ["simulate.js", "playback.js"]) {
@@ -63,10 +64,10 @@ function previewFixture() {
   return {preview, combined, drugOnly, state:{id:"demo", records:{eligible_pmids:["123"], quantitative:[combined,drugOnly]}}};
 }
 
-test("nearby measured settings lead with the effect and same-control comparison without inventing a forecast", () => {
+test("nearby measured settings lead with the setting and retain the same-control comparison", () => {
   const {preview,state} = previewFixture();
   const view = ctx.simPreviewView(preview,state,[]);
-  assert.match(view.title,/12\.9 points lower versus Saline/);
+  assert.match(view.title,/Nearest measured setting is day 27 at 24 mg\/kg/);
   assert.match(view.caption,/One published study · day 27 · Drug \+ Stress/);
   assert.match(view.html,/can’t forecast day 28 at 24 mg\/kg\. The nearest measured setting is day 27/);
   assert.match(view.html,/Try day 27 \(1 study\)/);
@@ -98,6 +99,7 @@ test("forecasts, observed alternatives, and missing sources each offer a relevan
   const forecast = ctx.simPreviewView({...preview,prediction:{...preview.prediction,status:"predicted",
     effect:-3,prediction_interval:[-7,1]}},state,[]);
   assert.equal(forecast.forecast,true);
+  assert.match(forecast.title,/Forecast of −3 percentage points on day 28/);
   assert.match(forecast.html,/SIMULATED – virtual mouse/);
   assert.match(forecast.html,/95% prediction interval −7 to \+1/);
   assert.doesNotMatch(forecast.html,/−12.9/);
@@ -157,7 +159,7 @@ test("editing pending settings and a failed preview clear the previous result an
   vm.runInContext(fs.readFileSync(path.join(__dirname, "../evolab/ui/simulate.js"), "utf8"), integration);
   await integration.openSimulationStage({id:"demo"}, () => true);
   assert.match(result.innerHTML, /Try day 27/);
-  assert.match(heading.textContent, /12.9 points lower/);
+  assert.match(heading.textContent, /Nearest measured setting is day 27/);
   assert.match(visual.innerHTML, /Replay illustration/);
   assert.match(source.innerHTML, /PMID 123/);
   form.listeners.input({target:day});
@@ -173,6 +175,24 @@ test("editing pending settings and a failed preview clear the previous result an
   assert.match(result.innerHTML, /data-sim-retry/);
   assert.equal(visual.innerHTML, "");
   assert.equal(cohort.hidden, true);
+});
+
+test("the fitted estimate leads Simulate and keeps validation separate from observations", () => {
+  const {preview,state} = previewFixture();
+  const model = {effect:-4.5, day:35, training_studies:3, administration_days:[0, 7, 14, 21, 28],
+    sources:[{title:"Training publication"}], validation:{mae:12.9, null_mae:16.5, visits:2, studies:1,
+      source:{title:"Held-out paper"}}};
+  const prediction = {...preview.prediction, query:{day:35,dose_mg_kg:20,comparator:"Saline"}, model_forecast:model};
+  const result = ctx.simPreviewView({...preview, day:35, arm_name:"Doxorubicin alone", prediction}, state, []);
+  assert.match(result.title, /Fitted forecast of −4\.5 EF points on day 35/);
+  assert.match(result.caption, /Doxorubicin alone versus Saline/);
+  assert.match(result.html, /SIMULATED – virtual mouse/);
+  assert.match(result.html, /3 training studies/);
+  assert.match(result.html, /12\.9 EF points[\s\S]*16\.5[\s\S]*2 visits in 1 external study/);
+  assert.doesNotMatch(result.html, /95% prediction interval|Observed|Generate simulated/);
+  assert.match(result.receipts, /Training publication[\s\S]*Held-out paper/);
+  assert.equal(result.forecast, false);
+  assert.equal(result.fitted, true);
 });
 
 test("forecast coverage and virtual cohort availability report independent outcomes", () => {

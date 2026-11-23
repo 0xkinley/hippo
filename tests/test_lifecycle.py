@@ -135,6 +135,23 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual(self.request(base + "/evo")[1]["next"]["stage"], "know")
         self.assertEqual(self.request(base + "/evo/approve", {"key": panel["next"]["key"]})[0], 400)
 
+    def test_evo_navigation_uses_the_page_and_review_status(self):
+        base = self.project()
+        self.assertIsNone(self.request(base + "/evo/ask")[1]["next"]["stage"])
+        self.assertEqual(self.request(base + "/evo/know")[1]["next"]["stage"], "ask")
+        _, project = self.request(base + "/ask/confirm", {"fields": self.fields, "query": "sleep AND memory"})
+        self.assertEqual(self.request(base + "/evo/ask")[1]["next"]["stage"], "know")
+        self.assertEqual(self.request(base + "/evo/know")[1]["next"]["key"], "check-terms")
+
+        lifecycle.update_stage(self.store, project["id"], "know", {"status": "done"})
+        _, result = self.request(base + "/evo/know")
+        step = result["next"]
+        self.assertEqual((step["label"], step["stage"]), ("Widen the search", "ask"))
+        self.assertEqual(self.request(base + "/evo/screening")[1]["next"], step)
+        self.assertEqual(self.request(base + "/evo/approve", {"page": "ask", "key": step["key"]})[0], 400)
+        self.assertEqual(self.request(base + "/evo/approve", {"page": "know", "key": step["key"]})[0], 200)
+        self.assertEqual(self.request(base + "/evo/unknown")[0], 400)
+
     def test_study_type_choices_and_clinical_workflow(self):
         status, types = self.request("/study-types")
         self.assertEqual(status, 200)

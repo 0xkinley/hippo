@@ -62,7 +62,7 @@ function forecastMeasurements(p, scale) {
 
 function forecastRows(run, forecasts = Object.entries(run.predictions || {})) {
   const states = forecasts.map(([,p]) => forecastState(p));
-  const supported = states.filter(s => s === "available").length;
+  const supported = forecasts.filter(([,p],i) => states[i] === "available" || p.model_forecast).length;
   const limits = forecasts.flatMap(([,p],i) => states[i] === "available" ? p.prediction_interval : []);
   const low = Math.min(0,...limits), high = Math.max(0,...limits);
   const pos = value => high === low ? 50 : 100 * (value-low) / (high-low);
@@ -88,6 +88,7 @@ function forecastRows(run, forecasts = Object.entries(run.predictions || {})) {
       if (Number.isFinite(p.query?.dose_mg_kg)) groupDetails.push(mouseNumber(p.query.dose_mg_kg) + " mg/kg cumulative");
       let status = label(p.status || "unavailable");
       if (state === "available") status = p.case === "additive" ? "Conditional forecast" : "Forecast available";
+      else if (p.model_forecast) status = "Fitted point forecast";
       else if (p.status === "outside the evidence") status = "Outside observed range";
       else if (p.status === "predicted") status = "Estimate unavailable";
       const range = state === "available" ? '<p><strong>' + mouseNumber(p.effect) + ' ' + escapeHTML(scale) + '</strong> · ' + predictionIntervalLabel(p.case) + ' ' +
@@ -96,11 +97,12 @@ function forecastRows(run, forecasts = Object.entries(run.predictions || {})) {
         '%"></i><b style="left:' + pos(p.effect) + '%"></b></div>' +
         (p.confidence_interval ? '<p>95% confidence interval for the pooled mean ' + p.confidence_interval.map(mouseNumber).join(" to ") + '</p>' : '') +
         (Number.isFinite(p.tau2) ? '<p>Between-study variance (τ²) ' + mouseNumber(p.tau2) +
-          ' · Heterogeneity (I²) ' + mouseNumber(p.i2) + '%</p>' : '') : '';
+          ' · Heterogeneity (I²) ' + mouseNumber(p.i2) + '%</p>' : '') :
+        (p.model_forecast ? simFittedForecast(p.model_forecast, run.data_kind) : '');
       return '<li class="m2-sim-forecast" data-state="' + state + '"><div class="m2-sim-forecast-head"><h4>' +
         escapeHTML(groupLabel) + '</h4><span class="m2-sim-state">' + escapeHTML(status) + '</span></div>' +
         (groupDetails.length ? '<p>' + escapeHTML(groupDetails.join(' · ')) + '</p>' : '') + range +
-        (!sharedReason && p.reason ? '<p>' + escapeHTML(p.reason) + '</p>' : '') +
+        (!sharedReason && !p.model_forecast && p.reason ? '<p>' + escapeHTML(p.reason) + '</p>' : '') +
         (p.assumption ? '<p>' + escapeHTML(p.assumption) + '</p>' : '') +
         (p.warnings || []).map(w => '<p>' + escapeHTML(w) + '</p>').join("") +
         forecastMethod(p,scale) + forecastMeasurements(p,scale) + '</li>';
@@ -225,14 +227,6 @@ function simVisitLabel(day, dose) {
   return "day " + mouseNumber(day) + (Number.isFinite(dose) ? " at " + mouseNumber(dose) + " mg/kg" : "");
 }
 
-function simObservedTitle(endpoint, measurement) {
-  if (!measurement || measurement.scale !== "percentage_points") return "See what the studies measured.";
-  const amount = simSigned(Math.abs(measurement.effect), measurement.scale).replace(/^\+/, "");
-  if (!measurement.effect) return endpoint + " was the same in the two measured groups.";
-  return endpoint + " was " + amount + " points " + (measurement.effect < 0 ? "lower" : "higher") +
-    " versus " + measurement.comparator + ".";
-}
-
 function simOptions(options, requestedDose) {
   const buttons = options.slice(0, 3).map((option, index) => {
     const number = option.studies;
@@ -240,17 +234,15 @@ function simOptions(options, requestedDose) {
     const dose = Number.isFinite(option.dose) && option.dose !== requestedDose ?
       " at " + mouseNumber(option.dose) + " mg/kg" : "";
     return '<button type="button" class="' + (index ? 'secondary' : 'primary') + '" data-sim-option="' + index +
-      '">' + day + dose + ' (' + number + (number === 1 ? ' study' : ' studies') + ')</button>';
+      '">' + day + dose + ' (' + (option.kind === "fitted" ? 'fitted model' : number + (number === 1 ? ' study' : ' studies')) + ')</button>';
   });
   return buttons.length ? '<div class="sim-nearby">' + buttons.join("") + '</div>' : '';
 }
 
 function simPublishedView(rows, endpoint, matchingRecords, papers) {
   const observations = rows.filter(record => Number.isFinite(record.effect));
-  if (!observations.length) return {html: "", title: ""};
+  if (!observations.length) return {html: "", receipts: ""};
   const pair = observations.length === 1 ? simObservationPair(observations[0], matchingRecords) : null;
-  const title = observations.length === 1 ? simObservedTitle(endpoint, observations[0]) :
-    "See what the studies measured.";
   const measurements = pair ? [observations[0], pair] : observations;
   const seenPapers = [...new Map(observations.map(row => [row.pmid, row])).values()];
   const source = row => {
@@ -272,7 +264,7 @@ function simPublishedView(rows, endpoint, matchingRecords, papers) {
   const receipts = measurements.map(row => sourceCalculation({control: row.comparator}, {
     displayName: endpoint, scaleKey: row.scale, scale: measurementScales[row.scale] || row.scale || "", exposure: row.exposure,
   }, {...row, paired: row.record_type === "arms" ? row : null})).join("");
-  return {title, html, receipts};
+  return {html, receipts};
 }
 
 function simForecastBars(effect, interval, scale, mode) {
@@ -285,39 +277,70 @@ function simForecastBars(effect, interval, scale, mode) {
     (at(interval[1]) - at(interval[0])) + '%;--range-center:' + at(effect) + '%;--range-zero:' + at(0) + '%"><span></span></div>';
 }
 
+function simFittedForecast(model, stamp, comparator) {
+  const error = value => value.toLocaleString(undefined, {maximumFractionDigits: 1});
+  const check = model.validation;
+  return '<div class="sim-forecast"><p class="sim-stamp">' + escapeHTML(stamp || "SIMULATED – virtual mouse") + '</p>' +
+    '<p><strong>' + escapeHTML(simSigned(model.effect, "percentage_points")) + ' EF points</strong>' +
+    (comparator ? ' versus ' + escapeHTML(comparator) : '') + '</p>' +
+    '<p>Fitted drug-only group estimate from ' + model.training_studies + ' training studies.</p>' +
+    '<p>Held-out mean absolute error was <b>' + error(check.mae) + ' EF points</b> versus <b>' + error(check.null_mae) +
+    '</b> assuming no effect, across ' + check.visits + ' visits in ' + check.studies +
+    (check.studies === 1 ? ' external study.' : ' external studies.') + '</p>' +
+    '<p>This point estimate assumes a persistent drug effect. Between-study uncertainty and individual animal variability are unknown.</p></div>';
+}
+
+function simFittedSources(model, detailHref) {
+  return '<details class="lc-disclosure"><summary>Fitted model sources</summary><p>Administration days ' +
+    model.administration_days.map(mouseNumber).join(", ") + ' after the first dose.</p><ul>' +
+    model.sources.map(source => '<li>' + efSource(source) + '</li>').join("") +
+    '</ul><p>Held-out comparison ' + efSource(model.validation.source) + '</p>' +
+    '<a href="' + escapeHTML(detailHref) + '">Explore the dose curve and held-out visits</a></details>';
+}
+
 function simPreviewView(preview, state, papers) {
   const {prediction, endpoint, day} = preview;
   const dose = prediction.query?.dose_mg_kg ?? null;
   const forecast = forecastState(prediction) === "available";
-  const options = preview.options || [];
+  const fitted = !forecast && prediction.model_forecast;
+  const options = (preview.options || []).filter(option => option.day !== day || option.dose !== dose);
+  const nearest = options[0];
   const nearby = options.find(item => item.observations.length && (item.day !== day || item.dose !== dose));
   const current = preview.observations || [];
-  const shown = current.length || forecast ? current : nearby?.observations || [];
+  const shown = current.length || forecast || fitted ? current : nearby?.observations || [];
   const observed = simPublishedView(shown, endpoint, state.records.quantitative, papers);
-  const blockedText = !forecast && (observed.html ?
+  const blockedText = !forecast && !fitted && (observed.html ?
     (current.length ? "The measured groups tell us what happened in this study. This setting has too little comparable evidence for a forecast." :
       "We can’t forecast " + simVisitLabel(day, dose) + ". The nearest measured setting is " +
       simVisitLabel(nearby.day, nearby.dose) + ".") :
     prediction.reason || "The reviewed papers have too little comparable evidence for this setting.");
-  const title = forecast ? "See how " + endpoint + " might change." :
-    observed.title || (options.length ? "Try a nearby setting with evidence." : "Add measurements to check this setting.");
+  const scale = (measurementScales[prediction.scale] || prediction.scale || "").toLowerCase();
+  const title = forecast ? "Forecast of " + simSigned(prediction.effect, prediction.scale) + " " + scale + " on day " + mouseNumber(day) + "." :
+    fitted ? "Fitted forecast of " + simSigned(fitted.effect, "percentage_points") + " EF points on day " + mouseNumber(day) + "." :
+    current.length ? "Published measurements at " + simVisitLabel(day, dose) + "." :
+    nearest ? (nearest.kind === "measured" ? "Nearest measured setting is " : "Nearest setting with a forecast is ") +
+      simVisitLabel(nearest.day, nearest.dose) + "." : "Add measurements to check this setting.";
   const context = '<p class="sim-requested">Checking ' + escapeHTML(simVisitLabel(day, dose)) + ' · ' +
     escapeHTML(preview.arm_name) + '</p>';
   const forecastHtml = forecast ? '<div class="sim-forecast"><p class="sim-stamp">' + escapeHTML(preview.data_kind) + '</p>' +
     '<div data-sim-forecast-frame>' + simForecastBars(prediction.effect, prediction.prediction_interval,
-      (measurementScales[prediction.scale] || prediction.scale || "").toLowerCase(), prediction.case) + '</div>' +
-    (prediction.assumption ? '<p>' + escapeHTML(prediction.assumption) + '</p>' : '') + '</div>' : '';
-  const alternate = forecast ? '' : simOptions(options.filter(option => option.day !== day || option.dose !== dose), dose);
-  const addEvidence = !forecast && !alternate ? (state.records.eligible_pmids?.length ?
+      scale, prediction.case) + '</div>' +
+    (prediction.assumption ? '<p>' + escapeHTML(prediction.assumption) + '</p>' : '') + '</div>' :
+    (fitted ? simFittedForecast(fitted, preview.data_kind, prediction.query?.comparator) : '');
+  const alternate = forecast || fitted ? '' : simOptions(options, dose);
+  const addEvidence = !forecast && !fitted && !alternate ? (state.records.eligible_pmids?.length ?
     '<button type="button" class="primary" data-sim-measurements>Add a publication measurement</button>' :
     '<a class="primary" href="' + lcHref(state.id, "know") + '">Review the papers in Know</a>') : '';
   const limits = prediction.warnings?.length ? '<details class="lc-disclosure"><summary>Forecast limits</summary><ul>' +
     prediction.warnings.map(warning => '<li>' + escapeHTML(warning) + '</li>').join("") + '</ul></details>' : '';
-  const caption = !forecast && shown.length === 1 ? "One published study · day " + mouseNumber(shown[0].day) +
-    " · " + simExposure(shown[0].exposure, shown[0].coexposure) : "";
-  return {title, caption, forecast, dose, html: context + forecastHtml +
+  const caption = forecast || fitted ? preview.arm_name + (prediction.query?.comparator ? " versus " + prediction.query.comparator : "") :
+    shown.length === 1 ? "One published study · day " + mouseNumber(shown[0].day) +
+      " · " + simExposure(shown[0].exposure, shown[0].coexposure) : "";
+  return {title, caption, forecast, fitted: Boolean(fitted), dose, html: context + forecastHtml +
     (blockedText ? '<p class="sim-why">' + escapeHTML(blockedText) + '</p>' : '') +
-    alternate + observed.html + addEvidence, receipts: (observed.receipts || "") + limits +
+    alternate + observed.html + (!forecast && !fitted && preview.model_note ? '<p>' + escapeHTML(preview.model_note) + '</p>' : '') +
+    addEvidence, receipts: (observed.receipts || "") +
+    (fitted ? simFittedSources(fitted, lcHref(state.id, "simulate/dose-response")) : '') + limits +
     forecastMethod(prediction, measurementScales[prediction.scale] || prediction.scale || "") +
     forecastMeasurements(prediction, measurementScales[prediction.scale] || prediction.scale || "")};
 }
@@ -373,6 +396,7 @@ async function openSimulationStage(p, live, showReceipts = false) {
   const visual = host.querySelector("[data-sim-visual]");
   const receipts = host.querySelector("[data-sim-sources]");
   const cohort = host.querySelector(".sim-cohort");
+  const benchmark = host.querySelector(".sim-benchmark");
   let activeOption = [], request = 0, busy = false;
   if (showReceipts) {
     host.querySelector(".sim-receipts").open = true;
@@ -389,6 +413,7 @@ async function openSimulationStage(p, live, showReceipts = false) {
       (retry ? '<button type="button" class="primary" data-sim-retry>Check evidence again</button>' : '');
     visual.replaceChildren();
     receipts.replaceChildren();
+    if (benchmark) benchmark.hidden = false;
     const reply = content.querySelector(".evo-reply");
     if (reply) reply.hidden = true;
   }
@@ -415,6 +440,7 @@ async function openSimulationStage(p, live, showReceipts = false) {
       receipts.innerHTML = result.receipts;
       mountVirtualMouse(visual, preview, version, previewSlot.querySelector("[data-sim-forecast-frame]"));
       cohort.hidden = !result.forecast;
+      if (benchmark) benchmark.hidden = result.fitted;
     }).catch(problem => {
       if (live() && request === sequence) {
         clearPreview(problem.message || "The evidence check did not finish.", true);

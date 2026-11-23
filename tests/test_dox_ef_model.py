@@ -46,7 +46,7 @@ class CardiacCurveTests(unittest.TestCase):
         self.assertEqual(full["points"][0]["contrast"], 0)
         self.assertEqual(zero["points"][-1]["ef"], data["model"]["reference"])
         self.assertLess(full["points"][-1]["ef"], half["points"][-1]["ef"])
-        for invalid in (True, -1, float("nan"), 250, None):
+        for invalid in (True, -1, float("nan"), 250, 10**500, None):
             with self.assertRaises(ValueError):
                 ef.trajectory(data, 0, invalid)
         with self.assertRaises(ValueError):

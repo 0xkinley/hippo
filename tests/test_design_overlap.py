@@ -1,6 +1,7 @@
 import unittest
 
 from evolab.design_workflow import _published_design_overlap
+from evolab.project_agent import _design_alternatives
 
 
 class DesignOverlapTests(unittest.TestCase):
@@ -39,3 +40,16 @@ class DesignOverlapTests(unittest.TestCase):
             with self.subTest(override=override):
                 self.assertIsNone(self.overlap([*self.records[:2], {**self.records[2], **override}]))
         self.assertIsNone(self.overlap(self.records[:2]))
+
+    def test_evo_proposes_another_sex_only_if_the_comparison_is_missing(self):
+        match = self.overlap()
+        alternate = _design_alternatives(self.design, match, self.records)
+        self.assertEqual([item["label"] for item in alternate],
+                         ["Compare the same exposures in male mice", "Measure recovery after day 8",
+                          "Compare a different cumulative dose"])
+
+        later = {**self.records[2], "day": 21}
+        male = {**self.records[2], "sex": "male"}
+        alternate = _design_alternatives(self.design, match, [*self.records, later, male])
+        self.assertEqual([item["label"] for item in alternate],
+                         ["Measure recovery after day 21", "Compare a different cumulative dose"])

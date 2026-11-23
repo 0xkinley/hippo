@@ -2,6 +2,7 @@
 import hashlib
 import json
 import math
+import re
 from collections import Counter
 from functools import lru_cache
 from pathlib import Path
@@ -40,7 +41,12 @@ def _digest(obj):
 
 
 def _number(x):
-    return type(x) in (int, float) and math.isfinite(x)
+    if type(x) not in (int, float):
+        return False
+    try:
+        return math.isfinite(x)
+    except OverflowError:
+        return False
 
 
 def _check(rows):
@@ -160,6 +166,61 @@ def _schedules(rows):
         schedules.append({"days": [d for d,_ in template], "fractions": [mg / row["dose"] for _,mg in row["doses"]],
                           "original_dose": row["dose"], "study": row["study"]})
     return schedules
+
+
+def administration_days(schedule, total, per_dose):
+    """Read an explicit day-zero schedule or a uniform daily/weekly schedule."""
+    text = " ".join((schedule or "").lower().strip().rstrip(".").split())
+    text = re.sub(r",?\s+and\s+", ", ", text)
+    if re.fullmatch(r"(?:one|single) (?:dose|injection|administration)(?: on day 0)?", text):
+        return (0,)
+    explicit = re.fullmatch(r"(?:on )?days? (0(?:\s*,\s*\d+(?:\.\d+)?)+|0)", text)
+    if explicit:
+        days = tuple(float(value) for value in explicit[1].split(","))
+        return days if days == tuple(sorted(set(days))) else ()
+    repeating = re.fullmatch(
+        r"(?:once )?(daily|weekly)(?: (?:for |[x×]\s*)(\d+)(?: (days?|weeks?|doses?|injections?))?)?",
+        text,
+    )
+    if not repeating or (_number(per_dose) and per_dose <= 0):
+        return ()
+    cadence, specified, units = repeating.groups()
+    if units and units.rstrip("s") in ("day", "week") and (cadence, units.rstrip("s")) not in (
+        ("daily", "day"), ("weekly", "week"),
+    ):
+        return ()
+    observed_count = total / per_dose if _number(total) and _number(per_dose) else None
+    if specified:
+        count = int(specified)
+        if observed_count is not None and not math.isclose(observed_count, count):
+            return ()
+    elif _number(observed_count) and math.isclose(observed_count, round(observed_count)):
+        count = round(observed_count)
+    else:
+        return ()
+    interval = 1 if cadence == "daily" else 7
+    return tuple(interval * index for index in range(count)) if 1 <= count <= 32 else ()
+
+
+def schedule_support(summary, days):
+    """Use only observations with the complete requested equal-dose history."""
+    return [dict(row, dose_mg_kg=row["dose"]) for row in summary["training"]
+            if tuple(day for day, _ in row["doses"]) == days
+            and all(math.isclose(mg, row["dose"] / len(days)) for _, mg in row["doses"])]
+
+
+def fitted_forecast(summary, day, total, days):
+    """Predict the group contrast from the frozen fit, without a predictive interval."""
+    mean_effect = prediction(summary["model"], day, [(visit, total / len(days)) for visit in days])["contrast"]
+    check = summary["validation"]
+    first = check["visits"][0]
+    studies = {row["study"]: {"id": row["study"], "title": row["title"], "url": row["url"]}
+               for row in summary["training"]}
+    return {"effect": mean_effect, "day": day, "dose_mg_kg": total, "administration_days": days,
+            "training_studies": summary["studies"], "sources": list(studies.values()), "fingerprint": summary["fingerprint"],
+            "validation": {"mae": check["mae"], "null_mae": check["null_mae"], "visits": len(check["visits"]),
+                           "studies": len({row["study"] for row in check["visits"]}),
+                           "source": {key: first[key] for key in ("title", "url")}}}
 
 
 def trajectory(summary, schedule_index, total):

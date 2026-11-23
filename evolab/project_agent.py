@@ -1,14 +1,14 @@
 """Evo's project suggestions and researcher-approved tool receipts."""
 
-from . import design_workflow, evidence, lifecycle, study_types
+from . import design_workflow, evidence, lifecycle, study_types, virtual_mouse
 from .storage import file_lock, read_json, utc_now, write_json
 
 
-def _step(key, stage, label, reason):
-    return {"key": key, "stage": stage, "label": label, "reason": reason, "by": "EvoLab project rules"}
+def _step(key, stage, label, reason, **details):
+    return {"key": key, "stage": stage, "label": label, "reason": reason, "by": "EvoLab project rules", **details}
 
 
-def suggest(store, project):
+def _overview_step(store, project):
     stages = project["stages"]
     workflow = study_types.for_project(project)
     if not project.get("confirmed_at"):
@@ -42,6 +42,118 @@ def suggest(store, project):
                  "Your simulation is saved. Keep the locked plan handy when you collect your measurements.")
 
 
+def _know_step(store, project, overview):
+    if not project.get("confirmed_at"):
+        return overview
+    if project["stages"]["know"]["status"] != "done":
+        return _step("check-terms", "ask", "Review the saved search terms",
+                     "The search still has work to do. Check whether its starting terms cover the question.")
+    folder, rows = design_workflow.current_evidence(store, project)
+    count = len(evidence.eligible_publications(rows))
+    if count < 5:
+        publications = "One publication supplied" if count == 1 else f"{count} publications supplied"
+        return _step("widen-search", "ask", "Widen the search",
+                     f"{publications} usable evidence. Try related terms or remove one restrictive concept.")
+    if overview["stage"] != "know":
+        return overview
+    if study_types.for_project(project)["design_available"]:
+        matrix = design_workflow.design_context(folder, rows)
+        leads = [(row, cell["review"]) for row in matrix["rows"] for cell in row["cells"]
+                 if not cell["count"] and cell["review"].get("opportunity")]
+        if leads:
+            _, lead = max(leads, key=lambda item: (bool(item[0].get("derived")), len(item[1]["related_pmids"])))
+            return _step("design-gap:" + lead["plan_id"], "design", "Explore a design for this gap", lead["opportunity"],
+                         section=lead["plan_id"])
+    return _step("review-search-scope", "ask", "Review the search scope",
+                 "Check that the reviewed studies match the population and comparisons in your question.")
+
+
+def _design_alternatives(design, match, records):
+    arm = next((a for a in design["arms"][1:] if a["intervention"] and a["coexposure"]), design["arms"][1])
+    dose = arm["cumulative_dose_mg_kg"]
+    query = virtual_mouse._context(design_workflow._arm_query(
+        design, arm, design["primary_outcome"], match["planned_day"], dose, arm["coexposure"]))
+    comparable = [r for r in records if virtual_mouse._comparable(r, query)
+                  and (not query["strain"] or virtual_mouse._norm(r.get("strain")) in ("", virtual_mouse._norm(query["strain"])))]
+    # Include abstracts describing the comparison without a reported dose or day when checking sex coverage.
+    same_dose = [r for r in comparable if r.get("dose_status") == "unreported" or r.get("dose_mg_kg") == dose]
+    sex = virtual_mouse._norm(query["sex"])
+    other_sex = {"male": "female", "female": "male"}.get(sex)
+    reported_sexes = {virtual_mouse._norm(r.get("sex")).replace("/", " ") for r in same_dose}
+    alternatives = []
+    if other_sex and not any(other_sex in r.split() or other_sex + "s" in r.split()
+                             or r in {"both", "both sexes", "mixed"} for r in reported_sexes):
+        alternatives.append({"label": f"Compare the same exposures in {other_sex} mice",
+                             "reason": f"The nearby comparison used {sex} mice. Check full papers for a matched {other_sex} cohort."})
+    elif not other_sex:
+        alternatives.append({"label": "Compare the responses by sex",
+                             "reason": "Check whether the matching papers report separate results by sex before planning this comparison."})
+    days = [r["day"] for r in same_dose if r.get("day") is not None
+            and (not sex or virtual_mouse._norm(r.get("sex")) in ("", sex))]
+    latest = max([match["planned_day"], *days])
+    alternatives.append({"label": f"Measure recovery after day {latest:g}",
+                         "reason": "Add a later visit after treatment ends to test whether the difference persists or recovers."})
+    if dose is not None:
+        known_doses = sorted({r["dose_mg_kg"] for r in comparable if r.get("dose_mg_kg") is not None
+                              and r.get("day") is not None and abs(r["day"] - match["planned_day"]) <= 1})
+        covered = ", ".join(f"{value:g}" for value in known_doses) or f"{dose:g}"
+        alternatives.append({"label": "Compare a different cumulative dose",
+                             "reason": f"Nearby visits document {covered} mg/kg. Check full papers before choosing another dose for the same comparison."})
+    elif len(alternatives) == 1 and match["planned_day"] > 1:
+        alternatives.append({"label": "Check when the response first appears",
+                             "reason": "Check for early visits in the full papers, then consider measuring before the main assessment."})
+    return alternatives
+
+
+def _design_step(store, project, workflow, overview):
+    if not workflow["design_available"] or project["stages"]["know"]["status"] != "done":
+        return overview
+    design_state = project.get("experiment_design") or {}
+    versions = design_state.get("versions", [])
+    design = design_state.get("draft") or (versions[-1]["design"] if versions else None)
+    if design:
+        folder, rows = design_workflow.current_evidence(store, project)
+        observed = virtual_mouse.records(folder, rows, include_calibration=False)
+        publications = evidence.eligible_publications(rows)
+        match = design_workflow._published_design_overlap(design, observed["quantitative"], publications)
+        if match:
+            candidates = _design_alternatives(design, match, observed["quantitative"] + observed["direction_only"])
+            if len(candidates) >= 2:
+                return _step("check-near-replication", "know", "Check these follow-up questions in Know",
+                             f"The reviewed evidence has a matching comparison at day {match['day']:g}. "
+                             "These follow-up questions change the design beyond that comparison. Verify coverage in the papers.",
+                             alternatives=candidates)
+    if versions and workflow["simulate"]:
+        return _step("check-scenario", "simulate", "Check the planned settings",
+                     "Use the locked design to see what the published data can support.")
+    return _step("design-evidence", "know", "Check the evidence behind the design",
+                 "Use the reviewed comparisons to justify the groups, measurements and timing.")
+
+
+def suggest(store, project, page="project"):
+    if page not in ("project", *lifecycle.STAGES, "screening"):
+        raise ValueError("Choose a valid Evo page.")
+    if page == "screening":
+        page = "know"
+    overview = _overview_step(store, project)
+    if page == "project":
+        return overview
+    if page == "ask":
+        if project.get("confirmed_at"):
+            return _step("open-know", "know", "Open the evidence review",
+                         "Your confirmed terms are ready to use or review in Know.")
+        return _step("wait-for-question", None, "", "Know becomes available after the study question is confirmed.")
+    if page == "know":
+        return _know_step(store, project, overview)
+    if page == "design":
+        return _design_step(store, project, study_types.for_project(project), overview)
+    if page == "simulate" and overview["stage"] == "simulate":
+        return _step("simulation-plan", "design", "Review the locked design",
+                     "Use the planned groups and visits to decide what to keep fixed when checking other settings.")
+    # Analyse and Write inherit the project next step until their workflows are available.
+    return overview
+
+
 def _notebook_path(store, project):
     return lifecycle.project_dir(store, project["id"]) / "evo-notebook.json"
 
@@ -65,8 +177,8 @@ def _record(store, project, action, tool, result, *, data_kind=None):
 
 
 def approve(store, project, payload):
-    step = suggest(store, project)
-    if payload.get("key") != step["key"]:
+    step = suggest(store, project, payload.get("page", "project"))
+    if not step["stage"] or payload.get("key") != step["key"]:
         raise ValueError("Evo has a different next step now. Reload the project for the latest suggestion.")
     _record(store, project, step["label"], "Project navigation", f"Researcher approved opening {step['stage'].title()}.")
     return step
@@ -84,8 +196,13 @@ def what_if(store, project, payload):
                    f"{scale}. The {interval} is {low:+.3g} to {high:+.3g} {scale}.")
         if prediction.get("assumption"):
             message += " " + prediction["assumption"]
+    elif fitted := prediction.get("model_forecast"):
+        check = fitted["validation"]
+        message = (f"The drug-only model estimates {fitted['effect']:+.1f} EF percentage points on day {fitted['day']:g}. "
+                   f"Held-out mean absolute error was {check['mae']:.1f} points versus {check['null_mae']:.1f} assuming no effect. "
+                   "Between-study uncertainty and individual animal variability are unknown.")
     else:
-        message = prediction["reason"]
+        message = " ".join(filter(None, (prediction["reason"], result.get("model_note"))))
     action = f"Checked {result['arm_name']} for {result['endpoint']} on day {result['day']:g}."
     entry = _record(store, project, action, "Virtual mouse what-if", message, data_kind=result["data_kind"])
     return {**result, "message": message, "notebook_entry": entry}

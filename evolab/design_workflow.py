@@ -392,18 +392,72 @@ def _simulation_scenario(store, project, payload):
     return version, index, query
 
 
+def _fitted_ef(design, arm, query):
+    """Point forecast and nearby fitted settings for the bundled drug-alone model."""
+    scope = dox_ef_model.scope()
+    if (virtual_mouse._norm(query["species"]) != scope["species"]
+            or virtual_mouse._endpoint(query["endpoint"]) not in scope["endpoints"]
+            or virtual_mouse._norm(arm["intervention"]) not in scope["exposures"]):
+        return None, "", []
+    if arm["coexposure"]:
+        return None, "The fitted EF model covers the drug alone. Select a drug-only group to check its scope.", []
+    control = design["arms"][0]
+    vehicle = virtual_mouse._norm(control["intervention"])
+    reference_name = re.sub(r"[()]", "", virtual_mouse._norm(control["name"]))
+    if (control["coexposure"] or vehicle not in ("", "saline", "vehicle")
+            or not (vehicle or re.fullmatch(r"(?:control )?(?:saline|vehicle)(?: control| only| group)?", reference_name))):
+        return None, "The fitted EF model needs a saline or vehicle control group.", []
+    route = re.sub(r"[.\s]", "", virtual_mouse._norm(arm.get("route")))
+    if route not in ("ip", "ipinjection", "intraperitoneal", "intraperitonealinjection", "intraperitoneal(ip)"):
+        return None, "The fitted EF model needs a documented intraperitoneal route in the locked design.", []
+    locked_total = arm["cumulative_dose_mg_kg"]
+    per_dose = arm.get("dose_mg_kg")
+    days = dox_ef_model.administration_days(arm.get("schedule", ""), locked_total, per_dose)
+    if not days or (per_dose is not None and locked_total is not None
+                    and not math.isclose(len(days) * per_dose, locked_total)):
+        return None, "The fitted EF model needs an unambiguous administration schedule starting on day zero.", []
+    dose, day = query["dose_mg_kg"], query["day"]
+    if dose is None or dose <= 0:
+        return None, "The fitted EF model needs a positive cumulative dose.", []
+    summary = dox_ef_model.report()
+    support = dox_ef_model.schedule_support(summary, days)
+    if not support:
+        return None, "The locked administration schedule is outside the fitted EF model’s training support.", []
+    if virtual_mouse._inside_observed_settings(support, query):
+        return dox_ef_model.fitted_forecast(summary, day, dose, days), "", []
+    settings = {(row["day"], row["dose_mg_kg"]) for row in support}
+    nearby = sorted(settings, key=lambda setting: (
+        abs(setting[0] - day) / max(day, 1) + abs(setting[1] - dose) / max(dose, 1), setting,
+    ))
+    return None, "The requested day and dose are outside the fitted EF model’s joint support for this schedule.", [
+        {"day": visit, "dose": total, "kind": "fitted", "studies": summary["studies"], "observations": []}
+        for visit, total in nearby[:2]
+    ]
+
+
 def preview_simulation(store, project, payload):
     """Check one what-if with the same locked design and evidence as a saved run."""
     version, index, query = _simulation_scenario(store, project, payload)
     folder, rows = current_evidence(store, project)
     records = virtual_mouse.records(folder, rows)
     calibration = virtual_mouse.calibrated_context(store.root)
-    arm = version["design"]["arms"][index]
+    design = version["design"]
+    arm = design["arms"][index]
     prediction = virtual_mouse.predict(records, query, calibration)
     observations, options = virtual_mouse.preview_settings(records, prediction, calibration)
+    model_note = ""
+    if prediction["status"] != "predicted":
+        fitted, model_note, fitted_options = _fitted_ef(design, arm, query)
+        if fitted:
+            prediction["model_forecast"] = fitted
+        if fitted_options:
+            known = {(option["day"], option["dose"]) for option in options}
+            options.extend(option for option in fitted_options if (option["day"], option["dose"]) not in known)
+            options.sort(key=lambda option: abs(option["day"] - query["day"]) / max(query["day"], 1) +
+                         abs((option["dose"] or 0) - (query["dose_mg_kg"] or 0)) / max(query["dose_mg_kg"] or 0, 1))
     return {"data_kind": virtual_mouse.STAMP, "arm": index, "arm_name": arm["name"],
             "endpoint": query["endpoint"], "day": query["day"], "prediction": prediction,
-            "observations": observations, "options": options}
+            "observations": observations, "options": options, "model_note": model_note}
 
 
 def simulate(store, project, payload):
@@ -422,7 +476,12 @@ def simulate(store, project, payload):
     for i, arm in enumerate(arms[1:], start=1):
         query = selected_query if i == index else _arm_query(
             design, arm, endpoint, day, arm["cumulative_dose_mg_kg"], arm["coexposure"])
-        predictions[arm["name"]] = virtual_mouse.predict(records, query, calibration)
+        prediction = virtual_mouse.predict(records, query, calibration)
+        if prediction["status"] != "predicted":
+            fitted, _, _ = _fitted_ef(design, arm, query)
+            if fitted:
+                prediction["model_forecast"] = fitted
+        predictions[arm["name"]] = prediction
     selected = predictions[arms[index]["name"]]
     planned_days = {x for t in design["time_points"] if (x := virtual_mouse._day(t)) is not None}
     planned_settings = (day in planned_days and
