@@ -41,21 +41,14 @@ def _update(folder, **updates):
         return state
 
 
-def _folder(store, identifier):
-    folder = lifecycle.project_dir(store, identifier)
-    if not (folder / "project.json").is_file():
-        raise FileNotFoundError("Unknown research project.")
-    return folder
-
-
-def _details(store, folder, state):
-    project = lifecycle.load(store, folder.name)
+def _details(store, project, folder, state):
     review = store.root / "review-plans" / (project.get("review_id") or "unconfirmed")
     return know_progress.describe(folder, review, state)
 
 
 def status(store, identifier):
-    folder = _folder(store, identifier)
+    project = lifecycle.load(store, identifier)
+    folder = lifecycle.evidence_dir(store, project)
     state = _read_job(folder)
     if state["status"] in ACTIVE:
         try:
@@ -67,11 +60,11 @@ def status(store, identifier):
                                     message="The server stopped. Resume from the last saved paper.")
         except BlockingIOError:
             pass
-    return _details(store, folder, state)
+    return _details(store, project, folder, state)
 
 
-def resources(store, identifier):
-    path = _folder(store, identifier) / "know-sources.json"
+def resources(store, identifier, *, project=None):
+    path = lifecycle.evidence_dir(store, project or lifecycle.load(store, identifier)) / "know-sources.json"
     sources = read_json(path) if path.exists() else {}
     return {**{key: sources.get(key, {}).get("matches", []) for key in ("trials", "geo", "openml")},
             "terms": {key: source["terms"] for key, source in sources.items()},
@@ -80,21 +73,32 @@ def resources(store, identifier):
             "geo_total": sources.get("geo", {}).get("total")}
 
 
-def start(store, identifier):
-    folder = _folder(store, identifier)
+def start(store, identifier, *, rerun=None):
+    project_folder = lifecycle.project_dir(store, identifier)
     owner = ExitStack()
     try:
-        with file_lock(folder / "project.lock", blocking=True):
+        with file_lock(project_folder / "project.lock", blocking=True):
             project = lifecycle.load(store, identifier)
             if not project.get("confirmed_at") or not project.get("review_id"):
                 raise ValueError("Confirm the question and search terms in Ask first.")
+            if rerun is not None and rerun.get("review_id") == project["review_id"]:
+                previous = lifecycle.evidence_dir(store, project)
+                try:
+                    with file_lock(previous / "know-worker.lock"):
+                        project = lifecycle.save_search(store, project, rerun, rerun=True)
+                except BlockingIOError as exc:
+                    raise ValueError("Pause the evidence search in Know before starting another version.") from exc
+            elif rerun is not None:
+                # A retry with the previous version ID can attach to the same new search.
+                project = lifecycle.save_search(store, project, rerun, rerun=True)
+            folder = lifecycle.evidence_dir(store, project)
             try:
                 owner.enter_context(file_lock(folder / "know-worker.lock"))
             except BlockingIOError:
-                return _details(store, folder, _read_job(folder))
+                return _details(store, project, folder, _read_job(folder))
             previous = _read_job(folder)
             if previous["status"] == "done":
-                completed = _details(store, folder, previous)
+                completed = _details(store, project, folder, previous)
                 if completed["status"] == "done":
                     owner.close()
                     return completed
@@ -107,26 +111,29 @@ def start(store, identifier):
     except BaseException:
         owner.close()
         raise
-    return _details(store, folder, state)
+    return _details(store, project, folder, state)
 
 
 def stop(store, identifier):
-    folder = _folder(store, identifier)
+    project = lifecycle.load(store, identifier)
+    folder = lifecycle.evidence_dir(store, project)
     with file_lock(folder / "know-status.lock", blocking=True):
         state = _read_job(folder)
         if state["status"] == "running":
             state.update(status="stopping", message="Stopping after the current paper or source.", updated=utc_now())
             write_json(folder / "know-job.json", state)
-        return _details(store, folder, state)
+        return _details(store, project, folder, state)
 
 
-def set_inclusion(store, identifier, pmid, *, digest, include, note=""):
+def set_inclusion(store, identifier, pmid, *, digest, include, note="", expected_review=None):
     """Save a screening exception and reconcile the local queue without starting a search."""
-    folder = _folder(store, identifier)
+    project = lifecycle.load(store, identifier)
+    folder = lifecycle.evidence_dir(store, project)
     try:
         with file_lock(folder / "know-worker.lock"):
-            project = lifecycle.load(store, identifier)
             review_id = project.get("review_id")
+            if (expected_review is not None and expected_review != review_id) or lifecycle.load(store, identifier).get("review_id") != review_id:
+                raise ValueError("This search is no longer active. Reopen Know to edit the current review.")
             if not project.get("confirmed_at") or not review_id:
                 raise ValueError("Confirm the research question before editing screening decisions.")
             screening.set_inclusion(store, review_id, pmid, digest=digest, include=include, note=note)

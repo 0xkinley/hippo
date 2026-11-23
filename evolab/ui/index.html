@@ -23,23 +23,26 @@
   <script src="/multisite.js" defer></script>
 </head>
 <body>
-  <div class="ticker" aria-hidden="true"><div id="ticker-track"></div></div>
   <header class="topnav">
     <a class="brand" href="#home"><span class="brand-icon" aria-hidden="true">✺</span>evolab</a>
-    <nav class="global-nav" aria-label="Scientist">
-      <a href="#home" data-page="home">my research</a>
-      <a href="#scientist" data-page="scientist">the scientist</a>
-      <a href="#memory" data-page="memory">memory</a>
-      <a href="#methods" data-page="methods">research methods</a>
+    <nav class="global-nav" aria-label="Main navigation">
+      <a href="#home" data-page="home">My projects</a>
+      <a href="#library" data-page="library">Library</a>
+      <a href="#methods" data-page="methods">Methods guide</a>
     </nav>
-    <button id="new-research" class="primary new-study" type="button"><span aria-hidden="true">＋</span> new research</button>
-    <button id="new-project" class="quiet" type="button">or try an example</button>
+    <label class="theme-choice"><span class="sr-only">Color theme</span>
+      <select id="theme-choice">
+        <option value="system">System</option>
+        <option value="light">Paper</option>
+        <option value="dark">Dark</option>
+      </select>
+    </label>
+    <button id="new-research" class="primary new-study" type="button"><span aria-hidden="true">＋</span> New project</button>
   </header>
   <div class="studybar">
     <div class="project-section">
       <label for="project-select">study</label>
       <select id="project-select" aria-label="Choose a research study"></select>
-      <button id="new-project-side" class="quiet" type="button" hidden>＋ New study</button>
     </div>
     <nav class="study-nav" aria-label="Study">
       <a href="#overview" data-page="overview">overview</a>
@@ -49,7 +52,6 @@
       <a href="#evidence" data-page="evidence">receipts</a>
       <a href="#publish" data-page="publish">publish</a>
     </nav>
-    <span class="sr-only" id="page-label">Overview</span>
   </div>
   <main>
     <div id="notice" role="status" hidden></div>

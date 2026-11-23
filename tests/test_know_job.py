@@ -7,7 +7,7 @@ from contextlib import ExitStack
 from unittest.mock import patch
 from urllib.request import Request
 
-from evolab import evidence, geo_search, know_job, lifecycle, literature_http, openai_review, pubmed_review, screening
+from evolab import evidence, geo_search, know_job, lifecycle, literature_http, openai_review, pubmed_review, review_plan, screening
 from evolab.storage import Store, file_lock, read_json, write_json
 
 
@@ -146,11 +146,47 @@ class KnowJobTests(unittest.TestCase):
             self.assertEqual(know_job.start(self.store, self.id)["status"], "running")
             with self.assertRaisesRegex(ValueError, "already uses"):
                 lifecycle.confirm(self.store, self.id, {"fields": self.fields, "query": "another"})
+            with self.assertRaisesRegex(ValueError, "Pause"):
+                know_job.start(self.store, self.id, rerun={"fields": self.fields, "query":"another",
+                                                          "review_id":lifecycle.load(self.store, self.id)["review_id"]})
             self.assertEqual(know_job.stop(self.store, self.id)["status"], "stopping")
         finally:
             release.set()
         self.assertEqual(self.wait()["status"], "stopped")
         self.assertEqual(self.pubmed.call_count, 1)
+
+    def test_rerun_creates_a_new_review_and_leaves_every_previous_checkpoint_intact(self):
+        previous = self.confirm()
+        know_job.start(self.store, self.id)
+        self.assertEqual(self.wait()["status"], "done")
+        old_review = self.store.root / "review-plans" / previous["review_id"]
+        kept_paths = [self.folder / name for name in ("know-job.json", "know-sources.json", "evidence.json")] + [
+            old_review / name for name in ("pubmed.json", "screening.json")]
+        original = {path: path.read_bytes() for path in kept_paths}
+        simulation = self.folder / "simulations" / "saved.json"
+        write_json(simulation, {"data_kind":"SIMULATED – virtual mouse"})
+        lifecycle.update_stage(self.store, self.id, "simulate", {"status": "done", "summary": "Simulation saved."})
+
+        # Even identical terms run against a newly versioned protocol, while transport retries reuse it.
+        payload = {"fields":self.fields, "query":self.query, "review_id":previous["review_id"]}
+        self.assertEqual(know_job.start(self.store, self.id, rerun=payload)["status"], "running")
+        self.assertEqual(self.wait()["status"], "done")
+        active = lifecycle.load(self.store, self.id)
+        self.assertEqual(active["search_version"], 2)
+        self.assertEqual(active["search_history"][0]["review_id"], previous["review_id"])
+        self.assertNotEqual(active["review_id"], previous["review_id"])
+        self.assertEqual(review_plan.load(self.store, active["review_id"])["search_version"], 2)
+        self.assertTrue(review_plan.managed_by_know(self.store, review_plan.load(self.store, previous["review_id"])))
+        self.assertTrue((lifecycle.evidence_dir(self.store, active) / "evidence.json").is_file())
+        self.assertEqual({path: path.read_bytes() for path in kept_paths}, original)
+        self.assertTrue(simulation.is_file())
+        self.assertEqual(active["stages"]["simulate"]["status"], "needs attention")
+        self.assertEqual(know_job.start(self.store, self.id, rerun=payload)["status"], "done")
+        self.assertEqual(self.pubmed.call_count, 2)
+        with self.assertRaisesRegex(ValueError, "another view"):
+            know_job.start(self.store, self.id, rerun={**payload, "query":"stale changed query"})
+        with self.assertRaisesRegex(ValueError, "no longer active"):
+            know_job.set_inclusion(self.store, self.id, "1", digest="old", include=False, expected_review=previous["review_id"])
 
     def test_include_rat_as_exception_extract_once_and_restore_original_screening(self):
         project = self.confirm()

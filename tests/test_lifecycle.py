@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from evolab import design_workflow, experiment_design, lifecycle, openai_review, screening, server, study_types
+from evolab import design_workflow, experiment_design, know_job, lifecycle, openai_review, screening, server, study_types
 from evolab.storage import Store, read_json, write_json
 
 
@@ -86,6 +86,8 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual(self.request(review_url + "/pubmed", {})[0], 400)
         self.assertEqual(self.request(review_url + "/pubmed")[0], 200)
         self.assertEqual(self.request(base + "/evidence")[1], [])
+        self.assertEqual(self.request(base + "/findings"), (200, {"included_count": 0, "publication_count": 0,
+                                                               "finding": None, "comparison": None}))
         self.assertEqual(self.request(base + "/gap")[1]["matrix"]["rows"], [])
         self.assertEqual(self.request(base + "/gap/phrase", {"gap": {"endpoint": "invented"}})[0], 400)
         self.assertEqual(self.request(base + "/evidence/1", {"fields": {}})[0], 404)
@@ -217,6 +219,35 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual(draft["query"], "(sleep restriction) AND (caffeine) AND (anxiety) AND (mice)")
         self.assertFalse(any(draft["fields"].values()))
 
+    def test_ask_rerun_keeps_the_confirmed_legacy_search_until_explicit_approval(self):
+        _, project = self.request(data={"question":"Does sleep restriction worsen caffeine-induced anxiety in mice?"})
+        base = "/" + project["id"]
+        old_fields = dict(self.fields, outcomes="caffeine-induced anxiety")
+        _, previous = self.request(base + "/ask/confirm", {"fields":old_fields, "query":"old search terms"})
+        stored = lifecycle.project_dir(self.store, project["id"]) / "know-job.json"
+        write_json(stored, {**know_job.IDLE, "status":"stopped", "review_id":previous["review_id"]})
+        self.assertEqual(previous["ask_correction"]["fields"]["exposure"], "sleep restriction, caffeine")
+        self.assertEqual(previous["ask_correction"]["fields"]["outcomes"], "anxiety")
+        self.assertEqual(self.request(base)[1]["query"], "old search terms")
+        payload = {**previous["ask_correction"], "review_id":previous["review_id"]}
+        with patch.object(know_job, "_collect", return_value=({}, 0, 0, 0)) as collect:
+            status, job = self.request(base + "/ask/rerun", payload)
+            self.assertEqual(status, 202)
+            self.assertEqual(job["status"], "running")
+            deadline = time.monotonic() + 3
+            while time.monotonic() < deadline and self.request(base + "/know")[1]["status"] in know_job.ACTIVE:
+                time.sleep(.01)
+            self.assertEqual(self.request(base + "/know")[1]["status"], "done")
+            collect.assert_called_once()
+        active = self.request(base)[1]
+        self.assertNotIn("ask_correction", active)
+        self.assertEqual(active["search_history"][0]["query"], "old search terms")
+        self.assertEqual(active["question_structured"]["outcomes"], "anxiety")
+        self.assertEqual(read_json(stored)["status"], "stopped")
+        prior_url = "/api/research/review-plans/" + previous["review_id"] + "/pubmed"
+        self.assertEqual(self.request(prior_url)[1]["query"], "old search terms")
+        self.assertEqual(self.request(prior_url, {})[0], 400)
+
     def test_gap_to_locked_design_and_seeded_cohort_download(self):
         base = self.project()
         _, project = self.request(base + "/ask/confirm", {"fields": self.fields, "query": "sleep AND memory"})
@@ -285,6 +316,13 @@ class LifecycleTests(unittest.TestCase):
                            "dose_status":"not applicable", "unit":"points", "control_mean":50, "control_sd":3,
                            "control_n":10, "treated_mean":54 + i, "treated_sd":4, "treated_n":9}
             self.assertEqual(self.request(base + "/simulate/measurement", measurement)[0], 200)
+        status, summary = self.request(base + "/findings")
+        self.assertEqual(status, 200)
+        self.assertEqual(summary["publication_count"], 2)
+        self.assertEqual(summary["finding"]["kind"], "published_measurement")
+        self.assertEqual(summary["finding"]["pmid"], "10")
+        self.assertEqual(summary["finding"]["locator"], "Supplemental table A")
+        self.assertIsNone(summary["comparison"])
         _, forecast = self.request(base + "/simulate/what-if", {**params, "via":"evo"})
         self.assertEqual(forecast["prediction"]["status"], "predicted")
         self.assertEqual(forecast["prediction"]["studies"], ["10", "20"])

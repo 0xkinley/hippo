@@ -53,7 +53,8 @@ test("one simulator form opens at the locked settings for the combined group", (
 function previewFixture() {
   const combined = {pmid:"123", cohort_id:"one cohort", comparator:"Saline", exposure:"Drug", coexposure:"Stress",
     record_type:"arms", endpoint:"Ejection fraction", control_mean:45, control_n:7, control_sd:6,
-    treated_mean:32.1, treated_n:6, day:27, dose_mg_kg:24, effect:-12.9, scale:"percentage_points", unit:"%"};
+    treated_mean:32.1, treated_n:6, day:27, dose_mg_kg:24, dose_status:"reported", effect:-12.9,
+    species:"mouse", strain:"C57BL/6N", sex:"female", scale:"percentage_points", unit:"%"};
   const drugOnly = {...combined, coexposure:"", effect:-5.6, treated_mean:39.4};
   const preview = {endpoint:"Ejection fraction", day:28, arm_name:"Combined <treatment>", data_kind:"SIMULATED – virtual mouse",
     prediction:{status:"outside the evidence", reason:"Outside bounds.", scale:"percentage_points",
@@ -65,7 +66,8 @@ function previewFixture() {
 test("nearby measured settings lead with the effect and same-control comparison without inventing a forecast", () => {
   const {preview,state} = previewFixture();
   const view = ctx.simPreviewView(preview,state,[]);
-  assert.match(view.title,/12.9 points lower with both exposures/);
+  assert.match(view.title,/12\.9 points lower versus Saline/);
+  assert.match(view.caption,/One published study · day 27 · Drug \+ Stress/);
   assert.match(view.html,/can’t forecast day 28 at 24 mg\/kg\. The nearest measured setting is day 27/);
   assert.match(view.html,/Try day 27 \(1 study\)/);
   assert.match(view.html,/−12.9/);
@@ -81,10 +83,13 @@ test("same comparator labels do not join contrasts from different animals, sourc
   const {combined,drugOnly} = previewFixture();
   for (const different of [
     {cohort_id:"another cohort"}, {pmid:"another study"}, {control_mean:49}, {control_n:5}, {day:28}, {dose_mg_kg:16},
+    {control_sd:7}, {species:"rat"}, {strain:"BALB/c"}, {sex:"male"}, {unit:"fraction"}, {dose_status:"unreported"},
+    {record_type:"effect"},
   ]) {
     assert.equal(ctx.simObservationPair(combined,[{...drugOnly,...different}]), null);
   }
   assert.equal(ctx.simObservationPair(combined,[drugOnly]), drugOnly);
+  assert.equal(ctx.simObservationPair({...combined, control_sd:undefined},[{...drugOnly, control_sd:undefined}]), null);
   assert.equal(ctx.simObservationPair(combined,[drugOnly,{...drugOnly,effect:0}]), null);
 });
 
@@ -103,6 +108,71 @@ test("forecasts, observed alternatives, and missing sources each offer a relevan
   assert.match(measured.html,/Add a publication measurement/);
   const absent = ctx.simPreviewView({...preview,options:[]},{id:"demo",records:{quantitative:[],eligible_pmids:[]}},[]);
   assert.match(absent.html,/Review the papers in Know/);
+});
+
+test("the preview distinguishes conditional ranges and keeps limitations with the receipts", () => {
+  const {preview,state} = previewFixture();
+  const forecast = ctx.simPreviewView({...preview,prediction:{...preview.prediction,status:"predicted",
+    effect:-3,prediction_interval:[-7,1],case:"additive",assumption:"No interaction assumed.",
+    warnings:["Few independent studies.", "The unmeasured interaction could move the effect outside this range."]}},state,[]);
+  assert.match(forecast.html, /Conditional 95% prediction interval −7 to \+1/);
+  assert.match(forecast.html, /No interaction assumed/);
+  assert.doesNotMatch(forecast.html, /Few independent studies/);
+  assert.match(forecast.receipts, /Forecast limits[\s\S]*Few independent studies[\s\S]*unmeasured interaction/);
+});
+
+test("editing pending settings and a failed preview clear the previous result and offer a retry", async () => {
+  const {preview,state} = previewFixture();
+  const element = () => ({
+    innerHTML:"", textContent:"", listeners:{},
+    addEventListener(type, fn) { this.listeners[type] = fn; },
+    setAttribute() {}, removeAttribute() {},
+    replaceChildren() { this.innerHTML = ""; },
+    focus() {},
+  });
+  const heading = element(), result = element(), visual = element(), source = element(), cohort = element();
+  const form = element(), host = element(), error = element();
+  const day = {value:"28", valueAsNumber:28, validity:{valid:true}};
+  form.elements = {day, dose:{value:"24", valueAsNumber:24, validity:{valid:true}},
+    arm:{value:"2", focus() {}}, endpoint:{value:"Ejection fraction"}, coexposure:{checked:true}};
+  form.querySelector = selector => ({".form-error":error}[selector]);
+  result.querySelector = () => null;
+  host.querySelector = selector => ({
+    "#m2-run":form, "[data-sim-preview]":result, "[data-sim-visual]":visual, "[data-sim-sources]":source, ".sim-cohort":cohort,
+  }[selector]);
+  const content = element();
+  content.querySelector = selector => ({"#m2-sim-stage":host, ".lc-header h1":heading}[selector]);
+  let previewCount = 0;
+  const integration = vm.createContext({...ctx, content, lcHeader:() => "", renderMeasurementPanel:() => "",
+    simBenchmarkCard:() => "", mountVirtualMouse: slot => { slot.innerHTML = "Replay illustration"; },
+    api: async route => {
+      if (route.endsWith("/what-if")) {
+        if (++previewCount === 2) throw Error("Evidence check interrupted.");
+        return preview;
+      }
+      if (route.endsWith("/simulate")) return {...state, version, calibration:{}};
+      return [];
+    },
+  });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../evolab/ui/simulate.js"), "utf8"), integration);
+  await integration.openSimulationStage({id:"demo"}, () => true);
+  assert.match(result.innerHTML, /Try day 27/);
+  assert.match(heading.textContent, /12.9 points lower/);
+  assert.match(visual.innerHTML, /Replay illustration/);
+  assert.match(source.innerHTML, /PMID 123/);
+  form.listeners.input({target:day});
+  assert.match(heading.textContent, /Check what your design might show/);
+  assert.match(result.innerHTML, /data-sim-retry/);
+  assert.doesNotMatch(result.innerHTML, /Try day 27|−12.9/);
+  assert.equal(visual.innerHTML, "");
+  assert.equal(source.innerHTML, "");
+  await host.listeners.click({target:{closest:() => ({
+    hasAttribute: name => name === "data-sim-retry",
+  })}});
+  assert.match(result.innerHTML, /Evidence check interrupted/);
+  assert.match(result.innerHTML, /data-sim-retry/);
+  assert.equal(visual.innerHTML, "");
+  assert.equal(cohort.hidden, true);
 });
 
 test("forecast coverage and virtual cohort availability report independent outcomes", () => {
@@ -165,5 +235,6 @@ test("supported direct and additive estimates disclose the calculation used for 
   ]}}});
   assert.match(additive, /Drug &lt;A(?:>|&gt;) \(-4\) \+ Stress \(1\) ≈ -3 Percentage points/);
   assert.match(additive, /no-interaction assumption/);
+  assert.match(additive, /Conditional 95% prediction interval/);
   assert.doesNotMatch(additive, /Saved random-effects method|Drug <A>/);
 });

@@ -8,6 +8,7 @@ const ctx = vm.createContext({
   escapeHTML: value => String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll('"', "&quot;"),
   lcHref: (id, route) => "#research/" + id + "/" + route,
   lcPanel: (title, body) => '<section><h2>' + title + '</h2>' + body + '</section>',
+  contextLine: row => row.intervention,
   citationChips: ids => ids.map(id => "PMID " + id).join(" "),
 });
 vm.runInContext(fs.readFileSync(path.join(__dirname,"../evolab/ui/design.js"),"utf8"),ctx);
@@ -34,6 +35,56 @@ test("reloading an active proposal follows its comparison and a stale link selec
   const locked = ctx.initialDesignChoice(gaps,{...state,draft:null,versions:[{design:b}]},{});
   assert.equal(locked.selected,"b");
   assert.equal(locked.editing,null);
+});
+
+test("a new design starts with a comparison selected in Know, without a dropdown", () => {
+  const empty = {versions:[], draft:null, candidates:[]};
+  assert.equal(ctx.initialDesignChoice(gaps,empty,{}).selected,undefined);
+  const project = {id:"project", stages:{know:{status:"done"}}};
+  const prompt = ctx.designComparisonCard(project, undefined, false, "");
+  assert.match(prompt, /Pick a comparison in Know/);
+  assert.match(prompt, /#research\/project\/know/);
+  const selected = ctx.designComparisonCard(project, {
+    id:"a", endpoint:"Outcome", row:{intervention:"Treatment"}, pmids:["1"], reason:"Related source",
+  }, false, "");
+  assert.match(selected, /Outcome/);
+  assert.match(selected, /Change comparison/);
+  assert.match(selected, /#research\/project\/know\/a/);
+  assert.doesNotMatch(selected, /<select/);
+});
+
+test("Design presents the near-replication and planned sample size outside the protocol drawer", () => {
+  const design = {
+    ...a, title:"Study design", question:"Measure the outcome", layout:"factorial_2x2",
+    primary_outcome:"Outcome", species:"mouse", time_points:["Day 8"], n_per_group:46,
+    arms:[{name:"Control"},{name:"A"},{name:"B"},{name:"A + B"}], gap:{},
+    source_records:[], choice_sources:[], analysis_plan:[], arrive:[],
+    power:{n_per_group:46,enrolled_total:184,inputs:{unpowered_n:8}},
+  };
+  const rendered = ctx.lockedDesignView({id:"project"}, {
+    versions:[{version:1, design, fingerprint:"demo-digest",locked_at:"2026-11-23T05:55:00Z"}],
+    overlaps:{versions:[{label:"Source author, 2026",pmid:"1",day:7,planned_day:8}]},
+  });
+  const [summary, protocol] = rendered.split("Show the protocol and earlier versions");
+  assert.match(summary, /Near-replication of published comparisons/);
+  assert.match(summary, /day 7.+day 8/);
+  assert.match(summary, /pubmed.ncbi.nlm.nih.gov\/1\//);
+  assert.match(summary, /184 mice in this plan/);
+  assert.match(summary, /unpowered comparison uses 8 per group \(32 total\)/);
+  assert.doesNotMatch(summary, /demo-digest/);
+  assert.match(protocol, /<summary>Nerd mode<\/summary>.*Fingerprint · demo-digest/);
+});
+
+test("the reporting checklist displays missing checks and a route to their fields", () => {
+  const html = ctx.designLimits({arrive:[
+    {item:"Sample size",status:"planned",detail:"Recorded in the design."},
+    {item:"Randomisation",status:"missing",detail:"Specify allocation procedure."},
+    {item:"Results",status:"pending",detail:"Complete after analysis."},
+  ]}, true);
+  assert.match(html, /1 missing/);
+  assert.match(html, /data-design-fill="randomisation"/);
+  assert.match(html, /Results are due after data collection/);
+  assert.doesNotMatch(html, /Recorded in the design|Sample size/);
 });
 
 test("reopening a gap uses its latest locked revision before its original proposal", () => {

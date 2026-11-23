@@ -22,7 +22,7 @@ STATIC = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascri
           "/design.js": ("design.js", "text/javascript"), "/simulate.js": ("simulate.js", "text/javascript"),
           "/playback.js": ("playback.js", "text/javascript"),
           "/dox-ef.js": ("dox-ef.js", "text/javascript"), "/dox-ef.css": ("dox-ef.css", "text/css"),
-          "/playback-figure.js": ("playback-figure.js", "text/javascript"), "/lab-mouse.webp": ("lab-mouse.webp", "image/webp"),
+          "/playback-figure.js": ("playback-figure.js", "text/javascript"),
           "/power.js": ("power.js", "text/javascript"), "/measurements.js": ("measurements.js", "text/javascript"),
           "/evo.js": ("evo.js", "text/javascript"),
           "/lifecycle.js": ("lifecycle.js", "text/javascript"), "/lifecycle.css": ("lifecycle.css", "text/css")}
@@ -341,13 +341,19 @@ def serve(store, port):
                 result = {"query": lifecycle.build_query(payload.get("fields"), project)}
             elif action == ["ask", "confirm"] and method == "POST":
                 result = lifecycle.present(lifecycle.confirm(store, identifier, payload))
+            elif action == ["ask", "rerun"] and method == "POST":
+                from . import know_job
+
+                self.json_response(know_job.start(store, identifier, rerun=payload), HTTPStatus.ACCEPTED)
+                return
             elif action == ["pieces"] and method == "POST":
                 result = lifecycle.present(lifecycle.add_piece(store, identifier, payload.get("kind"), payload.get("id")))
             elif len(action) == 2 and action[0] == "screening" and method == "POST":
                 from . import know_job
 
                 result = know_job.set_inclusion(store, identifier, action[1], digest=payload.get("digest"),
-                                                include=payload.get("include"), note=payload.get("note", ""))
+                                                include=payload.get("include"), note=payload.get("note", ""),
+                                                expected_review=payload.get("review_id"))
             elif action in (["know"], ["know", "start"], ["know", "stop"], ["resources"]):
                 from . import know_job
 
@@ -371,7 +377,7 @@ def serve(store, port):
                 if action[0] == "simulate" and not config["simulate"]:
                     raise ValueError("Virtual mouse simulation is available for lab experiments.")
                 if method == "GET" and action == ["design"]:
-                    result = experiment_design.state(store, identifier)
+                    result = workflow.design_state(store, project)
                 elif method == "GET" and action == ["design", "job"]:
                     result = workflow.proposal_status(folder)
                 elif method == "POST" and action == ["design", "propose"]:
@@ -417,6 +423,7 @@ def serve(store, port):
             elif action in (["evidence"], ["findings"], ["gap"], ["gap", "phrase"], ["gap", "plan"]) or (len(action) == 2 and action[0] == "evidence"):
                 from . import evidence, know_job, opportunity_plan, screening
 
+                know_folder = lifecycle.evidence_dir(store, project)
                 accepted = know_job.included_sources(store, project)
                 included = {row["pmid"]: row["digest"] for row in accepted}
                 exceptions = {row["pmid"]: {"by": row["by"], "reason": row["reason"],
@@ -425,9 +432,9 @@ def serve(store, port):
                 wording = method == "POST" and action == ["gap", "phrase"]
                 checking = method == "POST" and action == ["gap", "plan"]
                 if (method == "GET" and len(action) == 1) or wording or checking:
-                    rows = evidence.current_rows(folder, included)
+                    rows = evidence.current_rows(know_folder, included)
                     if action[0] == "gap":
-                        sources = know_job.resources(store, identifier)
+                        sources = know_job.resources(store, identifier, project=project)
                         result = evidence.gap_map(rows, trials=sources["trials"], geo=sources["geo"], included_pmids=included)
                         if exceptions:
                             count = len(exceptions)
@@ -441,13 +448,17 @@ def serve(store, port):
                             gap = payload.get("gap")
                             if gap not in result["untested"]:
                                 raise ValueError("Choose an empty comparison from the current evidence map.")
-                            result = gap_wording.cached_phrase(folder, gap)
+                            result = gap_wording.cached_phrase(know_folder, gap)
                         else:
-                            plans = opportunity_plan.attach(folder, result["matrix"])
+                            plans = opportunity_plan.attach(know_folder, result["matrix"])
                             if checking:
-                                if know_job.status(store, identifier)["status"] != "done":
-                                    raise ValueError("Finish the evidence search to save a reading plan.")
-                                result = opportunity_plan.set_step(folder, plans, payload)
+                                with file_lock(folder / "project.lock", blocking=True):
+                                    if (lifecycle.load(store, identifier).get("review_id") != project["review_id"] or
+                                            payload.get("review_id", project["review_id"]) != project["review_id"]):
+                                        raise ValueError("This search is no longer active. Reopen Know to review the current evidence.")
+                                    if know_job.status(store, identifier)["status"] != "done":
+                                        raise ValueError("Finish the evidence search to save a reading plan.")
+                                    result = opportunity_plan.set_step(know_folder, plans, payload)
                     elif action == ["findings"]:
                         from . import known_findings
 
@@ -458,7 +469,11 @@ def serve(store, port):
                 elif method == "POST" and len(action) == 2 and action[1] in included:
                     if payload.get("digest", included[action[1]]) != included[action[1]]:
                         raise ValueError("This paper changed since you opened it. Reload its evidence before editing.")
-                    result = evidence.correct(folder, action[1], payload.get("fields"), expected_digest=included[action[1]])
+                    with file_lock(folder / "project.lock", blocking=True):
+                        if (lifecycle.load(store, identifier).get("review_id") != project["review_id"] or
+                                payload.get("review_id", project["review_id"]) != project["review_id"]):
+                            raise ValueError("This search is no longer active. Reopen Know to edit its evidence.")
+                        result = evidence.correct(know_folder, action[1], payload.get("fields"), expected_digest=included[action[1]])
                 else:
                     raise FileNotFoundError(self.path)
             else:

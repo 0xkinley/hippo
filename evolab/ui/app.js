@@ -1,6 +1,6 @@
 "use strict";
 
-const views = {home: "My research", research: "Research project", review: "Research results", scientist: "The scientist", memory: "Memory", methods: "Research methods", overview: "Overview", timeline: "Run timeline", experiments: "Experiments", workflow: "Workflow", evidence: "Evidence", publish: "Publish"};
+const views = {home: "My projects", library: "Library", research: "Research project", review: "Research results", scientist: "The scientist", memory: "Memory", methods: "Methods guide", overview: "Overview", timeline: "Run timeline", experiments: "Experiments", workflow: "Workflow", evidence: "Evidence", publish: "Publish"};
 const content = document.querySelector("#content");
 const projectsSelect = document.querySelector("#project-select");
 const form = document.querySelector("#project-form");
@@ -685,7 +685,8 @@ function memoryView(page, id) {
 
 /* ---------- home: a shelf of research folders ---------- */
 
-let homeFilter = "all";
+let archiveOpen = false;
+let archiveNerdOpen = false;
 
 function folderFacts(item) {
   const verification = item.verification || {};
@@ -722,29 +723,80 @@ function folderCard(item, index) {
     '<span class="folder-pocket" aria-hidden="true"></span></span></button></li>';
 }
 
+function shelfProjects(items) {
+  const winners = new Map();
+  const stageRanks = ["ask", "know", "design", "simulate", "analyse", "write"];
+  function progress(project) {
+    const completed = (stage) => project.stages?.[stage]?.status === "done";
+    return [stageRanks.findLastIndex(completed), stageRanks.filter(completed).length,
+      project.experiment_design?.versions?.length || 0,
+      Boolean(project.experiment_design?.draft), Boolean(project.confirmed_at)];
+  }
+  function prefer(candidate, earlier) {
+    const left = progress(candidate), right = progress(earlier);
+    const different = left.findIndex((value, index) => value !== right[index]);
+    return different >= 0 ? left[different] > right[different] : candidate.created > earlier.created;
+  }
+  for (const item of items) {
+    const normalized = item.question.normalize("NFKC").trim().replace(/\s+/g, " ").replace(/[?!.]+$/, "").trim().toLowerCase();
+    const key = JSON.stringify([item.study_type || "lab_animal", normalized]);
+    if (!winners.has(key) || prefer(item, winners.get(key))) winners.set(key, item);
+  }
+  const active = [...winners.values()];
+  const ids = new Set(active.map(item => item.id));
+  return {active, older: items.filter(item => !ids.has(item.id))};
+}
+
 function homeView() {
-  const facts = projects.map(item => ({item, facts: folderFacts(item)}));
-  const groups = {all: () => true, running: entry => entry.facts.running, verified: entry => entry.facts.stamp[0] === "verified",
-    open: entry => ["inconclusive", "no gain", "backfired"].includes(entry.facts.stamp[0]),
-    problems: entry => entry.facts.stamp[1] === "bad"};
-  const names = {all: "all", running: "in progress", verified: "verified", open: "honest nulls", problems: "needs attention"};
-  const shown = facts.filter(groups[homeFilter]).map(entry => entry.item);
-  const verified = facts.filter(groups.verified).length;
-  const lifecycleShown = lifecycleProjects.filter(p => lifecycleMatches(p, homeFilter));
-  const running = facts.filter(groups.running).length + lifecycleProjects.filter(p => lifecycleMatches(p, "running")).length;
-  return '<header class="home-head"><div><div class="eyebrow">your research shelf</div><h1 class="section-title">pick a <em>folder</em></h1>' +
-    '<p class="section-sub">' + lifecycleProjects.length + " research projects · " + projects.length + " studies · " + verified + " verified · " + running + " in progress</p></div>" +
-    '<div class="filters-row" role="group" aria-label="Filter studies">' + Object.keys(groups).map(key =>
-      '<button type="button" data-home-filter="' + key + '" aria-pressed="' + (homeFilter === key) + '">' + names[key] + " (" +
-      (facts.filter(groups[key]).length + lifecycleProjects.filter(p => lifecycleMatches(p, key)).length) + ")</button>").join("") + "</div></header>" +
-    (homeFilter === "all" && savedReviews.length ? '<section class="shelf-reviews"><h2>Research questions</h2>' +
-      savedReviews.map(r => '<a href="#review/' + escapeHTML(r.id) + '">' + escapeHTML(r.question) + ' →</a>').join('') + '</section>' : '') + '<ul class="shelf">' +
-    (homeFilter === "all" ? '<li class="folder-slot"><button type="button" class="folder folder-new" data-action="new"><span class="folder-back"></span>' +
-      '<span class="folder-tab">new</span><span class="folder-front"><span class="folder-plus">＋</span><span class="folder-label"><b>new research</b>' +
-      "<small>start a project with a research question</small></span></span></button></li>" : "") +
-    lifecycleShown.map(lifecycleFolder).join("") +
-    shown.map(folderCard).join("") + "</ul>" +
-    (shown.length || lifecycleShown.length ? "" : '<p class="section-sub">No folders in this group yet.</p>');
+  const {active, older} = shelfProjects(lifecycleProjects);
+  const previous = older.length ? '<h3>Other saved projects with the same question</h3><ul class="library-list">' +
+    older.map(item => '<li><a href="' + lcHref(item.id) + '">' + escapeHTML(item.question) + '</a> <span>' +
+      escapeHTML(new Date(item.created).toLocaleDateString()) + '</span></li>').join("") + '</ul>' : '';
+  const shelf = active.length ?
+    '<ul class="shelf home-shelf" aria-label="Research projects">' + active.map(lifecycleFolder).join("") + '</ul>' :
+    '<div class="panel home-empty"><h2>Start with a question.</h2><p>Use <b>New project</b> to put your first research question on the shelf.</p></div>';
+  return '<header class="home-head"><h1 class="section-title">Pick up your <em>research.</em></h1>' +
+    '<p class="section-sub">Open a folder to review the evidence and see your next step.</p></header>' + shelf +
+    '<div class="home-extras"><details class="panel home-archive" id="home-archive"' + (archiveOpen ? ' open' : '') +
+    '><summary>Archive and demos</summary>' + previous +
+    (projects.length ? '<ul class="shelf archive-shelf" aria-label="Archived studies">' + projects.map(folderCard).join("") + '</ul>' :
+      '<p>No archived studies yet.</p>') +
+    '<details class="home-nerd" id="home-nerd"' + (archiveNerdOpen ? ' open' : '') + '><summary>Nerd mode</summary>' +
+    '<div><a href="#scientist">The scientist</a><a href="#memory">Memory</a>' +
+    '<button class="quiet" type="button" data-action="archived-dataset">Analyse a dataset</button></div></details></details>' +
+    '<button class="quiet home-example" type="button" data-action="study-example">Try an example</button></div>';
+}
+
+function libraryView() {
+  const {active} = shelfProjects(lifecycleProjects);
+  const attached = new Set(lifecycleProjects.map(p => p.review_id));
+  const saved = savedReviews.filter(review => !attached.has(review.id));
+  const evidence = active.filter(item => item.confirmed_at).map(item =>
+    '<li><a href="' + lcHref(item.id, "know") + '">' + escapeHTML(item.question) + '</a></li>').join("");
+  const reviews = saved.map(item => '<li><a href="#review/' + encodeURIComponent(item.id) + '">' +
+    escapeHTML(item.question) + '</a></li>').join("");
+  return '<header class="home-head"><h1 class="section-title">Find your <em>sources.</em></h1>' +
+    '<p class="section-sub">Open evidence from your projects, saved reviews and datasets on this computer.</p></header>' +
+    '<div class="library-grid"><section class="panel library-card"><h2>Project evidence</h2>' +
+    (evidence ? '<ul class="library-list">' + evidence + '</ul>' : '<p>Confirm a question in Ask to open its evidence in Know.</p>') +
+    '</section><section class="panel library-card"><h2>Saved reviews</h2>' +
+    (reviews ? '<ul class="library-list">' + reviews + '</ul>' : '<p>Standalone literature reviews will appear here.</p>') +
+    '</section><section class="panel library-card"><h2>Local datasets</h2>' +
+    '<div id="library-datasets" aria-live="polite"></div></section></div>';
+}
+
+async function loadLibraryDatasets() {
+  const target = content.querySelector("#library-datasets");
+  target.innerHTML = '<p role="status">Looking up saved datasets…</p>';
+  try {
+    const sources = await api("/api/research/sources");
+    if (!target.isConnected) return;
+    target.innerHTML = sources.length ? '<ul class="library-list">' + sources.map(source =>
+      '<li>' + escapeHTML(source.name) + '</li>').join("") + '</ul>' : '<p>No datasets have been saved on this computer yet.</p>';
+  } catch {
+    if (target.isConnected) target.innerHTML = '<p role="alert">Saved datasets could not load.</p>' +
+      '<button type="button" class="secondary" data-action="library-retry">Try again</button>';
+  }
 }
 
 function openFolder(button, id) {
@@ -1177,16 +1229,6 @@ function setupTree(animate = false) {
   }
 }
 
-function updateTicker() {
-  const track = document.querySelector("#ticker-track");
-  if (!scientistData) return;
-  const {counts, active} = scientistData;
-  const items = ["<b>" + counts.studies + "</b> studies", "<b>" + counts.findings + "</b> memories", "<b>" + counts.verified_findings + "</b> verified findings",
-    "<b>" + counts.honest_nulls + "</b> honest nulls", "workflow <b>" + escapeHTML(active) + "</b>", "<b>0</b> cap", "only replayed results get remembered"];
-  const html = Array(4).fill(items.map(item => "<span>" + item + "</span><span>✺</span>").join("")).join("");
-  if (track.innerHTML !== html) track.innerHTML = html;
-}
-
 async function loadLab(force = false) {
   const signature = JSON.stringify(projects.map(item => [item.id, item.status, item.verification?.status]));
   if (!force && signature === labSignature) return;
@@ -1194,7 +1236,6 @@ async function loadLab(force = false) {
   try {
     [scientistData, memoryData] = await Promise.all([api("/api/scientist"), api("/api/memory")]);
     recall = {};
-    updateTicker();
     render();
   } catch (error) { noticeText(error.message); }
 }
@@ -1202,24 +1243,37 @@ async function loadLab(force = false) {
 function render(force = false) {
   const [page, trial, availability] = location.hash.slice(1).split("/");
   currentPage = Object.hasOwn(views, page) ? page : page ? "overview" : "home";
-  const signature = currentPage === "research" ? location.hash : JSON.stringify([project, registry?.active, currentPage, trial, availability, sortOrder, icuStep, scientistData, memoryData,
-    memoryFilter, project && recall[project.id], project && publications[project.id], publishBusy, homeFilter,
-    currentPage === "home" ? [lifecycleProjects,savedReviews,projects.map(item => [item.id, item.status, item.job_active, item.verification?.status, item.review?.verdict, (item.trials || []).length])] : null]);
+  syncStudyURL();
+  const shelfState = [currentPage, lifecycleProjects,
+    projects.map(item => [item.id, item.status, item.job_active, item.verification?.status, item.review?.verdict, (item.trials || []).length])];
+  const signature = currentPage === "research" ? location.hash :
+    currentPage === "home" ? JSON.stringify(shelfState) :
+    currentPage === "library" ? JSON.stringify([currentPage, lifecycleProjects, savedReviews]) :
+    JSON.stringify([project, registry?.active, currentPage, trial, availability, sortOrder, icuStep, scientistData, memoryData,
+      memoryFilter, project && recall[project.id], project && publications[project.id], publishBusy]);
   if (!force && signature === lastView) return;
   lastView = signature;
-  document.querySelector("#page-label").textContent = views[currentPage];
-  document.querySelectorAll("nav a").forEach(anchor => {
-    if (anchor.dataset.page === currentPage || (currentPage === "research" && anchor.dataset.page === "home")) anchor.setAttribute("aria-current", "page");
+  document.querySelectorAll("nav a[data-page]").forEach(anchor => {
+    if (anchor.dataset.page === currentPage || (currentPage === "research" && anchor.dataset.page === "home") ||
+        (currentPage === "review" && anchor.dataset.page === "library")) anchor.setAttribute("aria-current", "page");
     else anchor.removeAttribute("aria-current");
   });
-  document.querySelector(".studybar").hidden = ["home","methods","review","research"].includes(currentPage);
+  document.querySelector(".studybar").hidden = ["home","library","methods","review","research"].includes(currentPage);
   document.querySelector(".studybar").classList.toggle("muted-bar", ["scientist", "memory"].includes(currentPage));
   if (currentPage === "home") { content.innerHTML = homeView(); return; }
+  if (currentPage === "library") {
+    content.innerHTML = libraryView();
+    loadLibraryDatasets();
+    return;
+  }
   if (currentPage === "research") { openLifecycle(trial, availability); return; }
   if (currentPage === "review") { openReviewResults(trial); return; }
   if (currentPage === "methods") { renderMethods(trial, availability); return; }
-  if (currentPage === "scientist") { content.innerHTML = scientistView(); return; }
-  if (currentPage === "memory") { content.innerHTML = memoryPage(); return; }
+  if (currentPage === "scientist" || currentPage === "memory") {
+    content.innerHTML = currentPage === "scientist" ? scientistView() : memoryPage();
+    loadLab();
+    return;
+  }
   if (!project) {
     content.innerHTML = '<section class="panel empty"><h1>Research workspace</h1>' +
       '<p>Start a handwritten-digit experiment to track validation, verify a candidate, and compare research workflows.</p>' +
@@ -1280,15 +1334,20 @@ function select(id) {
   if (id !== selected) icuStep = null;
   selected = id;
   project = projects.find(item => item.id === id) || null;
-  if (selected) {
-    localStorage.setItem("evolab-project", selected);
-    const url = new URL(location.href);
-    if (url.searchParams.get("project") !== selected) {
-      url.searchParams.set("project", selected);
-      history.replaceState(null, "", url);
-    }
-  }
+  if (selected) localStorage.setItem("evolab-project", selected);
   if (projectsSelect.value !== selected) projectsSelect.value = selected || "";
+}
+
+function projectURL(url, page, id) {
+  const next = new URL(url);
+  if (["home", "research", "library", "methods", "review"].includes(page)) next.searchParams.delete("project");
+  else if (id) next.searchParams.set("project", id);
+  return next;
+}
+
+function syncStudyURL() {
+  const next = projectURL(location.href, currentPage, selected);
+  if (next.href !== location.href) history.replaceState(history.state, "", next);
 }
 
 async function refresh() {
@@ -1308,7 +1367,7 @@ async function refresh() {
     registry = workflows;
     select(updated.some(item => item.id === selected) ? selected : updated[0]?.id);
     render();
-    loadLab();
+    if (["scientist", "memory"].includes(currentPage)) loadLab();
   } catch (error) {
     noticeText(error.message);
   } finally {
@@ -1427,9 +1486,6 @@ form.elements.executor.addEventListener("change", () => {
   if (option.disabled) option.checked = false;
 });
 
-for (const id of ["new-project", "new-project-side"]) {
-  document.querySelector("#" + id).addEventListener("click", openStudy);
-}
 projectsSelect.addEventListener("change", () => {
   select(projectsSelect.value);
   if (["scientist", "memory"].includes(currentPage)) location.hash = "overview";
@@ -1443,6 +1499,10 @@ document.addEventListener("change", event => {
   if (event.target.id === "publish-license") licenseDraft = event.target.value;
   if (event.target.id === "data-terms") dataTermsConfirmed = event.target.checked;
 });
+content.addEventListener("toggle", event => {
+  if (event.target.id === "home-archive") archiveOpen = event.target.open;
+  if (event.target.id === "home-nerd") archiveNerdOpen = event.target.open;
+}, true);
 content.addEventListener("click", event => {
   const node = event.target.closest("[data-tree-trial]");
   if (node) showTrial(node.dataset.treeTrial);
@@ -1471,6 +1531,9 @@ document.addEventListener("click", async event => {
   }
   if (button.dataset.close) document.getElementById(button.dataset.close).close();
   if (button.dataset.action === "new") openLifecycleIntake();
+  if (button.dataset.action === "study-example") openStudy();
+  if (button.dataset.action === "library-retry") loadLibraryDatasets();
+  if (button.dataset.action === "archived-dataset") openResearch();
   if (button.dataset.action === "replicate") await openReplication();
   if (button.dataset.trial) showTrial(button.dataset.trial);
   if (button.dataset.project) {
@@ -1479,7 +1542,6 @@ document.addEventListener("click", async event => {
     render();
   }
   if (button.dataset.filter) { memoryFilter = button.dataset.filter; render(); }
-  if (button.dataset.homeFilter) { homeFilter = button.dataset.homeFilter; render(); }
   if (button.dataset.openFolder) { openFolder(button, button.dataset.openFolder); return; }
   if (button.dataset.action === "dismiss-intro") {
     try { localStorage.setItem("evolab-intro-dismissed", "1"); } catch (error) { /* keep showing it */ }
@@ -2190,6 +2252,19 @@ researchForm.addEventListener("submit", async event => {
 });
 
 document.querySelector("#new-research").addEventListener("click", openLifecycleIntake);
+
+const themeChoice = document.querySelector("#theme-choice");
+function applyTheme(choice) {
+  const theme = ["light", "dark"].includes(choice) ? choice : "system";
+  if (theme === "system") delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = theme;
+  themeChoice.value = theme;
+}
+applyTheme(localStorage.getItem("evolab-theme"));
+themeChoice.addEventListener("change", () => {
+  applyTheme(themeChoice.value);
+  localStorage.setItem("evolab-theme", themeChoice.value);
+});
 
 const savedReview = new URLSearchParams(location.search).get("review");
 if (savedReview && !location.hash) location.hash = "review/" + encodeURIComponent(savedReview);

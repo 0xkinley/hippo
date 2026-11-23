@@ -212,10 +212,10 @@ function mountVirtualMouse(root, preview, version, frame) {
   const prediction = preview.prediction;
   const matched = forecastState(prediction) === "available";
   const caption = mouse ? 'Schematic mouse' + (heart ? ' · heart highlighted' : '') : '';
-  const visits = matched ? [{day: preview.day, effect: prediction.effect, interval: prediction.prediction_interval},
+  const visits = matched ? [{day: preview.day, effect: prediction.effect, interval: prediction.prediction_interval, mode: prediction.case},
     ...(preview.options || []).filter(option => option.kind === "forecast" && option.dose === prediction.query.dose_mg_kg &&
       Number.isFinite(option.effect) && option.prediction_interval?.every(Number.isFinite))
-      .map(option => ({day: option.day, effect: option.effect, interval: option.prediction_interval}))] : [];
+      .map(option => ({day: option.day, effect: option.effect, interval: option.prediction_interval, mode: option.case}))] : [];
   visits.sort((a, b) => a.day - b.day);
   root.innerHTML = (mouse ? '<figure>' + virtualMouseIllustration(heart) + '<figcaption>' + caption + '</figcaption></figure>' : '') +
     (visits.length > 1 || visits.length && mouse && heart ?
@@ -242,7 +242,7 @@ function mountVirtualMouse(root, preview, version, frame) {
   function show() {
     const visit = visits[index];
     frame.innerHTML = (visits.length > 1 ? '<p>Forecast on day ' + mouseNumber(visit.day) + '</p>' : '') +
-      simForecastBars(visit.effect, visit.interval, scale);
+      simForecastBars(visit.effect, visit.interval, scale, visit.mode);
     if (slider) {
       slider.value = String(index);
       day.textContent = "Day " + mouseNumber(visit.day);

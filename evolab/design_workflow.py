@@ -13,7 +13,7 @@ from .storage import file_lock, read_json, utc_now, write_bytes, write_json
 def current_evidence(store, project):
     included = {r["pmid"]: r["digest"] for r in know_job.included_sources(store, project)}
     folder = lifecycle.project_dir(store, project["id"])
-    rows = evidence.current_rows(folder, included)
+    rows = evidence.current_rows(lifecycle.evidence_dir(store, project), included)
     return folder, rows
 
 
@@ -91,14 +91,67 @@ def save_design(store, project, payload, locking):
     folder, rows = current_evidence(store, project)
     estimate = design_power(store, project, payload) if payload.get("power_inputs") is not None else None
     operation = experiment_design.lock if locking else experiment_design.save
-    return operation(store, project["id"], payload, design_context(folder, rows), rows, power_result=estimate,
-                     recheck=lambda: current_evidence(store, lifecycle.load(store, project["id"]))[1])
+    records = virtual_mouse.records(folder, rows, include_calibration=False)["quantitative"]
+    publications = {r["pmid"]: r for r in know_job.included_sources(store, project)}
+    saved = operation(store, project["id"], payload, design_context(folder, rows), rows, power_result=estimate,
+                      recheck=lambda: current_evidence(store, lifecycle.load(store, project["id"]))[1])
+    return _design_overlaps(saved, records, publications)
 
 
 def _arm_query(design, arm, endpoint, day, dose, coexposure):
     return {"endpoint": endpoint, "species": design["species"], "exposure": arm["intervention"] or coexposure,
             "coexposure": coexposure if arm["intervention"] else "", "comparator": design["arms"][0]["name"],
             "dose_mg_kg": dose, "day": day, "strain": design["strain"], "sex": design["sex"]}
+
+
+def _published_design_overlap(design, records, publications):
+    """Find one published cohort that measured every planned contrast at the main visit or within one day."""
+    if not design["time_points"]:
+        return None
+    planned_day = virtual_mouse._day(design["time_points"][-1])
+    if planned_day is None:
+        return None
+    common = None
+    for arm in design["arms"][1:]:
+        dose = arm["cumulative_dose_mg_kg"]
+        query = _arm_query(design, arm, design["primary_outcome"], planned_day, dose, arm["coexposure"])
+        try:
+            query = virtual_mouse._context(query)
+        except ValueError:
+            return None
+        cohorts = {(r["pmid"], r["cohort_id"], r["day"]) for r in records
+                   if r["pmid"] in publications and r["day"] is not None and abs(r["day"] - planned_day) <= 1
+                   and r["dose_mg_kg"] == dose and r["dose_status"] != "unreported"
+                   and all(not query[field] or virtual_mouse._norm(r.get(field)) == virtual_mouse._norm(query[field])
+                           for field in ("strain", "sex"))
+                   and virtual_mouse._comparable(r, query)}
+        common = cohorts if common is None else common & cohorts
+        if not common:
+            return None
+    pmid, _, day = min(common, key=lambda r: (abs(r[2] - planned_day), r))
+    paper = publications[pmid]
+    label = ", ".join(part for part in (paper.get("author"), paper.get("date")) if part)
+    return {"pmid": pmid, "label": label or f"PMID {pmid}", "day": day, "planned_day": planned_day}
+
+
+def design_state(store, project):
+    state = experiment_design.state(store, project["id"])
+    if not (state["versions"] or state["draft"] or state["candidates"]):
+        return state
+    folder, rows = current_evidence(store, project)
+    records = virtual_mouse.records(folder, rows, include_calibration=False)["quantitative"]
+    publications = {r["pmid"]: r for r in know_job.included_sources(store, project)}
+    return _design_overlaps(state, records, publications)
+
+
+def _design_overlaps(state, records, publications):
+    def overlap(design):
+        return _published_design_overlap(design, records, publications)
+    return {**state, "overlaps": {
+        "versions": [overlap(version["design"]) for version in state["versions"]],
+        "draft": overlap(state["draft"]) if state["draft"] else None,
+        "candidates": {candidate["candidate_id"]: overlap(candidate) for candidate in state["candidates"]},
+    }}
 
 
 def _forecast_inputs(design, predictions, conservative=False):
@@ -245,7 +298,9 @@ def simulation_state(store, project):
     records = virtual_mouse.records(folder, rows)
     calibration = virtual_mouse.calibrated_context(store.root)
     if run:
-        run["sources_changed"] = run.get("evidence_fingerprint") != virtual_mouse._key([records, calibration])
+        earlier_review = (run["review_id"] != project.get("review_id") if "review_id" in run
+                          else project.get("search_version", 1) > 1)
+        run["sources_changed"] = earlier_review or run.get("evidence_fingerprint") != virtual_mouse._key([records, calibration])
         if "cohort_preview" not in run:
             run["cohort_preview"] = _saved_cohort_preview(path, run)
     return {"version": version, "records": records, "last_run": run, "calibration": calibration,
@@ -353,6 +408,7 @@ def preview_simulation(store, project, payload):
 
 def simulate(store, project, payload):
     version, index, selected_query = _simulation_scenario(store, project, payload)
+    review_id = project.get("review_id")
     design = version["design"]
     endpoint, day = selected_query["endpoint"], selected_query["day"]
     n = _int(payload.get("n"), "Virtual animals per arm", 2, 500)
@@ -409,11 +465,13 @@ def simulate(store, project, payload):
     result = {"id":uuid4().hex[:16], "fingerprint":version["fingerprint"], "version":version["version"], "created":utc_now(),
               "endpoint":endpoint, "day":day, "n":n, "seed":seed, "arm":index, "control":arms[0]["name"],
               "predictions":predictions, "time_course":curve, "cohort_count":len(cohort or []), "cohort_message":explanation, "power":chance,
-              "data_kind":virtual_mouse.STAMP, "evidence_fingerprint":virtual_mouse._key([records, calibration]),
+              "data_kind":virtual_mouse.STAMP, "review_id":review_id, "evidence_fingerprint":virtual_mouse._key([records, calibration]),
               "scenario":{"dose":payload.get("dose"), "include_coexposure":include_coexposure, "preregistered":planned_settings}}
     result["cohort_preview"] = _cohort_preview(cohort, result) if cohort else []
     with file_lock(folder / "project.lock", blocking=True):
         project = lifecycle.load(store, project["id"])
+        if project.get("review_id") != review_id:
+            raise ValueError("The evidence search changed during simulation. Reopen Simulate and run it again.")
         if experiment_design.state(store, project["id"])["versions"][-1]["fingerprint"] != version["fingerprint"]:
             raise ValueError("A new version was locked during simulation. Open it and run again.")
         for arm in arms[1:]:

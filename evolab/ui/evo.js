@@ -9,10 +9,11 @@ function evoNotebook(entries) {
     '<p>' + escapeHTML(entry.result) + '</p></li>').join("") + '</ol>';
 }
 
-function evoView(next, notes) {
+function evoView(next, notes, stage) {
   return '<aside class="evo-card" aria-label="Evo’s next step"><span class="evo-avatar" aria-hidden="true"><i></i></span>' +
     '<div class="evo-bubble"><div class="evo-intro"><b>Evo</b><span>Next step</span></div><p>' + escapeHTML(next.reason) + '</p>' +
-    '<div class="evo-actions"><button class="primary" type="button" data-evo-approve>' + escapeHTML(next.label) + '</button>' +
+    '<div class="evo-actions"><button class="' + (stage ? 'quiet' : 'primary') +
+    '" type="button" data-evo-approve>' + escapeHTML(next.label) + '</button>' +
     '<details><summary>Project notebook</summary><div data-evo-notebook>' + evoNotebook(notes) + '</div></details></div>' +
     '<p class="form-error" role="alert"></p><div class="evo-reply" role="status" hidden></div></div></aside>';
 }
@@ -29,10 +30,10 @@ async function mountEvo(project, stage, live) {
   if (!live() || !header.isConnected) return;
   const current = content.querySelector(".evo-card");
   if (current?.dataset.stepKey === state.next.key) return;
-  if (current) current.outerHTML = evoView(state.next, state.notebook);
+  if (current) current.outerHTML = evoView(state.next, state.notebook, stage);
   else {
     const position = content.querySelector("[data-evo-anchor]") || header;
-    position.insertAdjacentHTML("afterend", evoView(state.next, state.notebook));
+    position.insertAdjacentHTML("afterend", evoView(state.next, state.notebook, stage));
   }
   const card = content.querySelector(".evo-card");
   card.dataset.stepKey = state.next.key;

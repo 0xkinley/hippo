@@ -11,13 +11,20 @@ from .storage import VIRTUAL_MOUSE_STAMP
 
 DATA = Path(__file__).parent / "data"
 TRAIN_FILES = ("dox_ef_training.json", "dox_ef_training_extra.json")
-VALIDATION_STUDY = "10.1186/s40959-024-00241-1"
+
+
+@lru_cache(maxsize=1)
+def scope():
+    return json.loads((DATA / "dox_ef_scope.json").read_text())
+
+
+VALIDATION_STUDY = scope()["held_out_study"]
 VERSION = "dose-onset-v1"
 # Prespecified candidate onset times in days. Ties prefer the shorter onset.
 ONSET_DAYS = (1, 2, 4, 7, 14, 28, 56)
 PROTOCOL = {
     "version": VERSION, "held_out": VALIDATION_STUDY, "onset_candidates_days": ONSET_DAYS,
-    "target": "Doxorubicin-only group mean EF minus its concurrent vehicle-control mean (percentage points).",
+    "target": scope()["target"],
     "curve": "Loss = slope × sum of earlier doses × (1 − exp(−elapsed days since each dose / onset time)). "
              "Each term uses its own elapsed time. The effect starts at zero. Loss accumulates without recovery.",
     "fit": "Choose nonnegative slope and onset time by least squares on training contrasts. Each publication "
@@ -114,11 +121,6 @@ def validate(frozen, validation):
     return {"visits": outputs, "mae": mean(abs(r["error"]) for r in outputs),
             "null_mae": mean(abs(r["observed_contrast"]) for r in outputs),
             "absolute_ef_mae": mean(abs(r["predicted_ef"]-r["treated"]) for r in outputs)}
-
-
-@lru_cache(maxsize=1)
-def scope():
-    return json.loads((DATA / "dox_ef_scope.json").read_text())
 
 
 @lru_cache(maxsize=1)

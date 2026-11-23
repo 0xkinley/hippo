@@ -8,7 +8,7 @@ from .search_concepts import pubmed_query
 from .storage import read_json, write_json
 
 
-def draft(store, payload, *, research_project=None):
+def draft(store, payload, *, research_project=None, search_version=None):
     question = str(payload.get("question") or "").strip()
     if not 5 <= len(question) <= 500:
         raise ValueError("Enter a research question between 5 and 500 characters.")
@@ -24,6 +24,8 @@ def draft(store, payload, *, research_project=None):
     if research_project:
         # Projects may share a question while screening and checking evidence independently.
         plan["research_project"] = research_project
+    if search_version is not None:
+        plan["search_version"] = search_version
     identifier = hashlib.sha256(json.dumps(plan, sort_keys=True).encode()).hexdigest()
     if "datasets" in payload:
         from .source_fit import assess
@@ -50,5 +52,8 @@ def managed_by_know(store, plan):
     if not owner:
         return False
     from . import lifecycle
-    review_id = lifecycle.load(store, owner).get("review_id")
-    return bool(review_id and review_id in (plan["id"], plan.get("protocol_id")))
+    project = lifecycle.load(store, owner)
+    ids = {entry["review_id"] for entry in project.get("search_history", [])}
+    if project.get("review_id"):
+        ids.add(project["review_id"])
+    return bool(ids.intersection((plan["id"], plan.get("protocol_id"))))

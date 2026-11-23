@@ -2,5 +2,7 @@
   "name": "Doxorubicin-only ejection fraction benchmark",
   "species": "mouse",
   "endpoints": ["ejection fraction", "left ventricular ejection fraction"],
-  "exposures": ["doxorubicin", "adriamycin"]
+  "exposures": ["doxorubicin", "adriamycin"],
+  "held_out_study": "10.1186/s40959-024-00241-1",
+  "target": "Doxorubicin-only group mean EF minus its concurrent vehicle-control mean (percentage points)."
 }

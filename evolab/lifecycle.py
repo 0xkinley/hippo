@@ -29,6 +29,13 @@ def project_dir(store, identifier):
     return store.root / "research" / identifier
 
 
+def evidence_dir(store, project):
+    """Existing projects retain their first search at the original path."""
+    folder = project_dir(store, project["id"])
+    version = project.get("search_version", 1)
+    return folder if version == 1 else folder / "know-versions" / str(version)
+
+
 def _load_project(path):
     project = read_json(path)
     project.setdefault("study_type", study_types.DEFAULT)
@@ -58,7 +65,12 @@ def create(store, question, study_type=study_types.DEFAULT):
 
 
 def present(project):
-    return {**project, "study_flow": study_types.project_flow(project)}
+    data = {**project, "study_flow": study_types.project_flow(project)}
+    if fields := project.get("question_structured"):
+        corrected = _split_exposures(project, fields)
+        if corrected != fields:
+            data["ask_correction"] = {"fields": corrected, "query": build_query(corrected, project)}
+    return data
 
 
 def update_stage(store, identifier, stage, payload, *, manual=False):
@@ -75,7 +87,7 @@ def update_stage(store, identifier, stage, payload, *, manual=False):
             if payload["status"] == "done" or project.get("experiment_design"):
                 raise ValueError("Use the Design or Simulate stage to update its verified work.")
         if manual and stage in ("ask", "know"):
-            owned = project.get("confirmed_at") if stage == "ask" else (folder / "know-job.json").is_file()
+            owned = project.get("confirmed_at") if stage == "ask" else (evidence_dir(store, project) / "know-job.json").is_file()
             if owned or payload["status"] == "done":
                 raise ValueError("Confirm Ask or run Know to update this stage and its evidence.")
         project["stages"][stage] = {"status": payload["status"], "summary": summary}
@@ -108,6 +120,18 @@ def build_query(data, project=None):
     return query
 
 
+def _split_exposures(project, fields):
+    agent, outcome = search_concepts.induced_outcome(project["question"], fields["outcomes"])
+    if not agent:
+        return fields
+    exposures = fields["exposure"]
+    if not re.search(r"(?<!\w)" + re.escape(agent) + r"(?!\w)", exposures, re.I):
+        exposures = ", ".join(filter(None, (exposures, agent)))
+    if len(exposures) > 300:
+        return fields
+    return {**fields, "exposure":exposures, "outcomes":outcome}
+
+
 def propose(store, identifier):
     project = load(store, identifier)
     if project.get("question_draft") and not project["question_draft"].get("reason"):
@@ -127,13 +151,7 @@ def propose(store, identifier):
     )
     try:
         raw, model = openai_review.ask(prompt, FIELD_SCHEMA, ASK_SEND)
-        fields = validate_fields(raw, project)
-        agent, outcome = search_concepts.induced_outcome(project["question"], fields["outcomes"])
-        if agent:
-            exposures = fields["exposure"]
-            if not re.search(r"(?<!\w)" + re.escape(agent) + r"(?!\w)", exposures, re.I):
-                fields["exposure"] = text_field(", ".join(filter(None, (exposures, agent))), "Exposure", 300)
-            fields["outcomes"] = outcome
+        fields = _split_exposures(project, validate_fields(raw, project))
         query = build_query(fields, project)
         draft = {"fields": fields, "query": query, "by": openai_review.by(model), "reason": ""}
     except (OSError, ValueError, KeyError, TypeError) as error:
@@ -152,26 +170,54 @@ def propose(store, identifier):
 
 
 def confirm(store, identifier, payload):
-    query = text_field(payload.get("query"), "PubMed query", 1000, 1)
     folder = project_dir(store, identifier)
     with file_lock(folder / "project.lock", blocking=True):
         project = load(store, identifier)
-        fields = validate_fields(payload.get("fields"), project)
-        if project["question_structured"] == fields and project["query"] == query:
-            return project
-        if (folder / "know-job.json").exists():
-            raise ValueError("The evidence search already uses this question. Create a new project to change its terms.")
-        plan = review_plan.draft(store, {"question": project["question"], "terms": query}, research_project=identifier)
-        draft = project.get("question_draft") or {}
-        by = draft.get("by", "")
-        project.update(question_structured=fields, query=query, confirmed_at=utc_now(),
-                       question_by=("Drafted by " + by + " · checked by researcher")
-                       if openai_review.is_author(by) else "checked by researcher",
-                       review_id=plan["id"])
-        project["stages"]["ask"] = {"status": "done", "summary": "Structured question and PubMed terms confirmed."}
-        _attach(project, {"kind": "review", "id": plan["id"], "title": plan["question"]})
-        write_json(folder / "project.json", project)
+        return save_search(store, project, payload)
+
+
+def save_search(store, project, payload, *, rerun=False):
+    """Save confirmed terms under the project lock and, for a new version, the prior worker lock."""
+    fields = validate_fields(payload.get("fields"), project)
+    query = text_field(payload.get("query"), "PubMed query", 1000, 1)
+    unchanged = project["question_structured"] == fields and project["query"] == query
+    previous = evidence_dir(store, project)
+    version = project.get("search_version", 1)
+    history = list(project.get("search_history", []))
+    if rerun:
+        expected = payload.get("review_id")
+        if expected != project["review_id"]:
+            if unchanged and history and expected == history[-1]["review_id"]:
+                return project
+            raise ValueError("Your search terms changed in another view. Reopen Ask and review the active version.")
+        if not expected or not (previous / "know-job.json").is_file():
+            raise ValueError("Run the first evidence search from Know before creating another version.")
+        history.append({"version": version, "review_id": expected, "query": project["query"],
+                        "fields": project["question_structured"], "confirmed_at": project["confirmed_at"],
+                        "by": project["question_by"], "status": project["stages"]["know"]["status"]})
+        version += 1
+    elif unchanged:
         return project
+    elif payload.get("review_id", project["review_id"]) != project["review_id"]:
+        raise ValueError("Your search terms changed in another view. Reopen Ask and review the active version.")
+    elif (previous / "know-job.json").is_file():
+        raise ValueError("This search already uses its saved terms. Choose Re-run search with these terms to create another version.")
+
+    plan = review_plan.draft(store, {"question": project["question"], "terms": query}, research_project=project["id"],
+                             search_version=version if version > 1 else None)
+    by = (project.get("question_draft") or {}).get("by", "")
+    project.update(question_structured=fields, query=query, confirmed_at=utc_now(), review_id=plan["id"],
+                   question_by=("Drafted by " + by + " · checked by researcher")
+                   if openai_review.is_author(by) else "checked by researcher")
+    project["stages"]["ask"] = {"status": "done", "summary": "Structured question and PubMed terms confirmed."}
+    if rerun:
+        project.update(search_version=version, search_history=history)
+        project["stages"]["know"] = {"status": "not started", "summary": "Ready to search with the confirmed terms."}
+        if project["stages"]["simulate"]["status"] == "done":
+            project["stages"]["simulate"] = {"status": "needs attention", "summary": "Recheck the simulation against the new search."}
+    _attach(project, {"kind": "review", "id": plan["id"], "title": plan["question"]})
+    write_json(project_dir(store, project["id"]) / "project.json", project)
+    return project
 
 
 def _attach(project, piece):

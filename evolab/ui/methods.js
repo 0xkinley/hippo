@@ -177,7 +177,7 @@ function renderMethods(topic, availability) {
   const supportedOnly = availability === "available";
   if (!content.querySelector(".methods-guide")) {
     const studies = project ? [project, ...projects.filter(s => s.id !== project.id)] : projects;
-    content.innerHTML = '<section class="methods-guide"><header class="intro"><h1>Research methods</h1>' +
+    content.innerHTML = '<section class="methods-guide"><header class="intro"><h1>Methods guide</h1>' +
       '<p>Choose the question your data can answer. Each entry explains the design, the result and how a published study used the method.</p></header>' +
       '<details class="method-help"><summary>How do I choose a test?</summary>' +
       '<p>Start with what you measured and who you measured. Two readings from each person call for a paired analysis. Different people in each group call for an independent-group analysis. Fix the main question and method before checking the results.</p>' +

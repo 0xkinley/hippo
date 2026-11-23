@@ -587,7 +587,7 @@ def preview_settings(data, prediction, calibration=None):
         if forecast or actual:
             options.append({"day": day, "dose": dose, "kind": "forecast" if forecast else "measured",
                             "studies": len(match["studies"]) if forecast else len(_identity_groups(actual)),
-                            "observations": _source_trace(actual), "effect": match["effect"],
+                            "observations": _source_trace(actual), "effect": match["effect"], "case": match.get("case"),
                             "prediction_interval": match["prediction_interval"]})
         if len(options) == 4:
             break

@@ -105,8 +105,9 @@ test("the Know summary shows each observed contrast with its scope and a source 
     effect: -12.9312, locator: "Figure 4", by: "Researcher transcription", dose_mg_kg: 24};
   const page = await renderKnowMap({}, [], {finding, comparison: {...finding, coexposure: "", effect: -5.6007},
     included_count: 4, publication_count: 3});
-  assert.match(document.textContent, /12\.9 percentage points lower at day 27 with Treatment plus Stress versus vehicle/);
-  assert.match(page, /The same mouse study reported Ejection fraction was about 5\.6 percentage points lower.+Treatment versus vehicle/);
+  assert.match(document.textContent, /12\.9 points lower versus vehicle/);
+  assert.match(page, /Treatment plus Stress versus vehicle/);
+  assert.match(page, /The same mouse study reported that Ejection fraction was about 5\.6 percentage points lower.+Treatment versus vehicle/);
   assert.match(page, /Show the receipts[\s\S]*12345[\s\S]*Figure 4[\s\S]*Researcher transcription/);
   assert.match(page, /4 records met the screening criteria\. 3 publications supplied usable extractions/);
   assert.doesNotMatch(page, /interaction|prediction|12\.9312|5\.6007/);

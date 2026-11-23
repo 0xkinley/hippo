@@ -60,6 +60,50 @@ class SimulationPreviewTests(unittest.TestCase):
         saved = design_workflow.simulate(self.store, self.project, {**self.payload, "n": 6, "seed": 0})
         self.assertEqual(saved["predictions"][preview["arm_name"]], preview["prediction"])
 
+    def test_started_simulation_cannot_write_after_search_changes(self):
+        version = self.project["experiment_design"]["versions"][0]
+        version.pop("fingerprint")
+        version["design"]["time_points"] = ["Day 27"]
+        version["design"]["arms"][1].update(cumulative_dose_mg_kg=8, coexposure="")
+        version["fingerprint"] = experiment_design._hash(version)
+        self.project["review_id"] = "a" * 64
+        write_json(self.project_path, self.project)
+        payload = {**self.payload, "fingerprint": version["fingerprint"], "n": 6, "seed": 0}
+
+        def advance_review(store, project):
+            updated = lifecycle.load(store, project["id"])
+            updated.update(review_id="b" * 64, search_version=2)
+            write_json(self.project_path, updated)
+            return self.folder, self.papers
+
+        with patch.object(design_workflow, "current_evidence", side_effect=advance_review):
+            with self.assertRaisesRegex(ValueError, "evidence search changed"):
+                design_workflow.simulate(self.store, self.project, payload)
+        project = lifecycle.load(self.store, self.project["id"])
+        self.assertNotIn("last_simulation", project)
+        self.assertEqual(project["stages"]["simulate"]["status"], "not started")
+        self.assertFalse((self.folder / "simulations").exists())
+        self.assertFalse((self.store.root / "virtual-mouse").exists())
+
+    def test_previous_run_flagged_even_with_identical_evidence(self):
+        self.project["review_id"] = "a" * 64
+        write_json(self.project_path, self.project)
+        run = design_workflow.simulate(self.store, self.project, {**self.payload, "n": 6, "seed": 0})
+        self.assertEqual(run["review_id"], self.project["review_id"])
+        project = lifecycle.load(self.store, self.project["id"])
+        path = self.folder / "simulations" / (run["id"] + ".json")
+        self.assertFalse(design_workflow.simulation_state(self.store, project)["last_run"]["sources_changed"])
+
+        earlier_run = {key: value for key, value in run.items() if key != "review_id"}
+        new_project = {**project, "review_id": "b" * 64, "search_version": 2}
+        for saved in (run, earlier_run):
+            write_json(path, saved)
+            original = path.read_bytes()
+            old_run = design_workflow.simulation_state(self.store, new_project)["last_run"]
+            self.assertEqual(old_run["id"], run["id"])
+            self.assertTrue(old_run["sources_changed"])
+            self.assertEqual(path.read_bytes(), original)
+
     def test_unsupported_settings_return_a_reason_and_no_forecast(self):
         result = design_workflow.preview_simulation(self.store, self.project, {**self.payload, "day": 30})
         prediction = result["prediction"]

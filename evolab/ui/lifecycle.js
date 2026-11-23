@@ -19,11 +19,6 @@ function lcHref(id, stage = "") {
   return "#research/" + encodeURIComponent(id) + (stage ? "/" + stage : "");
 }
 
-function lcStatus(status) {
-  const tone = {"done":"good", "in progress":"warn", "needs attention":"bad"}[status] || "";
-  return '<span class="badge ' + tone + '">' + escapeHTML(label(status)) + '</span>';
-}
-
 function lcStages(p) {
   return p.study_flow.stages;
 }
@@ -31,11 +26,6 @@ function lcStages(p) {
 function nextStage(p) {
   return Object.keys(lcStages(p)).find(key => p.stages[key].status !== "done" &&
     (key !== "simulate" || p.study_flow.simulate));
-}
-
-function lifecycleMatches(p, filter) {
-  return filter === "all" || (filter === "running" && Object.values(p.stages).some(s => s.status === "in progress")) ||
-    (filter === "problems" && Object.values(p.stages).some(s => s.status === "needs attention"));
 }
 
 function stageStrip(p) {
@@ -133,11 +123,36 @@ document.querySelector("#question-form").addEventListener("submit", async event 
   finally { button.disabled = false; }
 });
 
-function lcHeader(p, title) {
-  const projectLink = '<a href="' + lcHref(p.id) + '">Project journey</a>';
-  return '<header class="lc-header"><div class="lc-crumb"><a href="#home">My research</a>' +
-    (title ? ' <span aria-hidden="true">/</span> ' + projectLink : '') + '</div>' +
-    '<h1>' + escapeHTML(title || p.question) + '</h1>' + (title ? '<p>' + escapeHTML(p.question) + '</p>' : '') + '</header>';
+function lcHeader(p, title, route = "project", caption = p.question) {
+  const stage = route === "screening" ? "know" : route;
+  const name = lcStages(p)[stage]?.name;
+  const projectLink = '<a href="' + lcHref(p.id) + '">Project</a>';
+  return '<header class="lc-header lc-stage-hero" data-stage="' + (name ? stage : "project") + '">' +
+    '<div class="lc-crumb"><a href="#home">My projects</a>' +
+    (name ? ' <span aria-hidden="true">/</span> ' + projectLink : '') + '</div>' +
+    '<div class="lc-hero-text"><div class="lc-stage-mark">' + stageSticker(name ? stage : "project") +
+    '<span>' + escapeHTML(name || p.study_flow.name) + '</span>' +
+    (name ? '<span data-stage-stamp>' + lcStageStamp(stage, p.stages[stage].status) + '</span>' : '') +
+    '</div><h1' + (stage === "know" && route !== "screening" ? ' data-know-headline' : '') + '>' +
+    escapeHTML(title || p.question) + '</h1>' + (title && title !== p.question ?
+      '<p class="lc-stage-question" data-lc-caption>' + escapeHTML(caption) + '</p>' : '') + '</div></header>';
+}
+
+const stageStickers = {project:"✦", ask:"•••", know:"✎", design:"▦", simulate:"⚗︎", analyse:"▥", write:"▤"};
+
+function stageSticker(stage) {
+  return '<span class="lc-sticker" aria-hidden="true">' + stageStickers[stage] + '</span>';
+}
+
+function lcStageStamp(stage, status, animate = false) {
+  if (status !== "done") return "";
+  const stamps = {ask:"Confirmed", know:"Review complete", design:"Locked", simulate:"Simulation saved", analyse:"Analysed", write:"Draft ready"};
+  return '<span class="lc-stage-stamp' + (animate ? ' lc-stamp-in' : '') + '">' + stamps[stage] + '</span>';
+}
+
+function stampStageDone(stage) {
+  const stamp = content.querySelector('.lc-stage-hero[data-stage="' + stage + '"] [data-stage-stamp]');
+  if (stamp) stamp.innerHTML = lcStageStamp(stage, "done", true);
 }
 
 function lcPanel(title, body, sub = "") {
@@ -149,7 +164,9 @@ function pieceRow(piece, owner) {
   const title = escapeHTML(piece.title || piece.id);
   let link;
   if (piece.kind === "review") {
-    const href = piece.id === owner.review_id ? lcHref(owner.id, "screening") : "#review/" + encodeURIComponent(piece.id);
+    const earlier = owner.search_history?.find(search => search.review_id === piece.id);
+    const href = piece.id === owner.review_id ? lcHref(owner.id, "screening") :
+      earlier ? lcHref(owner.id, "screening/" + earlier.review_id) : "#review/" + encodeURIComponent(piece.id);
     link = '<a href="' + href + '">' + title + '</a>';
   }
   else link = '<button type="button" class="trial-button" data-lc="piece-' + (piece.kind === "study" ? "study" : "dataset") +
@@ -157,50 +174,79 @@ function pieceRow(piece, owner) {
   return '<li>' + link + '<small>' + escapeHTML(label(piece.kind)) + '</small></li>';
 }
 
-function journeyView(p) {
+function journeyView(p, summary = {}) {
   const next = nextStage(p);
-  const cards = Object.entries(lcStages(p)).map(([key, {name, help, output}]) => {
-    const stage = p.stages[key], available = key === "ask" || key === "know" && Boolean(p.confirmed_at) ||
-      key === "design" && p.study_flow.design_available && (p.stages.know.status === "done" || Boolean(p.experiment_design)) ||
-      key === "simulate" && p.study_flow.simulate && Boolean(p.experiment_design?.versions?.length);
-    const title = escapeHTML(name);
-    const action = stage.status === "done" ? "Review" : stage.status === "not started" ? "Start" : "Continue";
-    return '<li class="panel lc-stage' + (key === next ? " current" : "") + '"><div><h2>' + title + '</h2>' + lcStatus(stage.status) +
-      '</div><p>' + escapeHTML(help) + '</p><p class="lc-output"><b>Output</b> ' + escapeHTML(stage.summary || output) + '</p>' +
-      (stage.by ? '<small>' + escapeHTML(stage.by) + '</small>' : '') +
-      (available ? '<a class="' + (key === next ? "primary" : "secondary") + '" href="' + lcHref(p.id, key) +
-        '" aria-label="' + action + ' ' + title + '">' + action + '</a>' :
-        '<button type="button" class="secondary" disabled>' + ({know:"Confirm Ask first",
-          design:p.study_flow.design_available ? "Finish Know first" : "Coming soon",
-          simulate:p.study_flow.simulate ? "Lock a design first" : "Coming soon"}[key] || "Coming soon") + '</button>') + '</li>';
+  const design = p.experiment_design?.versions?.at(-1)?.design;
+  const cards = Object.entries(lcStages(p)).map(([key, {name, help}]) => {
+    const coming = key === "analyse" || key === "write" || key === "design" && !p.study_flow.design_available ||
+      key === "simulate" && !p.study_flow.simulate;
+    const accessible = !coming && (key === "ask" || key === "know" && p.confirmed_at ||
+      key === "design" && (p.stages.know.status === "done" || p.experiment_design) ||
+      key === "simulate" && design);
+    const current = key === next && !coming;
+    const status = coming ? "Coming soon" : p.stages[key].status === "done" ? "Done" :
+      current ? "Current step" : accessible ? "Ready" : "Up next";
+    const text = stageSticker(key) + '<span>' + escapeHTML(name) + '</span><small>' + status + '</small>';
+    const node = accessible ? '<a href="' + lcHref(p.id, key) + '"' + (current ? ' aria-current="step"' : '') +
+      ' title="' + escapeHTML(help) + '">' + text + '</a>' : '<span class="lc-locked-node">' + text + '</span>';
+    return '<li data-stage="' + key + '"' + (current ? ' class="lc-map-current"' : '') + '>' + node + '</li>';
   }).join("");
-  return lcHeader(p) + '<div class="lc-project-layout"><section><h2 class="lc-group-title">Research journey</h2>' +
-    '<ol class="lc-journey">' + cards + '</ol></section><aside>' +
-    lcPanel("Project pieces", (p.pieces.length ? '<ul class="recent">' + p.pieces.map(piece => pieceRow(piece, p)).join("") + '</ul>' :
-      '<p>Keep related studies, datasets and reviews together here.</p>') +
-      '<div class="split-line">' + (p.study_flow.simulate ? '<button class="secondary" data-lc="analyse">Analyse a dataset</button>' : '') +
-      '<button class="quiet" data-lc="link">Link existing work</button></div>') + '</aside></div>';
+  const finding = summary.finding;
+  const headline = finding ? knownHeadline(finding, {brief:true}) : p.question;
+  const receipts = finding ? '<div class="lc-project-receipt"><h2>Published evidence</h2>' +
+    '<p>' + escapeHTML(findingComparison(finding)) + '</p>' +
+    '<small>' + escapeHTML(finding.by || "unverified") + '</small>' +
+    (summary.comparison ? '<p>' + escapeHTML(knownHeadline(summary.comparison, {sameStudy:true})) + '</p>' : '') +
+    '<details class="lc-disclosure"><summary>Show the receipts</summary><ul class="lc-list">' +
+    [finding, summary.comparison].filter(Boolean).map(findingReceipt).join("") + '</ul></details></div>' : '';
+  const plan = design ? '<div class="lc-project-receipt"><h2>Locked design</h2><p>' +
+    escapeHTML(design.primary_outcome) + ' · ' + escapeHTML(design.time_points.join(", ")) + ' · ' +
+    design.arms.length + (design.arms.length === 1 ? ' group' : ' groups') +
+    '</p><a href="' + lcHref(p.id, "design") + '">Review the plan</a></div>' : '';
+  const pieces = p.pieces.length ? '<details class="lc-disclosure lc-project-pieces"><summary>Linked research</summary><ul class="recent">' +
+    p.pieces.map(piece => pieceRow(piece, p)).join("") + '</ul></details>' : '';
+  return lcHeader(p, headline, "project", finding ? findingScope(finding) : p.question) +
+    '<section class="lc-level-map" data-evo-anchor aria-label="Project stages"><ol>' + cards + '</ol></section>' +
+    (receipts || plan ? '<section class="lc-project-receipts" aria-label="Project findings and design">' + receipts + plan + '</section>' : '') + pieces;
 }
 
-function askView(p, locked) {
-  const draft = p.question_draft || {}, fields = p.question_structured || draft.fields || {};
+function askView(p, job) {
+  const locked = ["running", "stopping"].includes(job.status);
+  const rerun = job.status !== "idle" && !locked;
+  const correction = locked ? null : p.ask_correction;
+  const draft = p.question_draft || {}, fields = correction?.fields || p.question_structured || draft.fields || {};
   const by = p.question_by || draft.by;
   const readOnly = locked ? ' readonly' : '';
-  return lcHeader(p, "Ask") + lcPanel("Shape the question",
-    '<p>' + (locked ? 'These are the fields and terms confirmed for this search.' :
-      'Fill in the fields yourself, or send your question to the OpenAI API for a draft. Leave unknown details blank.') + '</p>' +
+  const field = ([key, title]) => '<label>' + escapeHTML(title) + '<input name="' + key +
+    '" maxlength="300" value="' + escapeHTML(fields[key]) + '"' + readOnly + '></label>';
+  const entries = Object.entries(p.study_flow.question_fields);
+  const primary = entries.filter(([key]) => fields[key] || ["exposure", "outcomes"].includes(key));
+  const extras = entries.filter(entry => !primary.includes(entry));
+  const measured = !locked && p.experiment_design?.versions?.at(-1)?.design?.primary_outcome;
+  const outcomeOption = measured && measured !== fields.outcomes ? '<button type="button" class="quiet" data-lc="use-outcome" value="' +
+    escapeHTML(measured) + '">Use the locked outcome · ' + escapeHTML(measured) + '</button>' : '';
+  const history = p.search_history?.length ? '<details class="lc-disclosure"><summary>Previous searches</summary><ul class="lc-list">' +
+    p.search_history.slice().reverse().map(entry => '<li><a href="' + lcHref(p.id, "screening/" + entry.review_id) +
+      '">Search version ' + entry.version + '</a><p>' + escapeHTML(entry.query) + '</p></li>').join("") + '</ul></details>' : '';
+  return lcHeader(p, "Shape the study question.", "ask") + lcPanel("Question and search terms",
+    '<p>' + (locked ? 'Pause the active search in Know before using different terms.' : rerun ?
+      'A new search version keeps the previous search and its evidence in this project.' :
+      'Fill in what you know. Leave unknown details blank.') + '</p>' +
+    (p.confirmed_at ? '<p>Search version ' + (p.search_version || 1) + '</p>' : '') +
+    (correction ? '<p>Evo separated the stated exposures from the outcome. Check the suggestion before searching again.</p>' : '') +
     (by ? '<p class="lc-by">' + escapeHTML(by) + '</p>' : '') +
     (draft.reason ? '<p>' + escapeHTML(draft.reason) + '</p>' : '') +
-    (!locked ? '<div class="split-line"><button type="button" class="secondary" data-lc="draft">Suggest fields with OpenAI</button></div>' : '') +
-    '<form id="lc-ask"><div class="lc-fields">' + Object.entries(p.study_flow.question_fields).map(([key, title]) =>
-      '<label>' + escapeHTML(title) + '<input name="' + key + '" maxlength="300" value="' + escapeHTML(fields[key]) + '"' + readOnly + '></label>').join("") +
-    '</div><div class="lc-query"><label>Exact PubMed query<textarea rows="3" name="query" maxlength="1000"' + readOnly + '>' +
-    escapeHTML(p.query || draft.query || "") + '</textarea></label>' +
-    (locked ? '<p>Start a new project to test different search terms.</p>' :
-      '<button type="button" class="secondary" data-lc="query">Build query from these fields</button><p id="lc-query-help" role="status">Review the terms before confirming. You can edit the query directly.</p>') +
-    '</div><p class="form-error" role="alert"></p><div class="split-line">' +
-    (locked ? '<a class="primary" href="' + lcHref(p.id, "know") + '">Review Know</a>' :
-      '<button class="primary" type="submit">Confirm question and continue</button>') + '</div></form>');
+    (!p.confirmed_at ? '<div class="split-line"><button type="button" class="secondary" data-lc="draft">Suggest fields with OpenAI</button></div>' : '') +
+    '<form id="lc-ask" data-rerun="' + rerun + '"><div class="lc-fields">' + primary.map(field).join("") + '</div>' + outcomeOption +
+    (extras.length ? '<details class="lc-disclosure"><summary>Add detail</summary><div class="lc-fields">' +
+      extras.map(field).join("") + '</div></details>' : '') +
+    '<details class="lc-query lc-disclosure" data-ask-query><summary>Show search query</summary><label>Exact PubMed query' +
+    '<textarea rows="3" name="query" maxlength="1000"' + readOnly + '>' + escapeHTML(correction?.query || p.query || draft.query || "") +
+    '</textarea></label>' + (locked ? '' : '<button type="button" class="secondary" data-lc="query">Build query from these fields</button>') +
+    '</details><p id="lc-query-help" role="status"></p><p class="form-error" role="alert"></p><div class="split-line">' +
+    (locked ? '<a class="primary" href="' + lcHref(p.id, "know") + '">Open Know</a>' :
+      '<button class="primary" type="submit">' + (rerun ? 'Re-run search with these terms' : 'Confirm question and continue') +
+      '</button>') + '</div></form>' + history);
 }
 
 const knowSteps = {
@@ -351,12 +397,13 @@ function screeningControls(row, busy) {
     (undo ? 'Undo inclusion' : 'Include in this review') + '</button><p class="form-error" role="alert"></p></div>';
 }
 
-function screeningView(review, job) {
+function screeningView(review, job, archived = false) {
   const busy = ["running","stopping"].includes(job.status);
   const extraction = job.phases?.find(phase => phase.name === "Extraction");
   const remaining = (extraction?.total || 0) - (extraction?.done || 0);
   let next = "";
-  if (busy) {
+  if (archived) next = '<p>This search version is saved for reference.</p>';
+  else if (busy) {
     next = '<p>The evidence search is active. You can change a screening decision once the search pauses or finishes.</p>' +
       '<button class="secondary" type="button" data-lc="reload-screening">Refresh decisions</button>';
   } else if (remaining > 0 && job.status !== "done") {
@@ -374,7 +421,7 @@ function screeningView(review, job) {
     review.counts.uncertain + ' need full text · ' + review.counts.pending + ' pending</p>' +
     '<p id="lc-screen-feedback" role="status" tabindex="-1"></p>' + next +
     ["included","excluded","uncertain","pending"].map(key => screenGroup(review, key,
-      key === "uncertain" ? "Need full text" : label(key), row => screeningControls(row, busy))).join("") :
+      key === "uncertain" ? "Need full text" : label(key), row => archived ? '' : screeningControls(row, busy))).join("") :
     '<p>The PubMed search has no saved results yet.</p>'));
 }
 
@@ -387,7 +434,8 @@ async function changeInclusion(button, p) {
   button.textContent = "Saving decision…";
   const openGroups = [...panel.querySelectorAll("details[data-screen-group][open]")].map(el => el.dataset.screenGroup);
   try {
-    const job = await api(lcPath(p.id, "/screening/" + encodeURIComponent(pmid)), {include, digest:button.dataset.digest});
+    const job = await api(lcPath(p.id, "/screening/" + encodeURIComponent(pmid)),
+      {include, digest:button.dataset.digest, review_id:p.review_id});
     reviewCache.delete(p.review_id);
     let review;
     try {
@@ -423,15 +471,17 @@ async function openLifecycle(id, stage) {
     if (!live()) return;
     lifecycleProject = p;
     knowJob = job;
-    if (stage === 'ask') content.innerHTML = askView(p, job.status !== 'idle');
+    if (stage === 'ask') content.innerHTML = askView(p, job);
     else if (stage === 'screening' && p.review_id) {
-      const review = await api("/api/research/review-plans/" + encodeURIComponent(p.review_id) + "/pubmed");
-      if (live()) content.innerHTML = lcHeader(p, "Screening decisions") +
-        '<a class="secondary" href="' + lcHref(p.id, "know") + '">Back to the evidence map</a>' +
-        '<div id="lc-screening">' + screeningView(review, job) + '</div>';
+      const archived = p.search_history?.find(entry => entry.review_id === hash.split("/")[3]);
+      const review = await api("/api/research/review-plans/" + encodeURIComponent(archived?.review_id || p.review_id) + "/pubmed");
+      if (live()) content.innerHTML = lcHeader(p, archived ? "Screening decisions from search version " + archived.version : "Screening decisions", "screening") +
+        '<a class="secondary" href="' + lcHref(p.id, archived ? "ask" : "know") + '">' +
+        (archived ? "Back to Ask" : "Back to the evidence map") + '</a><div id="lc-screening">' +
+        screeningView(review, job, Boolean(archived)) + '</div>';
     }
     else if ((stage === "design" && !p.study_flow.design_available) || (stage === "simulate" && !p.study_flow.simulate)) {
-      content.innerHTML = lcHeader(p, p.study_flow.name) + lcPanel("Start with the published evidence",
+      content.innerHTML = lcHeader(p, "Start with the published evidence.", stage) + lcPanel("Study workflow",
         '<p>The chart-review protocol and literature comparison are coming soon.</p>' +
         '<a class="primary" href="' + lcHref(p.id, p.confirmed_at ? "know" : "ask") + '">' +
         (p.confirmed_at ? 'Open Know' : 'Open Ask') + '</a>');
@@ -440,10 +490,7 @@ async function openLifecycle(id, stage) {
     else if (stage === "simulate" && hash.split("/")[3] === "dose-response") await openDoxEF(p,live);
     else if (stage === "simulate") await openSimulationStage(p, live, hash.split("/")[3] === "playback");
     else if (stage === 'know') {
-      content.innerHTML = '<header class="lc-header lc-know-header"><nav class="lc-crumb" aria-label="Breadcrumb">' +
-        '<a href="#home">My research</a><span aria-hidden="true">/</span><a href="' + lcHref(p.id) +
-        '">Project journey</a><span aria-hidden="true">/</span><span aria-current="page">Know · Evidence map</span></nav>' +
-        '<h1 data-know-headline>Find out what the research says.</h1><p>' + escapeHTML(p.question) + '</p></header><div id="lc-job">' + jobPanel(p, job) +
+      content.innerHTML = lcHeader(p, "Find out what the research says.", "know") + '<div id="lc-job">' + jobPanel(p, job) +
         '</div><div id="lc-results"></div>';
       if (job.status !== "idle") {
         try {
@@ -457,7 +504,13 @@ async function openLifecycle(id, stage) {
         }
         if (live() && ["running","stopping"].includes(job.status)) pollKnow(p, live);
       }
-    } else content.innerHTML = journeyView(p);
+    } else if (stage === "analyse" || stage === "write") {
+      const message = stage === "analyse" ? "Analysis tools are coming soon." : "Manuscript drafting is coming soon.";
+      content.innerHTML = lcHeader(p, message, stage) + '<a class="primary" href="' + lcHref(p.id) + '">Return to your project</a>';
+    } else {
+      const findings = p.review_id ? await api(path + "/findings").catch(() => ({})) : {};
+      if (live()) content.innerHTML = journeyView(p, findings);
+    }
     if (live()) mountEvo(p, stage, live);
   } catch (error) {
     if (live()) content.innerHTML = '<p class="form-error" role="alert">' + escapeHTML(error.message) + '</p><a href="#home">Back to my research</a>';
@@ -473,6 +526,7 @@ function pollKnow(p, live) {
       if (!live()) return;
       document.querySelector("#lc-job .form-error").textContent = "";
       if (JSON.stringify(job) !== JSON.stringify(knowJob)) {
+        if (job.status === "done" && knowJob?.status !== "done") stampStageDone("know");
         knowJob = job;
         updateJobPanel(p, job);
       }
@@ -492,6 +546,12 @@ function pollKnow(p, live) {
 
 function askData(form) {
   return Object.fromEntries(askFieldKeys.map(key => [key, form.elements[key]?.value.trim() || ""]));
+}
+
+function showAskQuery(form, message) {
+  form.querySelector("[data-ask-query]").open = true;
+  form.querySelector("#lc-query-help").textContent = message;
+  form.elements.query.focus();
 }
 
 function selectedLifecycle() {
@@ -716,13 +776,25 @@ function comparableFindings(map) {
   return findings || '<p class="lc-comparison-note">No matching or opposing findings across comparable papers in this review.</p>';
 }
 
-function knownHeadline(finding, sameStudy = false) {
+function findingComparison(finding) {
+  const groups = [finding.exposure, finding.coexposure].filter(Boolean).join(" plus ");
+  return groups + " versus " + finding.comparator + ".";
+}
+
+function findingScope(finding) {
+  const study = {mouse:"mouse study", rat:"rat study", human:"human study", cells:"cell study"}[finding.species] || "study";
+  const visit = Number.isFinite(finding.day) ? " · day " + finding.day : finding.time_point ? " · " + finding.time_point : "";
+  return "One " + study + visit + " · " + [finding.exposure, finding.coexposure].filter(Boolean).join(" plus ");
+}
+
+function knownHeadline(finding, {sameStudy = false, brief = false} = {}) {
   if (!finding) return "The reviewed papers have yet to answer this question.";
   const study = {mouse:"mouse study", rat:"rat study", human:"human study", cells:"cell study"}[finding.species] || "study";
   const source = (sameStudy ? "The same " : "One ") + study + " reported ";
   const groups = [finding.exposure, finding.coexposure].filter(Boolean).join(" plus ");
   const visit = Number.isFinite(finding.day) ? " at day " + finding.day : finding.time_point ? " (" + finding.time_point + ")" : "";
-  const context = visit + " with " + groups + " versus " + finding.comparator;
+  const context = brief ? visit + (finding.coexposure ? " with both exposures" : "") + " versus " + finding.comparator :
+    visit + " with " + groups + " versus " + finding.comparator;
   if (finding.kind === "published_measurement") {
     const effect = finding.effect, endpoint = finding.endpoint;
     if (effect === 0) return source + "the same " + endpoint + context + ".";
@@ -733,7 +805,11 @@ function knownHeadline(finding, sameStudy = false) {
     const value = Math.abs(effect).toFixed(1);
     const amount = value === "0.0" ? "less than 0.1" : "about " + value;
     const unit = finding.scale === "percentage_points" ? " percentage points" : "%";
-    return source + endpoint + " was " + amount + unit +
+    if (brief) {
+      return endpoint + " was " + amount + (finding.scale === "percentage_points" ? " points" : unit) +
+        (effect < 0 ? " lower" : " higher") + " versus " + finding.comparator + ".";
+    }
+    return source + "that " + endpoint + " was " + amount + unit +
       (effect < 0 ? " lower" : " higher") + context + ".";
   }
   const direction = finding.direction;
@@ -781,7 +857,7 @@ function reviewFindings(map, rows, partial, summary = {}) {
   const cautions = map.reviewer || [];
   const finding = summary.finding, comparator = summary.comparison;
   const agreement = map.established?.[0], dispute = map.disagree?.[0];
-  const comparisonReadout = comparator ? '<p>' + escapeHTML(knownHeadline(comparator, true)) + '</p>' : '';
+  const comparisonReadout = comparator ? '<p>' + escapeHTML(knownHeadline(comparator, {sameStudy:true})) + '</p>' : '';
   let comparisonScope = '<p>This review found no pair of papers with opposing results for the same comparison.</p>';
   if (dispute) comparisonScope = '<p>Papers disagree about ' + escapeHTML(dispute.endpoint) + ' under comparable conditions.</p>';
   else if (agreement) comparisonScope = '<p>At least two papers reported the same direction for ' + escapeHTML(agreement.endpoint) + ' under comparable conditions.</p>';
@@ -792,7 +868,8 @@ function reviewFindings(map, rows, partial, summary = {}) {
       (summary.publication_count === 1 ? ' publication supplied' : ' publications supplied') + ' usable extractions.</p>' : '') + '</details>';
   return '<section aria-labelledby="lc-findings-heading" class="lc-review-findings"><h2 id="lc-findings-heading" tabindex="-1">Review findings</h2>' +
     (partial ? '<p class="lc-partial-map">Partial results from the search so far.</p>' : '') +
-    comparisonReadout + comparisonScope + receipts +
+    (finding ? '<p>' + escapeHTML(findingComparison(finding)) + '</p><small>' +
+      escapeHTML(finding.by || "unverified") + '</small>' : '') + comparisonReadout + comparisonScope + receipts +
     '<dl class="lc-review-counts lc-technical">' + counts + '</dl>' +
     (cautions.length ? '<details class="lc-review-cautions"><summary>Review limitations (' + cautions.length + ')</summary>' +
       listed(cautions, finding => '<span class="lc-tag">' + escapeHTML(label(finding.severity)) + '</span> ' + escapeHTML(finding.message)) +
@@ -820,7 +897,9 @@ async function loadMap(p, live) {
   const host = document.querySelector("#lc-results");
   if (!host) return;
   const headline = document.querySelector("[data-know-headline]");
-  if (headline) headline.textContent = knownHeadline(summary?.finding);
+  if (headline) headline.textContent = knownHeadline(summary?.finding, {brief:true});
+  const caption = headline?.closest?.(".lc-stage-hero")?.querySelector("[data-lc-caption]");
+  if (caption) caption.textContent = summary?.finding ? findingScope(summary.finding) : p.question;
   currentMap = map;
   evidenceRows = rows;
   const partial = knowJob?.status !== "done";
@@ -1051,6 +1130,7 @@ document.addEventListener("click", async event => {
         if (form.elements[key]) form.elements[key].value = value;
       }
       document.querySelector("#lc-ask").elements.query.value = result.query;
+      form.dataset.needsQuery = "false";
       let source = button.closest(".panel-body").querySelector(".lc-by");
       if (!source) { source = document.createElement("p"); source.className = "lc-by"; button.parentNode.before(source); }
       source.textContent = [result.by || "unverified", result.reason].filter(Boolean).join(" · ");
@@ -1060,9 +1140,15 @@ document.addEventListener("click", async event => {
       const result = await api(path + "/ask/query", {fields});
       if (ownsView()) {
         form.elements.query.value = result.query;
-        form.querySelector("#lc-query-help").textContent = "Built from your current fields. Review the terms before confirming.";
+        form.dataset.needsQuery = "false";
+        showAskQuery(form, "Review the exact terms. You can edit them here.");
         lcNotice("", button);
       }
+    } else if (action === "use-outcome") {
+      const form = button.form;
+      form.elements.outcomes.value = button.value;
+      form.elements.outcomes.dispatchEvent(new Event("input", {bubbles:true}));
+      form.elements.outcomes.focus();
     } else if (action === "start" || action === "stop") {
       button.textContent = action === "start" ? "Starting…" : "Stopping…";
       await api(path + "/know/" + action, {});
@@ -1095,8 +1181,12 @@ document.addEventListener("click", async event => {
 
 document.addEventListener("input", event => {
   const form = event.target.closest("#lc-ask");
-  if (form && askFieldKeys.includes(event.target.name) && form.elements.query.value) {
-    form.querySelector("#lc-query-help").textContent = "The structured fields changed. Build a new query or review the current terms below.";
+  if (!form) return;
+  if (askFieldKeys.includes(event.target.name)) {
+    form.dataset.needsQuery = "true";
+    form.querySelector("#lc-query-help").textContent = "Build a query from the edited fields or enter your own search terms.";
+  } else if (event.target.name === "query") {
+    form.dataset.needsQuery = "false";
   }
 });
 
@@ -1111,17 +1201,25 @@ document.addEventListener("submit", async event => {
   try {
     if (form.id === "lc-ask") {
       const fields = askData(form);
-      if (!form.elements.query.value.trim()) {
+      const rerun = form.dataset.rerun === "true";
+      if (!form.elements.query.value.trim() || form.dataset.needsQuery === "true") {
         const generated = await api(lcPath(p.id, "/ask/query"), {fields});
         form.elements.query.value = generated.query;
-        lcNotice("Review the generated search terms, then confirm the question.", button);
-        form.elements.query.focus();
+        form.dataset.needsQuery = "false";
+        lcNotice("", button);
+        showAskQuery(form, "Review the generated terms, then confirm when you are ready.");
         return;
       }
-      await api(lcPath(p.id, "/ask/confirm"), {fields, query: form.elements.query.value.trim()});
+      if (rerun && !form.querySelector("[data-ask-query]").open) {
+        showAskQuery(form, "Review the exact terms before starting the next search version.");
+        return;
+      }
+      await api(lcPath(p.id, rerun ? "/ask/rerun" : "/ask/confirm"),
+        {fields, query:form.elements.query.value.trim(), review_id:p.review_id});
       if (location.hash === hash) location.hash = lcHref(p.id, "know");
     } else if (form.id === "lc-correction") {
-      await api(lcPath(p.id, "/evidence/" + encodeURIComponent(form.dataset.pmid)), {fields:correctionData(form), digest:form.dataset.digest});
+      await api(lcPath(p.id, "/evidence/" + encodeURIComponent(form.dataset.pmid)),
+        {fields:correctionData(form), digest:form.dataset.digest, review_id:p.review_id});
       detailDialog.close();
       if (location.hash === hash) {
         await loadMap(p, () => location.hash === hash);
@@ -1162,7 +1260,7 @@ document.addEventListener("change", async event => {
   const step = Number(input.dataset.planStep);
   let errorMessage = "";
   try {
-    const saved = await api(lcPath(project.id, "/gap/plan"), {plan_id:planId, step, checked:input.checked});
+    const saved = await api(lcPath(project.id, "/gap/plan"), {plan_id:planId, step, checked:input.checked, review_id:project.review_id});
     if (selectedLifecycle()?.id !== project.id) return;
     for (const row of currentMap?.matrix.rows || []) {
       const review = row.cells.find(cell => cell.review?.plan_id === planId)?.review;

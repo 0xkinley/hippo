@@ -79,8 +79,9 @@ def what_if(store, project, payload):
         low, high = prediction["prediction_interval"]
         scale = {"percentage_points": "percentage points", "percent_change": "% change",
                  "log2_fold": "log₂ fold change"}[prediction["scale"]]
+        interval = "conditional 95% prediction interval" if prediction.get("case") == "additive" else "95% prediction interval"
         message = (f"{result['endpoint']} on day {result['day']:g} might change by {prediction['effect']:+.3g} "
-                   f"{scale}. The 95% prediction interval is {low:+.3g} to {high:+.3g} {scale}.")
+                   f"{scale}. The {interval} is {low:+.3g} to {high:+.3g} {scale}.")
         if prediction.get("assumption"):
             message += " " + prediction["assumption"]
     else:

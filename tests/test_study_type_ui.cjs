@@ -7,6 +7,7 @@ const vm = require("node:vm");
 const document = { addEventListener() {}, querySelector() { return document; } };
 const ui = vm.createContext({
   document,
+  location: {hash:"#research/test/ask"},
   escapeHTML: value => String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll('"', "&quot;"),
 });
 vm.runInContext(readFileSync(path.join(__dirname, "../evolab/ui/lifecycle.js"), "utf8"), ui);
@@ -25,9 +26,9 @@ test("only available study type cards can start a question", () => {
 });
 
 test("clinical Ask uses its configured vocabulary and submits blank animal details", () => {
-  const html = ui.askView({id:"test", question:"Clinical question", study_flow:{question_fields:{
+  const html = ui.askView({id:"test", question:"Clinical question", stages:{ask:{status:"in progress"}}, study_flow:{name:"Study from patient records", stages:{ask:{name:"Ask"}}, question_fields:{
     population:"Patients or population", exposure:"Exposure in the records", outcomes:"Outcomes to measure",
-  }}}, false);
+  }}}, {status:"idle"});
   assert.match(html, /Patients or population/);
   assert.match(html, /Exposure in the records/);
   assert.doesNotMatch(html, /name="(?:species|strain|sex)"/);
@@ -35,4 +36,23 @@ test("clinical Ask uses its configured vocabulary and submits blank animal detai
   assert.equal(fields.population, "adults");
   assert.equal(fields.exposure, "exercise");
   for (const key of ["species", "strain", "sex"]) assert.equal(fields[key], "");
+});
+
+test("Ask previews a correction and offers a versioned rerun without changing the active search", () => {
+  const project = {id:"test", question:"Study question", confirmed_at:"yesterday", search_version:2,
+    review_id:"current", question_structured:{exposure:"Stress", outcomes:"Treatment-induced change"},
+    ask_correction:{fields:{exposure:"Stress, Treatment", outcomes:"Change"}, query:"(Stress) AND (Treatment) AND (Change)"},
+    search_history:[{version:1, review_id:"prior", query:"old terms"}],
+    stages:{ask:{status:"done"}}, study_flow:{name:"Lab experiment", stages:{ask:{name:"Ask"}},
+      question_fields:{exposure:"Exposure", outcomes:"Outcomes", comparison:"Comparison"}}};
+  const html = ui.askView(project, {status:"done"});
+  assert.match(html, /value="Stress, Treatment"/);
+  assert.match(html, /value="Change"/);
+  assert.match(html, /Re-run search with these terms/);
+  assert.match(html, /<details class="lc-query lc-disclosure" data-ask-query><summary>Show search query/);
+  assert.match(html, /Previous searches[\s\S]*\/screening\/prior[\s\S]*old terms/);
+  const running = ui.askView(project, {status:"running"});
+  assert.match(running, /value="Treatment-induced change" readonly/);
+  assert.match(running, /Pause the active search/);
+  assert.doesNotMatch(running, /Re-run search with these terms/);
 });

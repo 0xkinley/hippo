@@ -103,7 +103,7 @@ async function openDoxEF(project,live) {
   const apiPath = lcPath(project.id,"/simulate/dose-response");
   const data = await api(apiPath);
   if (!live()) return;
-  content.innerHTML = lcHeader(project,"See how the drug dose might change heart function.") + '<div id="m2-sim-stage"><div class="ef-lab">' +
+  content.innerHTML = lcHeader(project,"See how the drug dose might change heart function.","simulate") + '<div id="m2-sim-stage"><div class="ef-lab">' +
     '<section aria-labelledby="ef-title" class="ef-section"><a class="ef-back" href="' + lcHref(project.id,"simulate") +
     '">← Locked study and measurements</a><h2 id="ef-title">Ejection fraction over time</h2><p>The line estimates the average ejection fraction in mice receiving doxorubicin alone. Changing the dose recalculates the line using an equation fitted to published mouse studies. Circles mark doses and visits with actual study measurements.</p>' +
     '<div class="ef-controls"><label>Administration schedule<select data-ef-schedule>' + data.schedules.map((s,i)=>'<option value="'+i+'">'+
@@ -121,11 +121,12 @@ async function openDoxEF(project,live) {
     const s=data.schedules[Number(select.value)], limit=Math.min(data.max_dose,data.max_injection/Math.max(...s.fractions));
     dose.max=total.max=String(Math.round(limit*1e6)/1e6);
     note.textContent = "Administration days · " + s.days.map(efFmt).join(", ") + ". Available total dose for this schedule · 0–" + efFmt(limit) +
-      " mg/kg total. Other dose and day combinations within these limits may have limited evidence.";
+      " mg/kg total. The curve extends to some doses and days without measurements for this schedule.";
   }
   function stop() {
     clearInterval(timer); timer=0;
-    const play=result.querySelector("[data-ef-play]"); if(play) play.textContent="Play";
+    const play=result.querySelector("[data-ef-play]");
+    if (play) play.textContent=window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "Next visit" : "Play";
     const mouse = result.querySelector(".sim-illustration");
     if (mouse) mouse.dataset.heartActivity = "still";
   }
@@ -146,11 +147,13 @@ async function openDoxEF(project,live) {
   }
   function render() {
     stop();
-    result.innerHTML='<div class="ef-output"><div class="ef-chart-box">'+efChart(data,scenario)+
-      '<p class="ef-legend"><span>Model EF</span><span>Control reference</span>' + (scenario.observations.length ? '<span>Measured at this schedule</span>' : '') + '</p></div><div class="ef-readout"><img src="/lab-mouse.webp" alt="Illustrative laboratory mouse">'+
+    result.innerHTML='<div class="ef-output"><div class="ef-chart-box"><p class="sim-stamp">' +
+      escapeHTML(scenario.data_kind) + '</p>' + efChart(data,scenario) +
+      '<p class="ef-legend"><span>Model EF</span><span>Control reference</span>' + (scenario.observations.length ? '<span>Measured at this schedule</span>' : '') +
+      '</p></div><div class="ef-readout">' + virtualMouseIllustration(true) +
       '<small>Predicted mean EF</small><strong data-ef-value></strong><p data-ef-change></p></div></div>' +
       '<div class="ef-scrubber"><button type="button" data-ef-play>' + (window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "Next visit" : "Play") + '</button><label><output data-ef-day-value></output><input data-ef-day aria-label="Observation day" type="range" min="0" max="'+(scenario.points.length-1)+'" step="1"></label></div>' +
-      (data.sensitivity.length ? '<p class="ef-small">The shaded band shows how the fit changes when each training study is left out. Triangles mark dose days.</p>' : '');
+      (data.sensitivity.length ? '<p class="ef-small">The band shows how the curve changes when each training study is left out. It represents sensitivity to the training studies. Triangles mark dose days.</p>' : '');
     step=Math.min(step,scenario.points.length-1);updateDay();
   }
   function reload() {
