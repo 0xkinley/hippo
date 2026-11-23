@@ -147,27 +147,126 @@ function askView(p, locked) {
       '<button class="primary" type="submit">Confirm question and continue</button>') + '</div></form>');
 }
 
-function jobPanel(p, job) {
-  const working = ["running","stopping"].includes(job.status);
+const knowSteps = {
+  PubMed: ["Find papers on PubMed", "Searching PubMed"],
+  "ClinicalTrials.gov": ["Find posted trial results on ClinicalTrials.gov", "Searching ClinicalTrials.gov"],
+  GEO: ["Find GEO datasets", "Searching GEO for datasets"],
+  OpenML: ["Check the OpenML catalog", "Checking the local OpenML catalog"],
+  Screening: ["Screen titles and abstracts", "Checking which papers meet your criteria"],
+  Extraction: ["Extract and validate evidence", "Extracting evidence from the included papers"],
+};
+
+function paperReference(paper) {
+  const id = String(paper.pmid || "");
+  return /^[0-9]+$/.test(id) ? '<a href="https://pubmed.ncbi.nlm.nih.gov/' + id +
+    '/" target="_blank" rel="noopener noreferrer">' + escapeHTML(paper.title || "PubMed record") +
+    ' <span class="lc-pmid">PMID ' + id + '</span></a>' : escapeHTML(paper.title);
+}
+
+function phaseRow(phase) {
+  const labels = {done:"Done", running:"In progress", pending:"Waiting", stopped:"Paused",
+    blocked:"Blocked", "needs attention":"Needs attention"};
+  const status = Object.hasOwn(labels, phase.state) ? phase.state : "pending";
+  const issues = phase.issues || [];
+  const issuesHTML = issues.length ? '<details class="lc-issues" data-know-disclosure="' + escapeHTML(phase.name) +
+    '"><summary>See ' + issues.length + (issues.length === 1 ? ' paper' : ' papers') + ' needing attention</summary><ul>' +
+    issues.map(issue => '<li>' + paperReference(issue) + '<p>' + escapeHTML(issue.reason) + '</p></li>').join("") +
+    '</ul></details>' : '';
+  return '<li class="lc-phase" data-state="' + status + '"><div class="lc-phase-top"><strong>' +
+    escapeHTML(knowSteps[phase.name]?.[0] || phase.name) + '</strong><span class="lc-phase-state">' +
+    labels[status] + '</span></div>' + (phase.detail ? '<p>' + escapeHTML(phase.detail) + '</p>' : '') +
+    issuesHTML + '</li>';
+}
+
+function knowProgress(job) {
+  if (job.status === "idle") return "";
+  const phases = job.phases || [];
+  const active = phases.find(phase => phase.state === "running");
+  const working = job.status === "running" || job.status === "stopping";
+  const titles = {done:"Search complete", stopped:"Search paused", stopping:"Stop requested",
+    "needs attention":"The search needs attention"};
+  const heading = titles[job.status] || knowSteps[job.step]?.[1] ||
+    (job.step === "Finishing" ? "Saving the evidence map" : "Opening the saved search");
+  const paper = working && job.current_paper;
+  let meter = "";
+  if (working && active && active.total > 0 && Number.isInteger(active.done) &&
+      ["PubMed","Screening","Extraction"].includes(active.name)) {
+    const unit = {PubMed:"records retrieved", Screening:"screening decisions saved", Extraction:"validated extractions saved"}[active.name];
+    const caption = active.done + " of " + active.total + " " + unit;
+    meter = '<div class="lc-phase-meter"><progress aria-label="' + caption + '" value="' + active.done +
+      '" max="' + active.total + '"></progress><small>' + caption + '</small></div>';
+  }
+  const next = job.status === "running" && active ? phases.slice(phases.indexOf(active) + 1)
+    .find(phase => ["pending","needs attention","blocked"].includes(phase.state)) : null;
+  const eta = job.status === "running" && active && job.eta_minutes > 0 ? 'About ' + job.eta_minutes +
+    (job.eta_minutes === 1 ? ' minute' : ' minutes') + ' left in this step' : '';
+  const updated = Date.parse(job.updated);
+  const when = Number.isFinite(updated) ? '<time datetime="' + escapeHTML(job.updated) + '">' +
+    escapeHTML(new Date(updated).toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})) +
+    '</time>' : '';
+  const needsRetry = job.status === "needs attention" && phases.find(phase => phase.name === "Extraction")?.issues?.length;
+  const message = needsRetry ? needsRetry + (needsRetry === 1 ? ' paper needs' : ' papers need') +
+    ' another extraction attempt. Open the paper details below to see what failed.' : job.message;
+  return '<div class="lc-progress"><h3>' + escapeHTML(heading) + '</h3><p>' + escapeHTML(message) + '</p>' +
+    (paper ? '<p class="lc-active-paper"><b>Current paper</b> ' + paperReference(paper) + '</p>' : '') + meter +
+    (eta ? '<p class="lc-step-note">' + eta + '</p>' : '') +
+    (next ? '<p class="lc-step-note">Next · ' + escapeHTML(knowSteps[next.name]?.[0] || next.name) + '</p>' : '') +
+    (phases.length ? '<ol class="lc-phases" aria-label="Search activity">' + phases.map(phaseRow).join("") + '</ol>' : '') +
+    (when ? '<small class="lc-updated">Last update · ' + when + '</small>' : '') + '</div>';
+}
+
+function jobActions(p, job) {
   const started = job.status !== "idle";
-  const errors = Object.entries(job.errors || {});
   let controls = "";
-  if (job.status === "running") controls = '<button class="secondary" data-lc="stop">Stop after current step</button>';
+  if (job.status === "running") {
+    const pause = ["Screening","Extraction"].includes(job.step) ? "Pause after this paper" :
+      ["ClinicalTrials.gov","GEO","OpenML"].includes(job.step) ? "Pause after this source" : "Pause search";
+    controls = '<button class="secondary" data-lc="stop">' + pause + '</button>';
+  }
   else if (job.status === "stopping") controls = '<button class="secondary" disabled>Stopping…</button>';
   else if (job.status !== "done" && p.confirmed_at) controls = '<button class="primary" data-lc="start">' +
     (started ? "Resume search" : "Start evidence search") + '</button>';
   else if (!p.confirmed_at) controls = '<a class="primary" href="' + lcHref(p.id, "ask") + '">Confirm question first</a>';
-  const progress = started ? '<div class="lc-progress"><p><strong>' + escapeHTML(label(job.status)) + '</strong> · ' +
-    escapeHTML(job.message || job.step) + '</p><progress aria-label="Evidence search progress" value="' + Number(job.percent || 0) + '" max="100"></progress>' +
-    '<p>' + Math.round(job.percent || 0) + '% complete' + (job.total ? ' · ' + job.done + ' of ' + job.total + ' in this step' : '') +
-    (working && job.eta_minutes != null ? ' · about ' + Math.max(1, Math.ceil(job.eta_minutes)) + ' minutes remaining' : '') + '</p></div>' : '';
-  const review = job.review_id || p.review_id;
-  return lcPanel("Evidence search", '<p>Starting the search sends terms to PubMed, ClinicalTrials.gov and GEO, and checks the local OpenML catalog. EvoLab sends your question, eligibility criteria and public titles and abstracts to the OpenAI API for screening and extraction. Uploaded datasets stay on this computer.</p>' +
-    '<details class="lc-disclosure"><summary>Search terms</summary><p class="lc-source-text">' + escapeHTML(p.query || 'Confirm the question in Ask first.') + '</p></details>' +
-    progress + (errors.length ? '<ul class="lc-errors">' + errors.map(([source, reason]) => '<li><b>' + escapeHTML(label(source)) +
-      '</b> · ' + escapeHTML(reason) + '</li>').join("") + '</ul>' : '') + '<div class="split-line">' + controls +
-    (review && started ? '<a class="quiet" href="' + lcHref(p.id, "screening") + '">Screening decisions and citations</a>' : '') +
-    '</div><p class="form-error" role="alert"></p>');
+  const errors = Object.entries(job.errors || {}).filter(([name, reason]) => {
+    const phase = job.phases?.find(item => item.name === name);
+    return !phase || (!phase.issues?.length && !phase.detail?.includes(reason));
+  });
+  return (errors.length ? '<ul class="lc-errors">' + errors.map(([name, reason]) => '<li><b>' + escapeHTML(name) +
+    '</b> · ' + escapeHTML(reason) + '</li>').join("") + '</ul>' : '') +
+    '<div class="split-line">' + controls + ((job.review_id || p.review_id) && started ?
+      '<a class="quiet" href="' + lcHref(p.id,"screening") + '">Screening decisions and citations</a>' : '') + '</div>';
+}
+
+function jobPanel(p, job) {
+  const privacy = 'Search terms go to PubMed, ClinicalTrials.gov and GEO. EvoLab checks the OpenML catalog locally. ' +
+    'Screening and extraction send your question, eligibility criteria and public paper text to OpenAI. Uploaded datasets stay on this computer.';
+  const started = job.status !== "idle";
+  return lcPanel("Evidence search",
+    '<div id="lc-job-activity">' + knowProgress(job) + '</div>' + (!started ? '<p>' + privacy + '</p>' : '') +
+    '<div id="lc-job-actions">' + jobActions(p, job) + '</div><details class="lc-disclosure"><summary>' +
+    (started ? 'Search terms and data sharing' : 'Search terms') + '</summary><p class="lc-source-text">' +
+    escapeHTML(p.query || 'Confirm the question in Ask first.') + '</p>' + (started ? '<p>' + privacy + '</p>' : '') +
+    '</details><span class="sr-only" id="lc-job-announcement" role="status"></span><p class="form-error" role="alert"></p>');
+}
+
+function updateJobPanel(p, job) {
+  const activity = document.querySelector("#lc-job-activity");
+  const expanded = new Set([...activity.querySelectorAll("details[open]")].map(el => el.dataset.knowDisclosure));
+  const focus = activity.contains(document.activeElement) ? document.activeElement : null;
+  const focusPhase = focus?.closest("details")?.dataset.knowDisclosure;
+  const focusHref = focus?.closest("a")?.href;
+  activity.innerHTML = knowProgress(job);
+  for (const el of activity.querySelectorAll("details")) {
+    el.open = expanded.has(el.dataset.knowDisclosure);
+    if (!focusHref && focusPhase === el.dataset.knowDisclosure) el.querySelector("summary").focus({preventScroll:true});
+  }
+  if (focusHref) [...activity.querySelectorAll("a")].find(a => a.href === focusHref)?.focus({preventScroll:true});
+  const actions = document.querySelector("#lc-job-actions");
+  const markup = jobActions(p, job);
+  if (actions.innerHTML !== markup) actions.innerHTML = markup;
+  const summary = [job.message,job.current_paper?.title].filter(Boolean).join(" ");
+  const announcement = document.querySelector("#lc-job-announcement");
+  if (announcement.textContent !== summary) announcement.textContent = summary;
 }
 
 async function openLifecycle(id, stage) {
@@ -216,9 +315,10 @@ function pollKnow(p, live) {
     try {
       const job = await api(lcPath(p.id, "/know"));
       if (!live()) return;
+      document.querySelector("#lc-job .form-error").textContent = "";
       if (JSON.stringify(job) !== JSON.stringify(knowJob)) {
         knowJob = job;
-        document.querySelector("#lc-job").innerHTML = jobPanel(p, job);
+        updateJobPanel(p, job);
       }
       if (["running","stopping"].includes(job.status)) pollKnow(p, live);
       else await loadMap(p, live);

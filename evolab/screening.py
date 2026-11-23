@@ -166,7 +166,8 @@ def synthesize(question, included, send=None):
     return points, gaps, model
 
 
-def run(store, identifier, send=None, *, progress=None, summarize=True, ask=None, by=None, is_author=None, species=""):
+def run(store, identifier, send=None, *, progress=None, before_record=None, summarize=True, ask=None, by=None,
+        is_author=None, species=""):
     """Screen every unscreened record, then redraft the summary. Returns nothing; read the review view."""
     plan = review_plan.load(store, identifier)
     folder = store.root / "review-plans" / plan.get("protocol_id", identifier)
@@ -193,6 +194,8 @@ def run(store, identifier, send=None, *, progress=None, summarize=True, ask=None
         if progress:
             progress(completed, count)
         for record in pending:
+            if before_record:
+                before_record(record)
             decisions[record["pmid"]] = screen_record(plan["question"], screening["criteria"], record, send,
                                                        ask=ask, by=by, species=species)
             write_json(path, screening)

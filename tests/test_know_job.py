@@ -174,7 +174,7 @@ class KnowJobTests(unittest.TestCase):
             stopped = self.wait()
             self.assertEqual((stopped["status"], stopped["done"]), ("stopped", 1))
         self.ask.side_effect = ask
-        self.assertEqual(seen[0], (0, 2, 1))
+        self.assertEqual(seen[0], (0, 2, None))
         self.assertEqual(len(self.asked), 1)
         know_job.start(self.store, self.id)
         state = self.wait()
@@ -205,6 +205,12 @@ class KnowJobTests(unittest.TestCase):
         state = self.wait()
         self.assertEqual(state["status"], "needs attention", state)
         self.assertEqual(set(state["errors"]), {"Screening", "GEO"})
+        phases = {phase["name"]: phase for phase in state["phases"]}
+        self.assertEqual(phases["GEO"]["detail"], "GEO offline")
+        self.assertEqual(phases["Extraction"]["state"], "blocked")
+        failed = phases["Screening"]["issues"][0]
+        self.assertEqual((failed["pmid"], failed["title"]), ("1", "Paper 1"))
+        self.assertIn("invalid screening fields", failed["reason"])
         self.assertFalse(evidence.load_rows(self.folder))
         self.assertNotIn("geo", know_job.resources(self.store, self.id)["searched_at"])
         self.ask.side_effect = good
@@ -216,12 +222,82 @@ class KnowJobTests(unittest.TestCase):
         self.assertEqual(self.trials.call_count, 1)
         self.assertEqual(self.pubmed.call_count, 1)
 
+    def test_current_paper_retry_and_validated_counts(self):
+        self.confirm()
+        transport = self.ask.side_effect
+        statuses = []
+
+        def observe(*args):
+            state = know_job.status(self.store, self.id)
+            phase = next(p for p in state["phases"] if p["state"] == "running")
+            statuses.append((phase["name"], state["current_paper"], phase["done"], state["message"]))
+            if phase["name"] == "Extraction" and "first extraction failed" not in args[2]["input"]:
+                return self.response({"findings": [], "key_numbers": [999]})
+            return transport(*args)
+
+        self.ask.side_effect = observe
+        know_job.start(self.store, self.id)
+        final = self.wait()
+        self.assertEqual(final["status"], "done", final)
+        self.assertIsNone(final["current_paper"])
+        self.assertEqual([(name, paper, done) for name, paper, done, _ in statuses],
+                         [(name, {"pmid": pmid, "title": f"Paper {pmid}"}, done) for name, pmid, done in [
+                             ("Screening", "1", 0), ("Screening", "2", 1), ("Extraction", "1", 0),
+                             ("Extraction", "1", 0), ("Extraction", "2", 1), ("Extraction", "2", 1)]])
+        self.assertIn("Retrying", statuses[3][3])
+        self.assertIn("passage ID", statuses[3][3])
+
+    def test_distinct_saved_validation_failures_visible_after_restart(self):
+        self.confirm()
+        transport = self.ask.side_effect
+
+        def bad_extraction(*args):
+            if "screen papers" in args[2]["input"]:
+                return transport(*args)
+            field = "key_numbers" if "Paper 1" in args[2]["input"] else "findings"
+            return self.response({"findings": [], "key_numbers": [], field: [999]})
+
+        self.ask.side_effect = bad_extraction
+        know_job.start(self.store, self.id)
+        state = self.wait()
+        self.assertEqual(state["status"], "needs attention", state)
+        phase = next(p for p in state["phases"] if p["name"] == "Extraction")
+        self.assertEqual((phase["state"], phase["done"], phase["total"], phase["failed"]), ("needs attention", 0, 2, 2))
+        self.assertEqual([issue["pmid"] for issue in phase["issues"]], ["1", "2"])
+        self.assertIn("passage ID", phase["issues"][0]["reason"])
+        self.assertIn("Each finding", phase["issues"][1]["reason"])
+        self.assertIn("Attempted extraction for 2 of 2", phase["detail"])
+        self.assertEqual(state, know_job.status(self.store, self.id))
+
     def test_abandoned_worker_can_resume_after_process_restart(self):
         self.confirm()
         write_json(self.folder / "know-job.json", {**know_job.IDLE, "status": "running", "step": "Screening"})
         self.assertEqual(know_job.status(self.store, self.id)["status"], "stopped")
         know_job.start(self.store, self.id)
         self.assertEqual(self.wait()["status"], "done")
+
+    def test_start_response_failure_keeps_worker_ownership(self):
+        self.confirm()
+        gate, release = threading.Event(), threading.Event()
+        run = self.pubmed.side_effect
+
+        def hold(*args, **kwargs):
+            gate.set()
+            if not release.wait(3):
+                raise ValueError("Worker timed out")
+            return run(*args, **kwargs)
+
+        self.pubmed.side_effect = hold
+        try:
+            with patch.object(know_job, "_details", side_effect=OSError("Status read failed")):
+                with self.assertRaisesRegex(OSError, "Status read failed"):
+                    know_job.start(self.store, self.id)
+            self.assertTrue(gate.wait(3))
+            self.assertEqual(know_job.start(self.store, self.id)["step"], "PubMed")
+        finally:
+            release.set()
+        self.assertEqual(self.wait()["status"], "done")
+        self.assertEqual(self.pubmed.call_count, 1)
 
     def test_unavailable_model_leaves_pending_decision(self):
         with self.assertRaisesRegex(ValueError, "awaits screening"):
@@ -261,7 +337,14 @@ class KnowJobTests(unittest.TestCase):
         self.assertTrue(all(row["by"] == "unverified" for row in stale["rows"]))
         job = read_json(self.folder / "know-job.json")
         write_json(self.folder / "know-job.json", {**job, "screening_version": 1})
-        self.assertEqual(know_job.status(self.store, self.id)["status"], "needs attention")
+        stale_status = know_job.status(self.store, self.id)
+        self.assertEqual(stale_status["status"], "needs attention")
+        phases = {phase["name"]: phase for phase in stale_status["phases"]}
+        self.assertEqual(phases["Screening"]["done"], 0)
+        self.assertIn("All 2 papers have earlier screening decisions.", phases["Screening"]["detail"])
+        self.assertIn("earlier run attempted extraction for 2 papers", phases["Extraction"]["detail"])
+        self.assertIn("2 extractions were saved under the earlier rules.", phases["Extraction"]["detail"])
+        self.assertIsNone(phases["Extraction"]["total"])
         self.asked.clear()
         know_job.start(self.store, self.id)
         self.assertEqual(self.wait()["status"], "done")

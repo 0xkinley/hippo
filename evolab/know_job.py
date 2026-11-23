@@ -6,7 +6,7 @@ import math
 import threading
 import time
 
-from . import datasources, evidence, geo_search, lifecycle, openai_review, pubmed_review, screening, trial_results
+from . import datasources, evidence, geo_search, know_progress, lifecycle, openai_review, pubmed_review, screening, trial_results
 from .storage import file_lock, read_json, utc_now, write_json
 
 ACTIVE = {"running", "stopping"}
@@ -44,6 +44,12 @@ def _folder(store, identifier):
     return folder
 
 
+def _details(store, folder, state):
+    project = lifecycle.load(store, folder.name)
+    review = store.root / "review-plans" / (project.get("review_id") or "unconfirmed")
+    return know_progress.describe(folder, review, state)
+
+
 def status(store, identifier):
     folder = _folder(store, identifier)
     state = _read_job(folder)
@@ -57,7 +63,7 @@ def status(store, identifier):
                                     message="The server stopped. Resume from the last saved paper.")
         except BlockingIOError:
             pass
-    return state
+    return _details(store, folder, state)
 
 
 def resources(store, identifier):
@@ -81,20 +87,21 @@ def start(store, identifier):
             try:
                 owner.enter_context(file_lock(folder / "know-worker.lock"))
             except BlockingIOError:
-                return _read_job(folder)
+                return _details(store, folder, _read_job(folder))
             previous = _read_job(folder)
             if previous["status"] == "done":
                 owner.close()
-                return previous
+                return _details(store, folder, previous)
             state = _update(folder, status="running", step="Starting", message="Opening your saved search.",
-                            screening_version=screening.VERSION, review_id=project["review_id"], errors={}, eta_minutes=None)
+                            screening_version=screening.VERSION, review_id=project["review_id"], errors={}, eta_minutes=None,
+                            failed_paper={}, current_paper=None)
         worker = threading.Thread(target=_worker, args=(store, project, folder, owner),
                                   name=f"know-{identifier}", daemon=True)
         worker.start()
-        return state
     except BaseException:
         owner.close()
         raise
+    return _details(store, folder, state)
 
 
 def stop(store, identifier):
@@ -102,9 +109,9 @@ def stop(store, identifier):
     with file_lock(folder / "know-status.lock", blocking=True):
         state = _read_job(folder)
         if state["status"] == "running":
-            state.update(status="stopping", message="Stopping after the current request.", updated=utc_now())
+            state.update(status="stopping", message="Stopping after the current paper or source.", updated=utc_now())
             write_json(folder / "know-job.json", state)
-        return state
+        return _details(store, folder, state)
 
 
 def _worker(store, project, folder, owner):
@@ -115,10 +122,12 @@ def _worker(store, project, folder, owner):
         stage("in progress", "Searching for evidence and building your map.")
         errors, screened, included, extracted = _collect(store, project, folder)
         if errors:
-            message = "Some sources or papers need another attempt. Resume to retry the unfinished work."
+            message = "Work saved. Resume to retry " + ", ".join(errors) + "."
             stage("needs attention", message)
             _update(folder, status="needs attention", errors=errors, message=message, eta_minutes=None)
         else:
+            _update(folder, step="Finishing", current_paper=None, eta_minutes=None,
+                    message="Saving the evidence-search summary to your project.")
             message = (f"Screened {screened} PubMed records. Included {included} "
                        f"and extracted evidence from {extracted}.")
             stage("done", message)
@@ -144,15 +153,15 @@ def _collect(store, project, folder):
     sources = read_json(source_path) if source_path.exists() else {}
     errors, timing = {}, {}
 
-    def progress(step, done, total):
+    def progress(step, done, total, *, allow_stop=True):
         low, high = PHASES[step]
         percent = low + (high - low) * done / total if total else low
         eta = None
         if step in ("Screening", "Extraction") and total:
             start_count, started = timing.setdefault(step, (done, time.monotonic()))
-            seconds_per_paper = ((time.monotonic() - started) / (done - start_count)
-                                 if done > start_count else 10)
-            eta = math.ceil((total - done) * seconds_per_paper / 60)
+            if done > start_count:
+                seconds_per_paper = (time.monotonic() - started) / (done - start_count)
+                eta = math.ceil((total - done) * seconds_per_paper / 60)
         message = {"PubMed": "Retrieving PubMed titles and abstracts.",
                    "ClinicalTrials.gov": "Looking for registered trials with posted results.",
                    "GEO": "Looking for public gene-expression datasets.",
@@ -160,7 +169,15 @@ def _collect(store, project, folder):
                    "Screening": f"Screened {done} of {total} titles and abstracts.",
                    "Extraction": f"Checked {done} of {total} included papers for evidence."}[step]
         state = _update(folder, step=step, done=done, total=total, percent=round(percent),
-                        eta_minutes=eta, message=message, errors=dict(errors))
+                        eta_minutes=eta, message=message, errors=dict(errors), current_paper=None)
+        if state["status"] == "stopping" and allow_stop:
+            raise _StopRequested
+
+    def working_on(step, record):
+        paper = {"pmid": record["pmid"], "title": record["title"]}
+        message = ("OpenAI is checking the title and abstract against your eligibility criteria." if step == "Screening"
+                   else "Extracting measurements with OpenAI and checking them against the source passages.")
+        state = _update(folder, current_paper=paper, message=message)
         if state["status"] == "stopping":
             raise _StopRequested
 
@@ -169,13 +186,20 @@ def _collect(store, project, folder):
             return task()
         except (OSError, ValueError, KeyError, TypeError) as error:
             errors[step] = str(error)
-            _update(folder, errors=dict(errors))
+            paper = _read_job(folder).get("current_paper")
+            if step == "Screening" and paper:
+                _update(folder, errors=dict(errors), current_paper=None,
+                        failed_paper={**paper, "phase": step, "reason": str(error)})
+            else:
+                _update(folder, errors=dict(errors))
             return None
 
     snapshot = review_folder / "pubmed.json"
     progress("PubMed", 0, 0)
     if not snapshot.exists():
-        attempt("PubMed", lambda: pubmed_review.run(store, review_id, progress=partial(progress, "PubMed")))
+        attempt("PubMed", lambda: pubmed_review.run(store, review_id, progress=partial(progress, "PubMed", allow_stop=False)))
+        if _read_job(folder)["status"] == "stopping":
+            raise _StopRequested
 
     # Species, strain and comparison are intentionally omitted from discovery terms so
     # an animal question can also find human trials and GEO deposits.
@@ -205,6 +229,7 @@ def _collect(store, project, folder):
         return errors, 0, 0, 0
     records = read_json(snapshot)["records"]
     attempt("Screening", lambda: screening.run(store, review_id, progress=partial(progress, "Screening"),
+                                                before_record=partial(working_on, "Screening"),
                                                 summarize=False, ask=openai_review.ask, by=openai_review.by,
                                                 is_author=openai_review.is_author, species=fields["species"]))
     decisions_path = review_folder / "screening.json"
@@ -223,7 +248,9 @@ def _collect(store, project, folder):
     extracted = checked
     progress("Extraction", checked, total)
     for record in pending:
-        row = evidence.extract_record(record)
+        working_on("Extraction", record)
+        row = evidence.extract_record(record, on_retry=lambda reason: _update(
+            folder, message="Retrying the OpenAI extraction after a source check failed. " + reason))
         row = evidence.save_record(folder, row)
         if evidence.usable(row):
             extracted += 1

@@ -87,7 +87,7 @@ def _passages(title, abstract):
     return {i: s for i, s in enumerate(pieces, 1)}
 
 
-def _from_passages(source, passages, send):
+def _from_passages(source, passages, send, on_retry=None):
     ids = list(passages)
     number_ids = [i for i, passage in passages.items() if _quantities(passage)]
     # Strict structured output makes free-text quotations and unknown source IDs impossible.
@@ -120,6 +120,8 @@ def _from_passages(source, passages, send):
         except ValueError as error:
             if attempt:
                 raise
+            if on_retry:
+                on_retry(str(error))
             prompt += ("\nThe first extraction failed validation: " + str(error) +
                        " Return a fresh extraction. Copy terms with their original units and spelling and leave uncertain "
                        "details empty. Each finding needs a real passage ID. Use null for an ambiguous sample size.")
@@ -181,7 +183,7 @@ def _validate(value, schema, source, field):
     return value
 
 
-def extract_record(record, send=None):
+def extract_record(record, send=None, *, on_retry=None):
     """An unsuccessful extraction leaves an editable, visibly incomplete row with its source."""
     pmid = record["pmid"]
     if not isinstance(pmid, str) or not re.fullmatch(r"[0-9]+", pmid):
@@ -202,7 +204,7 @@ def extract_record(record, send=None):
     try:
         if not abstract.strip():
             raise ValueError("No abstract is available.")
-        fields, model = _from_passages(source, _passages(base["title"], abstract), send)
+        fields, model = _from_passages(source, _passages(base["title"], abstract), send, on_retry)
         return {**base, **fields, "producer": "EvoLab extraction", "n_context": _n_context(source, fields["n"]),
                 "status": "extracted", "by": openai_review.by(model)}
     except (ValueError, TypeError, OSError, KeyError, AttributeError) as error:
