@@ -26,18 +26,18 @@ class SimulationPreviewTests(unittest.TestCase):
         write_json(self.project_path, self.project)
         self.payload = {"fingerprint": version["fingerprint"], "endpoint": endpoint, "day": 27,
                         "dose": 8, "include_coexposure": False}
-        papers = [{"pmid": pmid, "digest": pmid + "-v1", "species": "mouse", "status": "checked", "by": "checked by researcher",
-                   "producer": "EvoLab researcher edit", "publication_types": ["Journal Article"], "findings": []}
-                  for pmid in ("101", "102")]
-        for paper, value in zip(papers, (50, 48)):
-            virtual_mouse.save_measurement(self.folder, papers, {
+        self.papers = [{"pmid": pmid, "digest": pmid + "-v1", "species": "mouse", "status": "checked", "by": "checked by researcher",
+                        "producer": "EvoLab researcher edit", "publication_types": ["Journal Article"], "findings": []}
+                       for pmid in ("101", "102")]
+        for paper, value in zip(self.papers, (50, 48)):
+            virtual_mouse.save_measurement(self.folder, self.papers, {
                 "pmid": paper["pmid"], "species": "mouse", "endpoint": endpoint, "record_type": "arms",
                 "exposure": "A", "coexposure": "", "comparator": "Vehicle", "strain": "A", "sex": "female",
                 "locator": "Table 1", "day": 27, "dose_mg_kg": 8, "unit": "%",
                 "control_mean": 60, "treated_mean": value, "control_sd": 3, "treated_sd": 4,
                 "control_n": 10, "treated_n": 10,
             })
-        evidence = patch.object(design_workflow, "current_evidence", return_value=(self.folder, papers))
+        evidence = patch.object(design_workflow, "current_evidence", return_value=(self.folder, self.papers))
         evidence.start()
         self.addCleanup(evidence.stop)
 
@@ -53,6 +53,7 @@ class SimulationPreviewTests(unittest.TestCase):
         self.assertEqual(preview["prediction"]["effect"], -11)
         self.assertEqual(preview["prediction"]["query"]["coexposure"], "")
         self.assertEqual(preview["prediction"]["query"]["dose_mg_kg"], 8)
+        self.assertEqual({row["pmid"] for row in preview["observations"]}, {"101", "102"})
         self.assertEqual(self.project_path.read_bytes(), before)
         self.assertFalse((self.folder / "simulations").exists())
         self.assertFalse((self.store.root / "virtual-mouse").exists())
@@ -66,6 +67,22 @@ class SimulationPreviewTests(unittest.TestCase):
         self.assertIn("observed range is 27", prediction["reason"])
         self.assertIsNone(prediction["effect"])
         self.assertIsNone(prediction["prediction_interval"])
+        choice, = result["options"]
+        self.assertEqual((choice["day"], choice["dose"], choice["kind"], choice["studies"]), (27, 8, "forecast", 2))
+        self.assertIsNotNone(choice["prediction_interval"])
+
+    def test_single_publication_is_an_observation_at_its_exact_setting(self):
+        with patch.object(design_workflow, "current_evidence", return_value=(self.folder, self.papers[:1])):
+            result = design_workflow.preview_simulation(self.store, self.project, {**self.payload, "day": 30})
+            at_visit = design_workflow.preview_simulation(self.store, self.project, self.payload)
+        self.assertEqual(result["observations"], [])
+        choice, = result["options"]
+        self.assertEqual((choice["day"], choice["dose"], choice["kind"], choice["studies"]), (27, 8, "measured", 1))
+        self.assertIsNone(choice["effect"])
+        self.assertIsNone(choice["prediction_interval"])
+        observation, = at_visit["observations"]
+        self.assertEqual((observation["pmid"], observation["effect"]), ("101", -10))
+        self.assertIsNone(at_visit["prediction"]["effect"])
 
     def test_preview_and_run_reject_the_same_invalid_scenarios(self):
         for changes, message in [

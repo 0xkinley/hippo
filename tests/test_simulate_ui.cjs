@@ -13,19 +13,20 @@ const ctx = vm.createContext({
   label: value => value,
   measurementScales: {percentage_points:"Percentage points"},
 });
-vm.runInContext(fs.readFileSync(path.join(__dirname, "../evolab/ui/simulate.js"), "utf8"), ctx);
+for (const script of ["simulate.js", "playback.js"]) {
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../evolab/ui", script), "utf8"), ctx);
+}
 
 const design = {
   title:"Cardiac function <pilot>", primary_outcome:"Ejection fraction", secondary_outcomes:["Heart rate"],
   time_points:["Baseline", "before follow-up", "Week 4"], n_per_group:46,
   arms:[
     {name:"Control", coexposure:"", cumulative_dose_mg_kg:0},
-    {name:"Treatment", coexposure:"", cumulative_dose_mg_kg:24},
-    {name:"Combined <treatment>", coexposure:"Stress", cumulative_dose_mg_kg:24},
+    {name:"Treatment", intervention:"Drug", coexposure:"", cumulative_dose_mg_kg:24},
+    {name:"Combined <treatment>", intervention:"Drug", coexposure:"Stress", cumulative_dose_mg_kg:24},
   ],
 };
 const version = {version:1, fingerprint:"locked", design};
-const pages = ["compare", "settings", "run"];
 
 function field(html, name) {
   const tag = html.match(new RegExp('<(?:input|select)\\b[^>]*\\bname="' + name + '"[^>]*>'));
@@ -33,79 +34,75 @@ function field(html, name) {
   return tag[0];
 }
 
-test("a scenario has three freely accessible steps and one run submission", () => {
-  const html = ctx.mouseControls(version, null, "#research/demo/design");
+test("one simulator form opens at the locked settings for the combined group", () => {
+  const html = ctx.mouseControls(version);
   assert.equal(html.match(/<form\b/g)?.length, 1);
   assert.match(html, /<form\b[^>]*id="m2-run"/);
-  const panels = [...html.matchAll(/<section\b[^>]*\bdata-sim-page="([^"]+)"[^>]*>/g)];
-  assert.deepEqual(panels.map(([,key]) => key), pages);
-  for (const [tag, key] of panels) assert.equal(/\shidden\b/.test(tag), key !== "compare");
-  const nav = [...html.matchAll(/<button\b[^>]*\bdata-sim-go="([^"]+)"[^>]*>/g)];
-  for (const key of pages) assert.ok(nav.some(([,target]) => target === key), key);
-  for (const [tag] of nav) assert.match(tag, /\btype="button"/);
-  assert.ok(nav.some(([tag,key]) => key === "compare" && tag.includes('aria-current="step"')));
+  assert.doesNotMatch(html, /data-sim-page|sim-step|Design power/);
   assert.equal(html.match(/<button\b[^>]*\btype="submit"/g)?.length, 1);
   for (const name of ["endpoint", "arm", "day", "dose", "n", "seed", "coexposure"]) field(html,name);
-  assert.doesNotMatch(html, /<pilot>|<treatment>/);
-  assert.match(html, /Cardiac function &lt;pilot/);
+  assert.match(html, /<option value="2" selected>Combined &lt;treatment/);
+  assert.doesNotMatch(html, /<treatment>/);
+  assert.match(field(html,"day"), /value="28"/);
+  assert.match(field(html,"dose"), /value="24"/);
+  assert.match(field(html,"coexposure"), /\schecked\b/);
+  assert.match(html, /class="sim-cohort" hidden/);
+  assert.equal(ctx.simDefaultSettings({...version, design:{...design,time_points:["Baseline"]}}).day,0);
 });
 
-test("locked defaults and saved overrides preserve blank doses, baseline visits and a zero seed", () => {
-  const fresh = ctx.mouseControls(version, null);
-  assert.match(field(fresh,"day"), /value="28"/);
-  assert.match(field(fresh,"n"), /value="46"/);
-  assert.match(field(fresh,"dose"), /value="24"/);
-  assert.match(field(fresh,"coexposure"), /\sdisabled\b/);
-  assert.doesNotMatch(field(fresh,"coexposure"), /\schecked\b/);
-  const visits = [...fresh.matchAll(/<button\b[^>]*\bdata-sim-visit="([^"]+)"[^>]*>/g)];
-  assert.deepEqual(visits.map(([,day]) => day), ["0", "28"]);
-  assert.match(visits[1][0], /aria-pressed="true"/);
+function previewFixture() {
+  const combined = {pmid:"123", cohort_id:"one cohort", comparator:"Saline", exposure:"Drug", coexposure:"Stress",
+    record_type:"arms", endpoint:"Ejection fraction", control_mean:45, control_n:7, control_sd:6,
+    treated_mean:32.1, treated_n:6, day:27, dose_mg_kg:24, effect:-12.9, scale:"percentage_points", unit:"%"};
+  const drugOnly = {...combined, coexposure:"", effect:-5.6, treated_mean:39.4};
+  const preview = {endpoint:"Ejection fraction", day:28, arm_name:"Combined <treatment>", data_kind:"SIMULATED – virtual mouse",
+    prediction:{status:"outside the evidence", reason:"Outside bounds.", scale:"percentage_points",
+      query:{day:28,dose_mg_kg:24}},
+    observations:[], options:[{day:27,dose:24,kind:"measured",studies:1,observations:[combined]}]};
+  return {preview, combined, drugOnly, state:{id:"demo", records:{eligible_pmids:["123"], quantitative:[combined,drugOnly]}}};
+}
 
-  const saved = {arm:2, day:0, n:20, seed:0, endpoint:"Heart rate", scenario:{dose:null, include_coexposure:false}};
-  const restored = ctx.mouseControls(version, saved);
-  assert.match(field(restored,"day"), /value="0"/);
-  assert.match(field(restored,"dose"), /value=""/);
-  assert.match(field(restored,"n"), /value="20"/);
-  assert.match(field(restored,"seed"), /value="0"/);
-  assert.doesNotMatch(field(restored,"coexposure"), /\s(checked|disabled)\b/);
-  assert.match(restored, /<option\b(?=[^>]*\bvalue="2")(?=[^>]*\bselected)[^>]*>Combined &lt;treatment/);
-  assert.match(restored, /<option\b[^>]*\bselected[^>]*>Heart rate<\/option>/);
-
-  const zeroDose = ctx.mouseControls(version, {...saved, scenario:{dose:0, include_coexposure:true}});
-  assert.match(field(zeroDose,"dose"), /value="0"/);
-  assert.match(field(zeroDose,"coexposure"), /\schecked\b/);
+test("nearby measured settings lead with the effect and same-control comparison without inventing a forecast", () => {
+  const {preview,state} = previewFixture();
+  const view = ctx.simPreviewView(preview,state,[]);
+  assert.match(view.title,/12.9 points lower with both exposures/);
+  assert.match(view.html,/can’t forecast day 28 at 24 mg\/kg\. The nearest measured setting is day 27/);
+  assert.match(view.html,/Try day 27 \(1 study\)/);
+  assert.match(view.html,/−12.9/);
+  assert.match(view.html,/−5.6/);
+  assert.match(view.html,/Each group compared with Saline/);
+  assert.match(view.html,/Combined &lt;treatment/);
+  assert.doesNotMatch(view.html,/95% prediction interval|SIMULATED|No forecast available/);
+  assert.match(view.receipts,/45%/);
+  assert.match(view.receipts,/PMID 123/);
 });
 
-test("switching steps keeps one panel active and exposes the run button only on the final step", () => {
-  let focus;
-  const panels = pages.map(key => ({dataset:{simPage:key}}));
-  const buttons = pages.map(key => ({
-    dataset:{simGo:key},
-    setAttribute(name, value) { this[name] = value; },
-    removeAttribute(name) { delete this[name]; },
-  }));
-  const next = {dataset:{}}, back = {dataset:{}}, submit = {};
-  const controls = {
-    "[data-sim-back]":back, "[data-sim-next]":next, '[type="submit"]':submit,
-    ...Object.fromEntries(pages.map(key => ["#sim-title-" + key, {focus() { focus = key; }}])),
-  };
-  const form = {dataset:{}, querySelector: selector => controls[selector],
-    querySelectorAll: selector => ({"[data-sim-page]":panels, ".sim-step":buttons})[selector]};
-  ctx.simShowPage(form, "run", true);
-  assert.deepEqual(panels.filter(panel => !panel.hidden).map(panel => panel.dataset.simPage), ["run"]);
-  assert.deepEqual(buttons.filter(button => button["aria-current"] === "step").map(button => button.dataset.simGo), ["run"]);
-  assert.equal(focus, "run");
-  assert.equal(next.hidden, true);
-  assert.equal(submit.hidden, false);
-  assert.equal(back.dataset.simGo, "settings");
-  ctx.simShowPage(form, "settings");
-  assert.equal(focus, "run");
-  assert.equal(back.dataset.simGo, "compare");
-  assert.equal(next.dataset.simGo, "run");
-  assert.equal(submit.hidden, true);
-  ctx.simShowPage(form, "compare");
-  assert.equal(back.hidden, true);
-  assert.equal(next.dataset.simGo, "settings");
+test("same comparator labels do not join contrasts from different animals, sources or visits", () => {
+  const {combined,drugOnly} = previewFixture();
+  for (const different of [
+    {cohort_id:"another cohort"}, {pmid:"another study"}, {control_mean:49}, {control_n:5}, {day:28}, {dose_mg_kg:16},
+  ]) {
+    assert.equal(ctx.simObservationPair(combined,[{...drugOnly,...different}]), null);
+  }
+  assert.equal(ctx.simObservationPair(combined,[drugOnly]), drugOnly);
+  assert.equal(ctx.simObservationPair(combined,[drugOnly,{...drugOnly,effect:0}]), null);
+});
+
+test("forecasts, observed alternatives, and missing sources each offer a relevant next action", () => {
+  const {preview,state,combined} = previewFixture();
+  const forecast = ctx.simPreviewView({...preview,prediction:{...preview.prediction,status:"predicted",
+    effect:-3,prediction_interval:[-7,1]}},state,[]);
+  assert.equal(forecast.forecast,true);
+  assert.match(forecast.html,/SIMULATED – virtual mouse/);
+  assert.match(forecast.html,/95% prediction interval −7 to \+1/);
+  assert.doesNotMatch(forecast.html,/−12.9/);
+  const measured = ctx.simPreviewView({...preview,day:27,observations:[combined],options:[]},
+    {...state,records:{...state.records,quantitative:[combined]}},[]);
+  assert.match(measured.html,/Observed/);
+  assert.match(measured.html,/Drug \+ Stress vs Saline/);
+  assert.match(measured.html,/Add a publication measurement/);
+  const absent = ctx.simPreviewView({...preview,options:[]},{id:"demo",records:{quantitative:[],eligible_pmids:[]}},[]);
+  assert.match(absent.html,/Review the papers in Know/);
 });
 
 test("forecast coverage and virtual cohort availability report independent outcomes", () => {
@@ -140,7 +137,6 @@ test("forecast coverage and virtual cohort availability report independent outco
 
 test("the saved forecast uses its actual exposure when the design group’s co-exposure was removed", () => {
   const name = "Drug with stress";
-  const arm = {name,intervention:"Drug",coexposure:"Stress",cumulative_dose_mg_kg:24};
   const query = {exposure:"Drug",coexposure:"",dose_mg_kg:12};
   const unavailable = {status:"outside the evidence", query, scale:"percentage_points", effect:null,
     records:[{day:27,dose_mg_kg:24,effect:-5.601,pmid:"123"}], studies:["123"], reason:"Observed day 27."};
@@ -154,8 +150,6 @@ test("the saved forecast uses its actual exposure when the design group’s co-e
   assert.match(html, /Observed day 27 · 24 mg\/kg cumulative · Observed effect -5.601/);
   assert.match(html, /Seed 7.*No animals were drawn/);
   assert.doesNotMatch(html, /Forecast calculation/);
-  assert.match(ctx.simScenarioSheet(design,arm,"EF",45,12,false), /Drug vs Control/);
-  assert.match(ctx.simScenarioSheet(design,arm,"EF",27,24,true), /Drug \+ Stress vs Control/);
 });
 
 test("supported direct and additive estimates disclose the calculation used for that forecast", () => {

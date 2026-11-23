@@ -185,166 +185,110 @@ function playbackHeart(model, group, day) {
     '<button class="quiet" type="button" data-beat-toggle>Play illustrated beat</button></section>';
 }
 
-function mousePlayback(run, version, records, model = playbackModel(run,version,records)) {
-  const timelineDays = [...new Set([0,...model.visits,model.day])];
-  const group = model.groups[model.selected];
-  const initialDay = model.day;
-  const specimenInfo = [model.strain,model.specimen].filter(Boolean).join(" ");
-  const mouse = /^(?:mouse|mice|mus musculus)$/i.test(model.specimen);
-  const rows = model.groups.flatMap(g => g.observations.map(r => '<tr><th scope="row">' + escapeHTML(g.displayName) + '</th><td>' +
-    mouseNumber(r.day) + '</td><td>' + mouseNumber(r.effect) + ' ' + escapeHTML(g.scale.toLowerCase()) + '</td><td>' + playbackSource(r) + '</td></tr>'));
-  const sampleGroups = model.groups.filter(g => g.sample.length);
-  return '<section class="panel sim-playback" data-playback aria-labelledby="sim-play-title" tabindex="-1"><header class="lab-head">' +
-    '<div class="lab-heading"><span class="lab-meta">Locked design v' + escapeHTML(run.version) + ' · ' + escapeHTML(specimenInfo) +
-    '</span><h2 id="sim-play-title">' + escapeHTML(model.endpoint) + '</h2><p class="lab-subtitle">Intervention response relative to ' +
-    escapeHTML(model.control) + '</p></div></header>' + (run.sources_changed ? '<p class="lab-caption">This replay uses the evidence saved with the run. The current sources have changed.</p>' : '') +
-    '<div class="lab-specimen"><figure class="lab-specimen-plate"><div class="lab-image-frame">' + (mouse ? '<img class="lab-mouse-image" src="/lab-mouse.webp" alt="Illustrated laboratory mouse in side view">' : '') +
-    (mouse && playbackEF(model) ? '<span class="lab-callout">Heart</span><span class="lab-organ-window" data-lab-organ hidden aria-hidden="true"></span>' : '') + '</div><figcaption>' +
-    (mouse ? 'Illustrative specimen' : escapeHTML(specimenInfo)) + '</figcaption></figure>' +
-    '<div class="lab-specimen-readout"><label class="lab-group-select">Study group<select data-play-group>' +
-    model.groups.map((g,i) => g.reference ? '' : '<option value="' + i + '"' + (i === model.selected ? ' selected' : '') + '>' + escapeHTML(g.displayName) + '</option>').join("") +
-    '</select></label><div data-lab-readout tabindex="-1">' + (group ? playbackReadout(model,group,initialDay) : '') + '</div>' +
-    (version?.design ? '<button type="button" class="quiet" data-edit-scenario>Adjust exposure settings</button>' : '') + '</div></div>' +
-    '<div data-lab-calculations>' + (group ? playbackCalculations(model,group,initialDay) : '') + '</div>' +
-    '<div class="lab-toolbar"><button type="button" data-play-toggle>Play</button><label class="lab-scrub"><output data-play-day>Day ' + mouseNumber(initialDay) +
-    '</output><input type="range" aria-label="Study day" min="0" max="10000" value="0"></label>' +
-    '<label>Speed <select data-play-speed><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label></div>' +
-    '<div class="lab-events" aria-label="Study visits">' + timelineDays.map(d => '<button type="button" data-lab-event="' + d + '">Day ' + mouseNumber(d) +
-      ' · ' + (model.visits.includes(d) ? 'Measurement' : d === model.day ? 'Forecast' : 'Start') + '</button>').join("") + '</div>' +
-    '<p class="lab-caption" data-play-caption></p><div data-lab-heart>' + (group ? playbackHeart(model,group,initialDay) : '') + '</div>' +
-    '<details class="lab-register"><summary>Effect plot and source measurements</summary>' + playbackFigure(model) +
-    (rows.length ? '<div class="lab-table-wrap"><table class="lab-table"><caption>Published group differences from ' + escapeHTML(model.control) +
-    '</caption><thead><tr><th>Study group</th><th>Day</th><th>Effect</th><th>Source</th></tr></thead><tbody>' + rows.join("") + '</tbody></table></div>' : '') + '</details>' +
-    (sampleGroups.length ? '<details class="lab-samples" data-play-samples hidden><summary>Simulated individual outcomes</summary><p>First available values, up to 12 per group, from the saved cohort.</p>' +
-      sampleGroups.map(g => '<p><strong>' + escapeHTML(g.displayName) + '</strong> · ' + g.sample.map(mouseNumber).join(', ') + ' ' + escapeHTML(g.unit) + '</p>').join('') + '</details>' : '') +
-    '<footer class="lab-footer"><button class="quiet" type="button" data-sim-view-result>Full simulation results ↓</button></footer></section>';
+function virtualMouseIllustration(heart) {
+  return '<div class="sim-illustration" data-heart-activity="still"><svg viewBox="0 0 360 208" role="img" ' +
+    'aria-label="' + (heart ? 'Schematic mouse with the heart highlighted' : 'Illustrated mouse') + '">' +
+    '<ellipse class="sim-mouse-shadow" cx="186" cy="171" rx="127" ry="12"/>' +
+    '<path class="sim-mouse-tail" d="M118 134 C73 154 31 147 26 119 C20 86 65 74 62 59 C59 49 42 53 39 61"/>' +
+    '<path class="sim-mouse-fur" d="M108 147C88 137 84 118 96 97C109 72 158 57 195 70C218 77 230 92 240 100' +
+    'C249 90 263 86 275 90C287 94 295 108 305 115L326 127C329 130 325 135 320 136L302 140C291 144 283 150 266 149' +
+    'L253 164C248 170 225 170 223 164L229 153C193 160 153 166 123 160C113 160 107 156 108 147Z"/>' +
+    '<path class="sim-mouse-ear" d="M251 105C233 99 221 85 224 70C226 57 241 55 251 64C262 74 264 89 260 96"/>' +
+    '<path class="sim-mouse-earline" d="M246 89C237 84 233 76 237 71C240 67 246 73 249 81"/>' +
+    '<path class="sim-mouse-line" d="M126 150C127 135 139 130 151 132M279 123Q284 120 289 122' +
+    'M294 133L314 123M297 136L322 140M294 140L310 150M228 154L237 157"/>' +
+    '<circle class="sim-mouse-ink" cx="286" cy="111" r="5"/><circle cx="287" cy="109.5" r="1.5" fill="#fff"/>' +
+    '<circle class="sim-mouse-ink" cx="325" cy="127" r="4"/>' +
+    (heart ? '<g class="sim-mouse-organ" aria-hidden="true">' +
+      '<circle class="sim-heart-range" cx="230" cy="128" r="24"/><circle class="sim-heart-halo" cx="230" cy="128" r="17"/>' +
+      '<path class="sim-mouse-heart" d="M230 140C226 137 216 130 219 123C220 118 226 117 230 122' +
+      'C234 117 240 118 242 123C244 130 234 137 230 140Z"/></g>' : '') +
+    '</svg></div>';
 }
 
-function mountMousePlayback(slot, run, version, startFromBeginning, records) {
-  const model = playbackModel(run,version,records);
-  slot.innerHTML = mousePlayback(run,version,records,model);
-  const root = slot.firstElementChild;
-  const slider = root.querySelector('input[type="range"]'), toggle = root.querySelector("[data-play-toggle]");
-  const speed = root.querySelector("[data-play-speed]"), groupSelect = root.querySelector("[data-play-group]");
-  const dayLabel = root.querySelector("[data-play-day]"), caption = root.querySelector("[data-play-caption]");
-  const readout = root.querySelector("[data-lab-readout]"), heart = root.querySelector("[data-lab-heart]");
-  const calculations = root.querySelector("[data-lab-calculations]");
-  const samples = root.querySelector("[data-play-samples]"), organ = root.querySelector("[data-lab-organ]");
-  const cursors = [...root.querySelectorAll("[data-figure-cursor]")], marks = [...root.querySelectorAll("[data-reveal-day]")];
-  const events = [...root.querySelectorAll("[data-lab-event]")];
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const seconds = Math.max(12,Math.min(150,2*model.day));
-  let group = model.groups[model.selected];
-  const animateRun = startFromBeginning && group?.forecast && !reduced;
-  let day = animateRun ? 0 : model.day;
-  let playing = false, frame = 0, previousTime = 0, lastVisitKey = "", beatEnabled = !reduced;
-
-  function syncBeat() {
-    const diagram = heart.firstElementChild;
-    if (!diagram) return;
-    if (organ) organ.dataset.beating = String(beatEnabled);
-    diagram.dataset.beating = String(beatEnabled);
-    diagram.querySelector("[data-beat-toggle]").textContent = beatEnabled ? "Pause illustrated beat" : "Play illustrated beat";
+function mountVirtualMouse(root, preview, version, frame) {
+  const heart = playbackEF(preview);
+  const mouse = /^(?:mouse|mice|mus musculus)$/i.test(version.design.species);
+  const prediction = preview.prediction;
+  const matched = forecastState(prediction) === "available";
+  const caption = mouse ? 'Schematic mouse' + (heart ? ' · heart highlighted' : '') : '';
+  const visits = matched ? [{day: preview.day, effect: prediction.effect, interval: prediction.prediction_interval},
+    ...(preview.options || []).filter(option => option.kind === "forecast" && option.dose === prediction.query.dose_mg_kg &&
+      Number.isFinite(option.effect) && option.prediction_interval?.every(Number.isFinite))
+      .map(option => ({day: option.day, effect: option.effect, interval: option.prediction_interval}))] : [];
+  visits.sort((a, b) => a.day - b.day);
+  root.innerHTML = (mouse ? '<figure>' + virtualMouseIllustration(heart) + '<figcaption>' + caption + '</figcaption></figure>' : '') +
+    (visits.length > 1 || visits.length && mouse && heart ?
+      '<div class="sim-replay"><button class="secondary" type="button" data-sim-replay>Replay forecast</button>' +
+      (visits.length > 1 ? '<label>Forecast visit <input type="range" min="0" max="' + (visits.length - 1) +
+        '" step="1"></label><output></output>' : '') + '</div>' : '');
+  if (!matched || !frame) return;
+  const replay = root.querySelector("[data-sim-replay]");
+  if (!replay) return;
+  const illustration = root.querySelector(".sim-illustration");
+  const slider = root.querySelector('input[type="range"]');
+  const day = root.querySelector("output");
+  const scale = (measurementScales[prediction.scale] || prediction.scale || "").toLowerCase();
+  const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const initial = visits.findIndex(visit => visit.day === preview.day);
+  const magnitude = Math.max(1, ...visits.flatMap(visit => [Math.abs(visit.effect), ...visit.interval.map(Math.abs)]));
+  let index = initial, timer = 0, playing = false;
+  if (motion.matches && !slider) {
+    replay.hidden = true;
+    return;
   }
+  if (motion.matches) replay.textContent = "Next forecast visit";
 
-  function render() {
-    const fraction = model.day ? day/model.day : 1;
-    slider.value = String(Math.round(fraction*10000));
-    const onVisit = model.visits.includes(day);
-    const atEnd = day >= model.day;
-    const displayDay = onVisit || atEnd ? day : Math.floor(day*10)/10;
-    const label = "Day " + mouseNumber(displayDay) + " / " + mouseNumber(model.day);
-    dayLabel.textContent = label;
-    slider.setAttribute("aria-valuetext",label);
-    toggle.textContent = playing ? "Pause" : atEnd && model.day ? "Replay" : day > 0 ? "Continue" : "Play";
-    toggle.disabled = slider.disabled = model.day === 0;
-    for (const cursor of cursors) {
-      const x = Number(cursor.dataset.x0) + (Number(cursor.dataset.x1)-Number(cursor.dataset.x0))*fraction;
-      cursor.setAttribute("x1",x); cursor.setAttribute("x2",x);
+  function show() {
+    const visit = visits[index];
+    frame.innerHTML = (visits.length > 1 ? '<p>Forecast on day ' + mouseNumber(visit.day) + '</p>' : '') +
+      simForecastBars(visit.effect, visit.interval, scale);
+    if (slider) {
+      slider.value = String(index);
+      day.textContent = "Day " + mouseNumber(visit.day);
+      slider.setAttribute("aria-valuetext", day.textContent);
     }
-    for (const mark of marks) mark.setAttribute("data-revealed",String(Number(mark.dataset.revealDay) <= day));
-    for (const event of events) event.setAttribute("aria-pressed",String(Number(event.dataset.labEvent) === day));
-    if (samples) samples.hidden = !atEnd;
-    if (!group) return;
-    const visit = observationsAt(group,day);
-    const key = [groupSelect.value,visit.at(-1)?.day,atEnd].join("/");
-    if (lastVisitKey !== key) {
-      lastVisitKey = key;
-      readout.innerHTML = playbackReadout(model,group,day);
-      calculations.innerHTML = playbackCalculations(model,group,day);
-      heart.innerHTML = playbackHeart(model,group,day);
-      if (organ) {
-        const pair = measuredEF(model,group,day);
-        organ.innerHTML = pair ? chamberGraphic(pair.treated_mean) : "";
-        organ.hidden = !pair;
-      }
-      syncBeat();
-    }
-    if (atEnd) {
-      caption.textContent = model.cohortCount ? mouseNumber(model.cohortCount) + " virtual animals in the saved cohort." :
-        "This run generated 0 virtual animals.";
-    } else if (!model.visits.length && !group.forecast) {
-      caption.textContent = "No measured visits at the selected settings appear on this timeline.";
-    } else if (onVisit && !playing && visit.length) {
-      caption.textContent = "Paused at a published measurement. Select a group to compare its response, or continue to the next visit.";
-    } else {
-      caption.textContent = "At 1×, the study spans " + seconds + " seconds of playback. The timeline pauses at each measured visit.";
+    if (illustration) {
+      illustration.dataset.heartActivity = playing ? "playing" : "still";
+      illustration.style.setProperty("--heart-glow", Math.abs(visit.effect) / magnitude);
+      illustration.style.setProperty("--heart-range", (visit.interval[1] - visit.interval[0]) / (2 * magnitude));
     }
   }
-  function pause() {
+  function stop() {
+    window.clearTimeout(timer);
     playing = false;
-    cancelAnimationFrame(frame);
+    replay.textContent = motion.matches ? "Next forecast visit" : "Replay forecast";
+    show();
   }
-  function tick(now) {
-    if (!root.isConnected || !playing) return;
-    const next = Math.min(model.day, day + Math.max(0,now-previousTime)*model.day*Number(speed.value)/(1000*seconds));
-    previousTime = now;
-    const stop = model.visits.find(v => v > day && v <= next);
-    day = stop ?? next;
-    if (stop !== undefined || day === model.day) pause();
-    render();
-    if (playing) frame = requestAnimationFrame(tick);
+  function next() {
+    if (!replay.isConnected) return;
+    if (index === visits.length - 1) {
+      stop();
+      return;
+    }
+    index++;
+    show();
+    timer = window.setTimeout(next, 1200);
   }
-  function play() {
-    if (model.day <= 0) return;
-    if (day >= model.day) day = 0;
+  slider?.addEventListener("input", () => {
+    index = slider.valueAsNumber;
+    stop();
+  });
+  replay.addEventListener("click", () => {
+    if (motion.matches) {
+      index = (index + 1) % visits.length;
+      show();
+      return;
+    }
+    if (playing) {
+      stop();
+      return;
+    }
     playing = true;
-    previousTime = performance.now();
-    render();
-    frame = requestAnimationFrame(tick);
-  }
-  toggle.addEventListener("click",() => {
-    if (playing) { pause(); render(); } else play();
+    index = 0;
+    replay.textContent = "Pause replay";
+    show();
+    timer = window.setTimeout(next, slider ? 1200 : 2600);
   });
-  slider.addEventListener("input",() => {
-    pause();
-    const scrubDay = model.day*slider.valueAsNumber/10000;
-    day = model.visits.find(v => Math.abs(v-scrubDay) <= model.day/20000) ?? scrubDay;
-    render();
-  });
-  groupSelect.addEventListener("change",() => {
-    group = model.groups[Number(groupSelect.value)];
-    pause(); render();
-  });
-  root.addEventListener("click",e => {
-    const visit = e.target.closest("[data-lab-event], [data-result-day]");
-    if (visit) {
-      pause();
-      const resultLink = visit.hasAttribute("data-result-day");
-      const requestedDay = Number(visit.dataset.resultDay ?? visit.dataset.labEvent);
-      if (resultLink && !observationsAt(group,requestedDay).length) {
-        // A different dose or later visit belongs in the source details.
-        render();
-        const details = calculations.querySelector("details");
-        details.open = true;
-        details.querySelector("summary").focus();
-      } else {
-        day = requestedDay;
-        render();
-        if (resultLink) readout.focus();
-      }
-    } else if (e.target.closest("[data-beat-toggle]")) { beatEnabled = !beatEnabled; syncBeat(); }
-  });
-  render();
-  if (animateRun) play();
+  show();
 }

@@ -7,6 +7,8 @@ from functools import lru_cache
 from pathlib import Path
 from statistics import mean
 
+from .storage import VIRTUAL_MOUSE_STAMP
+
 DATA = Path(__file__).parent / "data"
 TRAIN_FILES = ("dox_ef_training.json", "dox_ef_training_extra.json")
 VALIDATION_STUDY = "10.1186/s40959-024-00241-1"
@@ -115,6 +117,11 @@ def validate(frozen, validation):
 
 
 @lru_cache(maxsize=1)
+def scope():
+    return json.loads((DATA / "dox_ef_scope.json").read_text())
+
+
+@lru_cache(maxsize=1)
 def report():
     rows = training_data()
     frozen = json.loads((DATA / "dox_ef_fit.json").read_text())
@@ -178,4 +185,5 @@ def trajectory(summary, schedule_index, total):
                 t == rt and math.isclose(v,rv,abs_tol=1e-5)
                 for (t,v),(rt,rv) in zip(given,row["doses"])):
             observations.append({"day": row["day"], "ef": row["treated"], "study": row["study"]})
-    return {"schedule": schedule_index, "total": total, "doses": doses, "points": points, "observations": observations}
+    return {"data_kind": VIRTUAL_MOUSE_STAMP, "schedule": schedule_index, "total": total, "doses": doses,
+            "points": points, "observations": observations}

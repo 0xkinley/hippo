@@ -26,3 +26,17 @@ test("dose changes keep the same EF axis and the chart marks only matching train
   assert.match(ctx.efChart(data,result),/Training mean · 47%/);
   assert.doesNotMatch(ctx.efChart(data,{...result,observations:[]}),/Training mean/);
 });
+
+test("the benchmark card derives its scores and single-study limitation from the validation report", () => {
+  const check = {mae:12.8769,null_mae:16.5,studies:1,visits:2,label:"Dose-response benchmark",
+    source:{title:"Held-out study",url:"https://example.org/study"}};
+  const html = ctx.simBenchmarkCard(check, "#research/id/simulate/dose-response");
+  assert.match(html, /12.9/);
+  assert.match(html, /16.5/);
+  assert.match(html, /One external study only/);
+  assert.match(html, /2 visits/);
+  assert.match(html, /Held-out study/);
+  assert.match(html, /covers the drug alone/);
+  assert.doesNotMatch(html, /12.8769/);
+  assert.match(ctx.simBenchmarkCard({...check,mae:7.8}, "#link"), /7.8/);
+});

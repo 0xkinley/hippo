@@ -6,7 +6,7 @@ import re
 import threading
 from uuid import uuid4
 
-from . import evidence, experiment_design, know_job, lifecycle, opportunity_plan, study_types, virtual_mouse
+from . import dox_ef_model, evidence, experiment_design, know_job, lifecycle, opportunity_plan, study_types, virtual_mouse
 from .storage import file_lock, read_json, utc_now, write_bytes, write_json
 
 
@@ -219,6 +219,22 @@ def design_power(store, project, payload):
     return result
 
 
+def simulation_benchmark(version):
+    if not version:
+        return None
+    design, scope = version["design"], dox_ef_model.scope()
+    outcomes = [design["primary_outcome"], *design["secondary_outcomes"]]
+    if (virtual_mouse._norm(design["species"]) != scope["species"]
+            or not any(virtual_mouse._endpoint(outcome) in scope["endpoints"] for outcome in outcomes)
+            or not any(virtual_mouse._norm(arm["intervention"]) in scope["exposures"] for arm in design["arms"])):
+        return None
+    check = dox_ef_model.report()["validation"]
+    first = check["visits"][0]
+    return {"label": scope["name"], "mae": check["mae"], "null_mae": check["null_mae"],
+            "visits": len(check["visits"]), "studies": len({visit["study"] for visit in check["visits"]}),
+            "source": {key: first[key] for key in ("title", "url")}}
+
+
 def simulation_state(store, project):
     folder, rows = current_evidence(store, project)
     state = experiment_design.state(store, project["id"])
@@ -232,7 +248,8 @@ def simulation_state(store, project):
         run["sources_changed"] = run.get("evidence_fingerprint") != virtual_mouse._key([records, calibration])
         if "cohort_preview" not in run:
             run["cohort_preview"] = _saved_cohort_preview(path, run)
-    return {"version": version, "records": records, "last_run": run, "calibration": calibration}
+    return {"version": version, "records": records, "last_run": run, "calibration": calibration,
+            "benchmark": simulation_benchmark(version)}
 
 
 def _int(value, name, low, high):
@@ -327,9 +344,11 @@ def preview_simulation(store, project, payload):
     records = virtual_mouse.records(folder, rows)
     calibration = virtual_mouse.calibrated_context(store.root)
     arm = version["design"]["arms"][index]
+    prediction = virtual_mouse.predict(records, query, calibration)
+    observations, options = virtual_mouse.preview_settings(records, prediction, calibration)
     return {"data_kind": virtual_mouse.STAMP, "arm": index, "arm_name": arm["name"],
-            "endpoint": query["endpoint"], "day": query["day"],
-            "prediction": virtual_mouse.predict(records, query, calibration)}
+            "endpoint": query["endpoint"], "day": query["day"], "prediction": prediction,
+            "observations": observations, "options": options}
 
 
 def simulate(store, project, payload):

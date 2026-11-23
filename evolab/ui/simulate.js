@@ -118,7 +118,7 @@ function mouseCurve(points) {
     return line + '<line x1="' + x(p.day) + '" x2="' + x(p.day) + '" y1="' + y(p.interval[0]) + '" y2="' + y(p.interval[1]) + '"/>' +
       '<circle cx="' + x(p.day) + '" cy="' + y(p.effect) + '" r="3"/>';
   }).join("");
-  return '<h4>Effect by observation day</h4><svg class="m2-curve" viewBox="0 0 460 142" role="img" aria-label="Simulated effects and 95% prediction intervals by study day">' +
+  return '<h4>Effect by observation day</h4><p class="sim-stamp">SIMULATED – virtual mouse</p><svg class="m2-curve" viewBox="0 0 460 142" role="img" aria-label="Simulated effects and 95% prediction intervals by study day">' +
     marks + '<text x="12" y="136">Day ' + mouseNumber(left) + '</text>' +
     (right !== left ? '<text x="448" y="136" text-anchor="end">Day ' + mouseNumber(right) + '</text>' : '') +
     '</svg><details class="lc-disclosure"><summary>Values by day</summary><ul>' + points.map(p =>
@@ -148,288 +148,369 @@ function mouseRunView(p, run, version) {
   return lcPanel("Simulation results", (run.sources_changed ? '<p role="status"><b>Saved result from an earlier evidence set.</b> Run the simulation again to use the current sources.</p>' : '') +
     forecastRows(run,entries) + cohort + (curve && selected ? '<h3>' +
       escapeHTML(simExposure(selected[1].query?.exposure,selected[1].query?.coexposure) || selected[0]) + '</h3>' : '') + curve +
-    (run.power?.message ? '<details class="lc-disclosure"><summary>Power at this virtual group size</summary><p>' + escapeHTML(run.power.message) + '</p></details>' : '') +
     '<details class="lc-disclosure"><summary>How studies were matched</summary>' + (rule ? '<p>' + escapeHTML(rule) + '</p>' : '') +
     '<p>A direct forecast requires at least two independent mouse studies with comparable exposures, outcomes and sampling uncertainty. Each shared cohort contributes once. Changing the group, dose or day changes which studies qualify. Group size and seed only enter after the forecast is calculated.</p></details>');
 }
 
-const simSteps = [
-  {key:"compare", name:"Compare", title:"Choose your comparison"},
-  {key:"settings", name:"Settings", title:"Set the scenario"},
-  {key:"run", name:"Run", title:"Prepare the virtual cohort"},
-];
-
-function simPage(step, body) {
-  return '<section class="sim-page" data-sim-page="' + step.key + '" id="sim-page-' + step.key +
-    '" aria-labelledby="sim-title-' + step.key + '"' + (step.key === "compare" ? '' : ' hidden') +
-    '><div class="sim-page-head"><h3 id="sim-title-' + step.key + '" tabindex="-1">' + step.title + '</h3></div>' + body + '</section>';
+function simDefaultSettings(version) {
+  const {design, fingerprint} = version;
+  const combined = design.arms.findIndex((arm, index) => index > 0 && arm.intervention && arm.coexposure);
+  const arm = combined > 0 ? combined : 1;
+  const [day] = design.time_points.map(designDay).filter(Number.isFinite).sort((a, b) => b - a);
+  return {fingerprint, arm, endpoint: design.primary_outcome, day,
+    dose: design.arms[arm].cumulative_dose_mg_kg, include_coexposure: Boolean(design.arms[arm].coexposure)};
 }
 
-function simScenarioSheet(d, arm, endpoint, day, dose, include) {
-  const effectiveDose = dose === "" || dose == null ? arm.cumulative_dose_mg_kg : dose;
-  const exposure = simExposure(arm.intervention,include ? arm.coexposure : "");
-  const rows = [
-    ["Comparison",(exposure || (arm.coexposure && !include ? "No exposure selected" : arm.name)) + " vs " + d.arms[0].name], ["Outcome",endpoint],
-    ["Observation",day === "" || day == null ? "Choose a day" : "Day " + day],
-    ["Cumulative dose",effectiveDose == null ? "Unspecified in design" : effectiveDose + " mg/kg"],
-  ];
-  if (arm.coexposure) rows.push(["Co-exposure",include ? arm.coexposure : "Excluded for this run"]);
-  return rows.map(([key,value]) => '<div><dt>' + key + '</dt><dd>' + escapeHTML(value) + '</dd></div>').join("");
-}
-
-function simCohortSize(n, groups) {
-  return Number.isInteger(n) && n >= 2 && n <= 500 ? n + ' per group × ' + groups + ' groups = ' +
-    (n * groups).toLocaleString() + ' virtual animals if every group is supported.' : '';
-}
-
-function mouseControls(version, run, designHref) {
-  const d = version.design, endpoints = [d.primary_outcome,...d.secondary_outcomes];
-  const index = run?.arm ?? 1, arm = d.arms[index];
-  const visits = [...new Set(d.time_points.map(designDay).filter(t => t != null))];
-  const day = run?.day ?? visits.at(-1) ?? "", endpoint = run?.endpoint ?? d.primary_outcome;
-  const dose = Object.hasOwn(run?.scenario || {},"dose") ? run.scenario.dose : arm.cumulative_dose_mg_kg;
-  const include = Boolean(arm.coexposure) && run?.scenario?.include_coexposure !== false;
-  const n = run?.n ?? Math.min(d.n_per_group || 8,500);
-  const compare = '<div class="sim-versus"><div class="sim-arm"><small>Reference group</small><strong>' +
-    escapeHTML(d.arms[0].name) + '</strong></div><b class="sim-vs">vs</b><label class="sim-arm"><small>Group to explore</small>' +
-    '<select name="arm">' + d.arms.slice(1).map((a,i) => '<option value="' + (i+1) + '"' +
-      (i+1 === index ? ' selected' : '') + '>' + escapeHTML(a.name) + '</option>').join("") + '</select></label></div>' +
-    '<div class="sim-fields"><label>Outcome<select name="endpoint">' + endpoints.map(o => '<option' +
-      (o === endpoint ? ' selected' : '') + '>' + escapeHTML(o) + '</option>').join("") + '</select></label></div>' +
-    '<p class="sim-help">Choose the group whose dose or co-exposure you want to explore. Each group is checked against the same reference.</p>';
-  const settings = '<div class="sim-fields"><label>Observation day<input required type="number" step="any" min="0" max="100000" name="day" value="' +
-    escapeHTML(day) + '"><small>When to estimate the outcome for all groups.</small></label><label>Cumulative dose (mg/kg)' +
-    '<input type="number" min="0" max="10000000" step="any" name="dose" value="' + escapeHTML(dose ?? "") +
-    '"><small data-sim-dose-help>' + escapeHTML(simDoseHelp(arm)) + '</small></label></div>' +
-    (visits.length ? '<div class="sim-visits" role="group" aria-label="Planned visits"><span>Planned visits</span>' +
-      visits.map(t => '<button type="button" class="sim-visit" data-sim-visit="' + t + '" aria-pressed="' +
-        (day !== "" && t === Number(day)) + '">Day ' + t + '</button>').join("") + '</div>' : '') +
-    '<div class="sim-coexposure"' + (arm.coexposure ? '' : ' hidden') + '><label><input name="coexposure" type="checkbox"' +
-      (include ? ' checked' : '') + (arm.coexposure ? '' : ' disabled') + '><span data-sim-exposure>Include ' +
-      escapeHTML(arm.coexposure) + '</span></label></div>';
-  const review = '<dl class="sim-sheet">' + simScenarioSheet(d,arm,endpoint,day,dose,include) + '</dl>' +
-    '<div class="sim-fields"><label>Virtual animals per group<input name="n" type="number" min="2" max="500" required value="' +
-    escapeHTML(n) + '"><small data-sim-cohort-size>' + simCohortSize(n,d.arms.length) + '</small></label>' +
-    '<label>Random seed<input name="seed" type="number" min="0" max="4294967295" required value="' + escapeHTML(run?.seed ?? 1) +
-    '"><small>The seed controls repeatable draws of virtual animals. The forecast itself comes from matching study measurements.</small></label></div>' +
-    (d.power ? '<details class="lc-disclosure"><summary>Design power estimate · ' + escapeHTML(d.n_per_group) +
-      ' per group</summary><p>' + escapeHTML(d.power.message) + '</p><p>' + escapeHTML(d.power.source) + '</p><p>' +
-      escapeHTML(d.power.three_rs) + '</p></details>' : '');
-  return '<section class="panel sim-lab" aria-labelledby="sim-lab-title"><form id="m2-run" data-active-page="compare">' +
-    '<header class="sim-lab-head"><div class="sim-intro"><span class="sim-version">Locked design · v' + escapeHTML(version.version) +
-    '</span><h2 id="sim-lab-title">Virtual mouse simulator</h2><p class="sim-subtitle">Explore what published measurements can predict for your study. Your changes apply only to this run.</p>' +
-    (designHref ? '<a class="sim-design-link" href="' + escapeHTML(designHref) + '">' + escapeHTML(d.title) + ' ↗</a>' : '') +
-    '</div><button type="button" class="sim-readout" data-sim-go="settings" aria-controls="sim-page-settings" title="Change observation day">' +
-    '<small>Observation day</small><b data-sim-day>' + escapeHTML(day === "" ? "—" : day) + '</b></button></header>' +
-    '<nav class="sim-steps" aria-label="Simulation steps">' + simSteps.map((s,i) => '<button type="button" class="sim-step" data-sim-go="' +
-      s.key + '" aria-controls="sim-page-' + s.key + '"' + (i === 0 ? ' aria-current="step"' : '') +
-      '><span class="sim-node" aria-hidden="true">' + (i+1) + '</span><span class="sim-step-name">' + s.name + '</span></button>').join("") + '</nav>' +
-    simPage(simSteps[0],compare) + simPage(simSteps[1],settings) + simPage(simSteps[2],review) +
-    '<footer class="sim-footer"><span class="sim-status" role="status"></span><p class="form-error" role="alert"></p><div class="sim-actions">' +
-    '<button type="button" class="quiet" data-sim-view-result' + (run ? '' : ' hidden') + '>View last result ↓</button>' +
-    '<button type="button" class="secondary" data-sim-back data-sim-go="compare" hidden>Back</button>' +
-    '<button type="button" class="primary" data-sim-next data-sim-go="settings">Next · Settings →</button>' +
-    '<button type="button" class="secondary" data-sim-evo hidden>Ask Evo to check this setting</button>' +
-    '<button type="submit" class="primary" hidden>Check evidence and simulate</button></div></footer></form></section>';
+function mouseControls(version) {
+  const {design} = version;
+  const settings = simDefaultSettings(version);
+  const arm = design.arms[settings.arm];
+  return '<form id="m2-run" class="sim-form" novalidate><div class="sim-control-row">' +
+    '<label>Study group<select name="arm">' + design.arms.slice(1).map((item, index) =>
+      '<option value="' + (index + 1) + '"' + (index + 1 === settings.arm ? ' selected' : '') + '>' +
+        escapeHTML(item.name) + '</option>').join("") + '</select></label>' +
+    '<label>Outcome<select name="endpoint">' + [design.primary_outcome, ...design.secondary_outcomes].map(endpoint =>
+      '<option>' + escapeHTML(endpoint) + '</option>').join("") + '</select></label></div>' +
+    '<details class="sim-settings"><summary>Change day, dose or co-exposure</summary><div class="sim-control-row">' +
+    '<label>Observation day<input required name="day" type="number" min="0" max="100000" step="any" value="' +
+      escapeHTML(settings.day ?? "") + '"></label>' +
+    '<label>Cumulative dose (mg/kg)<input name="dose" type="number" min="0" max="10000000" step="any" value="' +
+      escapeHTML(settings.dose ?? "") + '"><small>Leave blank to use the locked dose.</small></label></div>' +
+    '<label class="sim-coexposure"' + (arm.coexposure ? '' : ' hidden') + '><input name="coexposure" type="checkbox"' +
+      (settings.include_coexposure ? ' checked' : ' disabled') + '><span>Include ' +
+      escapeHTML(arm.coexposure) + '</span></label>' +
+    '<button type="submit" class="secondary">Check these settings</button></details>' +
+    '<div class="sim-tool-row"><button type="button" class="quiet" data-sim-evo>Ask Evo to check</button>' +
+    '<span class="sim-status" role="status"></span></div><p class="form-error" role="alert"></p>' +
+    '<details class="sim-cohort" hidden><summary>Generate a simulated cohort</summary><div class="sim-control-row">' +
+    '<label>Virtual animals per group<input name="n" type="number" min="2" max="500" required value="' +
+      escapeHTML(Math.max(2, Math.min(design.n_per_group || 8, 500))) + '"></label>' +
+    '<label>Random seed<input name="seed" type="number" min="0" max="4294967295" required value="1"></label></div>' +
+    '<button type="button" class="secondary" data-sim-run>Generate simulated data</button></details></form>';
 }
 
 function simToolInputs(form, version) {
   const fields = form.elements;
-  return {fingerprint:version.fingerprint, arm:Number(fields.arm.value), endpoint:fields.endpoint.value,
-    day:fields.day.valueAsNumber, dose:fields.dose.value ? fields.dose.valueAsNumber : null,
-    include_coexposure:fields.coexposure.checked};
+  return {fingerprint: version.fingerprint, arm: Number(fields.arm.value), endpoint: fields.endpoint.value,
+    day: fields.day.valueAsNumber, dose: fields.dose.value ? fields.dose.valueAsNumber : null,
+    include_coexposure: fields.coexposure.checked};
 }
 
-function simDoseHelp(arm) {
-  return arm.cumulative_dose_mg_kg == null ? "Total dose for this group. Leave blank if unspecified." :
-    "Leave blank to use the locked dose of " + arm.cumulative_dose_mg_kg + " mg/kg.";
+function simObservationPair(observed, records) {
+  if (!observed.pmid || !observed.cohort_id || !observed.comparator || !observed.coexposure ||
+      !Number.isFinite(observed.control_mean) || !Number.isFinite(observed.control_n)) return null;
+  const same = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
+  const matches = records.filter(row => Number.isFinite(row.effect) && !row.coexposure &&
+    row.pmid === observed.pmid && row.cohort_id === observed.cohort_id &&
+    row.day === observed.day && row.dose_mg_kg === observed.dose_mg_kg && row.scale === observed.scale &&
+    row.control_mean === observed.control_mean && row.control_n === observed.control_n &&
+    row.control_sd === observed.control_sd && same(row.endpoint, observed.endpoint) &&
+    same(row.exposure, observed.exposure) && same(row.comparator, observed.comparator));
+  const distinctEffects = new Set(matches.map(row => row.effect));
+  return distinctEffects.size === 1 ? matches[0] : null;
 }
 
-function simShowPage(form, key, focus = false) {
-  const index = simSteps.findIndex(step => step.key === key);
-  if (index < 0) return;
-  form.dataset.activePage = key;
-  for (const page of form.querySelectorAll("[data-sim-page]")) page.hidden = page.dataset.simPage !== key;
-  for (const button of form.querySelectorAll(".sim-step")) {
-    if (button.dataset.simGo === key) button.setAttribute("aria-current","step");
-    else button.removeAttribute("aria-current");
-  }
-  const previous = simSteps[index-1], next = simSteps[index+1];
-  const back = form.querySelector("[data-sim-back]"), forward = form.querySelector("[data-sim-next]");
-  back.hidden = !previous;
-  if (previous) back.dataset.simGo = previous.key;
-  forward.hidden = !next;
-  if (next) {
-    forward.dataset.simGo = next.key;
-    forward.textContent = "Next · " + next.name + " →";
-  }
-  form.querySelector('[type="submit"]').hidden = Boolean(next);
-  const evo = form.querySelector("[data-sim-evo]");
-  if (evo) evo.hidden = Boolean(next);
-  if (focus) form.querySelector("#sim-title-" + key).focus();
+function simSigned(value, scale) {
+  const number = scale === "percentage_points" && Math.abs(value) >= .1 ?
+    value.toLocaleString(undefined, {maximumFractionDigits: 1, signDisplay: "exceptZero"}) : signedMeasurement(value);
+  return number.replace(/^-/,"−");
 }
 
-async function openSimulationStage(p, live, focusPlayback = false) {
-  const base = lcPath(p.id,"/simulate");
-  const [state, rows] = await Promise.all([api(base),api(lcPath(p.id,"/evidence"))]);
+function simVisitLabel(day, dose) {
+  return "day " + mouseNumber(day) + (Number.isFinite(dose) ? " at " + mouseNumber(dose) + " mg/kg" : "");
+}
+
+function simObservedTitle(endpoint, measurement, paired) {
+  if (!measurement || measurement.scale !== "percentage_points") return "See what the studies measured.";
+  const amount = simSigned(Math.abs(measurement.effect), measurement.scale).replace(/^\+/, "");
+  if (!measurement.effect) return endpoint + " was the same in the two measured groups.";
+  const exposure = paired ? "both exposures" : simExposure(measurement.exposure, measurement.coexposure);
+  return endpoint + " was " + amount + " points " + (measurement.effect < 0 ? "lower" : "higher") +
+    (exposure ? " with " + exposure + "." : ".");
+}
+
+function simOptions(options, requestedDose) {
+  const buttons = options.slice(0, 3).map((option, index) => {
+    const number = option.studies;
+    const day = "Try day " + mouseNumber(option.day);
+    const dose = Number.isFinite(option.dose) && option.dose !== requestedDose ?
+      " at " + mouseNumber(option.dose) + " mg/kg" : "";
+    return '<button type="button" class="' + (index ? 'secondary' : 'primary') + '" data-sim-option="' + index +
+      '">' + day + dose + ' (' + number + (number === 1 ? ' study' : ' studies') + ')</button>';
+  });
+  return buttons.length ? '<div class="sim-nearby">' + buttons.join("") + '</div>' : '';
+}
+
+function simPublishedView(rows, endpoint, matchingRecords, papers) {
+  const observations = rows.filter(record => Number.isFinite(record.effect));
+  if (!observations.length) return {html: "", title: ""};
+  const pair = observations.length === 1 ? simObservationPair(observations[0], matchingRecords) : null;
+  const title = observations.length === 1 ? simObservedTitle(endpoint, observations[0], pair) :
+    "See what the studies measured.";
+  const measurements = pair ? [observations[0], pair] : observations;
+  const seenPapers = [...new Map(observations.map(row => [row.pmid, row])).values()];
+  const source = row => {
+    const paper = papers.find(item => item.pmid === row.pmid);
+    return paper && /^\d+$/.test(row.pmid) ? '<a href="https://pubmed.ncbi.nlm.nih.gov/' + row.pmid +
+      '/" target="_blank" rel="noopener noreferrer">' + escapeHTML(paper.citation || "PMID " + row.pmid) +
+      '</a>' : playbackSource(row);
+  };
+  const sourceCount = seenPapers.length === 1 ? 'One published study' : seenPapers.length + ' published studies';
+  const html = '<div class="sim-observed"><p class="sim-stamp">Observed · ' + sourceCount + '</p>' +
+    '<p><b>' + escapeHTML("D" + simVisitLabel(observations[0].day, observations[0].dose_mg_kg).slice(1)) +
+    '</b>' + (pair ? ' · Each group compared with ' + escapeHTML(observations[0].comparator) : '') +
+    '</p><dl class="sim-observed-values">' +
+    measurements.map(row => '<div><dt>' + escapeHTML(simExposure(row.exposure, row.coexposure) || endpoint) +
+      (!pair && row.comparator ? ' vs ' + escapeHTML(row.comparator) : '') + '</dt><dd>' +
+      escapeHTML(simSigned(row.effect, row.scale)) + ' <small>' +
+      escapeHTML((measurementScales[row.scale] || row.scale || "").toLowerCase()) + '</small></dd></div>').join("") +
+    '</dl><p class="sim-small">' + seenPapers.map(source).filter(Boolean).join(" · ") + '</p></div>';
+  const receipts = measurements.map(row => sourceCalculation({control: row.comparator}, {
+    displayName: endpoint, scaleKey: row.scale, scale: measurementScales[row.scale] || row.scale || "", exposure: row.exposure,
+  }, {...row, paired: row.record_type === "arms" ? row : null})).join("");
+  return {title, html, receipts};
+}
+
+function simForecastBars(effect, interval, scale) {
+  const min = Math.min(0, effect, interval[0]);
+  const max = Math.max(0, effect, interval[1]);
+  const at = value => max === min ? 50 : 100 * (value - min) / (max - min);
+  return '<p><strong>' + escapeHTML(signedMeasurement(effect)) + ' ' + escapeHTML(scale) + '</strong></p>' +
+    '<p>95% prediction interval ' + escapeHTML(interval.map(signedMeasurement).join(' to ')) + '</p>' +
+    '<div class="sim-range" aria-hidden="true" style="--range-left:' + at(interval[0]) + '%;--range-width:' +
+    (at(interval[1]) - at(interval[0])) + '%;--range-center:' + at(effect) + '%;--range-zero:' + at(0) + '%"><span></span></div>';
+}
+
+function simPreviewView(preview, state, papers) {
+  const {prediction, endpoint, day} = preview;
+  const dose = prediction.query?.dose_mg_kg ?? null;
+  const forecast = forecastState(prediction) === "available";
+  const options = preview.options || [];
+  const nearby = options.find(item => item.observations.length && (item.day !== day || item.dose !== dose));
+  const current = preview.observations || [];
+  const shown = current.length || forecast ? current : nearby?.observations || [];
+  const observed = simPublishedView(shown, endpoint, state.records.quantitative, papers);
+  const blockedText = !forecast && (observed.html ?
+    (current.length ? "The measured groups tell us what happened in this study. This setting has too little comparable evidence for a forecast." :
+      "We can’t forecast " + simVisitLabel(day, dose) + ". The nearest measured setting is " +
+      simVisitLabel(nearby.day, nearby.dose) + ".") :
+    prediction.reason || "The reviewed papers have too little comparable evidence for this setting.");
+  const title = forecast ? "See how " + endpoint + " might change." :
+    observed.title || (options.length ? "Try a nearby setting with evidence." : "Add measurements to check this setting.");
+  const context = '<p class="sim-requested">Checking ' + escapeHTML(simVisitLabel(day, dose)) + ' · ' +
+    escapeHTML(preview.arm_name) + '</p>';
+  const forecastHtml = forecast ? '<div class="sim-forecast"><p class="sim-stamp">' + escapeHTML(preview.data_kind) + '</p>' +
+    '<div data-sim-forecast-frame>' + simForecastBars(prediction.effect, prediction.prediction_interval,
+      (measurementScales[prediction.scale] || prediction.scale || "").toLowerCase()) + '</div>' +
+    (prediction.assumption ? '<p>' + escapeHTML(prediction.assumption) + '</p>' : '') + '</div>' : '';
+  const alternate = forecast ? '' : simOptions(options.filter(option => option.day !== day || option.dose !== dose), dose);
+  const addEvidence = !forecast && !alternate ? (state.records.eligible_pmids?.length ?
+    '<button type="button" class="primary" data-sim-measurements>Add a publication measurement</button>' :
+    '<a class="primary" href="' + lcHref(state.id, "know") + '">Review the papers in Know</a>') : '';
+  return {title, forecast, dose, html: context + forecastHtml +
+    (blockedText ? '<p class="sim-why">' + escapeHTML(blockedText) + '</p>' : '') +
+    observed.html + alternate + addEvidence, receipts: (observed.receipts || "") +
+    forecastMethod(prediction, measurementScales[prediction.scale] || prediction.scale || "") +
+    forecastMeasurements(prediction, measurementScales[prediction.scale] || prediction.scale || "")};
+}
+
+function simSavedResult(project, run, version, records) {
+  if (!run) return "";
+  const model = playbackModel(run, version, records);
+  const samples = model.groups.filter(group => group.sample.length).map(group => '<p><b>' +
+    escapeHTML(group.displayName) + '</b> · ' + group.sample.map(mouseNumber).join(", ") + ' ' +
+    escapeHTML(group.unit) + '</p>').join("");
+  const figure = model.groups.some(group => group.forecast || group.observations.length) ?
+    '<details class="lc-disclosure"><summary>Saved effect plot</summary>' + playbackFigure(model) + '</details>' : '';
+  return mouseRunView(project, run, version) + figure + (run.cohort_count ? '<details class="lc-disclosure">' +
+    '<summary>SIMULATED · First available virtual outcomes</summary>' + samples + '</details>' : '');
+}
+
+async function openSimulationStage(p, live, showReceipts = false) {
+  const base = lcPath(p.id, "/simulate");
+  const [initialState, rows] = await Promise.all([api(base), api(lcPath(p.id, "/evidence"))]);
   if (!live()) return;
-  content.innerHTML = lcHeader(p,"Simulate · Virtual mouse") + '<div id="m2-sim-stage"></div>';
-  const host = document.getElementById("m2-sim-stage");
+  let state = {...initialState, id: p.id};
   const version = state.version;
-  const back = '<a href="' + lcHref(p.id,"design") + '">Open Design</a>';
-  let lastRun = state.last_run;
-  const controls = version ? mouseControls(version,lastRun,lcHref(p.id,"design")) :
-    lcPanel("Study design", '<p>Lock a design to check its arms against the reviewed mouse measurements.</p>' + back);
-  const coverage = state.calibration;
-  host.innerHTML = '<div id="m2-playback-slot"></div>' + controls + '<div id="m2-run-result" tabindex="-1">' + (lastRun ? mouseRunView(p,lastRun,version) : '') +
-    '</div><section class="panel lc-panel"><div class="panel-head"><h2>Evidence behind the simulation</h2></div><div class="panel-body" id="m2-source-panel">' +
-    renderMeasurementPanel(rows,state.records) + '</div></section>' + '<details class="lc-disclosure"><summary>Calibration against real studies</summary><p>' +
-    (coverage.checked ? coverage.covered + ' of ' + coverage.checked + ' observed effects fell inside their frozen prediction intervals.' :
-      'No independent real outcomes have been checked against saved forecasts yet.') + '</p></details>';
-  const player = host.querySelector("#m2-playback-slot");
-  const cardiacDesign = version?.design;
-  const hasCardiacModel = cardiacDesign && [cardiacDesign.primary_outcome,...(cardiacDesign.secondary_outcomes || [])].some(
-    endpoint => playbackEF({endpoint})) && cardiacDesign.arms.some(arm => /\bdoxorubicin\b/i.test(arm.intervention || arm.name));
-  const modelLink = hasCardiacModel ? '<a class="ef-entry" href="' + lcHref(p.id,"simulate/dose-response") +
-    '">Explore doxorubicin dose and ejection fraction over time →</a>' : '';
-  if (!lastRun && modelLink) player.innerHTML = modelLink;
-  let playbackRecords = state.records;
-  function displayPlayback(run, fromStart, focus) {
-    mountMousePlayback(player,run,version,fromStart,playbackRecords);
-    if (modelLink) player.querySelector(".lab-heading").insertAdjacentHTML("beforeend",modelLink);
-    if (focus) {
-      player.firstElementChild.focus({preventScroll:true});
-      player.scrollIntoView({block:"start"});
-    }
+  const title = version ? "Check what your design might show." : "Lock a design to start the virtual lab.";
+  const designHref = lcHref(p.id, "design");
+  content.innerHTML = lcHeader(p, title) + '<div id="m2-sim-stage"></div>';
+  const host = content.querySelector("#m2-sim-stage");
+  if (!version) {
+    host.innerHTML = lcPanel("Virtual mouse", '<p>A locked design gives Evo the group, outcome and visits to check.</p>' +
+      '<a class="primary" href="' + designHref + '">Open Design</a>');
+    return;
   }
-  if (lastRun) displayPlayback(lastRun,false,focusPlayback);
+  host.innerHTML = '<section class="panel sim-lab" aria-labelledby="sim-lab-title">' +
+    '<header class="sim-banner"><h2 id="sim-lab-title">Virtual mouse</h2><a href="' + designHref +
+    '">Locked design v' + escapeHTML(version.version) + ' ↗</a></header>' +
+    '<div class="sim-workbench"><div class="sim-result" data-sim-preview aria-live="polite"></div>' +
+    '<div class="sim-visual" data-sim-visual></div></div>' + mouseControls(version) +
+    '<details class="sim-receipts"><summary>Show the receipts</summary><div data-sim-sources></div>' +
+    '<div id="m2-source-panel">' + renderMeasurementPanel(rows, state.records) + '</div>' +
+    '<details class="lc-disclosure"><summary>Calibration against real studies</summary><p>' +
+    (state.calibration.checked ? state.calibration.covered + ' of ' + state.calibration.checked +
+      ' independent observed effects fell inside their frozen prediction intervals.' :
+      'No independent real outcomes have been checked against saved forecasts yet.') +
+    '</p></details><details class="lc-disclosure" data-sim-history' + (state.last_run ? '' : ' hidden') +
+    '><summary>Last saved simulation</summary><div id="m2-run-result">' + simSavedResult(p, state.last_run, version, state.records) +
+    '</div></details></details></section>' + simBenchmarkCard(state.benchmark, lcHref(p.id, "simulate/dose-response"));
 
-  function updateScenario(form) {
-    const f = form.elements, d = version.design, arm = d.arms[Number(f.arm.value)];
-    form.querySelector("[data-sim-day]").textContent = f.day.value || "—";
-    form.querySelector(".sim-sheet").innerHTML = simScenarioSheet(d,arm,f.endpoint.value,f.day.value,f.dose.value,f.coexposure.checked);
-    form.querySelector("[data-sim-cohort-size]").textContent = simCohortSize(f.n.valueAsNumber,d.arms.length);
-    for (const button of form.querySelectorAll("[data-sim-visit]")) {
-      button.setAttribute("aria-pressed",String(Number(button.dataset.simVisit) === f.day.valueAsNumber));
-    }
-    if (lastRun) {
-      const changed = lastRun.arm !== Number(f.arm.value) || lastRun.endpoint !== f.endpoint.value ||
-        lastRun.day !== f.day.valueAsNumber || lastRun.n !== f.n.valueAsNumber || lastRun.seed !== f.seed.valueAsNumber ||
-        (lastRun.scenario?.dose ?? arm.cumulative_dose_mg_kg) !== (f.dose.value === "" ? arm.cumulative_dose_mg_kg : f.dose.valueAsNumber) ||
-        (Boolean(arm.coexposure) && (lastRun.scenario?.include_coexposure !== false) !== f.coexposure.checked);
-      form.querySelector(".sim-status").textContent = changed ? "Draft settings. Run again to update the displayed results." : "";
-    }
-    form.querySelector(".form-error").textContent = "";
+  const form = host.querySelector("#m2-run");
+  const fields = form.elements;
+  const heading = content.querySelector(".lc-header h1");
+  const status = form.querySelector(".sim-status");
+  const error = form.querySelector(".form-error");
+  const previewSlot = host.querySelector("[data-sim-preview]");
+  const visual = host.querySelector("[data-sim-visual]");
+  const cohort = host.querySelector(".sim-cohort");
+  let activeOption = [], request = 0, busy = false;
+  if (showReceipts) {
+    host.querySelector(".sim-receipts").open = true;
+    host.querySelector("[data-sim-history]").open = true;
   }
-  host.addEventListener("input", event => {
-    const form = event.target.form;
-    if (form?.id !== "m2-run") return;
-    if (event.target.name === "arm") {
-      const index = Number(form.elements.arm.value);
-      const arm = version.design.arms[index];
-      const settings = lastRun?.arm === index ? lastRun.scenario : null;
-      form.elements.dose.value = (Object.hasOwn(settings || {},"dose") ? settings.dose : arm.cumulative_dose_mg_kg) ?? "";
-      form.querySelector("[data-sim-dose-help]").textContent = simDoseHelp(arm);
-      form.elements.coexposure.disabled = !arm.coexposure;
-      form.elements.coexposure.checked = Boolean(arm.coexposure) && settings?.include_coexposure !== false;
-      form.querySelector("[data-sim-exposure]").textContent = "Include " + (arm.coexposure || "");
-      form.querySelector(".sim-coexposure").hidden = !arm.coexposure;
+
+  function clearCohort() {
+    cohort.open = false;
+    cohort.hidden = true;
+  }
+
+  function refreshReadout() {
+    const sequence = ++request;
+    clearCohort();
+    activeOption = [];
+    if (fields.day.value === "" || !fields.day.validity.valid || !fields.dose.validity.valid) {
+      form.querySelector(".sim-settings").open = true;
+      status.textContent = "Choose a valid observation day and dose to check.";
+      return;
     }
-    updateScenario(form);
+    error.textContent = "";
+    status.textContent = "Checking published measurements…";
+    previewSlot.setAttribute("aria-busy", "true");
+    const settings = simToolInputs(form, version);
+    return api(base + "/what-if", settings).then(preview => {
+      if (!live() || request !== sequence) return;
+      const result = simPreviewView(preview, state, rows);
+      activeOption = (preview.options || []).filter(option => option.day !== preview.day || option.dose !== result.dose);
+      heading.textContent = result.title;
+      previewSlot.innerHTML = result.html;
+      host.querySelector("[data-sim-sources]").innerHTML = result.receipts;
+      mountVirtualMouse(visual, preview, version, previewSlot.querySelector("[data-sim-forecast-frame]"));
+      cohort.hidden = !result.forecast;
+    }).catch(problem => {
+      if (live() && request === sequence) {
+        error.textContent = problem.message;
+        if (!previewSlot.firstElementChild) {
+          previewSlot.innerHTML = '<p>Check the design settings again to load the evidence.</p>' +
+            '<button type="button" class="primary" data-sim-retry>Check evidence</button>';
+        }
+      }
+    }).finally(() => {
+      if (live() && request === sequence) {
+        previewSlot.removeAttribute("aria-busy");
+        status.textContent = "";
+      }
+    });
+  }
+
+  form.addEventListener("change", event => {
+    if (event.target === fields.arm) {
+      const arm = version.design.arms[Number(fields.arm.value)];
+      fields.dose.value = arm.cumulative_dose_mg_kg ?? "";
+      fields.coexposure.disabled = !arm.coexposure;
+      fields.coexposure.checked = Boolean(arm.coexposure);
+      fields.coexposure.closest("label").hidden = !arm.coexposure;
+      fields.coexposure.nextElementSibling.textContent = "Include " + arm.coexposure;
+    }
+    if ([fields.arm, fields.endpoint, fields.coexposure].includes(event.target)) refreshReadout();
+  });
+  form.addEventListener("input", event => {
+    if ([fields.day, fields.dose].includes(event.target)) {
+      request++;
+      clearCohort();
+      activeOption = [];
+      previewSlot.removeAttribute("aria-busy");
+      status.textContent = "Check the edited settings to update the result.";
+    }
+  });
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    refreshReadout();
   });
   host.addEventListener("click", async event => {
     const button = event.target.closest("button");
-    if (!button) return;
-    if (button.hasAttribute("data-sim-go")) {
-      simShowPage(button.form,button.dataset.simGo,true);
-    } else if (button.hasAttribute("data-sim-visit")) {
-      button.form.elements.day.value = button.dataset.simVisit;
-      updateScenario(button.form);
-    } else if (button.hasAttribute("data-sim-view-result")) {
-      host.querySelector("#m2-run-result").focus();
-    } else if (button.hasAttribute("data-sim-evo")) {
-      const form = button.form;
-      const error = form.querySelector(".form-error");
-      if (!form.elements.day.reportValidity()) return;
+    if (!button || button.disabled) return;
+    if (button.hasAttribute("data-sim-option")) {
+      const option = activeOption[Number(button.dataset.simOption)];
+      if (option) {
+        fields.day.value = option.day;
+        fields.dose.value = option.dose ?? "";
+        await refreshReadout();
+        if (live()) fields.arm.focus({preventScroll: true});
+      }
+    } else if (button.hasAttribute("data-sim-retry")) {
+      refreshReadout();
+    } else if (button.hasAttribute("data-sim-measurements")) {
+      const details = host.querySelector("#m2-measurements");
+      host.querySelector(".sim-receipts").open = details.open = true;
+      details.querySelector("summary").focus();
+    } else if (button.hasAttribute("data-sim-evo") || button.hasAttribute("data-sim-run")) {
+      const askEvo = button.hasAttribute("data-sim-evo");
+      const needed = askEvo ? [fields.day, fields.dose] : [fields.day, fields.dose, fields.n, fields.seed];
+      const invalid = needed.find(field => !field.validity.valid);
+      if (invalid) {
+        invalid.closest("details").open = true;
+        invalid.reportValidity();
+        return;
+      }
+      if (busy || (!askEvo && cohort.hidden)) return;
+      busy = button.disabled = true;
       error.textContent = "";
-      button.disabled = true;
       try {
-        await askEvoWhatIf(p, simToolInputs(form, version), live);
+        const inputs = simToolInputs(form, version);
+        if (askEvo) {
+          await askEvoWhatIf(p, inputs, live);
+        } else {
+          const run = await api(base + "/run", {...inputs, n: fields.n.valueAsNumber, seed: fields.seed.valueAsNumber});
+          if (!live()) return;
+          const history = host.querySelector("[data-sim-history]");
+          history.querySelector("#m2-run-result").innerHTML = simSavedResult(p, run, version, state.records);
+          history.hidden = false;
+          host.querySelector(".sim-receipts").open = history.open = true;
+          history.querySelector("summary").focus();
+        }
       } catch (problem) {
         if (live()) error.textContent = problem.message;
       } finally {
-        button.disabled = false;
-      }
-    } else if (button.hasAttribute("data-edit-scenario")) {
-      const form = host.querySelector("#m2-run");
-      const index = Number(player.querySelector("[data-play-group]").value);
-      if (index > 0 && version.design.arms[index] && Number(form.elements.arm.value) !== index) {
-        form.elements.arm.value = String(index);
-        form.elements.arm.dispatchEvent(new Event("input",{bubbles:true}));
-      }
-      simShowPage(form,"settings",true);
-    } else if (button.hasAttribute("data-sim-measurements")) {
-      const details = host.querySelector("#m2-measurements");
-      if (details) {
-        details.open = true;
-        details.querySelector("summary").focus();
+        busy = button.disabled = false;
       }
     }
   });
-  host.addEventListener("invalid", event => {
-    const field = event.target, form = field.form;
-    if (form?.id !== "m2-run" || field !== form.querySelector("input:invalid,select:invalid")) return;
-    simShowPage(form,field.closest("[data-sim-page]").dataset.simPage);
-  },true);
   host.addEventListener("submit", async event => {
-    const form = event.target;
-    if (!["m2-measurement","m2-run"].includes(form.id)) return;
+    const measurement = event.target;
+    if (measurement.id !== "m2-measurement") return;
     event.preventDefault();
-    if (form.id === "m2-run" && form.dataset.activePage !== "run") {
-      simShowPage(form,form.querySelector("[data-sim-next]").dataset.simGo,true);
-      return;
-    }
-    const submit = form.querySelector('[type="submit"]'), error = form.querySelector(".form-error");
+    const submit = measurement.querySelector('[type="submit"]');
     if (submit.disabled) return;
+    const feedback = measurement.querySelector(".form-error");
     submit.disabled = true;
-    error.textContent = "";
+    feedback.textContent = "";
     try {
-      if (form.id === "m2-measurement") {
-        await api(base + "/measurement",readMeasurement(form));
-        const updated = await api(base);
-        if (!live()) return;
-        const source = host.querySelector("#m2-source-panel");
-        playbackRecords = updated.records;
-        lastRun = updated.last_run;
-        if (lastRun) {
-          host.querySelector("#m2-run-result").innerHTML = mouseRunView(p,lastRun,version);
-          displayPlayback(lastRun,false,false);
-        }
-        source.innerHTML = '<p role="status">Source measurement saved. Run the simulation to check the updated evidence.</p>' + renderMeasurementPanel(rows,updated.records);
-        source.querySelector("#m2-measurements").open = true;
-        source.querySelector("summary").focus();
-      } else {
-        const inputs = form.elements;
-        form.inert = true;
-        form.querySelector(".sim-status").textContent = "Checking the evidence for each group…";
-        const run = await api(base + "/run", {...simToolInputs(form, version),
-          n:inputs.n.valueAsNumber, seed:inputs.seed.valueAsNumber});
-        if (!live()) return;
-        const result = host.querySelector("#m2-run-result");
-        lastRun = run;
-        result.innerHTML = mouseRunView(p,run,version);
-        form.querySelector("[data-sim-view-result]").hidden = false;
-        displayPlayback(run,true,true);
-        mountEvo(p, "simulate", live);
-      }
-    } catch (e) { if (live()) error.textContent = e.message; }
-    finally {
+      await api(base + "/measurement", readMeasurement(measurement));
+      const updated = await api(base);
+      if (!live()) return;
+      state = {...updated, id: p.id};
+      const source = host.querySelector("#m2-source-panel");
+      source.innerHTML = '<p role="status">Source measurement saved.</p>' + renderMeasurementPanel(rows, state.records);
+      source.querySelector("#m2-measurements").open = true;
+      source.querySelector("summary").focus();
+      if (state.last_run) host.querySelector("#m2-run-result").innerHTML = simSavedResult(p, state.last_run, version, state.records);
+      await refreshReadout();
+    } catch (problem) {
+      if (live()) feedback.textContent = problem.message;
+    } finally {
       submit.disabled = false;
-      if (form.id === "m2-run") {
-        form.inert = false;
-        form.querySelector(".sim-status").textContent = "";
-        if (live() && error.textContent) submit.focus();
-      }
     }
   });
+  await refreshReadout();
 }

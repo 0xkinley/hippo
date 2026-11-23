@@ -63,21 +63,20 @@ test("a supported zero effect stays a forecast and real simulated zeros stay in 
   assert.ok(savedWithoutPreview.groups.every(group => group.sample.length === 0));
 });
 
-test("an empty experiment retains a specimen, accessible study controls and escaped comparison names", () => {
-  const html = ctx.mousePlayback(savedRun(), version);
-  assert.match(html, /<section\b/);
-  assert.match(html, /<button\b[^>]*\btype="button"/);
-  assert.match(html, /play/i);
-  assert.match(html, /<input\b[^>]*\btype="range"/);
-  assert.match(html, /lab-mouse\.webp/);
-  assert.match(html, /<select data-play-group>/);
-  assert.match(html, /<select data-play-speed>/);
-  assert.match(html, /<option value="0\.5">0\.5×/);
-  assert.match(html, /data-lab-event="28"/);
-  assert.doesNotMatch(html, /class="lab-table"|data-beat-toggle|data-play-samples/);
-  assert.match(html, /Control/);
-  assert.match(html, /Treatment &lt;arm/);
-  assert.doesNotMatch(html, /Treatment <arm>/);
+test("the virtual mouse illustration includes its heart only for a cardiac outcome", () => {
+  const html = ctx.virtualMouseIllustration(true);
+  assert.match(html, /<svg\b[^>]*role="img"/);
+  assert.match(html, /sim-mouse-heart/);
+  assert.doesNotMatch(html, /\.webp|<input|<button/);
+  assert.doesNotMatch(ctx.virtualMouseIllustration(false), /sim-mouse-heart/);
+});
+
+test("a measured visit does not produce replay controls", () => {
+  const root = {};
+  const preview = {endpoint:"Ejection fraction", prediction:{status:"too little evidence"}};
+  ctx.mountVirtualMouse(root, preview, {design:{species:"Mouse"}}, null);
+  assert.match(root.innerHTML, /Schematic mouse/);
+  assert.doesNotMatch(root.innerHTML, /data-sim-replay|<input|0 virtual animals/);
 });
 
 function cardiacFixture() {
@@ -198,10 +197,7 @@ test("a saved run opens on its requested day and only an exact observation appea
   assert.match(end, /day 28/i);
   assert.match(end, /unavailable|no forecast/i);
   assert.doesNotMatch(ctx.playbackCalculations(model,model.groups[1],28), /123456/);
-  const html = ctx.mousePlayback(run,cardiacVersion,records);
-  assert.match(html, /<option[^>]*selected[^>]*>Combined exposure/);
-  assert.match(html, /<output[^>]*data-play-day[^>]*>Day 28\b/i);
-  assert.doesNotMatch(html, /data-beat-toggle/);
+
 });
 
 test("a different dose keeps the paper and its arithmetic in source details without presenting its effect at the requested dose", () => {

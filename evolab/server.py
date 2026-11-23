@@ -386,6 +386,9 @@ def serve(store, port):
                 elif action == ["simulate", "dose-response"] and method in ("GET", "POST"):
                     from . import dox_ef_model
 
+                    versions = experiment_design.state(store, identifier)["versions"]
+                    if not versions or workflow.simulation_benchmark(versions[-1]) is None:
+                        raise ValueError("Open a locked study that matches the scope of this published benchmark.")
                     summary = dox_ef_model.report()
                     if method == "POST":
                         result = dox_ef_model.trajectory(summary, payload.get("schedule"), payload.get("total"))

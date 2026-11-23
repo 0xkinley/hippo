@@ -3,6 +3,7 @@ import json
 import unittest
 
 from evolab import dox_ef_model as ef
+from evolab.storage import VIRTUAL_MOUSE_STAMP
 
 
 class CardiacCurveTests(unittest.TestCase):
@@ -41,6 +42,7 @@ class CardiacCurveTests(unittest.TestCase):
         full = ef.trajectory(data, 0, dose)
         half = ef.trajectory(data, 0, dose/2)
         zero = ef.trajectory(data, 0, 0)
+        self.assertEqual(full["data_kind"], VIRTUAL_MOUSE_STAMP)
         self.assertEqual(full["points"][0]["contrast"], 0)
         self.assertEqual(zero["points"][-1]["ef"], data["model"]["reference"])
         self.assertLess(full["points"][-1]["ef"], half["points"][-1]["ef"])

@@ -10,7 +10,21 @@ function efSource(r) {
   return /^https:\/\//.test(r.url) ? '<a href="' + escapeHTML(r.url) + '" target="_blank" rel="noopener noreferrer">' + title + '</a>' : title;
 }
 
-function efValidation(check) {
+function simBenchmarkCard(check, detailHref) {
+  if (!check) return "";
+  const scope = check.studies === 1 ? "One external study only" : check.studies + " external studies";
+  return '<section class="panel sim-benchmark" aria-labelledby="sim-benchmark-title"><div>' +
+    '<h2 id="sim-benchmark-title">How well does this model predict?</h2>' +
+    '<p>' + escapeHTML(check.label) + ' · ' + scope + ' · ' + escapeHTML(check.visits) +
+    (check.visits === 1 ? ' visit' : ' visits') + '</p></div><dl>' +
+    '<div><dt>Model error</dt><dd>' + efFmt(check.mae) + ' <small>EF points</small></dd></div>' +
+    '<div><dt>Assuming no effect</dt><dd>' + efFmt(check.null_mae) + ' <small>EF points</small></dd></div></dl>' +
+    '<p>Mean absolute error on held-out measurements. This dose-response model covers the drug alone.</p>' +
+    '<details class="lc-disclosure"><summary>Show the validation receipts</summary><p>' + efSource(check.source) +
+    '</p><a href="' + escapeHTML(detailHref) + '">Inspect the dose-response model and held-out visits ↗</a></details></section>';
+}
+
+function efValidation(check, stamp = "SIMULATED – virtual mouse") {
   const first = check.visits[0];
   const rows = check.visits.map(v => '<tr><th scope="row">' + efFmt(v.day) + '</th><td>' + efFmt(v.dose) +
     '</td><td>' + efDelta(v.predicted_contrast) + '</td><td>' + efDelta(v.observed_contrast) +
@@ -19,7 +33,7 @@ function efValidation(check) {
     check.mae > check.null_mae ? "Predicting no drug effect had the smaller error on this study." : "Both approaches had the same average error.";
   return '<section class="ef-section" aria-labelledby="ef-check-title"><h2 id="ef-check-title">Test on a held-out study</h2>' +
     '<p>We froze the model and its predictions before reading these EF measurements. Each row compares the treated group with the saline group at the same visit.</p>' +
-    '<p class="ef-citation">' + efSource(first) + '</p><div class="ef-table-wrap"><table><caption>Difference from saline, in EF percentage points</caption>' +
+    '<p class="ef-citation">' + efSource(first) + '</p><div class="ef-table-wrap"><table><caption>Difference from saline, in EF percentage points. Predicted values: ' + escapeHTML(stamp) + '</caption>' +
     '<thead><tr><th>Day</th><th>Cumulative mg/kg</th><th>Predicted</th><th>Measured</th><th>Prediction − measurement</th></tr></thead><tbody>' +
     rows + '</tbody></table></div><p class="ef-small">' + escapeHTML(first.measurement_note || "") + '</p><p class="ef-verdict"><b>' + efFmt(check.mae) + ' points</b> mean absolute error across ' + check.visits.length +
     ' visits, compared with <b>' + efFmt(check.null_mae) + ' points</b> for predicting no drug effect. ' + comparison +
@@ -75,7 +89,8 @@ function efChart(data, scenario) {
   const yStep = Math.max(5,Math.ceil((hi-lo)/5/5)*5);
   for(let v=lo;v<=hi;v+=yStep) ticks.push('<line class="ef-grid" x1="48" x2="534" y1="'+y(v)+'" y2="'+y(v)+'"/><text x="40" y="'+(y(v)+4)+'" text-anchor="end">'+v+'</text>');
   for(const d of new Set([0,...[1,2,3].map(n=>Math.round(last*n/4)),last])) ticks.push('<text x="'+x(d)+'" y="211" text-anchor="middle">'+efFmt(d)+'</text>');
-  return '<svg viewBox="0 0 556 238" class="ef-chart" role="img" aria-label="Predicted group mean ejection fraction versus days since the first dose">' +
+  return '<svg viewBox="0 0 556 238" class="ef-chart" role="img" aria-label="Predicted group mean ejection fraction versus days since the first dose. ' +
+    escapeHTML(scenario.data_kind || "SIMULATED – virtual mouse") + '">' +
     '<text x="48" y="12">EF (%)</text>' + ticks.join("") + band + '<line class="ef-reference" x1="48" x2="534" y1="'+
     y(data.model.reference)+'" y2="'+y(data.model.reference)+'"/><path class="ef-curve" d="'+path(pts,"ef")+'"/>' +
     scenario.observations.map(o=>'<circle class="ef-observed" cx="'+x(o.day)+'" cy="'+y(o.ef)+'" r="3.5"><title>Training mean · '+efFmt(o.ef)+'% · '+escapeHTML(o.study)+'</title></circle>').join("") +
@@ -88,8 +103,8 @@ async function openDoxEF(project,live) {
   const apiPath = lcPath(project.id,"/simulate/dose-response");
   const data = await api(apiPath);
   if (!live()) return;
-  content.innerHTML = lcHeader(project,"Doxorubicin · Cardiac response") + '<div id="m2-sim-stage"><div class="ef-lab">' +
-    '<section aria-labelledby="ef-title" class="ef-section"><a class="ef-back" href="' + lcHref(project.id,"simulate/playback") +
+  content.innerHTML = lcHeader(project,"See how the drug dose might change heart function.") + '<div id="m2-sim-stage"><div class="ef-lab">' +
+    '<section aria-labelledby="ef-title" class="ef-section"><a class="ef-back" href="' + lcHref(project.id,"simulate") +
     '">← Locked study and measurements</a><h2 id="ef-title">Ejection fraction over time</h2><p>The line estimates the average ejection fraction in mice receiving doxorubicin alone. Changing the dose recalculates the line using an equation fitted to published mouse studies. Circles mark doses and visits with actual study measurements.</p>' +
     '<div class="ef-controls"><label>Administration schedule<select data-ef-schedule>' + data.schedules.map((s,i)=>'<option value="'+i+'">'+
     escapeHTML(efScheduleLabel(s))+'</option>').join("")+'</select></label><label>Planned total dose (mg/kg)<input type="number" data-ef-total min="0" step="any"></label>' +
@@ -97,7 +112,7 @@ async function openDoxEF(project,live) {
     '<p class="ef-small" data-ef-schedule-note></p><p role="status" data-ef-status></p><div data-ef-result></div>' +
     '<p class="ef-small">On the separate test study, the average error in the drug effect was ' + efFmt(data.validation.mae) +
     ' EF points. <a href="#ef-check-title" data-ef-jump>See measured and predicted effects</a></p></section>' +
-    efValidation(data.validation) + efMethods(data) + '</div></div>';
+    efValidation(data.validation, data.scenario.data_kind) + efMethods(data) + '</div></div>';
   const root = content.querySelector(".ef-lab"), select=root.querySelector("[data-ef-schedule]");
   const total=root.querySelector("[data-ef-total]"), dose=root.querySelector("[data-ef-dose]"), status=root.querySelector("[data-ef-status]");
   const result=root.querySelector("[data-ef-result]"), note=root.querySelector("[data-ef-schedule-note]");
@@ -111,6 +126,8 @@ async function openDoxEF(project,live) {
   function stop() {
     clearInterval(timer); timer=0;
     const play=result.querySelector("[data-ef-play]"); if(play) play.textContent="Play";
+    const mouse = result.querySelector(".sim-illustration");
+    if (mouse) mouse.dataset.heartActivity = "still";
   }
   function updateDay() {
     const p=scenario.points[step], pts=scenario.points;
@@ -121,6 +138,10 @@ async function openDoxEF(project,live) {
     result.querySelector("[data-ef-day]").value=step;
     result.querySelector("[data-ef-day-value]").textContent="Day "+efFmt(p.day);
     result.querySelector("[data-ef-value]").textContent=efFmt(p.ef)+"%";
+    const mouse = result.querySelector(".sim-illustration");
+    mouse.dataset.heartActivity = timer ? "playing" : "still";
+    mouse.style.setProperty("--heart-glow", Math.min(1, Math.abs(p.contrast) / 25));
+    mouse.style.setProperty("--heart-range", Math.min(1, Math.abs((p.high ?? p.ef) - (p.low ?? p.ef)) / 50));
     result.querySelector("[data-ef-change]").textContent=efDelta(p.contrast)+" points from the control reference · "+efFmt(p.cumulative)+" mg/kg given by this day";
   }
   function render() {
@@ -128,7 +149,7 @@ async function openDoxEF(project,live) {
     result.innerHTML='<div class="ef-output"><div class="ef-chart-box">'+efChart(data,scenario)+
       '<p class="ef-legend"><span>Model EF</span><span>Control reference</span>' + (scenario.observations.length ? '<span>Measured at this schedule</span>' : '') + '</p></div><div class="ef-readout"><img src="/lab-mouse.webp" alt="Illustrative laboratory mouse">'+
       '<small>Predicted mean EF</small><strong data-ef-value></strong><p data-ef-change></p></div></div>' +
-      '<div class="ef-scrubber"><button type="button" data-ef-play>Play</button><label><output data-ef-day-value></output><input data-ef-day aria-label="Observation day" type="range" min="0" max="'+(scenario.points.length-1)+'" step="1"></label></div>' +
+      '<div class="ef-scrubber"><button type="button" data-ef-play>' + (window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "Next visit" : "Play") + '</button><label><output data-ef-day-value></output><input data-ef-day aria-label="Observation day" type="range" min="0" max="'+(scenario.points.length-1)+'" step="1"></label></div>' +
       (data.sensitivity.length ? '<p class="ef-small">The shaded band shows how the fit changes when each training study is left out. Triangles mark dose days.</p>' : '');
     step=Math.min(step,scenario.points.length-1);updateDay();
   }
@@ -155,9 +176,14 @@ async function openDoxEF(project,live) {
   result.addEventListener("click",e=>{
     if(!e.target.closest("[data-ef-play]")) return;
     if(timer){stop();return;}
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      step = (step + 1) % scenario.points.length;
+      updateDay();
+      return;
+    }
     if(step===scenario.points.length-1)step=0;
-    updateDay();e.target.textContent="Pause";
     timer=setInterval(()=>{if(!live() || step>=scenario.points.length-1){stop();return;}step++;updateDay();},750);
+    updateDay();e.target.textContent="Pause";
   });
   root.querySelector("[data-ef-jump]").addEventListener("click",e=>{
     e.preventDefault();

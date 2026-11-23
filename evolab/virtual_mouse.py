@@ -557,6 +557,50 @@ def predict(data, query, calibration=None):
     return _calibrate(result, calibration)
 
 
+def preview_settings(data, prediction, calibration=None):
+    """Locate published observations and nearby settings without treating one paper as a forecast."""
+    query = prediction["query"]
+    if not query:
+        return [], []
+    observed = defaultdict(list)
+    settings = set()
+    published = set(data.get("eligible_pmids", ()))
+    component = dict(query, coexposure="") if prediction.get("case") == "additive" else None
+    for record in data.get("quantitative", ()):
+        if (record.get("pmid") not in published or record.get("day") is None
+                or record.get("dose_status") == "unreported" or record.get("effect") is None):
+            continue
+        key = record["day"], record.get("dose_mg_kg")
+        if _comparable(record, query):
+            observed[key].append(record)
+            settings.add(key)
+        elif component and _comparable(record, component):
+            settings.add(key)
+    target = query["day"], query["dose_mg_kg"]
+    settings.discard(target)
+
+    def distance(key):
+        day, dose = key
+        original = target[1]
+        dose_distance = abs(dose - original) / max(original, 1) if dose is not None and original is not None else 0
+        day_distance = abs(day - target[0]) / max(target[0], 1)
+        return (dose is None) != (original is None), dose_distance + day_distance, abs(day - target[0]), day, dose or 0
+
+    options = []
+    for day, dose in sorted(settings, key=distance)[:12]:
+        match = predict(data, {**query, "day": day, "dose_mg_kg": dose}, calibration)
+        forecast = match["status"] == "predicted"
+        actual = observed[day, dose]
+        if forecast or actual:
+            options.append({"day": day, "dose": dose, "kind": "forecast" if forecast else "measured",
+                            "studies": len(match["studies"]) if forecast else len(_identity_groups(actual)),
+                            "observations": _source_trace(actual), "effect": match["effect"],
+                            "prediction_interval": match["prediction_interval"]})
+        if len(options) == 4:
+            break
+    return _source_trace(observed[target]), options
+
+
 def _absolute_mean(effect, scale, baseline):
     if scale == "percentage_points":
         return baseline + effect
