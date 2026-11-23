@@ -63,20 +63,44 @@ test("a large opportunity list remains browsable without rendering every card at
   assert.ok(a.every(title => !b.includes(title)));
 });
 
-test("the Know page offers one explorer and labels rankings from an unfinished review", async () => {
+async function renderKnowMap(findings = {}) {
   const matrix = {columns: ["Recall"], rows: [{...comparison, cells: [cell("check")]}]};
   const map = {matrix, established: [], disagree: [], untested: [{...comparison, endpoint: "Recall"}],
-    reviewer: [], human: {comparisons: [], pmids: [], trials: [], geo: []}};
+    reviewer: [], human: {comparisons: [], pmids: [], trials: [], geo: []}, ...findings};
   const data = {gap: map, evidence: [], resources: {geo: [], openml: []}};
   ui.api = async url => data[url.split("/").at(-1)];
   await ui.loadMap({id: "local"}, () => true);
-  const page = document.innerHTML;
+  return document.innerHTML;
+}
+
+test("the Know page offers one explorer and labels rankings from an unfinished review", async () => {
+  const page = await renderKnowMap();
   assert.equal((page.match(/id="lc-map-explorer"/g) || []).length, 1);
   assert.match(page, /data-map-view="matrix"/);
   assert.match(page, /data-map-view="opportunities"/);
   assert.match(page, /incomplete|partial results/i);
   assert.match(page, /no direct evidence in this review/i);
   assert.doesNotMatch(page, /What nobody has tested|show \d+ more gaps|0 · gap/i);
+});
+
+test("the Know page shows only populated comparison sections or one empty summary", async () => {
+  const agreement = {...comparison, endpoint: "Delayed recall", direction: "increase", pmids: ["101", "102"]};
+  const disagreement = {...comparison, endpoint: "Working memory", increase: ["201"], decrease: ["202"]};
+  const summary = "No matching or opposing findings across comparable papers in this review.";
+  for (const established of [[], [agreement]]) {
+    for (const disagree of [[], [disagreement]]) {
+      const page = await renderKnowMap({established, disagree});
+      assert.equal(page.includes("Where papers agree"), established.length > 0);
+      assert.equal(page.includes("Where studies disagree"), disagree.length > 0);
+      assert.equal(page.split(summary).length - 1, established.length || disagree.length ? 0 : 1);
+      for (const finding of [...established, ...disagree]) {
+        assert.ok(page.includes(finding.endpoint));
+        const pmids = finding.pmids ?? [...finding.increase, ...finding.decrease];
+        for (const pmid of pmids) assert.ok(page.includes('href="https://pubmed.ncbi.nlm.nih.gov/' + pmid + '/"'));
+      }
+      assert.doesNotMatch(page, /What is established|No comparable finding is supported|No comparable studies reported opposing/);
+    }
+  }
 });
 
 test("the selected opportunity shows its evidence, starting plan and saved checks", () => {

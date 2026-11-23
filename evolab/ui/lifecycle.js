@@ -578,6 +578,20 @@ function humanSection(human, resources) {
       'No returned dataset records identify a human organism.' : sourceEmpty(resources, "geo"));
 }
 
+function comparableFindings(map) {
+  let panels = "";
+  if (map.established?.length) {
+    panels += lcPanel("Where papers agree", listed(map.established, r => entryHeading(r) +
+      '<p>' + escapeHTML(label(r.direction)) + '</p>' + citationChips(r.pmids)),
+      'At least two papers reported the same direction under comparable study conditions.');
+  }
+  if (map.disagree?.length) {
+    panels += lcPanel("Where studies disagree", listed(map.disagree, r => entryHeading(r) +
+      '<p>Increase ' + citationChips(r.increase) + '</p><p>Decrease ' + citationChips(r.decrease) + '</p>'));
+  }
+  return panels || '<p class="lc-comparison-note">No matching or opposing findings across comparable papers in this review.</p>';
+}
+
 function evidenceRow(row) {
   const detail = [row.species, row.strain, row.sex, row.age, row.model, row.n != null ? "n = " + row.n : ""].filter(Boolean).join(" · ");
   return '<details class="lc-record"><summary>' + escapeHTML(row.title || "PMID " + row.pmid) + '</summary>' +
@@ -609,13 +623,7 @@ async function loadMap(p, live) {
     (provenance.length ? ' Sources of extraction: ' + provenance.map(escapeHTML).join(" · ") + '.' : '') + '</p></div>';
   host.innerHTML = title + lcPanel("Evidence matrix and research opportunities", matrixView(map.matrix, partial),
     'An empty cell means no direct evidence in this review. Priorities suggest what to read next based on how closely other findings match. Select a comparison for its sources and starting plan.') +
-    lcPanel("What is established", listed(map.established, r => entryHeading(r) +
-    '<p>' + escapeHTML(label(r.direction)) + '</p>' + citationChips(r.pmids),
-    'No comparable finding is supported by at least two included papers.'),
-    'Findings reported in the same direction by at least two papers with comparable study conditions.') +
-    lcPanel("Where studies disagree", listed(map.disagree, r => entryHeading(r) +
-      '<p>Increase ' + citationChips(r.increase) + '</p><p>Decrease ' + citationChips(r.decrease) + '</p>',
-      'No comparable studies reported opposing directions in the extracted evidence.')) +
+    comparableFindings(map) +
     lcPanel("Human evidence", humanSection(map.human, resources),
       'Compare reported directions across species. Trial and dataset listings give leads for follow-up.') +
     lcPanel("Open datasets", '<h3>GEO expression datasets</h3>' + listed(resources.geo, item => sourceCard(item, "GEO"), sourceEmpty(resources,"geo")) +

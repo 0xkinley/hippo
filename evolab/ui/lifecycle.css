@@ -68,6 +68,7 @@
 .lc-record blockquote { margin:6px 0; border-left:3px solid var(--ink); padding-left:10px; font-size:14px; overflow-wrap:anywhere; }
 .lc-map-head { margin:30px 0 16px; }
 .lc-map-head p { color:var(--muted); line-height:1.5; margin-top:4px; overflow-wrap:anywhere; }
+.lc-comparison-note { margin:12px 0 18px; color:var(--muted); line-height:1.5; }
 .lc-list { padding:0; margin:4px 0; list-style:none; }
 .lc-list li { padding:10px 0; line-height:1.5; overflow-wrap:anywhere; }
 .lc-list li + li { border-top:1px dashed var(--muted); }
