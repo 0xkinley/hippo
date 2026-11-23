@@ -1,7 +1,7 @@
 # EvoLab: from question to paper. Build plan for Codex
 
 Paste this whole file into Codex (or tell Codex: "Read docs/codex-lifecycle-plan.md and do Milestone N").
-Do ONE milestone per session. Stop at the end of each milestone, show the live run, and wait for approval.
+Order: 1 → 2 → **2.5 (catch-up)** → 3 → 4 → 5 (clinical track) → 6 (data protection). Do ONE milestone per session. Stop at the end of each milestone, show the live run, and wait for approval.
 
 ---
 
@@ -354,6 +354,183 @@ EvoLab currently assumes one local user. Make it safe to run on a server behind 
   each other's data; quotas enforced; delete works.
 - `docs/deploy-cloudflare.md` complete and tested as far as possible locally (`cloudflared` quick tunnel).
 - Sub-agent reviews (all four) + final full test run. Commit and tag `v0.1-pilot`.
+
+---
+
+## Milestone 2.5 (do BEFORE Milestone 3): catch-up list from the product reviews
+
+Everything below was decided after Milestones 1–2 were planned. Do it as one session before Milestone 3, because
+Milestones 3–5 build on it. Same rules as section 0 (integrity, tests, sub-agent reviews, live check on a copy).
+
+### A. Housekeeping
+- Review, test and commit the uncommitted doxorubicin–EF work (`dox_ef_model.py`, `dox-ef.js`, `playback*.js`,
+  `evolab/data/dox_ef_*.json`, `docs/reviews/doxorubicin-ef.md`) as its own commit.
+- Delete `design/backup-before-basket/` and any other Codex backup folders (git history is the backup now).
+- PubMed search terms still keep filler words ("does", "worsen", "in mice"): build terms from the question's
+  concepts only, and show the user the terms before searching.
+
+### B. Data protection: moved to the final milestone ("Milestone 6" at the end of this file).
+
+### C. "Study type" foundation (so doctors and researchers share one product)
+- Add `study_type` to every project. Start with `lab_animal` (Mary) and `clinical_retrospective` (Adlin, built in
+  Milestone 5). Leave room for `survey_population` and `prospective_clinical` later.
+- One registry module `evolab/study_types.py` defines, per type: stage names and help text, vocabulary ("mice per
+  group" vs "patients"), design template, reporting checklist (ARRIVE vs STROBE), allowed analyses, Reviewer 2
+  rules, whether Simulate applies, and the default sensitivity flag.
+- New-project onboarding: "What kind of study is this?" with big picture cards (Lab experiment · Study from patient
+  records · coming soon: Survey / population study, Prospective clinical study).
+- Milestone 3 analyses must read from this registry so Milestone 5 reuses them instead of copying them.
+
+### D. Make the agent visible (the "agentic" part)
+- **Orchestrator "Next step"** on every project: reads the project state and proposes the single next action with
+  a reason ("2 papers disagree on day-28 EF. Want me to draft a design that tests this?"). The user approves;
+  nothing locks a design, imports data or writes results without a click.
+- **Virtual lab as an agent tool:** the agent can run what-ifs on the virtual mouse through the same validated API
+  (only supported settings; results stamped SIMULATED) and report back in a short bubble.
+- Every agent action is written to the project notebook (what it did, with which tool, what came back).
+
+### E. Virtual mouse fixes found in review
+- The main demo project shows "No forecast available" as the headline. Never end in a dead end: show the nearest
+  supported settings as buttons ("Try day 27 (1 study)"), and explain in one sentence why day 30 isn't supported.
+- Only one simulator panel per page (the Simulate page currently shows two stacked simulators).
+- Replace the stock mouse photo with an illustrated mouse whose organ for the chosen outcome (heart for EF) lights
+  up and animates with the predicted range during playback.
+- Add a "How well does this model predict?" card from `docs/reviews/doxorubicin-ef.md` with the honest numbers
+  (held-out study: error 12.9 EF points vs 16.5 for "no effect"; one external study only).
+
+### F. Know page
+- "Research opportunities (262)" is overwhelming. Show the top 5 with plain-English reasons and a "show all" link.
+- Hide internal words (digest, fingerprint, comparison IDs, priority scores) behind a "nerd mode" toggle.
+
+### G. UI redesign: "Gen Z, not AI-generated" (applies to every page, see section U)
+- Fix every item in `docs/reviews/ui-audit-2026-11-23.md` (page-by-page list of broken flow and clutter), P1 first.
+
+### H. Writing integrity (fold into Milestone 4A)
+- **Originality check:** before export, compare each paragraph with the abstracts of cited papers and the
+  project's own sources (word n-gram overlap and close paraphrase). Flag overlaps, suggest "rewrite in your own
+  words + cite". Say plainly that this lowers, but cannot guarantee, a similarity-checker score (iThenticate/Turnitin).
+- **Outline mode:** the AI proposes structure and key points; the researcher writes; the AI tightens. Default for
+  Introduction and Discussion.
+- **Authorship tracking** per paragraph: written by you / suggested by AI / AI-edited, kept in version history.
+- Auto-generated **AI-use disclosure** statement matching what was actually used, and a journal-policy reminder.
+
+### Done when
+All tests pass, the onboarding cards work, the agent's
+"Next step" works live on the cardio project, the Simulate page never dead-ends, and before/after screenshots of
+Home, Know, Design and Simulate are in `docs/reviews/milestone-2.5.md`.
+
+---
+
+## U. UI direction: Gen Z coded, not "AI-made"
+
+**Diagnosis (from the live review).** The home shelf has real personality (folders, stamps, lime/pink, ticker).
+Every page after it falls back to the generic AI-dashboard look: dark slate panels, identical rounded cards with
+thin borders, tiny uppercase labels, a vertical timeline of same-looking boxes, long grey jargon paragraphs, form
+dropdowns as the main content, and "No forecast available" as a headline. That contrast is why it feels generated.
+
+**Rules for every page:**
+1. **One visual language.** Carry the folder/sticker/zine style from Home into every stage. Each stage owns a
+   colour and a sticker: Ask = pink speech bubble, Know = yellow highlighter, Design = blue blueprint grid,
+   Simulate = lime lab flask, Analyse = orange chart, Write = purple paper.
+2. **Journey as a level map**, horizontal at the top of the project (like a game path), with the current stage
+   bouncing. Replace the vertical list of identical cards.
+3. **Headline first.** Each page opens with one big, plain sentence that says what we know ("In the one study we
+   found, stress + doxorubicin lowered heart function by about 13 points"). Details go into "show the receipts"
+   drawers. At most two lines of grey text per block.
+4. **Evo, the agent, as a character.** A small avatar with a speech bubble on each stage gives the "Next step"
+   (section D). This is what makes the product feel alive and agentic.
+5. **Playful words, serious numbers.** Fun labels ("receipts" for sources, VERIFIED / INCONCLUSIVE / HONEST NULL
+   stamps, "nerd mode"), but numbers, intervals and limitations are always exact and never joked about.
+6. **Motion with meaning.** Stamp animation when a stage completes, a short celebration when a design is locked,
+   the animated mouse in Simulate. Respect `prefers-reduced-motion`.
+7. **Empty or blocked states are invitations** with one bright button, never a dead end.
+8. **Type:** one chunky display font for headlines, a clean sans for text, mono only for numbers. Remove the tiny
+   uppercase labels.
+9. **Light "paper" theme** in addition to dark (researchers print and screenshot for slides).
+10. **Phone check at 375 px** for every page.
+
+**Done when:** a person who has never seen EvoLab can say what each page is for within 5 seconds, and the
+before/after screenshots are reviewed by the researcher-UX sub-agent.
+
+---
+
+## Milestone 5 (≈25%): Clinical track for doctors (retrospective studies from patient records)
+
+**Who:** a clinician who publishes retrospective chart-review studies. Her current way of working: pick a question
+(e.g. "Is paracetamol use associated with liver injury?"), review patient records over about 3 months, collect
+data with a Google Form, make graphs, compare with published papers, write the paper. Pain points: data
+collection is manual, statistics are done by hand, and journals flagged plagiarism in her writing.
+Reuse everything from Milestones 1–4 through the `clinical_retrospective` study type (section C). Simulate is
+replaced by "Expected results from the literature".
+
+### 5A. Ask and Know
+- Ask uses PECO (patients, exposure, comparison, outcome) and a time window.
+- Know reuses PubMed + ClinicalTrials.gov and adds extraction of **published rates** (e.g. % with liver injury
+  among paracetamol users, with the study size), shown as a table she can compare against later.
+
+### 5B. Design: the study protocol
+- Protocol builder: inclusion/exclusion criteria, study period, exposure definition (e.g. dose thresholds),
+  outcome definition (e.g. ALT > 3× upper limit of normal), comparison group, confounders (age, alcohol, existing
+  liver disease, other liver-toxic drugs), primary and secondary analyses.
+- Sample size for proportions and for comparing two groups, using the expected rate from 5A.
+- Ethics fields: approval (IRB) number, consent waiver; STROBE checklist; lock with fingerprint like the lab track.
+
+### 5C. Data collection (replaces the manual Google Form)
+- From the locked protocol, EvoLab generates the **case report form**: fields, types, units, allowed ranges and
+  a codebook. Offer both a built-in form page (one record per patient, keyboard friendly) and a Google Forms /
+  spreadsheet template to download.
+- Import Google Forms CSV/Excel. Validate: missing values, out-of-range lab values, impossible date order,
+  duplicates. Show a fix-list.
+- **De-identification on import:** drop names, hospital numbers, phone numbers and addresses; turn exact dates into
+  days from the index date; cap ages at 90+. Rows stay on the machine and are never sent to any AI (test it).
+
+### 5D. Analysis (reuses the Milestone 3 engine)
+- Table 1 (patient characteristics by group), incidence with Wilson 95% CI, risk ratio and odds ratio,
+  chi-square/Fisher, logistic regression with the prespecified confounders, before/after paired tests (e.g. ALT
+  at baseline vs follow-up), Kaplan–Meier if time-to-event; a missing-data report.
+- Figures: STROBE patient-flow diagram, group bar charts with CIs, box plots, a forest plot.
+
+### 5E. Compare with the literature
+- Her result next to the published rates from 5A in one forest plot, with a plain sentence on agreement or
+  difference and the obvious caveats (single centre, different definitions).
+
+### 5F. Write
+- The Milestone 4 writer with a retrospective-study template, STROBE-ordered Methods, auto-suggested limitations
+  (retrospective, single centre, confounding, missing data), originality check, authorship tracking and the AI-use
+  disclosure (section H).
+
+### 5G. Done when
+- A clearly labelled **synthetic** dataset of 200 patients goes through the whole flow: protocol → form → import →
+  de-identification → analysis → figures → draft.
+- Tests prove de-identification works and that no patient row appears in any outbound AI request.
+- Sub-agent reviews (integrity, statistics with a clinical-epidemiology lens, doctor-UX, tests).
+
+**Later (not in this plan):** `survey_population` study type for public-health research (questionnaires,
+weighting, prevalence) and `prospective_clinical`.
+
+---
+
+## Milestone 6 (last): Data protection
+
+Done last, by the owner's choice. Until this milestone is finished, **no real lab data or patient data may be
+uploaded** to any hosted EvoLab, and pilot users use demo or public data only. Also apply section 5C's
+de-identification and "never sent to AI" tests if Milestone 5 skipped them.
+
+- One switch `EVOLAB_AI_PROVIDER = openai | ollama | off`, read in one place; every AI call goes through it.
+- **Public vs private rule, enforced in code:** only public text may go to OpenAI (the question, PubMed titles and
+  abstracts, public trial records, the user's own design text). Uploaded lab data, CSV rows, patient data and
+  measurements are **never** sent. Add a test that fails if any outbound AI request body contains uploaded rows.
+- Per-project **"sensitive" flag** (on by default for clinical studies): forces `ollama` or `off` for that project.
+- Per-project log "what EvoLab sent to AI": time, provider, purpose, size. Visible on the project page.
+- Spending guard: daily call/token cap in settings; clear message when reached. Remind the owner to set a monthly
+  limit in the OpenAI dashboard.
+- Fix every outdated "local AI / never leaves your computer" sentence (`grep -rn "local AI\|never leaves\|Ollama"
+  evolab/ui README.md`, about 13 places) so the wording is true for the active provider.
+- Update section 4C (hosting): it still assumes Ollama on the server.
+
+### Done when
+All tests pass, including a test that fails if any outbound AI request contains uploaded or patient rows;
+reviews written to `docs/reviews/milestone-6.md`.
 
 ---
 
