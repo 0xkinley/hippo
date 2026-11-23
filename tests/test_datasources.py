@@ -37,6 +37,7 @@ class DataSourceTests(unittest.TestCase):
         result = datasources.suggest("Can we predict diabetes from glucose and BMI?", use_ai=False)
         self.assertEqual(result["matches"][0]["id"], 37)
         self.assertEqual(result["chooser"], "keyword match")
+        self.assertEqual(datasources.suggest("Effects of chronic fatigue", use_ai=False)["matches"], [])
 
     def test_ai_suggestions_are_limited_to_the_catalog(self):
         def model(method, url, body, timeout):

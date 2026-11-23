@@ -49,6 +49,13 @@ function paperLink(pmid, title) {
     escapeHTML(title) + ' ↗</a>';
 }
 
+function publicationURL(value) {
+  try {
+    const url = new URL(value);
+    return ["http:", "https:"].includes(url.protocol) ? url.href : "";
+  } catch (_) { return ""; }
+}
+
 function trialCell(value, row) {
   if (value.value == null) return 'Not reported';
   const count = row.stat === 'COUNT_OF_PARTICIPANTS' || /^number of patients/i.test(row.unit);
@@ -97,7 +104,11 @@ function screenGroup(result, key, label) {
   return '<details class="screen-group"' + (key === "included" ? ' open' : '') + '><summary>' + label + ' (' + rows.length +
     ')</summary><ol>' + rows.map(r => '<li><small>' + escapeHTML([r.author, r.journal, r.date, r.group, r.design, r.population].filter(Boolean).join(" · ")) +
       '</small><h3>' + paperLink(r.pmid, r.title) + '</h3><p>' + escapeHTML(r.reason) + '</p>' +
-      (r.source ? '<a href="' + escapeHTML(r.source) + '" target="_blank" rel="noopener noreferrer">Source checked ↗</a>' : '') +
+      (r.status !== 'pending' ? '<small>' + escapeHTML(r.producer === 'EvoLab screening' ? r.by || 'unverified' :
+        [r.by, 'unverified'].filter(Boolean).join(' · ')) + '</small>' : '') +
+      (r.ai_by ? '<details><summary>Original AI decision</summary><p>' + escapeHTML(r.ai_status) + ' · ' +
+        escapeHTML(r.ai_reason) + '</p><small>' + escapeHTML(r.ai_by) + '</small></details>' : '') +
+      (publicationURL(r.source) ? '<a href="' + escapeHTML(publicationURL(r.source)) + '" target="_blank" rel="noopener noreferrer">Source ↗</a>' : '') +
       '</li>').join('') + '</ol></details>';
 }
 
@@ -105,31 +116,26 @@ function studyComparisonHTML(rows) {
   const studies = rows.filter(r => r.status === 'included' && r.comparison);
   const reference = studies.find(r => r.comparison.category === 'reference');
   if (!reference) return '';
-  const categories = [
-    ['septic_response', 'Septic shock observed before and after B12'],
-    ['indirect', 'Other treatment comparisons or mixed shock populations'],
-    ['levels', 'Studies that measured B12 levels in blood'],
-  ];
-  const groups = categories.map(([key, label]) => {
+  const categories = [...new Set(studies.filter(r => r !== reference).map(r => r.comparison.category))];
+  const groups = categories.map(key => {
     const members = studies.filter(r => r.comparison.category === key);
-    if (!members.length) return '';
-    return '<details class="screen-group"><summary>' + escapeHTML(label) + ' (' + members.length + ')</summary>' +
+    return '<details class="screen-group"><summary>' + escapeHTML(label(key || 'Other comparisons')) + ' (' + members.length + ')</summary>' +
       '<ol>' + members.map(r => {
         const c = r.comparison;
         return '<li><h4>' + escapeHTML(r.author + ' · ' + r.date) + '</h4><p>' +
           escapeHTML(c.population) + '. ' + escapeHTML(c.comparator) + '</p><p><b>Finding</b> · ' +
           escapeHTML(c.result) + '</p><p><b>Comparison with the trial</b> · ' + escapeHTML(c.fit) +
-          '</p><p>' + paperLink(r.pmid, r.title) + (c.source ? ' · <a target="_blank" rel="noopener noreferrer" href="' +
-          escapeHTML(c.source) + '">Publisher’s report ↗</a>' : '') + '</p></li>';
+          '</p><p>' + paperLink(r.pmid, r.title) + (publicationURL(c.source) ? ' · <a target="_blank" rel="noopener noreferrer" href="' +
+          escapeHTML(publicationURL(c.source)) + '">Publisher’s report ↗</a>' : '') + '</p></li>';
       }).join('') + '</ol></details>';
   }).join('');
   const anchor = reference.comparison;
-  return '<section class="comparison-studies"><h2>Which studies can we compare?</h2><p><b>Reference trial</b> · ' +
+  return '<section class="comparison-studies"><h2>Which studies can we compare?</h2><p class="form-hint">Imported comparison notes · unverified</p><p><b>Reference study</b> · ' +
     paperLink(reference.pmid, reference.author + ' ' + reference.date) + '</p><p>' +
     escapeHTML(anchor.population) + '. ' + escapeHTML(anchor.comparator) + ' ' + escapeHTML(anchor.result) +
     '</p><p class="form-hint">' + escapeHTML(anchor.fit) + '</p>' +
     (anchor.coverage ? '<p>' + escapeHTML(anchor.coverage) + '</p>' : '') + groups +
-    '<p class="form-hint">These study-level findings were extracted from PubMed abstracts and selected primary reports. Expand a group to see the findings, timing, limitations and sources for each paper.</p></section>';
+    '<p class="form-hint">Expand a group to inspect its notes and sources.</p></section>';
 }
 
 function reviewHTML(result, busy) {

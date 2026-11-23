@@ -1,0 +1,155 @@
+import io
+import json
+import os
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from evolab import lifecycle, openai_review, server
+from evolab.storage import Store, write_json
+
+
+def answer(data, model="test-model"):
+    return {"status": "completed", "model": model, "output": [{"type": "message", "content": [
+        {"type": "output_text", "text": json.dumps(data)}]}]}
+
+
+class LifecycleTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.store = Store(tmp.name)
+        self.fields = dict.fromkeys(lifecycle.FIELDS, "")
+        self.fields.update(exposure="sleep restriction", outcomes="memory", species="mouse", population="mice")
+        with patch.object(server, "ThreadingHTTPServer") as http, patch("builtins.print"):
+            server.serve(self.store, 8765)
+        self.handler = http.call_args.args[1]
+        # Unexpected requests through either AI provider fail this entire test.
+        for transport in ["evolab.openai_review._send", "evolab.ai_planner._request"]:
+            mock = patch(transport, side_effect=AssertionError("Unexpected network access"))
+            mock.start()
+            self.addCleanup(mock.stop)
+
+    def request(self, route="", data=None, origin="http://localhost:8765"):
+        method = "GET" if data is None else "POST"
+        body = json.dumps(data).encode() if data is not None else b""
+        path = route if route.startswith("/api/") else "/api/research-projects" + route
+        header = (f"{method} {path} HTTP/1.0\r\nHost: localhost:8765\r\nOrigin: {origin}\r\n"
+                  f"Content-Type: application/json\r\nContent-Length: {len(body)}\r\n\r\n")
+        request = io.BytesIO(header.encode() + body)
+        response = io.BytesIO()
+
+        class Connection:
+            def makefile(self, *args):
+                return request
+
+            def sendall(self, data):
+                response.write(data)
+
+        with patch("sys.stderr", new_callable=io.StringIO):
+            self.handler(Connection(), ("127.0.0.1", 12345), None)
+        headers, raw = response.getvalue().split(b"\r\n\r\n", 1)
+        return int(headers.split()[1]), json.loads(raw)
+
+    def project(self):
+        status, p = self.request(data={"question": "Does sleep restriction affect memory in mice?"})
+        self.assertEqual(status, 201)
+        return "/" + p["id"]
+
+    def test_crud_confirmation_and_scoped_reviews(self):
+        base = self.project()
+        self.assertEqual(self.request()[1][0], self.request(base)[1])
+        self.assertEqual(list(self.request(base)[1]["stages"]), list(lifecycle.STAGES))
+        self.assertEqual(self.request(base + "/know")[1]["status"], "idle")
+        self.assertEqual(self.request(base + "/know/start", {})[0], 400)
+        with patch.object(lifecycle, "ASK_SEND", return_value=answer(self.fields)) as transport:
+            status, draft = self.request(base + "/ask/draft", {})
+            self.assertEqual(status, 200)
+            self.assertEqual(self.request(base + "/ask/draft", {})[1], draft)
+            transport.assert_called_once()
+            self.assertEqual(draft["query"], "(sleep restriction) AND (memory) AND (mouse)")
+        inputs = {"fields": dict(self.fields, population=""), "query": "memory AND sleep"}
+        _, p = self.request(base + "/ask/confirm", inputs)
+        self.assertEqual(p["stages"]["ask"]["status"], "done")
+        self.assertIn(openai_review.by("test-model"), p["question_by"])
+        self.assertEqual(p, self.request(base + "/ask/confirm", inputs)[1])
+        second = self.project()
+        self.assertNotEqual(p["review_id"], self.request(second + "/ask/confirm", inputs)[1]["review_id"])
+        self.assertEqual(self.request("/api/research/review-plans")[1], [])
+        review_url = "/api/research/review-plans/" + p["review_id"]
+        self.assertEqual(self.request(review_url + "/screen", {})[0], 400)
+        self.assertEqual(self.request(review_url + "/pubmed", {})[0], 400)
+        self.assertEqual(self.request(review_url + "/pubmed")[0], 200)
+        self.assertEqual(self.request(base + "/evidence")[1], [])
+        self.assertEqual(self.request(base + "/gap")[1]["matrix"]["rows"], [])
+        self.assertEqual(self.request(base + "/gap/phrase", {"gap": {"endpoint": "invented"}})[0], 400)
+        self.assertEqual(self.request(base + "/evidence/1", {"fields": {}})[0], 404)
+        self.assertEqual(len(self.request(base + "/pieces", {"kind": "review", "id": p["review_id"]})[1]["pieces"]), 1)
+        self.assertEqual(self.request(base + "/pieces", {"kind": "dataset", "id": "../x"})[0], 400)
+        self.assertEqual(self.request(base + "/pieces", {"kind": "study", "id": "f" * 12})[0], 404)
+        write_json(lifecycle.project_dir(self.store, p["id"]) / "know-job.json", {"status": "stopped"})
+        self.assertEqual(self.request(base + "/ask/confirm", dict(inputs, query="different"))[0], 400)
+
+    def test_stage_updates_and_input_bounds(self):
+        self.assertEqual(self.request(data={"question": "?"})[0], 400)
+        base = self.project()
+        for key, value in [("what", "done"), ("know", "made up"), ("ask", "done"), ("know", "done")]:
+            self.assertEqual(self.request(base + "/stage/" + key, {"status": value})[0], 400)
+        update = {"status": "in progress", "summary": "Planning a comparison"}
+        for stage in ("ask", "know", "design"):
+            self.assertEqual(self.request(base + "/stage/" + stage, update)[1]["stages"][stage],
+                             {**update, "by": "Researcher note (unverified)"})
+        self.assertEqual(self.request(base + "/stage/design", update, "https://example.com")[0], 400)
+        self.assertEqual(self.request("/bogus")[0], 400)
+        for bad in ({}, dict(self.fields, exposure=["words"]), dict(self.fields, extra="unexpected"),
+                    dict.fromkeys(lifecycle.FIELDS, ""), dict(self.fields, sex="x" * 301)):
+            self.assertEqual(self.request(base + "/ask/query", {"fields": bad})[0], 400)
+        fields = dict(self.fields, exposure="Does exercise protect against", species="human", population="")
+        query = self.request(base + "/ask/query", {"fields": fields})[1]["query"]
+        self.assertEqual(query, "(exercise) AND (memory) AND (human)")
+
+    def test_ai_outage_is_recoverable_without_losing_project(self):
+        base = self.project()
+        with patch.object(lifecycle, "ASK_SEND", side_effect=OSError("unavailable")):
+            result = self.request(base + "/ask/draft", {})[1]
+            self.assertTrue(result["reason"])
+            self.assertFalse(any(result["fields"].values()))
+        with patch.object(lifecycle, "ASK_SEND", return_value=answer({"wrong": 1})):
+            self.assertTrue(self.request(base + "/ask/draft", {})[1]["reason"])
+        with patch.object(lifecycle, "ASK_SEND", return_value=answer(self.fields)):
+            self.assertEqual(self.request(base + "/ask/draft", {})[1]["by"], openai_review.by("test-model"))
+
+
+class OpenAIReviewTests(unittest.TestCase):
+    def test_responses_schema_provider_and_provenance(self):
+        def transport(method, url, body, timeout):
+            self.assertEqual(url, "https://api.openai.com/v1/responses")
+            self.assertEqual(method, "POST")
+            self.assertIs(body["store"], False)
+            self.assertEqual(body["model"], "custom-model")
+            fmt = body["text"]["format"]
+            self.assertEqual(fmt["type"], "json_schema")
+            self.assertIs(fmt["strict"], True)
+            self.assertIs(fmt["schema"]["additionalProperties"], False)
+            self.assertEqual(body["input"], "question")
+            return answer({"label": "reported"}, model="actual-model")
+        with patch.dict(os.environ, EVOLAB_OPENAI_MODEL="custom-model"):
+            self.assertEqual(openai_review.ask("question", lifecycle.FIELD_SCHEMA, transport),
+                             ({"label": "reported"}, "actual-model"))
+
+    def test_invalid_incomplete_refused_or_unattributed_output(self):
+        for response in ([], {}, {"status": "incomplete"}, answer([], "x"),
+                         answer({}, "not a model)"), answer({}, ""), {"status": "completed", "model": "x",
+                         "output": [{"type": "message", "content": [{"type": "refusal"}]}]}):
+            with self.subTest(response=response), self.assertRaises(ValueError):
+                openai_review.ask("q", lifecycle.FIELD_SCHEMA, lambda *args: response)
+
+    def test_ignored_env_file_configuration(self):
+        with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ, OPENAI_API_KEY=""):
+            path = Path(folder) / ".env.local"
+            with patch.object(openai_review, "ENV_FILE", path):
+                with self.assertRaises(ValueError):
+                    openai_review._api_key()
+                path.write_text('UNRELATED=ignored\nOPENAI_API_KEY="test-only"\n')
+                self.assertEqual(openai_review._api_key(), "test-only")

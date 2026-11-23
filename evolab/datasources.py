@@ -84,7 +84,8 @@ BY_ID = {entry["id"]: entry for entry in CATALOG}
 def keyword_scores(question):
     generic = {"from", "with", "what", "which", "whether", "patients", "patient", "predict", "predicts",
                "using", "about", "disease", "open", "data", "dataset", "clinical", "study", "measurements",
-               "risk", "high", "small", "will", "blood", "people", "test", "hospital", "outcome", "results"}
+               "risk", "high", "small", "will", "blood", "people", "test", "hospital", "outcome", "results",
+               "chronic", "acute"}
     words = {w for w in re.findall(r"[a-z0-9]+", question.lower()) if len(w) >= 3} - generic - {"the", "and", "can", "for", "how"}
     scores = []
     for entry in CATALOG:

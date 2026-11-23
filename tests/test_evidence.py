@@ -1,0 +1,232 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from evolab import evidence
+
+
+RECORD = {"pmid": "11", "title": "Plant extract in mice", "digest": "abc", "lab": "Unit A",
+          "abstract": ["The experiment included 24 mice. After one week mass increased in extract-treated mice relative to vehicle."]}
+FINDING = {"species": "mouse", "intervention": "extract", "comparator": "vehicle", "endpoint": "mass",
+           "time_point": "one week", "direction": "increase", "quote": RECORD["abstract"][0].split(". ")[1]}
+OUTPUT = {"species": "mouse", "strain": "", "sex": "", "age": "", "model": "", "n": 24,
+          "key_numbers": ["24 mice"], "confidence": "medium", "findings": [FINDING]}
+
+
+def fake(payload):
+    def send(method, url, body, timeout):
+        assert body["text"]["format"]["strict"] and method == "POST"
+        assert "Unit A" not in str(body["input"])
+        source_ids = {FINDING["quote"]: 3, "24 mice": 2}
+        value = payload
+        if isinstance(value, dict):
+            value = {**value}
+            if isinstance(value.get("key_numbers"), list):
+                value["key_numbers"] = [source_ids.get(n, n) for n in value["key_numbers"]]
+            if isinstance(value.get("findings"), list):
+                value["findings"] = [{**f, "quote": source_ids.get(f["quote"], f["quote"])} for f in value["findings"]]
+        return {"status": "completed", "model": "test", "output": [{"type": "message", "content": [{"type": "output_text", "text": json.dumps(value)}]}]}
+    return send
+
+
+def example(pmid, **finding):
+    return {**RECORD, **OUTPUT, "pmid": pmid, "by": evidence.openai_review.by("test"),
+            "status": "extracted", "producer": "EvoLab extraction", "species": finding.get("species", "mouse"), "findings": [{**FINDING, **finding}]}
+
+
+class EvidenceTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.folder = Path(temp.name)
+
+    def test_schema_validation_and_model_fallback(self):
+        row = evidence.extract_record(RECORD, fake(OUTPUT))
+        self.assertEqual(row["n"], 24)
+        self.assertEqual(row["status"], "extracted")
+        self.assertEqual(row["by"], evidence.openai_review.by("test"))
+        def offline(*args):
+            raise OSError("model unavailable")
+        bad_values = [{"n": True}, {"n": -1}, {"n": 23}, {"model": "weekly for 6 weeks"},
+                      {"key_numbers": ["24 rabbits"]}, {"species": "ammalian"}, {"confidence": 1},
+                      {"findings": [{**FINDING, "direction": "protective"}]},
+                      {"findings": [{**FINDING, "quote": "mass tripled"}]},
+                      {"findings": [{**FINDING, "endpoint": ""}]}, {"pmid": "99"}]
+        for send in [offline, fake(None), *(fake({**OUTPUT, **changes}) for changes in bad_values)]:
+            with self.subTest(send=send):
+                result = evidence.extract_record(RECORD, send)
+                self.assertEqual((result["status"], result["by"], result["findings"]), ("needs attention", "unverified", []))
+        empty = evidence.extract_record({**RECORD, "abstract": []}, lambda *args: self.fail("Missing abstract sent to model"))
+        self.assertEqual(empty["status"], "needs attention")
+
+    def test_source_ids_repair_once_and_keep_verbatim_words(self):
+        source = {**RECORD, "abstract": ["Twelve-week-old mice were examined. Activity fell."]}
+        template = {**OUTPUT, "age": "12 weeks", "n": None, "key_numbers": [2],
+                    "findings": [{**FINDING, "endpoint": "activity", "direction": "decrease", "quote": 3}]}
+        prompts = []
+        def repair(method, url, body, timeout):
+            prompts.append(body["input"])
+            values = template if len(prompts) == 2 else {**template, "key_numbers": [3]}
+            return fake(values)(method, url, body, timeout)
+        result = evidence.extract_record(source, repair)
+        self.assertEqual(result["status"], "extracted", result.get("reason"))
+        self.assertEqual(len(prompts), 2)
+        self.assertIn("first extraction failed validation", prompts[1])
+        self.assertEqual(result["key_numbers"], ["Twelve-week-old mice were examined."])
+        self.assertEqual(result["findings"][0]["quote"], "Activity fell.")
+        result = evidence.extract_record(source, fake({**template, "key_numbers": [999]}))
+        self.assertEqual(result["status"], "needs attention")
+
+    def test_correction_validates_cites_and_survives_worker(self):
+        row = evidence.extract_record(RECORD, fake(OUTPUT))
+        evidence.save_record(self.folder, row)
+        for patch in [{"pmid": "other"}, {"by": "new author"}, {"n": 25}, {"key_numbers": ["24 people"]}]:
+            with self.assertRaises(ValueError):
+                evidence.correct(self.folder, row["pmid"], patch)
+        with self.assertRaises(ValueError):
+            evidence.correct(self.folder, "12", {"confidence": "high"})
+        updated = evidence.correct(self.folder, row["pmid"], {"confidence": "high"})
+        self.assertEqual((updated["status"], updated["by"], updated["confidence"]), ("checked", "checked by researcher", "high"))
+        self.assertEqual(updated["original_by"], row["by"])
+        evidence.correct(self.folder, row["pmid"], {"confidence": "medium"})
+        evidence.save_record(self.folder, row)
+        stored, = evidence.load_rows(self.folder)
+        self.assertEqual(stored["by"], "checked by researcher")
+        self.assertEqual(stored["original"]["confidence"], "medium")
+
+    def test_distinct_papers_and_comparable_study_settings(self):
+        a = example("11")
+        a["findings"] *= 2
+        b = example("12", endpoint="MASS", comparator="Vehicle")
+        c = example("13", intervention="extract plus activity", endpoint="speed")
+        d = example("14", time_point="two weeks", direction="decrease")
+        e = example("15", species="rat", direction="decrease")
+        data = [a, b, c, d, e]
+        report = evidence.gap_map(data)
+        self.assertEqual(report, evidence.gap_map(list(reversed(data))))
+        self.assertEqual(report["established"][0]["pmids"], ["11", "12"])
+        self.assertFalse(report["disagree"])
+        columns = report["matrix"]["columns"]
+        combo = next(r for r in report["matrix"]["rows"] if r["intervention"] == "extract plus activity")
+        self.assertEqual(combo["cells"][columns.index("mass")], {"count": 0, "direction": "empty", "pmids": []})
+        self.assertTrue(any(g["intervention"] == combo["intervention"] and g["endpoint"] == "mass" for g in report["untested"]))
+        data.append(example("16", direction="decrease"))
+        revised = evidence.gap_map(data)
+        self.assertFalse(revised["established"])
+        self.assertEqual(revised["disagree"][0]["increase"], ["11", "12"])
+        self.assertEqual(revised["disagree"][0]["decrease"], ["16"])
+
+    def test_bundled_outcomes_keep_source_and_do_not_vote_for_one_direction(self):
+        for name in ("mass and speed", "mass, speed", "mass & speed", "AA/BB"):
+            papers = [example(p, endpoint=name) for p in ("11", "12")]
+            result = evidence.gap_map(papers)
+            self.assertFalse(result["established"])
+            self.assertEqual(result["matrix"]["rows"][0]["cells"][0]["direction"], "unclear")
+            self.assertIn("bundled-endpoints", [f["code"] for f in result["reviewer"]])
+            self.assertEqual(papers[0]["findings"][0]["direction"], "increase")
+        evidence.save_record(self.folder, papers[0])
+        row, = evidence.current_rows(self.folder, {"11": RECORD["digest"]})
+        self.assertEqual(row["bundled_endpoints"], ["AA/BB"])
+        self.assertFalse(evidence.bundled_endpoint("AA/BB ratio"))
+        self.assertFalse(evidence.bundled_endpoint("speed (m/s)"))
+
+    def test_hidden_or_uncertain_comparisons_and_nulls(self):
+        unknowns = [example(p, comparator="") for p in ("11", "12")]
+        self.assertFalse(evidence.gap_map(unknowns)["established"])
+        no_diff = [example(p, direction="no clear difference") for p in ("11", "12")]
+        self.assertFalse(evidence.gap_map(no_diff)["established"])
+        unknowns[0]["by"] = "unverified"
+        filtered = evidence.gap_map(unknowns, included_pmids={"11", "13"})
+        self.assertFalse(filtered["matrix"]["rows"])
+        self.assertIn("incomplete", [f["code"] for f in filtered["reviewer"]])
+
+    def test_empty_pairing_requires_shared_measured_context(self):
+        rows = [example("11", intervention="A"), example("12", intervention="B"),
+                example("13", intervention="C", time_point="week six")]
+        report = evidence.gap_map(rows)
+        gaps = [g for g in report["untested"] if g.get("derived")]
+        self.assertEqual([(g["intervention"], g["basis_pmids"]) for g in gaps], [("A + B", ["11", "12"])])
+        rows.append(example("14", intervention="B plus A"))
+        self.assertFalse([g for g in evidence.gap_map(rows)["untested"] if g.get("derived")])
+
+    def test_related_records_and_cell_lines(self):
+        row = evidence.extract_record({**RECORD, "types": ["Duplicate Publication"]}, fake(OUTPUT))
+        a = example("12")
+        report = evidence.gap_map([row, a])
+        self.assertFalse(report["established"])
+        self.assertIn("publication-status", [f["code"] for f in report["reviewer"]])
+        a["findings"].append({**FINDING, "direction": "decrease"})
+        self.assertFalse(evidence.gap_map([a, example("13")])["disagree"])
+        cells = [example("11", species="cells", cell_system="line A"), example("12", species="cells", cell_system="line B")]
+        self.assertFalse(evidence.gap_map(cells)["established"])
+        cells[1]["findings"][0]["cell_system"] = "line A"
+        self.assertEqual(evidence.gap_map(cells)["established"][0]["species"], "cells")
+
+    def test_preprint_and_its_published_successor_count_once(self):
+        original = {**RECORD, "types": ["Preprint"], "notices": [["UpdateIn", "12"]]}
+        article = {**RECORD, "pmid": "12", "types": ["Journal Article"], "notices": [["UpdateOf", "11"]]}
+        rows = [evidence.extract_record(r, fake(OUTPUT)) for r in (original, article)]
+        report = evidence.gap_map(rows)
+        self.assertFalse(report["established"])
+        self.assertEqual(report["matrix"]["rows"][0]["cells"][0]["pmids"], ["12"])
+        self.assertIn("updated-preprint", [f["code"] for f in report["reviewer"]])
+        only_preprint = evidence.gap_map(rows, included_pmids={"11"})
+        self.assertEqual(only_preprint["matrix"]["rows"][0]["cells"][0]["pmids"], ["11"])
+        for row in rows:
+            row["publication_updates"] = []
+        self.assertEqual(evidence.gap_map(rows)["established"][0]["pmids"], ["11", "12"])
+
+    def test_sample_sizes_remain_attached_to_source_context(self):
+        row = evidence.extract_record(RECORD, fake(OUTPUT))
+        self.assertIn("24 mice", row["n_context"])
+        for misleading in ("3.24 mice", "-24 mice", "n = 24.5", "n=24,500"):
+            with self.subTest(misleading=misleading):
+                self.assertFalse(evidence._reported_n(misleading, 24))
+        self.assertTrue(evidence._reported_n("n=24,500", 24500))
+
+    def test_changed_digest_and_imported_provenance(self):
+        row = evidence.extract_record(RECORD, fake(OUTPUT))
+        evidence.save_record(self.folder, row)
+        self.assertEqual(evidence.current_rows(self.folder, {"11": "revised"}), [])
+        with self.assertRaises(ValueError):
+            evidence.correct(self.folder, "11", {"confidence": "high"}, expected_digest="revised")
+        evidence.save_record(self.folder, {**row, "by": "other workflow"})
+        rows = evidence.current_rows(self.folder, {"11": RECORD["digest"]})
+        self.assertEqual(rows[0]["by"], "unverified")
+        self.assertFalse(evidence.gap_map(rows)["matrix"]["rows"])
+        unsigned = {**row, "status": "checked", "by": "checked by researcher", "producer": ""}
+        evidence.save_record(self.folder, unsigned)
+        self.assertFalse(evidence.usable(unsigned))
+        self.assertEqual(evidence.save_record(self.folder, row)["by"], row["by"])
+
+    def test_mouse_to_human_requires_same_comparison(self):
+        mouse, human = example("11"), example("12", species="human")
+        geo = [{"id": "a", "organism": "Mus musculus"}, {"id": "b", "organism": "Homo sapiens"}]
+        trials = [{"id": "NCT00000012"}]
+        human_map = evidence.gap_map([mouse, human], trials, geo)["human"]
+        self.assertEqual(human_map["pmids"], ["12"])
+        comparison, = human_map["comparisons"]
+        self.assertEqual((comparison["label"], comparison["mouse_pmids"], comparison["human_pmids"]),
+                         ("matches the mouse finding", ["11"], ["12"]))
+        self.assertEqual(human_map["geo"], [geo[1]])
+        self.assertEqual(human_map["trials"], trials)
+        for changed, expected in [({"direction": "decrease"}, "contradicts the mouse finding"),
+                                  ({"direction": "unclear"}, "direction unclear or mixed"),
+                                  ({"intervention": "placebo"}, "no human data for this comparison in this map")]:
+            with self.subTest(changed=changed):
+                comp, = evidence.gap_map([mouse, example("12", species="human", **changed)], trials, geo)["human"]["comparisons"]
+                self.assertEqual(comp["label"], expected)
+
+    def test_reviewer_rules_require_complete_metadata(self):
+        data = [example(str(i)) for i in range(4)]
+        data[0]["confidence"] = data[1]["confidence"] = "low"
+        findings = lambda: {f["code"] for f in evidence.gap_map(data)["reviewer"]}
+        self.assertEqual(findings(), {"few-papers", "one-lab", "one-species"})
+        data[2]["confidence"] = "low"
+        self.assertIn("low-confidence", findings())
+        data.append(example("5", species="human"))
+        data[4]["lab"] = ""
+        self.assertEqual(findings(), {"low-confidence"})
+        incomplete = evidence.gap_map(data, included_pmids={r["pmid"] for r in data} | {"6"})
+        self.assertIn("incomplete", [f["code"] for f in incomplete["reviewer"]])

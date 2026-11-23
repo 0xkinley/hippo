@@ -33,9 +33,17 @@ The adaptive search workflow improved mean held-out task accuracy by **6.97 perc
 
 The [research report](.evolab/projects/50cb36a64a4b/report.md), [manifest](.evolab/projects/50cb36a64a4b/manifest.json), and per-trial evidence are included in the local project. The report records unsuccessful configurations alongside successful ones.
 
+## Start a research project
+
+Choose **New research**, enter a question, and open **Ask**. Edit the population, exposure, comparison, outcomes, time frame and animal details. You can fill these in yourself or request an OpenAI draft. Review the exact PubMed query before confirming.
+
+**Know** runs PubMed retrieval, screening, abstract-based evidence extraction, a search for clinical trials with posted results, GEO series discovery, and a local OpenML catalog lookup. The dashboard shows progress and lets you stop and resume. Select a matrix cell to inspect its papers. Open an extraction to compare it with the source abstract and record a correction. An empty cell describes the reviewed evidence only. The first milestone implements Ask and Know. The project journey also shows the later stages.
+
+Ask and Know use the OpenAI Responses API. Set `OPENAI_API_KEY` in the environment or in the ignored project file `.env.local`. The default model is `gpt-4.1-mini`; set `EVOLAB_OPENAI_MODEL` in the environment to select another model compatible with strict structured output. The API receives the question and, during Know, the screening instructions and public paper text. The service returns a model identifier that EvoLab records with each result. Uploaded lab data stays local. Each research project lives under `.evolab/research/`.
+
 ## Research your own data
 
-Click **New research** in the dashboard to ask a question about your own CSV (one row per case, a header row, and an outcome column with 2 to 20 values). EvoLab profiles the columns, skips IDs and free text, and drafts a plan before anything runs:
+Choose **Analyse a dataset** inside a project, or open the dataset flow from **or try an example**, to ask a question about your own CSV (one row per case, a header row, and an outcome column with 2 to 20 values). EvoLab profiles the columns, skips IDs and free text, and drafts a plan before anything runs.
 
 - a feasibility check that refuses questions the data can't answer (too few rows with the rarer outcome) and warns when results will be noisy;
 - a leakage check that flags any column which alone predicts the outcome almost perfectly, usually because it was recorded after the outcome;

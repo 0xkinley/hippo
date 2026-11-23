@@ -4,10 +4,10 @@ import hashlib
 import json
 import time
 from urllib.parse import urlencode
-from urllib.request import Request, urlopen
 import xml.etree.ElementTree as ET
 
-from . import review_plan
+from . import literature_http, openai_review, review_plan
+from .screening import is_decision
 from .storage import file_lock, read_json, utc_now, write_json
 
 
@@ -15,8 +15,7 @@ def _get(endpoint, **params):
     url = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/" + endpoint + "?" + urlencode(
         {"db": "pubmed", "tool": "EvoLab", **params})
     try:
-        with urlopen(Request(url, headers={"User-Agent": "EvoLab literature review"}), timeout=30) as response:
-            return response.read()
+        return literature_http.read(url)
     except OSError as error:
         raise ValueError(f"PubMed could not complete the request. Try the search again. ({error})") from error
 
@@ -48,6 +47,11 @@ def parse_records(raw):
                   "notices": [(n.get("RefType"), _text(n, "PMID")) for n in entry.findall(".//CommentsCorrections")]}
         if not pmid.isdecimal() or not title or pmid in records:
             raise ValueError("PubMed returned an incomplete or repeated record.")
+        # The last author's first listed affiliation is a proxy for shared authorship,
+        # not a unique lab identifier. Preserve old record digests when it is absent.
+        lab = _text(article, "AuthorList/Author[last()]/AffiliationInfo/Affiliation")
+        if lab:
+            record["lab"] = lab
         record["digest"] = hashlib.sha256(json.dumps(record, sort_keys=True).encode()).hexdigest()
         records[pmid] = record
     return records
@@ -80,17 +84,20 @@ def view(store, identifier):
     if not path.exists():
         return {**base, "searched_at": None}
     search = read_json(path)
+    managed = review_plan.managed_by_know(store, plan)
     rows, counts = [], dict(included=0, excluded=0, uncertain=0, pending=0)
     for record in search["records"]:
         decision = screening.get("decisions", {}).get(record["pmid"], {})
         if decision.get("digest") != record["digest"] or search["query"] != query:
             decision = {"status": "pending", "reason": "This version of the record awaits screening."}
+        elif managed and not is_decision(decision, openai_review.is_author):
+            decision = {"status": "pending", "by": "unverified", "reason": "Awaiting current eligibility and provenance checks."}
         counts[decision["status"]] += 1
         rows.append({**{k: record[k] for k in ("pmid", "title", "journal", "date", "author")}, **decision})
-    complete = (not counts["pending"] and len(rows) == len(screening.get("decisions", {}))
+    complete = (not managed and not counts["pending"] and len(rows) == len(screening.get("decisions", {}))
                 and search["query"] == query and bool(screening.get("summary")))
     unrecorded = "not recorded: written outside EvoLab's screening step, so treat it as unverified"
-    screened_by = sorted({decision.get("by") or unrecorded for decision in screening.get("decisions", {}).values()})
+    screened_by = sorted({row.get("by") or unrecorded for row in rows if row["status"] != "pending"})
     return {**base, "query": search["query"], "searched_at": search["searched_at"], "translation": search["translation"],
             "total": len(rows), "counts": counts, "rows": rows, "summary": screening["summary"] if complete else [],
             "gaps": screening.get("gaps", []) if complete else [], "method": screening.get("method", "") if complete else "",
@@ -99,7 +106,7 @@ def view(store, identifier):
                           if complete else ""}
 
 
-def run(store, identifier, get=_get):
+def run(store, identifier, get=_get, progress=None):
     plan, folder, screening = _paths(store, identifier)
     query = screening.get("query", plan["terms"])
     with file_lock(folder / "pubmed.lock", blocking=True):
@@ -111,6 +118,8 @@ def run(store, identifier, get=_get):
             if result.get("errorlist") or len(ids) != count or len(set(ids)) != count or any(not i.isdecimal() for i in ids):
                 raise ValueError("PubMed returned an invalid query or an incomplete list of identifiers.")
             records = {}
+            if progress:
+                progress(0, count)
             for start in range(0, count, 100):
                 time.sleep(.36)
                 batch = ids[start:start + 100]
@@ -118,6 +127,8 @@ def run(store, identifier, get=_get):
                 if set(fetched) != set(batch):
                     raise ValueError("PubMed did not return all requested citations. Please retry.")
                 records.update(fetched)
+                if progress:
+                    progress(len(records), count)
             snapshot = {"searched_at": utc_now(), "query": query, "translation": result.get("querytranslation", ""),
                         "records": [records[i] for i in ids]}
         except (KeyError, ET.ParseError, json.JSONDecodeError) as error:

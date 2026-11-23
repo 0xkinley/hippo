@@ -10,6 +10,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 from urllib.parse import unquote, urlsplit
 
+from . import lifecycle, openai_review
 from .evolution import POLICIES
 from .research import create_project, run_project
 from .storage import file_lock, read_json, research_package, sha256
@@ -17,7 +18,8 @@ from .storage import file_lock, read_json, research_package, sha256
 UI = Path(__file__).parent / "ui"
 STATIC = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
           "/styles.css": ("styles.css", "text/css"), "/multisite.js": ("multisite.js", "text/javascript"),
-          "/methods.js": ("methods.js", "text/javascript"), "/review.js": ("review.js", "text/javascript")}
+          "/methods.js": ("methods.js", "text/javascript"), "/review.js": ("review.js", "text/javascript"),
+          "/lifecycle.js": ("lifecycle.js", "text/javascript"), "/lifecycle.css": ("lifecycle.css", "text/css")}
 
 
 def serve(store, port):
@@ -92,12 +94,25 @@ def serve(store, port):
                 filename, mime = STATIC[path]
                 self.send((UI / filename).read_bytes(), f"{mime}; charset=utf-8")
                 return
+            if parts[:2] == ["api", "research-projects"]:
+                self.research_project(method, parts[2:])
+                return
             if path == "/api/projects":
                 if method == "GET":
                     self.json_response([self.state_with_job(state) for state in store.list()])
                 else:
                     payload = self.read_payload()
+                    parent = payload.get("research_project")
+                    if parent:
+                        lifecycle.load(store, parent)
                     state, task = self.create_study(payload)
+                    if parent:
+                        plan = state.get("plan") or {}
+                        pieces = [("study", state["id"])]
+                        pieces.extend(("dataset", row["dataset"]) for row in (plan.get("basket") or {}).get("sources", []))
+                        if plan.get("dataset"):
+                            pieces.append(("dataset", plan["dataset"]))
+                        lifecycle.add_pieces(store, parent, pieces)
                     launch(state["id"], task)
                     self.json_response(self.state_with_job(state), HTTPStatus.ACCEPTED)
                 return
@@ -173,6 +188,8 @@ def serve(store, port):
                     chosen = {}
                     for p in sorted((store.root / "review-plans").glob("*.json")):
                         plan = read_json(p)
+                        if plan.get("research_project"):
+                            continue
                         folder = store.root / "review-plans" / plan.get("protocol_id", p.stem)
                         rank = ((folder / "pubmed.json").is_file(), p.stat().st_mtime)
                         key = plan["question"].strip().casefold()
@@ -185,6 +202,7 @@ def serve(store, port):
 
                     if method == "POST":
                         self.read_payload()
+                        self.require_standalone_review(parts[3])
                         self.json_response(pubmed_review.run(store, parts[3]))
                     else:
                         self.json_response(pubmed_review.view(store, parts[3]))
@@ -193,6 +211,7 @@ def serve(store, port):
                     from . import pubmed_review, screening
 
                     self.read_payload()
+                    self.require_standalone_review(parts[3])
                     screening.run(store, parts[3])
                     self.json_response(pubmed_review.view(store, parts[3]))
                     return
@@ -208,7 +227,16 @@ def serve(store, port):
                     self.json_response(trial_results.import_for_review(store, parts[3], parts[5]))
                     return
                 if len(parts) == 3 and method == "POST":
-                    self.json_response(review_plan.draft(store, self.read_payload()))
+                    payload = self.read_payload()
+                    parent = payload.get("research_project")
+                    if parent:
+                        lifecycle.load(store, parent)
+                    plan = review_plan.draft(store, payload, research_project=parent)
+                    if parent:
+                        pieces = [("review", plan["id"])]
+                        pieces.extend(("dataset", pid) for pid in payload.get("datasets", []))
+                        lifecycle.add_pieces(store, parent, pieces)
+                    self.json_response(plan)
                     return
                 if len(parts) == 4 and method == "GET":
                     self.json_response(review_plan.load(store, parts[3]))
@@ -265,6 +293,81 @@ def serve(store, port):
                     self.project_file(state, "/".join(parts[4:]))
                     return
             raise FileNotFoundError(path)
+
+        def require_standalone_review(self, review_id):
+            from . import review_plan
+
+            plan = review_plan.load(store, review_id)
+            if review_plan.managed_by_know(store, plan):
+                raise ValueError("Open this research project's Know stage to run or resume its saved search.")
+
+        def research_project(self, method, parts):
+            payload = self.read_payload() if method == "POST" else {}
+            if not parts:
+                if method == "POST":
+                    self.json_response(lifecycle.create(store, payload.get("question")), HTTPStatus.CREATED)
+                else:
+                    self.json_response(lifecycle.projects(store))
+                return
+            identifier, *action = parts
+            project = lifecycle.load(store, identifier)
+            folder = lifecycle.project_dir(store, identifier)
+            if not action and method == "GET":
+                result = project
+            elif len(action) == 2 and action[0] == "stage" and method == "POST":
+                result = lifecycle.update_stage(store, identifier, action[1], payload, manual=True)
+            elif action == ["ask", "draft"] and method == "POST":
+                result = lifecycle.propose(store, identifier)
+            elif action == ["ask", "query"] and method == "POST":
+                result = {"query": lifecycle.build_query(payload.get("fields"))}
+            elif action == ["ask", "confirm"] and method == "POST":
+                result = lifecycle.confirm(store, identifier, payload)
+            elif action == ["pieces"] and method == "POST":
+                result = lifecycle.add_piece(store, identifier, payload.get("kind"), payload.get("id"))
+            elif action in (["know"], ["know", "start"], ["know", "stop"], ["resources"]):
+                from . import know_job
+
+                if action == ["know"] and method == "GET":
+                    result = know_job.status(store, identifier)
+                elif action == ["resources"] and method == "GET":
+                    result = know_job.resources(store, identifier)
+                elif action == ["know", "start"] and method == "POST":
+                    self.json_response(know_job.start(store, identifier), HTTPStatus.ACCEPTED)
+                    return
+                elif action == ["know", "stop"] and method == "POST":
+                    result = know_job.stop(store, identifier)
+                else:
+                    raise FileNotFoundError(self.path)
+            elif action in (["evidence"], ["gap"], ["gap", "phrase"]) or (len(action) == 2 and action[0] == "evidence"):
+                from . import evidence, know_job, pubmed_review, screening
+
+                review = pubmed_review.view(store, project["review_id"]) if project["review_id"] else {}
+                included = {row["pmid"]: row["digest"] for row in review.get("rows", [])
+                            if row["status"] == "included" and screening.is_decision(row, openai_review.is_author)}
+                wording = method == "POST" and action == ["gap", "phrase"]
+                if (method == "GET" and len(action) == 1) or wording:
+                    rows = evidence.current_rows(folder, included)
+                    if action[0] == "gap":
+                        sources = know_job.resources(store, identifier)
+                        result = evidence.gap_map(rows, trials=sources["trials"], geo=sources["geo"], included_pmids=included)
+                        if wording:
+                            from . import gap_wording
+
+                            gap = payload.get("gap")
+                            if gap not in result["untested"]:
+                                raise ValueError("Choose an empty comparison from the current evidence map.")
+                            result = gap_wording.cached_phrase(folder, gap)
+                    else:
+                        result = rows
+                elif method == "POST" and len(action) == 2 and action[1] in included:
+                    if payload.get("digest", included[action[1]]) != included[action[1]]:
+                        raise ValueError("This paper changed since you opened it. Reload its evidence before editing.")
+                    result = evidence.correct(folder, action[1], payload.get("fields"), expected_digest=included[action[1]])
+                else:
+                    raise FileNotFoundError(self.path)
+            else:
+                raise FileNotFoundError(self.path)
+            self.json_response(result)
 
         def publication(self, state, method):
             import os
@@ -356,7 +459,11 @@ def serve(store, port):
                 raise ValueError("Use application/json for project changes.")
             self.require_origin()
             length = int(self.headers.get("Content-Length", "0"))
-            limit = 2 * 1024 * 1024 if self.path in ("/api/research/plan", "/api/research/multisite", "/api/projects") else 32_768
+            large_payload = self.path in ("/api/research/plan", "/api/research/multisite", "/api/projects")
+            parts = urlsplit(self.path).path.strip("/").split("/")
+            if len(parts) == 5 and parts[:2] == ["api", "research-projects"] and parts[3] == "evidence":
+                large_payload = True
+            limit = 2 * 1024 * 1024 if large_payload else 32_768
             if not 1 <= length <= limit:
                 raise ValueError("Request body is empty or exceeds the size limit.")
             payload = json.loads(self.rfile.read(length))

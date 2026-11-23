@@ -1,6 +1,6 @@
 "use strict";
 
-const views = {home: "My research", review: "Research results", scientist: "The scientist", memory: "Memory", methods: "Research methods", overview: "Overview", timeline: "Run timeline", experiments: "Experiments", workflow: "Workflow", evidence: "Evidence", publish: "Publish"};
+const views = {home: "My research", research: "Research project", review: "Research results", scientist: "The scientist", memory: "Memory", methods: "Research methods", overview: "Overview", timeline: "Run timeline", experiments: "Experiments", workflow: "Workflow", evidence: "Evidence", publish: "Publish"};
 const content = document.querySelector("#content");
 const projectsSelect = document.querySelector("#project-select");
 const form = document.querySelector("#project-form");
@@ -730,20 +730,21 @@ function homeView() {
   const names = {all: "all", running: "in progress", verified: "verified", open: "honest nulls", problems: "needs attention"};
   const shown = facts.filter(groups[homeFilter]).map(entry => entry.item);
   const verified = facts.filter(groups.verified).length;
-  const running = facts.filter(groups.running).length;
+  const lifecycleShown = lifecycleProjects.filter(p => lifecycleMatches(p, homeFilter));
+  const running = facts.filter(groups.running).length + lifecycleProjects.filter(p => lifecycleMatches(p, "running")).length;
   return '<header class="home-head"><div><div class="eyebrow">your research shelf</div><h1 class="section-title">pick a <em>folder</em></h1>' +
-    '<p class="section-sub">' + projects.length + " studies · " + verified + " verified · " + running + " in progress. Each folder holds one study: " +
-    "its plan, every experiment, the final exam and the review.</p></div>" +
+    '<p class="section-sub">' + lifecycleProjects.length + " research projects · " + projects.length + " studies · " + verified + " verified · " + running + " in progress</p></div>" +
     '<div class="filters-row" role="group" aria-label="Filter studies">' + Object.keys(groups).map(key =>
       '<button type="button" data-home-filter="' + key + '" aria-pressed="' + (homeFilter === key) + '">' + names[key] + " (" +
-      facts.filter(groups[key]).length + ")</button>").join("") + "</div></header>" +
+      (facts.filter(groups[key]).length + lifecycleProjects.filter(p => lifecycleMatches(p, key)).length) + ")</button>").join("") + "</div></header>" +
     (homeFilter === "all" && savedReviews.length ? '<section class="shelf-reviews"><h2>Research questions</h2>' +
       savedReviews.map(r => '<a href="#review/' + escapeHTML(r.id) + '">' + escapeHTML(r.question) + ' →</a>').join('') + '</section>' : '') + '<ul class="shelf">' +
     (homeFilter === "all" ? '<li class="folder-slot"><button type="button" class="folder folder-new" data-action="new"><span class="folder-back"></span>' +
       '<span class="folder-tab">new</span><span class="folder-front"><span class="folder-plus">＋</span><span class="folder-label"><b>new research</b>' +
-      "<small>ask a question, bring a CSV or let the scientist find open data</small></span></span></button></li>" : "") +
+      "<small>start a project with a research question</small></span></span></button></li>" : "") +
+    lifecycleShown.map(lifecycleFolder).join("") +
     shown.map(folderCard).join("") + "</ul>" +
-    (shown.length ? "" : '<p class="section-sub">No studies in this group yet.</p>');
+    (shown.length || lifecycleShown.length ? "" : '<p class="section-sub">No folders in this group yet.</p>');
 }
 
 function openFolder(button, id) {
@@ -1201,19 +1202,20 @@ async function loadLab(force = false) {
 function render(force = false) {
   const [page, trial, availability] = location.hash.slice(1).split("/");
   currentPage = Object.hasOwn(views, page) ? page : page ? "overview" : "home";
-  const signature = JSON.stringify([project, registry?.active, currentPage, trial, availability, sortOrder, icuStep, scientistData, memoryData,
+  const signature = currentPage === "research" ? location.hash : JSON.stringify([project, registry?.active, currentPage, trial, availability, sortOrder, icuStep, scientistData, memoryData,
     memoryFilter, project && recall[project.id], project && publications[project.id], publishBusy, homeFilter,
-    currentPage === "home" ? [savedReviews,projects.map(item => [item.id, item.status, item.job_active, item.verification?.status, item.review?.verdict, (item.trials || []).length])] : null]);
+    currentPage === "home" ? [lifecycleProjects,savedReviews,projects.map(item => [item.id, item.status, item.job_active, item.verification?.status, item.review?.verdict, (item.trials || []).length])] : null]);
   if (!force && signature === lastView) return;
   lastView = signature;
   document.querySelector("#page-label").textContent = views[currentPage];
   document.querySelectorAll("nav a").forEach(anchor => {
-    if (anchor.dataset.page === currentPage) anchor.setAttribute("aria-current", "page");
+    if (anchor.dataset.page === currentPage || (currentPage === "research" && anchor.dataset.page === "home")) anchor.setAttribute("aria-current", "page");
     else anchor.removeAttribute("aria-current");
   });
-  document.querySelector(".studybar").hidden = ["home","methods","review"].includes(currentPage);
+  document.querySelector(".studybar").hidden = ["home","methods","review","research"].includes(currentPage);
   document.querySelector(".studybar").classList.toggle("muted-bar", ["scientist", "memory"].includes(currentPage));
   if (currentPage === "home") { content.innerHTML = homeView(); return; }
+  if (currentPage === "research") { openLifecycle(trial, availability); return; }
   if (currentPage === "review") { openReviewResults(trial); return; }
   if (currentPage === "methods") { renderMethods(trial, availability); return; }
   if (currentPage === "scientist") { content.innerHTML = scientistView(); return; }
@@ -1293,8 +1295,9 @@ async function refresh() {
   if (polling) return;
   polling = true;
   try {
-    const [updated, workflows, reviews] = await Promise.all([api("/api/projects"), api("/api/workflows"), api("/api/research/review-plans")]);
+    const [updated, workflows, reviews, researchProjects] = await Promise.all([api("/api/projects"), api("/api/workflows"), api("/api/research/review-plans"), api("/api/research-projects")]);
     savedReviews = reviews;
+    lifecycleProjects = researchProjects;
     const options = updated.map(item => "<option value=\"" + escapeHTML(item.id) + "\">" +
       escapeHTML(item.title) + " · " + item.id.slice(0, 6) + "</option>").join("");
     if (projectsSelect.dataset.options !== options) {
@@ -1467,7 +1470,7 @@ document.addEventListener("click", async event => {
     content.querySelector('.icu-steps [aria-current="step"]')?.focus();
   }
   if (button.dataset.close) document.getElementById(button.dataset.close).close();
-  if (button.dataset.action === "new") openResearch();
+  if (button.dataset.action === "new") openLifecycleIntake();
   if (button.dataset.action === "replicate") await openReplication();
   if (button.dataset.trial) showTrial(button.dataset.trial);
   if (button.dataset.project) {
@@ -1576,6 +1579,7 @@ function asksForEvidence(question) {
 
 function requestReviewPlan() {
   return api("/api/research/review-plans", {question: researchForm.elements.question.value,
+    research_project: datasetProjectId || undefined,
     datasets: basketSources.map(p => p.dataset)});
 }
 
@@ -1742,7 +1746,17 @@ function researchError(message) {
   box.textContent = message || "";
 }
 
-async function openResearch() {
+let datasetProjectId = null;
+
+async function openResearch(owner = null) {
+  if (owner?.id !== (datasetProjectId || undefined)) {
+    researchForm.reset();
+    changeBasket([]);
+    document.querySelector("#data-suggestions").replaceChildren();
+    document.querySelector("#research-file-status").textContent = "";
+  }
+  datasetProjectId = owner?.id || null;
+  if (owner) researchForm.elements.question.value = owner.question;
   researchError("");
   researchDialog.showModal();
   updateResearchButton();
@@ -2156,6 +2170,7 @@ researchForm.addEventListener("submit", async event => {
   try {
     const state = await api("/api/projects", {
       ...basketSpec(), study: "research", question: fields.question.value, dataset: researchProfile.dataset, target: fields.target.value,
+      research_project: datasetProjectId || undefined,
       exclude: excludedColumns(), candidates: Number(fields.candidates.value), seconds: Number(fields.seconds.value),
       fingerprint: researchPlan.fingerprint, personal_data: researchForm.querySelector('input[name="personal"]:checked').value === "yes",
     });
@@ -2174,7 +2189,7 @@ researchForm.addEventListener("submit", async event => {
   } catch (error) { researchError(error.message); updateResearchButton(); }
 });
 
-document.querySelector("#new-research").addEventListener("click", openResearch);
+document.querySelector("#new-research").addEventListener("click", openLifecycleIntake);
 
 const savedReview = new URLSearchParams(location.search).get("review");
 if (savedReview && !location.hash) location.hash = "review/" + encodeURIComponent(savedReview);

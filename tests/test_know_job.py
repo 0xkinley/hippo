@@ -1,0 +1,269 @@
+import json
+import tempfile
+import threading
+import time
+import unittest
+from contextlib import ExitStack
+from unittest.mock import patch
+from urllib.request import Request
+
+from evolab import evidence, geo_search, know_job, lifecycle, literature_http, openai_review, pubmed_review, screening
+from evolab.storage import Store, read_json, write_json
+
+
+def article(pmid):
+    return f"""<PubmedArticle><MedlineCitation><PMID>{pmid}</PMID><Article>
+        <ArticleTitle>Paper {pmid}</ArticleTitle>
+        <AuthorList><Author><LastName>First</LastName></Author><Author><LastName>Senior</LastName>
+        <AffiliationInfo><Affiliation>Last author institution</Affiliation></AffiliationInfo></Author></AuthorList>
+        <Abstract><AbstractText>Mouse measurements increased after treatment relative to vehicle at week 1.</AbstractText></Abstract>
+        </Article></MedlineCitation></PubmedArticle>"""
+
+
+class GeoTests(unittest.TestCase):
+    def test_series_metadata_from_ncbi_with_two_organisms(self):
+        def get(endpoint, **params):
+            if endpoint == "esearch.fcgi":
+                self.assertIn("gse[Entry Type]", params["term"])
+                return {"esearchresult": {"idlist": ["11", "22"], "count": "2"}}
+            self.assertEqual((endpoint, params["id"]), ("esummary.fcgi", "11,22"))
+            return {"result": {"uids": ["11", "22"],
+                    "11": {"uid": "11", "accession": "GSE1", "title": "Human series", "taxon": "Homo sapiens",
+                           "n_samples": 15, "gpl": "22;33"},
+                    "22": {"uid": "22", "accession": "GSE2", "title": "Mouse series", "taxon": "Mus musculus"}}}
+        with patch("evolab.geo_search.time.sleep"):
+            found = geo_search.search("exercise", get)
+        self.assertEqual([r["organism"] for r in found["matches"]], ["Homo sapiens", "Mus musculus"])
+        self.assertEqual(found["matches"][0]["sample_count"], 15)
+        self.assertEqual(found["matches"][0]["platform"], "GPL22, GPL33")
+        self.assertIsNone(found["matches"][1]["sample_count"])
+        self.assertTrue(found["matches"][1]["url"].endswith("?acc=GSE2"))
+
+    def test_empty_series_search_distinct_from_malformed_response(self):
+        self.assertEqual(geo_search.search("topic", lambda *a, **kw: {"esearchresult": {"count": 0, "idlist": []}})["matches"], [])
+        with self.assertRaisesRegex(ValueError, "GEO metadata"):
+            geo_search.search("topic", lambda *a, **kw: {"esearchresult": {"count": 1, "idlist": []}})
+        with self.assertRaisesRegex(ValueError, "search fields"):
+            geo_search.search("topic", lambda *a, **kw: {"esearchresult": {
+                "count": 0, "idlist": [], "errorlist": {"fieldsnotfound": ["bad"]}}})
+        with self.assertRaisesRegex(ValueError, "incomplete"):
+            geo_search.parse_summary({"uids": []}, ["1"])
+        with self.assertRaisesRegex(ValueError, "accession"):
+            geo_search.parse_summary({"uids": ["1"], "1": {"uid": "1", "accession": "GSM1"}}, ["1"])
+
+    def test_source_redirects_checked_before_opening_destination(self):
+        request = Request("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi")
+        for url in ("https://clinicaltrials.gov/", "https://outside.invalid/", "http://eutils.ncbi.nlm.nih.gov/",
+                    "https://eutils.ncbi.nlm.nih.gov@outside.invalid/"):
+            with self.subTest(url=url), self.assertRaises(ValueError):
+                literature_http._SourceRedirect().redirect_request(request, None, 302, "found", {}, url)
+
+
+class KnowJobTests(unittest.TestCase):
+    def setUp(self):
+        resources = ExitStack()
+        self.addCleanup(resources.close)
+        self.store = Store(resources.enter_context(tempfile.TemporaryDirectory()))
+        self.project = lifecycle.create(self.store, "Does treatment affect walking in mice?")
+        self.id = self.project["id"]
+        self.folder = lifecycle.project_dir(self.store, self.id)
+        self.fields = {**dict.fromkeys(lifecycle.FIELDS, ""), "exposure": "treatment", "outcomes": "walking", "species": "mice"}
+        self.query = "(treatment) AND (walking) AND (mice)"
+        self.requests = []
+        self.asked = []
+
+        def get(endpoint, **params):
+            self.requests.append(endpoint)
+            if endpoint == "esearch.fcgi":
+                return json.dumps({"esearchresult": {"count": 2, "idlist": ["1", "2"]}})
+            return ("<PubmedArticleSet>" + article("1") + article("2") + "</PubmedArticleSet>").encode()
+
+        original = pubmed_review.run
+        self.pubmed = resources.enter_context(patch.object(pubmed_review, "run",
+            side_effect=lambda *a, **kw: original(*a, get=get, **kw)))
+        resources.enter_context(patch.object(pubmed_review.time, "sleep", return_value=None))
+        self.trials = resources.enter_context(patch.object(know_job.trial_results, "find_trials", side_effect=lambda s, i, terms:
+            {"terms": terms, "trials": []}))
+        self.geo = resources.enter_context(patch.object(geo_search, "search",
+            side_effect=lambda terms: {"terms": terms, "total": 0, "matches": []}))
+
+        resources.enter_context(patch("socket.socket.connect", side_effect=AssertionError("Unexpected network connection")))
+
+        def response(payload):
+            return {"status": "completed", "model": openai_review.MODEL, "output": [{"type": "message",
+                    "content": [{"type": "output_text", "text": json.dumps(payload)}]}]}
+
+        def transport(method, url, body, timeout):
+            self.assertEqual((method, url), ("POST", openai_review.ENDPOINT))
+            self.assertTrue(body["text"]["format"]["strict"])
+            self.assertIs(body["store"], False)
+            prompt = body["input"]
+            self.assertNotIn("Last author institution", prompt)
+            self.asked.append(prompt)
+            if "screen papers" in prompt:
+                return response({"status": "included", "reason": "Original measurements.", "design": "animal study",
+                                 "population": "animal", "species_quote": "Mouse measurements increased after treatment"})
+            schema = body["text"]["format"]["schema"]["properties"]
+            self.assertIn(2, schema["key_numbers"]["items"]["enum"])
+            self.assertEqual(schema["findings"]["items"]["properties"]["quote"]["type"], "integer")
+            return response({"species": "mouse", "strain": "", "age": "", "sex": "", "model": "", "confidence": "low",
+                             "n": None, "key_numbers": [2], "findings": [{"species": "mouse", "cell_system": "",
+                             "intervention": "treatment", "comparator": "vehicle", "endpoint": "measurements",
+                             "time_point": "week 1", "direction": "increase", "quote": 2}]})
+        self.ask = resources.enter_context(patch.object(openai_review, "_send", side_effect=transport))
+        self.response = response
+
+    def confirm(self):
+        return lifecycle.confirm(self.store, self.id, {"fields": self.fields, "query": self.query})
+
+    def wait(self):
+        deadline = time.monotonic() + 4
+        while time.monotonic() < deadline:
+            state = know_job.status(self.store, self.id)
+            if state["status"] not in know_job.ACTIVE:
+                return state
+            threading.Event().wait(.01)
+        self.fail("Background job did not finish")
+
+    def test_requires_confirmation_and_keeps_query_fixed_while_running(self):
+        self.assertEqual(know_job.status(self.store, self.id)["status"], "idle")
+        with self.assertRaisesRegex(ValueError, "Confirm"):
+            know_job.start(self.store, self.id)
+        self.confirm()
+        gate, release = threading.Event(), threading.Event()
+        run = self.pubmed.side_effect
+
+        def held(*args, **kw):
+            gate.set()
+            if not release.wait(3):
+                raise ValueError("Worker timed out")
+            return run(*args, **kw)
+
+        self.pubmed.side_effect = held
+        know_job.start(self.store, self.id)
+        try:
+            self.assertTrue(gate.wait(3))
+            self.assertEqual(know_job.start(self.store, self.id)["status"], "running")
+            with self.assertRaisesRegex(ValueError, "already uses"):
+                lifecycle.confirm(self.store, self.id, {"fields": self.fields, "query": "another"})
+            self.assertEqual(know_job.stop(self.store, self.id)["status"], "stopping")
+        finally:
+            release.set()
+        self.assertEqual(self.wait()["status"], "stopped")
+        self.assertEqual(self.pubmed.call_count, 1)
+
+    def test_progress_pause_at_saved_paper_then_resume_without_duplicate_requests(self):
+        project = self.confirm()
+        update = know_job._update
+        ask = self.ask.side_effect
+        seen = []
+
+        def stop_mid_request(prompt, *args, **kwargs):
+            know_job.stop(self.store, self.id)
+            return ask(prompt, *args, **kwargs)
+
+        def record(folder, **changes):
+            result = update(folder, **changes)
+            if changes.get("step") == "Screening":
+                seen.append((changes["done"], changes["total"], changes["eta_minutes"]))
+            return result
+
+        self.ask.side_effect = stop_mid_request
+        with patch.object(know_job, "_update", side_effect=record):
+            know_job.start(self.store, self.id)
+            stopped = self.wait()
+            self.assertEqual((stopped["status"], stopped["done"]), ("stopped", 1))
+        self.ask.side_effect = ask
+        self.assertEqual(seen[0], (0, 2, 1))
+        self.assertEqual(len(self.asked), 1)
+        know_job.start(self.store, self.id)
+        state = self.wait()
+        self.assertEqual(state["status"], "done", state)
+        self.assertEqual(state["percent"], 100)
+        self.assertEqual(len(self.requests), 2)
+        self.assertEqual(self.trials.call_count, 1)
+        self.assertNotIn("mice", self.trials.call_args.kwargs["terms"])
+        self.assertEqual(self.geo.call_count, 1)
+        self.assertEqual(len([p for p in self.asked if "screen papers" in p]), 2)
+        rows = evidence.load_rows(self.folder)
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(rows[1]["lab"], "Last author institution")
+        self.assertEqual(rows[1]["by"], openai_review.by(openai_review.MODEL))
+        self.assertEqual(rows[1]["findings"][0]["quote"], rows[1]["abstract"])
+        self.assertEqual(rows[1]["key_numbers"], [rows[1]["abstract"]])
+        saved = read_json(self.store.root / "review-plans" / project["review_id"] / "screening.json")
+        self.assertEqual(saved["decisions"]["1"]["by"], openai_review.by(openai_review.MODEL))
+        self.assertEqual(know_job.start(self.store, self.id)["status"], "done")
+        self.assertEqual(lifecycle.load(self.store, self.id)["stages"]["know"]["status"], "done")
+
+    def test_retry_failed_services_only_and_leave_bad_screen_decision_pending(self):
+        self.confirm()
+        good = self.ask.side_effect
+        self.ask.side_effect = lambda *args, **kw: self.response({"status": "invented"})
+        self.geo.side_effect = ValueError("GEO offline")
+        know_job.start(self.store, self.id)
+        state = self.wait()
+        self.assertEqual(state["status"], "needs attention", state)
+        self.assertEqual(set(state["errors"]), {"Screening", "GEO"})
+        self.assertFalse(evidence.load_rows(self.folder))
+        self.assertNotIn("geo", know_job.resources(self.store, self.id)["searched_at"])
+        self.ask.side_effect = good
+        self.geo.side_effect = lambda terms: {"terms": terms, "total": 0, "matches": []}
+        know_job.start(self.store, self.id)
+        state = self.wait()
+        self.assertEqual(state["status"], "done", state)
+        self.assertEqual(self.geo.call_count, 2)
+        self.assertEqual(self.trials.call_count, 1)
+        self.assertEqual(self.pubmed.call_count, 1)
+
+    def test_abandoned_worker_can_resume_after_process_restart(self):
+        self.confirm()
+        write_json(self.folder / "know-job.json", {**know_job.IDLE, "status": "running", "step": "Screening"})
+        self.assertEqual(know_job.status(self.store, self.id)["status"], "stopped")
+        know_job.start(self.store, self.id)
+        self.assertEqual(self.wait()["status"], "done")
+
+    def test_unavailable_model_leaves_pending_decision(self):
+        with self.assertRaisesRegex(ValueError, "awaits screening"):
+            screening.screen_record("Question", "Original studies",
+                                    {"pmid": "4", "title": "Source", "abstract": ["Data"], "digest": "1"},
+                                    ask=lambda *args: (_ for _ in ()).throw(OSError("unreachable")))
+
+    def test_confirmed_species_requires_evidence_even_if_model_includes(self):
+        def check(abstract, indexed, quote):
+            record = {"pmid": "3", "title": "Original study", "digest": "abc", "abstract": [abstract], "indexing": indexed}
+            answer = {"status": "included", "design": "animal study", "population": "animal",
+                      "reason": "Reports an effect.", "species_quote": quote}
+            return screening.screen_record("Research question", "Original studies.", record, species="mice",
+                                           ask=lambda *a: (answer, "test"), by=openai_review.by)
+        rats = check("We tested rats.", ["Rats, Wistar"], "We tested rats.")
+        self.assertEqual((rats["status"], rats["by"], rats["ai_status"], rats["ai_by"]),
+                         ("excluded", screening.SPECIES_RULE, "included", openai_review.by("test")))
+        self.assertTrue(screening.is_decision(rats, openai_review.is_author))
+        for abstract, index, quote in [("Subjects underwent testing.", [], ""),
+                ("Rats and mice show similar traits.", ["Rats", "Mice"], "Rats and mice show similar traits."),
+                ("The trial measured a response.", ["Mice"], "We studied mice.")]:
+            self.assertEqual(check(abstract, index, quote)["status"], "uncertain")
+        self.assertEqual(check("We studied Mus musculus.", ["Mice"], "We studied Mus musculus.")["status"], "included")
+
+    def test_earlier_eligibility_decisions_are_rescreened(self):
+        project = self.confirm()
+        know_job.start(self.store, self.id)
+        self.assertEqual(self.wait()["status"], "done")
+        folder = self.store.root / "review-plans" / project["review_id"]
+        first = read_json(folder / "screening.json")
+        first["decisions"]["1"]["version"] = 1
+        first["decisions"]["2"]["by"] = "other workflow"
+        write_json(folder / "screening.json", first)
+        stale = pubmed_review.view(self.store, project["review_id"])
+        self.assertEqual(stale["counts"]["pending"], 2)
+        self.assertEqual(stale["counts"]["included"], 0)
+        self.assertTrue(all(row["by"] == "unverified" for row in stale["rows"]))
+        job = read_json(self.folder / "know-job.json")
+        write_json(self.folder / "know-job.json", {**job, "screening_version": 1})
+        self.assertEqual(know_job.status(self.store, self.id)["status"], "needs attention")
+        self.asked.clear()
+        know_job.start(self.store, self.id)
+        self.assertEqual(self.wait()["status"], "done")
+        self.assertEqual(len(self.asked), 2)
+        self.assertEqual(read_json(folder / "screening.json")["decisions"]["1"]["version"], screening.VERSION)

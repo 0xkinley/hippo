@@ -1,0 +1,81 @@
+/* The project journey and its evidence notebook use the dashboard palette. */
+.lc-folder { text-decoration:none; min-height:220px; --cover:var(--mint); --cover-dark:#59bd98; }
+.lc-folder .folder-label { transform:none; }
+.lc-strip { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:3px; margin-top:4px; }
+.lc-strip > span { font:600 10px/1.4 var(--mono); border:1px solid #908b85; border-radius:3px; padding:2px; text-align:center; color:#55504a; }
+.lc-strip > .lc-current { background:#141414; color:white; border-color:#141414; }
+.lc-strip > .lc-finished { background:var(--mint); color:#141414; border-color:#141414; }
+.lc-header { margin:4px 0 24px; max-width:85ch; }
+.lc-crumb { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:14px; font:600 13px var(--mono); }
+.lc-header h1 { font-size:clamp(32px,4vw,54px); line-height:1.04; letter-spacing:-.045em; overflow-wrap:anywhere; }
+.lc-header > p { margin-top:10px; font-size:clamp(16px,2vw,20px); }
+.lc-project-layout { display:grid; grid-template-columns:minmax(0,1.6fr) minmax(230px,1fr); gap:clamp(18px,3vw,40px); align-items:start; }
+.lc-group-title,.lc-map-head h2 { font-size:clamp(24px,3vw,34px); letter-spacing:-.04em; }
+.lc-group-title { margin-bottom:16px; }
+.lc-journey { list-style:none; padding:0 0 0 18px; margin:0 0 0 9px; border-left:3px solid var(--ink); }
+.lc-stage { padding:16px 18px; position:relative; }
+.lc-stage::before { content:""; position:absolute; left:-29px; top:24px; width:12px; height:12px; border:2px solid var(--ink); border-radius:50%; background:var(--card); }
+.lc-stage.current::before { background:var(--lime); }
+.lc-stage.current { background:color-mix(in srgb,var(--mint) 13%,var(--card)); }
+.lc-stage > div:first-child { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+.lc-stage h2 { font-size:22px; letter-spacing:-.03em; }
+.lc-stage p { margin-top:7px; font-size:15px; line-height:1.45; }
+.lc-stage > :is(a,button) { margin-top:12px; }
+.lc-output { color:var(--muted); }
+.lc-output b { color:var(--ink); margin-right:4px; }
+.lc-panel,.lc-panel *, .lc-stage { min-width:0; }
+.lc-panel :is(.primary,.secondary), #detail-dialog :is(.primary,.secondary) { white-space:normal; }
+.lc-panel h3 { font-size:16px; line-height:1.4; overflow-wrap:anywhere; }
+.lc-panel h3:not(:first-child) { margin-top:18px; }
+.lc-panel p,.lc-stage p,.lc-header p,.lc-record summary,#detail-dialog p { overflow-wrap:anywhere; }
+.lc-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:16px; }
+#lc-ask { margin-top:20px; max-width:860px; }
+.lc-fields :is(input,select), .lc-query textarea { width:100%; min-width:0; }
+.lc-query { padding:14px; background:var(--soft); border:2px solid var(--ink); border-radius:14px; }
+.lc-query label { margin-bottom:8px; }
+.lc-query textarea,.lc-source-text { font:13px/1.5 var(--mono); }
+.lc-panel .lc-by,.lc-by { color:var(--ink); font:600 12px/1.55 var(--mono); margin:8px 0; overflow-wrap:anywhere; }
+.lc-progress { margin:18px 0; }
+.lc-progress progress { display:block; width:min(100%,42rem); height:16px; border:2px solid var(--ink); border-radius:99px; background:var(--soft); overflow:hidden; }
+.lc-progress progress::-webkit-progress-bar { background:var(--soft); }
+.lc-progress progress::-webkit-progress-value { background:var(--green); }
+.lc-progress progress::-moz-progress-bar { background:var(--green); }
+.lc-progress p { margin:6px 0; }
+.lc-disclosure { margin:12px 0; }
+.lc-disclosure summary,.lc-record summary { cursor:pointer; font-weight:700; line-height:1.45; }
+.lc-record { padding:12px 0; border-top:1px dashed var(--muted); }
+.lc-record blockquote { margin:6px 0; border-left:3px solid var(--ink); padding-left:10px; font-size:14px; overflow-wrap:anywhere; }
+.lc-map-head { margin:30px 0 16px; }
+.lc-map-head p { color:var(--muted); line-height:1.5; margin-top:4px; overflow-wrap:anywhere; }
+.lc-list { padding:0; margin:4px 0; list-style:none; }
+.lc-list li { padding:10px 0; line-height:1.5; overflow-wrap:anywhere; }
+.lc-list li + li { border-top:1px dashed var(--muted); }
+.lc-tag,.lc-cite { display:inline-block; padding:2px 7px; margin:2px; border:1px solid var(--ink); border-radius:6px; font:600 12px/1.4 var(--mono); color:var(--ink); background:var(--soft); }
+.lc-cite { border-radius:99px; text-decoration:underline; text-underline-offset:2px; }
+.lc-errors { padding-left:22px; color:var(--red); overflow-wrap:anywhere; }
+.lc-matrix-wrap { max-width:100%; overflow:auto; max-height:32rem; }
+.lc-matrix { border-collapse:separate; border-spacing:3px; font-size:13px; text-align:left; }
+.lc-matrix th { background:var(--soft); padding:8px; max-width:20rem; min-width:7rem; overflow-wrap:anywhere; }
+.lc-matrix thead th { position:sticky; top:0; z-index:1; }
+.lc-matrix small { font-weight:400; display:block; }
+.lc-cell { width:100%; min-height:42px; padding:5px 8px; border:1px solid var(--ink); border-radius:6px; background:var(--card); font:600 12px/1.4 var(--mono); }
+.lc-cell.dir-increase { background:color-mix(in srgb,var(--mint) 27%,var(--card)); }
+.lc-cell.dir-decrease { background:color-mix(in srgb,var(--lilac) 27%,var(--card)); }
+.lc-cell.dir-mixed { background:color-mix(in srgb,var(--sun) 27%,var(--card)); }
+.lc-cell.multiple { border-width:3px; }
+.lc-cell.dir-increase.multiple { background:var(--mint); color:#141414; }
+.lc-cell.dir-decrease.multiple { background:var(--lilac); color:#141414; }
+.lc-cell.dir-mixed.multiple { background:var(--sun); color:#141414; }
+.lc-cell.dir-empty { border-style:dashed; color:var(--muted); }
+.lc-cell[aria-pressed="true"] { outline:2px solid var(--ink); outline-offset:0; }
+#lc-cell-result { padding:12px; margin-top:12px; background:var(--soft); border-radius:12px; }
+.lc-finding { border:2px solid var(--ink); border-radius:14px; margin:12px 0; padding:12px; min-width:0; }
+.lc-finding legend { font-weight:700; }
+#lc-ask [readonly] { background:var(--soft); }
+@media(max-width:760px) { .lc-project-layout { grid-template-columns:minmax(0,1fr); } }
+@media(max-width:550px) {
+  .lc-fields { grid-template-columns:minmax(0,1fr); }
+  .lc-panel .panel-head { padding:14px 14px 8px; }
+  .lc-panel .panel-body { padding:4px 14px 16px; }
+  .lc-folder { min-height:0; }
+}

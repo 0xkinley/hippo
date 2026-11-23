@@ -6,8 +6,10 @@
   <meta name="color-scheme" content="light dark">
   <title>EvoLab</title>
   <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/lifecycle.css">
   <script src="/methods.js" defer></script>
   <script src="/review.js" defer></script>
+  <script src="/lifecycle.js" defer></script>
   <script src="/app.js" defer></script>
   <script src="/multisite.js" defer></script>
 </head>
@@ -47,9 +49,18 @@
     </div>
   </main>
 
+  <dialog id="question-dialog" aria-labelledby="question-heading">
+    <form id="question-form">
+      <div class="dialog-head"><h2 id="question-heading">New research project</h2><button class="close" type="button" data-close="question-dialog" aria-label="Close">×</button></div>
+      <label>What would you like to find out?<textarea name="question" rows="3" required minlength="5" maxlength="500" autofocus></textarea></label>
+      <p class="form-hint">Start with your own words. Next you can refine the question and choose which terms to search.</p>
+      <p class="form-error" role="alert"></p>
+      <footer class="dialog-actions"><button class="primary" type="submit">Create project</button></footer>
+    </form>
+  </dialog>
   <dialog id="research-dialog" aria-labelledby="research-heading">
     <form id="research-form">
-      <div class="dialog-head"><h2 id="research-heading">New research</h2><button class="close" type="button" data-close="research-dialog" aria-label="Close">×</button></div>
+      <div class="dialog-head"><h2 id="research-heading">Analyse a dataset</h2><button class="close" type="button" data-close="research-dialog" aria-label="Close">×</button></div>
       <p class="form-hint">Ask a question and add your datasets. EvoLab checks which measurements and outcomes they can use together.</p>
       <section class="wiz">
         <h3><span>1</span> your question</h3>
@@ -120,7 +131,8 @@
   <dialog id="study-dialog" aria-labelledby="study-heading">
     <form id="study-form">
       <div class="dialog-head"><h2 id="study-heading">New study</h2><button class="close" type="button" data-close="study-dialog" aria-label="Close">×</button></div>
-      <p class="form-hint">Pick a study. Each card says what question it asks, what happens, and what you get at the end.</p>
+      <p class="form-hint">Pick a study with an example dataset, or bring your own.</p>
+      <button class="secondary" type="button" data-lc="example-dataset">Analyse a dataset</button>
       <fieldset class="study-cards">
         <legend class="sr-only">Study</legend>
         <label class="study-card"><input type="radio" name="study" value="digits" checked>

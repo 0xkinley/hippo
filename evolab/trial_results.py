@@ -8,9 +8,8 @@ comparison can be re-checked later.
 import json
 import re
 from urllib.parse import urlencode
-from urllib.request import Request, urlopen
 
-from . import review_plan
+from . import literature_http, review_plan
 from .storage import file_lock, read_json, utc_now, write_json
 
 API = "https://clinicaltrials.gov/api/v2/studies"
@@ -18,10 +17,8 @@ NCT = re.compile(r"NCT\d{8}")
 
 
 def _download(nct):
-    request = Request(f"{API}/{nct}", headers={"Accept": "application/json", "User-Agent": "EvoLab"})
     try:
-        with urlopen(request, timeout=20) as response:
-            return json.load(response)
+        return json.loads(literature_http.read(f"{API}/{nct}", timeout=20))
     except (OSError, ValueError) as error:
         raise ValueError("Could not read the ClinicalTrials.gov record. Please try again.") from error
 
@@ -29,10 +26,8 @@ def _download(nct):
 def _search(terms):
     query = urlencode({"query.term": terms, "aggFilters": "results:with", "pageSize": 8,
                        "fields": "NCTId,BriefTitle,OverallStatus,Phase,EnrollmentCount,Condition,InterventionName"})
-    request = Request(f"{API}?{query}", headers={"Accept": "application/json", "User-Agent": "EvoLab"})
     try:
-        with urlopen(request, timeout=20) as response:
-            return json.load(response)
+        return json.loads(literature_http.read(f"{API}?{query}", timeout=20))
     except (OSError, ValueError) as error:
         raise ValueError("Could not search ClinicalTrials.gov. Please try again.") from error
 
@@ -81,13 +76,17 @@ def comparison(snapshot):
         raise ValueError("The registry record lacks the expected trial groups or outcome fields.") from error
 
 
-def find_trials(store, review_id, search=_search):
+def find_trials(store, review_id, search=_search, terms=None):
     """Registered trials with posted results that match the review's search terms."""
     plan = review_plan.load(store, review_id)
-    words = re.findall(r"[A-Za-z0-9-]{3,}", plan["terms"].replace(" AND ", " ").replace(" OR ", " "))
-    terms = " ".join(word for word in words if word.upper() not in ("AND", "NOT"))[:300]
+    if terms is None:
+        words = re.findall(r"[A-Za-z0-9-]{3,}", plan["terms"].replace(" AND ", " ").replace(" OR ", " "))
+        terms = " ".join(word for word in words if word.upper() not in ("AND", "NOT"))[:300]
     found = []
-    for study in search(terms).get("studies", []):
+    response = search(terms)
+    if not isinstance(response, dict) or not isinstance(response.get("studies"), list):
+        raise ValueError("ClinicalTrials.gov returned an unreadable search response. Please retry.")
+    for study in response["studies"]:
         section = study.get("protocolSection", {})
         ident = section.get("identificationModule", {})
         if not NCT.fullmatch(ident.get("nctId", "")):

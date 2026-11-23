@@ -7,7 +7,7 @@ import re
 from .storage import read_json, write_json
 
 
-def draft(store, payload):
+def draft(store, payload, *, research_project=None):
     question = str(payload.get("question") or "").strip()
     if not 5 <= len(question) <= 500:
         raise ValueError("Enter a research question between 5 and 500 characters.")
@@ -24,6 +24,9 @@ def draft(store, payload):
                 ["Define eligibility", "Specify the population, intervention or exposure, comparison and outcomes of interest. Keep studies of a measured exposure separate from studies that assign a treatment."],
                 ["Search and screen", "Record the database, search terms and date. Remove duplicates, screen titles and abstracts, then record why each full text was included or excluded."],
                 ["Compare the evidence", "For each eligible paper, record its citation, design, sample size, comparison, outcome, effect estimate, uncertainty and main sources of bias. Summarize comparable studies together and identify gaps."]]}
+    if research_project:
+        # Projects may share a question while screening and checking evidence independently.
+        plan["research_project"] = research_project
     identifier = hashlib.sha256(json.dumps(plan, sort_keys=True).encode()).hexdigest()
     if "datasets" in payload:
         from .source_fit import assess
@@ -43,3 +46,12 @@ def load(store, identifier):
     if not re.fullmatch("[a-f0-9]{64}", identifier):
         raise ValueError("This review plan link is invalid.")
     return read_json(store.root / "review-plans" / f"{identifier}.json")
+
+
+def managed_by_know(store, plan):
+    owner = plan.get("research_project")
+    if not owner:
+        return False
+    from . import lifecycle
+    review_id = lifecycle.load(store, owner).get("review_id")
+    return bool(review_id and review_id in (plan["id"], plan.get("protocol_id")))
