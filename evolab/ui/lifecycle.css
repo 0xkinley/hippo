@@ -1,4 +1,27 @@
 /* The project journey and its evidence notebook use the dashboard palette. */
+#question-dialog { width:min(680px, calc(100vw - 28px)); }
+.lc-study-cards { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.lc-intake-card {
+  display:grid; grid-template-columns:auto minmax(0,1fr); gap:12px; align-items:start; min-width:0;
+  padding:14px; border:2px solid var(--ink); border-radius:10px; background:var(--card);
+  color:var(--ink); font:inherit; text-align:left;
+}
+button.lc-intake-card { box-shadow:3px 3px 0 var(--ink); cursor:pointer; }
+button.lc-intake-card:is(:hover,:focus-visible) { background:var(--soft); }
+.lc-intake-picture {
+  display:grid; place-items:center; width:48px; height:48px; border:2px solid #141414;
+  border-radius:8px; background:var(--mint); color:#141414; font-size:28px; line-height:1;
+}
+[data-study-type="clinical_retrospective"] .lc-intake-picture { background:var(--lilac); }
+[data-study-preview="survey_population"] .lc-intake-picture { background:var(--sun); }
+[data-study-preview="prospective_clinical"] .lc-intake-picture { background:var(--pink); }
+.lc-intake-label { display:grid; gap:5px; }
+.lc-intake-label strong { font-size:16px; }
+.lc-intake-label span { color:var(--muted); font-size:14px; line-height:1.35; }
+.lc-intake-label small { font-size:13px; font-weight:700; }
+.lc-intake-choice { font-weight:750; margin-bottom:15px; }
+@media(max-width:520px) { .lc-study-cards { grid-template-columns:minmax(0,1fr); } }
+
 .lc-folder { text-decoration:none; min-height:220px; --cover:var(--mint); --cover-dark:#59bd98; }
 .lc-folder .folder-label { transform:none; }
 .lc-strip { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:3px; margin-top:4px; }

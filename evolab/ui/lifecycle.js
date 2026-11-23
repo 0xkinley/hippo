@@ -8,20 +8,7 @@ let knowJob = null;
 let evidenceRows = [];
 let currentMap = null;
 
-const journey = {
-  ask: ["Ask", "Define who or what you are studying and what you want to measure.", "Confirmed question and search terms"],
-  know: ["Know", "Review the published evidence and find comparisons to investigate.", "Evidence map and research opportunities"],
-  design: ["Design", "Choose the experiment that can answer your question.", "Experiment design"],
-  simulate: ["Simulate", "Explore the range of outcomes before running an experiment.", "Simulation"],
-  analyse: ["Analyse", "Compare the measurements collected in your experiment.", "Analysis of lab measurements"],
-  write: ["Write", "Bring the evidence, methods and findings into a manuscript.", "Manuscript draft"],
-};
-
-const askFields = {
-  population: "Population or model", exposure: "Exposure or intervention",
-  comparison: "Comparison group", outcomes: "Outcomes to measure",
-  time_frame: "Time frame", species: "Species", strain: "Strain", sex: "Sex",
-};
+const askFieldKeys = ["population", "exposure", "comparison", "outcomes", "time_frame", "species", "strain", "sex"];
 
 function lcPath(id, suffix = "") {
   return "/api/research-projects/" + encodeURIComponent(id) + suffix;
@@ -36,8 +23,13 @@ function lcStatus(status) {
   return '<span class="badge ' + tone + '">' + escapeHTML(label(status)) + '</span>';
 }
 
+function lcStages(p) {
+  return p.study_flow.stages;
+}
+
 function nextStage(p) {
-  return Object.keys(journey).find(key => p.stages[key].status !== "done");
+  return Object.keys(lcStages(p)).find(key => p.stages[key].status !== "done" &&
+    (key !== "simulate" || p.study_flow.simulate));
 }
 
 function lifecycleMatches(p, filter) {
@@ -47,10 +39,10 @@ function lifecycleMatches(p, filter) {
 
 function stageStrip(p) {
   const next = nextStage(p);
-  return '<span class="lc-strip">' + Object.keys(journey).map(key =>
+  return '<span class="lc-strip">' + Object.entries(lcStages(p)).map(([key, stage]) =>
     '<span class="' + (key === next ? "lc-current" : p.stages[key].status === "done" ? "lc-finished" : "") +
-    '" title="' + escapeHTML(journey[key][0] + " · " + p.stages[key].status) + '"' +
-    (key === next ? ' aria-current="step"' : '') + '>' + journey[key][0] + '</span>').join("") + '</span>';
+    '" title="' + escapeHTML(stage.name + " · " + p.stages[key].status) + '"' +
+    (key === next ? ' aria-current="step"' : '') + '>' + escapeHTML(stage.name) + '</span>').join("") + '</span>';
 }
 
 function lifecycleFolder(p) {
@@ -61,19 +53,77 @@ function lifecycleFolder(p) {
     '</span><span class="folder-pocket" aria-hidden="true"></span></span></a></li>';
 }
 
+function studyTypeCards(types) {
+  const pictures = {lab_animal:"⚗", clinical_retrospective:"▤", survey_population:"☷", prospective_clinical:"✚"};
+  return types.map(type => {
+    const id = escapeHTML(type.id), name = escapeHTML(type.name);
+    const card = '<span class="lc-intake-picture" aria-hidden="true">' + (pictures[type.id] || "✦") + '</span>' +
+      '<span class="lc-intake-label"><strong>' + name + '</strong><span>' + escapeHTML(type.description) + '</span>' +
+      (type.available ? '' : '<small>Coming soon</small>') + '</span>';
+    return type.available ?
+      '<button type="button" class="lc-intake-card" data-study-type="' + id + '" data-study-name="' + name + '">' + card + '</button>' :
+      '<div class="lc-intake-card" data-study-preview="' + id + '">' + card + '</div>';
+  }).join("");
+}
+
+async function loadStudyTypeCards(form) {
+  const cards = form.querySelector(".lc-study-cards");
+  cards.innerHTML = '<p role="status">Loading study types…</p>';
+  const loading = cards.firstElementChild;
+  try {
+    const types = await api("/api/research-projects/study-types");
+    if (!loading.isConnected || !form.closest("dialog").open) return;
+    cards.innerHTML = studyTypeCards(types);
+  } catch {
+    if (loading.isConnected) cards.innerHTML = '<p role="alert">Study types could not load.</p>' +
+      '<button type="button" class="secondary" data-intake-retry>Try again</button>';
+  }
+}
+
+function intakeStep(form, type = "", name = "") {
+  form.elements.study_type.value = type;
+  form.querySelector("#study-type-step").hidden = Boolean(type);
+  form.querySelector("#project-question-step").hidden = !type;
+  form.querySelector("#question-heading").textContent = type ? "Start with your question" : "What kind of study is this?";
+  form.querySelector("[data-intake-choice]").textContent = name;
+  form.querySelector(".form-error").textContent = "";
+  form.elements.question.disabled = !type;
+}
+
 function openLifecycleIntake() {
   const dialog = document.querySelector("#question-dialog");
-  dialog.querySelector(".form-error").textContent = "";
+  if (dialog.open) return;
+  const form = dialog.querySelector("form");
+  form.reset();
+  intakeStep(form);
   dialog.showModal();
-  dialog.querySelector("textarea").focus();
+  form.querySelector("#question-heading").focus();
+  loadStudyTypeCards(form);
 }
+
+document.querySelector("#question-form").addEventListener("click", event => {
+  const form = event.currentTarget;
+  const card = event.target.closest("button[data-study-type]");
+  if (card) {
+    intakeStep(form, card.dataset.studyType, card.dataset.studyName);
+    form.elements.question.focus();
+  } else if (event.target.closest("[data-intake-back]")) {
+    const previous = [...form.querySelectorAll("button[data-study-type]")].find(card =>
+      card.dataset.studyType === form.elements.study_type.value);
+    intakeStep(form);
+    previous?.focus();
+  } else if (event.target.closest("[data-intake-retry]")) loadStudyTypeCards(form);
+});
 
 document.querySelector("#question-form").addEventListener("submit", async event => {
   event.preventDefault();
   const form = event.currentTarget, button = form.querySelector('[type="submit"]');
+  if (button.disabled || !form.elements.study_type.value) return;
   button.disabled = true;
   try {
-    const p = await api("/api/research-projects", {question: form.elements.question.value.trim()});
+    const p = await api("/api/research-projects", {
+      question: form.elements.question.value.trim(), study_type: form.elements.study_type.value,
+    });
     form.closest("dialog").close();
     form.reset();
     lifecycleProjects.unshift(p);
@@ -108,23 +158,26 @@ function pieceRow(piece, owner) {
 
 function journeyView(p) {
   const next = nextStage(p);
-  const cards = Object.entries(journey).map(([key, [title, purpose, output]]) => {
+  const cards = Object.entries(lcStages(p)).map(([key, {name, help, output}]) => {
     const stage = p.stages[key], available = key === "ask" || key === "know" && Boolean(p.confirmed_at) ||
-      key === "design" && (p.stages.know.status === "done" || Boolean(p.experiment_design)) ||
-      key === "simulate" && Boolean(p.experiment_design?.versions?.length);
+      key === "design" && p.study_flow.design_available && (p.stages.know.status === "done" || Boolean(p.experiment_design)) ||
+      key === "simulate" && p.study_flow.simulate && Boolean(p.experiment_design?.versions?.length);
+    const title = escapeHTML(name);
     const action = stage.status === "done" ? "Review" : stage.status === "not started" ? "Start" : "Continue";
     return '<li class="panel lc-stage' + (key === next ? " current" : "") + '"><div><h2>' + title + '</h2>' + lcStatus(stage.status) +
-      '</div><p>' + purpose + '</p><p class="lc-output"><b>Output</b> ' + escapeHTML(stage.summary || output) + '</p>' +
+      '</div><p>' + escapeHTML(help) + '</p><p class="lc-output"><b>Output</b> ' + escapeHTML(stage.summary || output) + '</p>' +
       (stage.by ? '<small>' + escapeHTML(stage.by) + '</small>' : '') +
       (available ? '<a class="' + (key === next ? "primary" : "secondary") + '" href="' + lcHref(p.id, key) +
         '" aria-label="' + action + ' ' + title + '">' + action + '</a>' :
-        '<button type="button" class="secondary" disabled>' + ({know:"Confirm Ask first",design:"Finish Know first",simulate:"Lock a design first"}[key] || "Later milestone") + '</button>') + '</li>';
+        '<button type="button" class="secondary" disabled>' + ({know:"Confirm Ask first",
+          design:p.study_flow.design_available ? "Finish Know first" : "Coming soon",
+          simulate:p.study_flow.simulate ? "Lock a design first" : "Coming soon"}[key] || "Coming soon") + '</button>') + '</li>';
   }).join("");
   return lcHeader(p) + '<div class="lc-project-layout"><section><h2 class="lc-group-title">Research journey</h2>' +
     '<ol class="lc-journey">' + cards + '</ol></section><aside>' +
     lcPanel("Project pieces", (p.pieces.length ? '<ul class="recent">' + p.pieces.map(piece => pieceRow(piece, p)).join("") + '</ul>' :
       '<p>Keep related studies, datasets and reviews together here.</p>') +
-      '<div class="split-line"><button class="secondary" data-lc="analyse">Analyse a dataset</button>' +
+      '<div class="split-line">' + (p.study_flow.simulate ? '<button class="secondary" data-lc="analyse">Analyse a dataset</button>' : '') +
       '<button class="quiet" data-lc="link">Link existing work</button></div>') + '</aside></div>';
 }
 
@@ -138,8 +191,8 @@ function askView(p, locked) {
     (by ? '<p class="lc-by">' + escapeHTML(by) + '</p>' : '') +
     (draft.reason ? '<p>' + escapeHTML(draft.reason) + '</p>' : '') +
     (!locked ? '<div class="split-line"><button type="button" class="secondary" data-lc="draft">Suggest fields with OpenAI</button></div>' : '') +
-    '<form id="lc-ask"><div class="lc-fields">' + Object.entries(askFields).map(([key, title]) =>
-      '<label>' + title + '<input name="' + key + '" maxlength="300" value="' + escapeHTML(fields[key]) + '"' + readOnly + '></label>').join("") +
+    '<form id="lc-ask"><div class="lc-fields">' + Object.entries(p.study_flow.question_fields).map(([key, title]) =>
+      '<label>' + escapeHTML(title) + '<input name="' + key + '" maxlength="300" value="' + escapeHTML(fields[key]) + '"' + readOnly + '></label>').join("") +
     '</div><div class="lc-query"><label>Exact PubMed query<textarea rows="3" name="query" maxlength="1000"' + readOnly + '>' +
     escapeHTML(p.query || draft.query || "") + '</textarea></label>' +
     (locked ? '<p>Start a new project to test different search terms.</p>' :
@@ -376,6 +429,12 @@ async function openLifecycle(id, stage) {
         '<a class="secondary" href="' + lcHref(p.id, "know") + '">Back to the evidence map</a>' +
         '<div id="lc-screening">' + screeningView(review, job) + '</div>';
     }
+    else if ((stage === "design" && !p.study_flow.design_available) || (stage === "simulate" && !p.study_flow.simulate)) {
+      content.innerHTML = lcHeader(p, p.study_flow.name) + lcPanel("Start with the published evidence",
+        '<p>The chart-review protocol and literature comparison are coming soon.</p>' +
+        '<a class="primary" href="' + lcHref(p.id, p.confirmed_at ? "know" : "ask") + '">' +
+        (p.confirmed_at ? 'Open Know' : 'Open Ask') + '</a>');
+    }
     else if (stage === "design") await openDesignStage(p, live, hash.split("/")[3]);
     else if (stage === "simulate" && hash.split("/")[3] === "dose-response") await openDoxEF(p,live);
     else if (stage === "simulate") await openSimulationStage(p, live, hash.split("/")[3] === "playback");
@@ -427,7 +486,7 @@ function pollKnow(p, live) {
 }
 
 function askData(form) {
-  return Object.fromEntries(Object.keys(askFields).map(key => [key, form.elements[key].value.trim()]));
+  return Object.fromEntries(askFieldKeys.map(key => [key, form.elements[key]?.value.trim() || ""]));
 }
 
 function selectedLifecycle() {
@@ -737,7 +796,7 @@ function cellDetail(map, rows, i, j, partial = false) {
     '</span>' : '') + '<h3>' + escapeHTML(endpoint) + '</h3><p>' +
     escapeHTML([row.species, contextLine(row)].filter(Boolean).join(' · ')) + '</p><p><strong>' + evidence + '</strong></p>' +
     (review.reason ? '<p>' + escapeHTML(review.reason) + '</p>' : '') + citations + plan +
-    (ranked && !partial && review.plan_id && lifecycleProject ? '<p><a class="primary" href="' +
+    (ranked && !partial && review.plan_id && lifecycleProject?.study_flow?.design_available ? '<p><a class="primary" href="' +
       lcHref(lifecycleProject.id, "design/" + review.plan_id) + '">Design a study for this comparison</a></p>' : '') +
     (index >= 0 ? '<button type="button" class="secondary" data-gap-phrase="' + index +
       '">Describe this evidence gap with OpenAI</button><p role="status"></p>' : '') +
@@ -892,7 +951,9 @@ document.addEventListener("click", async event => {
       finally { controls.forEach(el => { el.disabled = false; }); }
       if (!ownsView()) return;
       lifecycleProject = {...p, question_draft:result};
-      for (const [key, value] of Object.entries(result.fields)) document.querySelector("#lc-ask").elements[key].value = value;
+      for (const [key, value] of Object.entries(result.fields)) {
+        if (form.elements[key]) form.elements[key].value = value;
+      }
       document.querySelector("#lc-ask").elements.query.value = result.query;
       let source = button.closest(".panel-body").querySelector(".lc-by");
       if (!source) { source = document.createElement("p"); source.className = "lc-by"; button.parentNode.before(source); }
@@ -938,7 +999,7 @@ document.addEventListener("click", async event => {
 
 document.addEventListener("input", event => {
   const form = event.target.closest("#lc-ask");
-  if (form && Object.hasOwn(askFields, event.target.name) && form.elements.query.value) {
+  if (form && askFieldKeys.includes(event.target.name) && form.elements.query.value) {
     form.querySelector("#lc-query-help").textContent = "The structured fields changed. Build a new query or review the current terms below.";
   }
 });

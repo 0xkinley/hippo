@@ -10,7 +10,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 from urllib.parse import unquote, urlsplit
 
-from . import lifecycle
+from . import lifecycle, study_types
 from .evolution import POLICIES
 from .research import create_project, run_project
 from .storage import file_lock, read_json, research_package, sha256
@@ -311,25 +311,29 @@ def serve(store, port):
             payload = self.read_payload() if method == "POST" else {}
             if not parts:
                 if method == "POST":
-                    self.json_response(lifecycle.create(store, payload.get("question")), HTTPStatus.CREATED)
+                    project = lifecycle.create(store, payload.get("question"), payload.get("study_type", study_types.DEFAULT))
+                    self.json_response(lifecycle.present(project), HTTPStatus.CREATED)
                 else:
-                    self.json_response(lifecycle.projects(store))
+                    self.json_response([lifecycle.present(project) for project in lifecycle.projects(store)])
+                return
+            if parts == ["study-types"] and method == "GET":
+                self.json_response(study_types.onboarding())
                 return
             identifier, *action = parts
             project = lifecycle.load(store, identifier)
             folder = lifecycle.project_dir(store, identifier)
             if not action and method == "GET":
-                result = project
+                result = lifecycle.present(project)
             elif len(action) == 2 and action[0] == "stage" and method == "POST":
-                result = lifecycle.update_stage(store, identifier, action[1], payload, manual=True)
+                result = lifecycle.present(lifecycle.update_stage(store, identifier, action[1], payload, manual=True))
             elif action == ["ask", "draft"] and method == "POST":
                 result = lifecycle.propose(store, identifier)
             elif action == ["ask", "query"] and method == "POST":
-                result = {"query": lifecycle.build_query(payload.get("fields"))}
+                result = {"query": lifecycle.build_query(payload.get("fields"), project)}
             elif action == ["ask", "confirm"] and method == "POST":
-                result = lifecycle.confirm(store, identifier, payload)
+                result = lifecycle.present(lifecycle.confirm(store, identifier, payload))
             elif action == ["pieces"] and method == "POST":
-                result = lifecycle.add_piece(store, identifier, payload.get("kind"), payload.get("id"))
+                result = lifecycle.present(lifecycle.add_piece(store, identifier, payload.get("kind"), payload.get("id")))
             elif len(action) == 2 and action[0] == "screening" and method == "POST":
                 from . import know_job
 
@@ -352,6 +356,11 @@ def serve(store, port):
             elif action and action[0] in {"design", "simulate"}:
                 from . import design_workflow as workflow, experiment_design, virtual_mouse
 
+                config = study_types.for_project(project)
+                if action[0] == "design" and not config["design_available"]:
+                    raise ValueError("The chart-review protocol builder is coming soon. You can start with Ask and Know.")
+                if action[0] == "simulate" and not config["simulate"]:
+                    raise ValueError("Virtual mouse simulation is available for lab experiments.")
                 if method == "GET" and action == ["design"]:
                     result = experiment_design.state(store, identifier)
                 elif method == "GET" and action == ["design", "job"]:

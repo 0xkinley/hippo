@@ -8,8 +8,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from evolab import design_workflow, experiment_design, lifecycle, openai_review, screening, server
-from evolab.storage import Store, write_json
+from evolab import design_workflow, experiment_design, lifecycle, openai_review, screening, server, study_types
+from evolab.storage import Store, read_json, write_json
 
 
 def answer(data, model="test-model"):
@@ -112,6 +112,56 @@ class LifecycleTests(unittest.TestCase):
         fields = dict(self.fields, exposure="Does exercise protect against", species="human", population="")
         query = self.request(base + "/ask/query", {"fields": fields})[1]["query"]
         self.assertEqual(query, "(exercise) AND (memory) AND (human)")
+
+    def test_study_type_choices_and_clinical_workflow(self):
+        status, types = self.request("/study-types")
+        self.assertEqual(status, 200)
+        self.assertEqual([item["id"] for item in types if item["available"]], ["lab_animal", "clinical_retrospective"])
+        self.assertEqual([item["id"] for item in types if not item["available"]],
+                         ["survey_population", "prospective_clinical"])
+        question = "Does the recorded exposure affect patient outcomes?"
+        for choice in (None, [], "unknown", "survey_population", "prospective_clinical"):
+            self.assertEqual(self.request(data={"question": question, "study_type": choice})[0], 400)
+
+        status, project = self.request(data={"question": question, "study_type": "clinical_retrospective"})
+        self.assertEqual(status, 201)
+        config = study_types.for_project(project)
+        self.assertEqual(config["reporting_checklist"]["name"], "STROBE")
+        self.assertTrue(config["default_sensitive"])
+        self.assertIn("logistic_regression", config["allowed_analyses"])
+        flow = project["study_flow"]
+        self.assertEqual(flow["stages"]["simulate"]["name"], "Expected results")
+        self.assertFalse(flow["simulate"])
+        self.assertFalse(flow["design_available"])
+        self.assertNotIn("species", flow["question_fields"])
+        file = lifecycle.project_dir(self.store, project["id"]) / "project.json"
+        self.assertEqual(read_json(file)["study_type"], "clinical_retrospective")
+        self.assertNotIn("study_flow", read_json(file))
+        base = "/" + project["id"]
+        self.assertEqual(self.request(base + "/know")[1]["status"], "idle")
+        self.assertEqual(self.request(base + "/design")[0], 400)
+        self.assertEqual(self.request(base + "/simulate/run", {})[0], 400)
+        self.assertEqual(self.request(base + "/simulate/dose-response")[0], 400)
+        self.assertEqual(self.request(base + "/stage/simulate", {"status": "in progress"})[0], 400)
+        fields = dict(self.fields, population="adults", species="", exposure="exercise")
+        status, confirmed = self.request(base + "/ask/confirm", {"fields": fields, "query": "exercise AND adults"})
+        self.assertEqual(status, 200)
+        self.assertEqual(confirmed["study_flow"], flow)
+
+    def test_legacy_project_uses_lab_defaults_and_persists_them_on_edit(self):
+        base = self.project()
+        project = self.request(base)[1]
+        self.assertEqual(project["study_type"], "lab_animal")
+        self.assertEqual(study_types.for_project(project)["reporting_checklist"]["name"], "ARRIVE 2.0 Essential 10")
+        file = lifecycle.project_dir(self.store, project["id"]) / "project.json"
+        stored = read_json(file)
+        stored.pop("study_type")
+        write_json(file, stored)
+        self.assertEqual(self.request(base)[1], project)
+        self.assertEqual(self.request()[1], [project])
+        self.assertNotIn("study_type", read_json(file))
+        self.assertEqual(self.request(base + "/stage/ask", {"status":"in progress"})[0], 200)
+        self.assertEqual(read_json(file)["study_type"], "lab_animal")
 
     def test_pubmed_terms_are_concepts_instead_of_question_prose(self):
         base = self.project()

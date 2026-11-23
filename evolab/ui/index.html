@@ -59,11 +59,20 @@
 
   <dialog id="question-dialog" aria-labelledby="question-heading">
     <form id="question-form">
-      <div class="dialog-head"><h2 id="question-heading">New research project</h2><button class="close" type="button" data-close="question-dialog" aria-label="Close">×</button></div>
-      <label>What would you like to find out?<textarea name="question" rows="3" required minlength="5" maxlength="500" autofocus></textarea></label>
-      <p class="form-hint">Start with your own words. Next you can refine the question and choose which terms to search.</p>
-      <p class="form-error" role="alert"></p>
-      <footer class="dialog-actions"><button class="primary" type="submit">Create project</button></footer>
+      <div class="dialog-head"><h2 id="question-heading" tabindex="-1">What kind of study is this?</h2><button class="close" type="button" data-close="question-dialog" aria-label="Close">×</button></div>
+      <div id="study-type-step">
+        <div class="lc-study-cards"></div>
+      </div>
+      <div id="project-question-step" hidden>
+        <input type="hidden" name="study_type">
+        <p class="lc-intake-choice" data-intake-choice></p>
+        <label>What would you like to find out?<textarea name="question" rows="3" required minlength="5" maxlength="500" disabled></textarea></label>
+        <p class="form-error" role="alert"></p>
+        <footer class="dialog-actions">
+          <button class="quiet" type="button" data-intake-back>Change study type</button>
+          <button class="primary" type="submit">Create project</button>
+        </footer>
+      </div>
     </form>
   </dialog>
   <dialog id="research-dialog" aria-labelledby="research-heading">

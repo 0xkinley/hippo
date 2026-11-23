@@ -3,12 +3,12 @@
 import re
 from uuid import uuid4
 
-from . import openai_review, review_plan, search_concepts
+from . import openai_review, review_plan, search_concepts, study_types
 from .storage import file_lock, read_json, utc_now, write_json
 
-STAGES = ("ask", "know", "design", "simulate", "analyse", "write")
+STAGES = tuple(study_types.get(study_types.DEFAULT)["stages"])
 STATUSES = ("not started", "in progress", "done", "needs attention")
-FIELDS = ("population", "exposure", "comparison", "outcomes", "time_frame", "species", "strain", "sex")
+FIELDS = tuple(study_types.get(study_types.DEFAULT)["question_fields"])
 ASK_SEND = None
 FIELD_SCHEMA = {
     "type": "object", "additionalProperties": False,
@@ -29,25 +29,36 @@ def project_dir(store, identifier):
     return store.root / "research" / identifier
 
 
+def _load_project(path):
+    project = read_json(path)
+    project.setdefault("study_type", study_types.DEFAULT)
+    return project
+
+
 def load(store, identifier):
-    return read_json(project_dir(store, identifier) / "project.json")
+    return _load_project(project_dir(store, identifier) / "project.json")
 
 
 def projects(store):
-    entries = (read_json(p) for p in (store.root / "research").glob("*/project.json"))
+    entries = (_load_project(p) for p in (store.root / "research").glob("*/project.json"))
     return sorted(entries, key=lambda p: (p["created"], p["id"]), reverse=True)
 
 
-def create(store, question):
+def create(store, question, study_type=study_types.DEFAULT):
     question = text_field(question, "Your research question", 500, 5)
+    config = study_types.get(study_type)
     identifier = uuid4().hex[:12]
-    stages = {stage: {"status": "not started", "summary": ""} for stage in STAGES}
+    stages = {stage: {"status": "not started", "summary": ""} for stage in config["stages"]}
     stages["ask"] = {"status": "in progress", "summary": "Review the question and confirm the search terms."}
-    project = {"id": identifier, "question": question, "created": utc_now(), "stages": stages,
+    project = {"id": identifier, "question": question, "created": utc_now(), "stages": stages, "study_type": study_type,
                "pieces": [], "question_draft": None, "question_structured": None, "confirmed_at": None,
                "query": "", "question_by": "", "review_id": None}
     write_json(project_dir(store, identifier) / "project.json", project)
     return project
+
+
+def present(project):
+    return {**project, "study_flow": study_types.project_flow(project)}
 
 
 def update_stage(store, identifier, stage, payload, *, manual=False):
@@ -57,6 +68,9 @@ def update_stage(store, identifier, stage, payload, *, manual=False):
     folder = project_dir(store, identifier)
     with file_lock(folder / "project.lock", blocking=True):
         project = load(store, identifier)
+        config = study_types.for_project(project)
+        if (stage == "design" and not config["design_available"]) or (stage == "simulate" and not config["simulate"]):
+            raise ValueError("This stage is unavailable for your study type.")
         if manual and stage in ("design", "simulate"):
             if payload["status"] == "done" or project.get("experiment_design"):
                 raise ValueError("Use the Design or Simulate stage to update its verified work.")
@@ -71,17 +85,21 @@ def update_stage(store, identifier, stage, payload, *, manual=False):
         return project
 
 
-def validate_fields(data):
+def validate_fields(data, project=None):
     if not isinstance(data, dict) or set(data) != set(FIELDS):
         raise ValueError("Supply all eight question fields. Leave unspecified details blank.")
+    allowed = study_types.for_project(project or {})["question_fields"]
     fields = {key: text_field(data[key], key.replace("_", " ").capitalize(), 300) for key in FIELDS}
+    for key in FIELDS:
+        if key not in allowed:
+            fields[key] = ""
     if not any(fields[key] for key in ("population", "exposure", "outcomes", "species")):
         raise ValueError("Enter a population, exposure or outcome to search for.")
     return fields
 
 
-def build_query(data):
-    fields = validate_fields(data)
+def build_query(data, project=None):
+    fields = validate_fields(data, project)
     query = search_concepts.pubmed_query(
         (fields[key] for key in ("exposure", "outcomes", "species", "population")), group_each=True,
     )
@@ -103,19 +121,20 @@ def propose(store, identifier):
         "such as an agent-induced outcome. Put the agent in exposure and the observed condition in outcomes. "
         "Separate multiple exposures with commas. Keep outcomes at the level of detail stated in the question. "
         "Do not infer a comparator, measurement, duration, strain or sex. Use an empty string for every "
-        "unspecified field. Return the eight requested strings as JSON.\nQuestion: "
+        "unspecified field. Return all eight required strings as JSON. Leave fields outside this study's list blank.\n"
+        + "Applicable fields: " + ", ".join(study_types.for_project(project)["question_fields"]) + ".\nQuestion: "
         + project["question"]
     )
     try:
         raw, model = openai_review.ask(prompt, FIELD_SCHEMA, ASK_SEND)
-        fields = validate_fields(raw)
+        fields = validate_fields(raw, project)
         agent, outcome = search_concepts.induced_outcome(project["question"], fields["outcomes"])
         if agent:
             exposures = fields["exposure"]
             if not re.search(r"(?<!\w)" + re.escape(agent) + r"(?!\w)", exposures, re.I):
                 fields["exposure"] = text_field(", ".join(filter(None, (exposures, agent))), "Exposure", 300)
             fields["outcomes"] = outcome
-        query = build_query(fields)
+        query = build_query(fields, project)
         draft = {"fields": fields, "query": query, "by": openai_review.by(model), "reason": ""}
     except (OSError, ValueError, KeyError, TypeError) as error:
         # No inferred assignments when a structured model answer is unavailable.
@@ -133,11 +152,11 @@ def propose(store, identifier):
 
 
 def confirm(store, identifier, payload):
-    fields = validate_fields(payload.get("fields"))
     query = text_field(payload.get("query"), "PubMed query", 1000, 1)
     folder = project_dir(store, identifier)
     with file_lock(folder / "project.lock", blocking=True):
         project = load(store, identifier)
+        fields = validate_fields(payload.get("fields"), project)
         if project["question_structured"] == fields and project["query"] == query:
             return project
         if (folder / "know-job.json").exists():
