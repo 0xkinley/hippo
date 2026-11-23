@@ -109,6 +109,41 @@ class LifecycleTests(unittest.TestCase):
         query = self.request(base + "/ask/query", {"fields": fields})[1]["query"]
         self.assertEqual(query, "(exercise) AND (memory) AND (human)")
 
+    def test_reading_plan_checkmarks_follow_the_comparison_and_sources(self):
+        base, other_project = self.project(), self.project()
+        contexts, sources = ["morning", "evening"], ["123"]
+
+        def map_for_project(*args, **kwargs):
+            return {"matrix": {"columns": ["recall"], "rows": [
+                {"time_point": time, "cells": [{"review": {"priority": "check", "reason": "Read the paper.",
+                 "steps": ["Read the cited paper.", "Check other terms."], "related_pmids": list(sources)}}]}
+                for time in contexts]}}
+
+        with patch("evolab.evidence.gap_map", side_effect=map_for_project), \
+                patch("evolab.know_job.status", return_value={"status": "done"}) as status:
+            route = base + "/gap"
+            def read(project=base):
+                rows = self.request(project + "/gap")[1]["matrix"]["rows"]
+                return next(row for row in rows if row["time_point"] == "morning")["cells"][0]["review"]
+
+            plan_id = read()["plan_id"]
+            step = {"plan_id": plan_id, "step": 0, "checked": True}
+            self.assertEqual(self.request(route + "/plan", step), (200, {"plan_id": plan_id, "completed": [0]}))
+            self.assertEqual(self.request(route + "/plan", step)[1]["completed"], [0])
+            contexts.reverse()
+            self.assertEqual(read()["completed"], [0])
+            self.assertEqual(read(other_project)["completed"], [])
+            self.assertEqual(self.request(route + "/plan", {**step, "step": 1})[1]["completed"], [0, 1])
+            self.assertEqual(self.request(route + "/plan", {**step, "checked": False})[1]["completed"], [1])
+            for fields in ({"step": -1}, {"step": 2}, {"step": True}, {"checked": "yes"}):
+                self.assertEqual(self.request(route + "/plan", {**step, **fields})[0], 400)
+            status.return_value = {"status": "running"}
+            self.assertEqual(self.request(route + "/plan", step)[0], 400)
+            status.return_value = {"status": "done"}
+            sources.append("456")
+            self.assertEqual(read()["completed"], [])
+            self.assertEqual(self.request(route + "/plan", step)[0], 400)
+
     def test_ai_outage_is_recoverable_without_losing_project(self):
         base = self.project()
         with patch.object(lifecycle, "ASK_SEND", side_effect=OSError("unavailable")):

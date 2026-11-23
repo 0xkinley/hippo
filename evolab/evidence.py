@@ -342,6 +342,12 @@ def _specified(*values):
     return all(v not in unknown for v in values)
 
 
+def _comparable(key):
+    intervention, comparator, time_point, species, system = key
+    return (_specified(intervention, comparator, time_point) and species in {"mouse", "rat", "human", "cells"}
+            and (species != "cells" or _specified(system) and system not in {"cells", "cell line", "cell culture"}))
+
+
 def _human_dataset(dataset):
     organisms = dataset.get("organism") or ""
     if isinstance(organisms, list):
@@ -378,6 +384,117 @@ def _combination_gaps(grid, labels, limit=40):
     return gaps, False
 
 
+class _ReviewGuide:
+    """Prioritize what to read next using only the publications admitted to the matrix."""
+
+    def __init__(self, grid, labels, rows):
+        self.labels = labels
+        self.clear = {r["pmid"] for r in rows if r.get("confidence") in {"medium", "high"}}
+        self.nearby = defaultdict(set)
+        self.reported_times = defaultdict(set)
+        self.by_system = defaultdict(set)
+        self.row_papers = defaultdict(set)
+        self.endpoint_words = {e: set(re.findall(r"[^\W_]+", e)) - {"a", "an", "the", "of", "in", "and", "or", "to", "with"}
+                               for e in labels["endpoint"]}
+        for key, outcomes in grid.items():
+            for endpoint, directions in outcomes.items():
+                pmids = set().union(*directions.values())
+                self.row_papers[key].update(pmids)
+                self.by_system[key[3:], endpoint].update(pmids)
+                if _comparable(key) and not re.search(r"\bor\b", key[1]):
+                    for axis in range(3):
+                        self.nearby[self.signature(key, axis), endpoint].update(pmids)
+                    self.reported_times[self.signature(key, 2), endpoint].add(labels["time_point"][key[2]])
+
+    @staticmethod
+    def signature(key, axis):
+        # The wildcard replaces one of intervention, comparator or time. Species and cell system must match.
+        return key[:axis] + (None,) + key[axis + 1:]
+
+    def cell(self, key, endpoint, outcomes, candidates, papers):
+        target = self.labels["endpoint"][endpoint]
+        context = _context(key, self.labels)
+        arm = context["intervention"] or "the intervention"
+        control = context["comparator"] or "the comparison group"
+        search = f'Search for “{target}” and its synonyms with “{arm}” and “{control}”.'
+        record = "Record the search terms and any papers that report this exact comparison, including a null result."
+
+        def result(priority, reason, references, *steps):
+            return {"priority": priority, "reason": reason, "related_pmids": sorted(references), "steps": list(steps)}
+
+        if papers:
+            return result("reported", "The cited publications report this outcome for this comparison.", [],
+                          f'Open the cited papers and locate the passage for “{target}”.',
+                          "Check the groups, timing and measurement against the full text.",
+                          "Record any correction alongside its source.")
+        if candidates is not None and endpoint not in candidates:
+            return result("unlinked", "The separate intervention reports provide no basis for this pairing at this outcome.",
+                          [], "Choose an outcome measured for both component interventions.",
+                          "Check that the comparator, population and time point match.",
+                          "Search for reports of the combined intervention.")
+
+        components = set(candidates[endpoint]) if candidates is not None else set()
+        row_papers = self.row_papers.get(key, set())
+        nearby = [self.nearby.get((self.signature(key, axis), endpoint), set()) for axis in range(3)]
+        closest = set().union(*nearby)
+        if candidates is not None:
+            closest = components
+        related = closest or self.by_system.get((key[3:], endpoint), set())
+        if not _specified(endpoint):
+            return result("defer", "The extracted outcome has no specific measurement name.", related,
+                          "Open the full text and identify the outcome and its unit.",
+                          "Update the extraction with the specific measurement if the source supports it.",
+                          "Recheck the map once the outcome has a usable name.")
+
+        words = self.endpoint_words[endpoint]
+        for other in sorted(outcomes):
+            other_words = self.endpoint_words[other]
+            common = words & other_words
+            contained = len(common) >= 2 and (common == words or common == other_words)
+            close_wording = len(common) >= 3 and len(common) >= .6 * len(words | other_words)
+            if contained or close_wording:
+                label = self.labels["endpoint"][other]
+                references = set().union(*outcomes[other].values())
+                return result("check", f'This comparison already reports a similarly named outcome, “{label}”.',
+                              references, f'Compare “{label}” with “{target}” in the cited full text.',
+                              "Check measurement definitions, units and timing. Record whether the names describe the same outcome.",
+                              "Correct the extraction if both names describe the same measurement.")
+        if bundled_endpoint(target):
+            return result("defer", "The extracted label groups several measurements. A narrower outcome would be easier to check.",
+                          related, f'Find the individual measurements grouped under “{target}”.',
+                          "Select one measure and verify its definition against the source.", search)
+        if not _comparable(key) or re.search(r"\bor\b", key[1]):
+            return result("check" if row_papers else "defer",
+                          "The record leaves the exact comparison, timing or population open.",
+                          row_papers or related, "Find the source description of the groups, population and timing.",
+                          "Update the extraction only where the source identifies the groups or timing.", search)
+        if closest:
+            if candidates is not None:
+                reason = "The component interventions were reported separately for this outcome with matching comparator, species and time-point labels."
+                first = "Read the component reports and check whether a combined group appears in their full texts."
+            else:
+                differing = [name for name, pmids in zip(("intervention", "comparator", "time point"), nearby) if pmids]
+                reason = ("The same outcome was reported in the same species or cell system. The comparison labels differ only in "
+                          + " or ".join(differing) + ".")
+                first = f'Check the full texts for “{target}” in the group receiving “{arm}” versus “{control}”.'
+                if differing == ["time point"]:
+                    times = sorted(self.reported_times[self.signature(key, 2), endpoint])
+                    reported = " or ".join(f'“{t}”' for t in times[:3])
+                    first = f'Compare the selected timing (“{context["time_point"]}”) with {reported} for “{target}”. Check whether the labels describe the same visit.'
+                    if len(closest) == 1 and closest <= row_papers:
+                        reason = "The same publication describes this comparison and reports the outcome under another time-point label."
+            if (closest.isdisjoint(self.clear) or (row_papers and row_papers.isdisjoint(self.clear))
+                    or (components and not components <= self.clear)):
+                return result("check", reason + " Some supporting extractions have low or unknown confidence.",
+                              closest | row_papers, first, "Verify the source passages before using these extractions.", search)
+            return result("explore", reason, closest, first, search, record)
+        if related:
+            return result("defer", "The reviewed abstracts report this outcome for the same species or cell system in more distant comparisons.",
+                          related, "Compare the groups and timing in the cited papers with the selected comparison.", search, record)
+        return result("defer", "The reviewed abstracts provide no matching outcome for this species or cell system.",
+                      row_papers, "Check which outcomes were measured in the papers describing this comparison.", search, record)
+
+
 def gap_map(rows, trials=(), geo=(), included_pmids=None):
     """Summarize distinct PMIDs per reported comparison; empty cells refer only to this reviewed corpus."""
     included = {r["pmid"] for r in rows} if included_pmids is None else set(included_pmids)
@@ -406,6 +523,7 @@ def gap_map(rows, trials=(), geo=(), included_pmids=None):
                 human_pmids.add(row["pmid"])
 
     candidates, limited = _combination_gaps(grid, labels)
+    guide = _ReviewGuide(grid, labels, rows)
     columns = sorted(labels["endpoint"])
     established, disagree, untested, matrix_rows, comparisons = [], [], [], [], []
     for key in [*sorted(grid), *sorted(candidates)]:
@@ -414,8 +532,7 @@ def gap_map(rows, trials=(), geo=(), included_pmids=None):
         if key in candidates:
             context["derived"] = True
         intervention, comparator, time_point, species, system = key
-        comparable = (_specified(intervention, comparator, time_point) and species not in ("unclear", "mixed", "other")
-                      and (species != "cells" or _specified(system) and system not in {"cells", "cell line", "cell culture"}))
+        comparable = _comparable(key)
         cells = []
         for endpoint in columns:
             entry = {**context, "endpoint": labels["endpoint"][endpoint]}
@@ -423,7 +540,8 @@ def gap_map(rows, trials=(), geo=(), included_pmids=None):
             papers = sorted(set().union(*directions.values()))
             observed = list(directions)
             direction = observed[0] if len(observed) == 1 else ("mixed" if observed else "empty")
-            cells.append({"count": len(papers), "direction": direction, "pmids": papers})
+            cells.append({"count": len(papers), "direction": direction, "pmids": papers,
+                          "review": guide.cell(key, endpoint, endpoints, candidates.get(key), papers)})
             if not papers:
                 if key not in candidates:
                     untested.append(entry)

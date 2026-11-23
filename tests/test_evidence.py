@@ -109,7 +109,8 @@ class EvidenceTests(unittest.TestCase):
         self.assertFalse(report["disagree"])
         columns = report["matrix"]["columns"]
         combo = next(r for r in report["matrix"]["rows"] if r["intervention"] == "extract plus activity")
-        self.assertEqual(combo["cells"][columns.index("mass")], {"count": 0, "direction": "empty", "pmids": []})
+        missing = combo["cells"][columns.index("mass")]
+        self.assertEqual((missing["count"], missing["direction"], missing["pmids"]), (0, "empty", []))
         self.assertTrue(any(g["intervention"] == combo["intervention"] and g["endpoint"] == "mass" for g in report["untested"]))
         data.append(example("16", direction="decrease"))
         revised = evidence.gap_map(data)
@@ -149,6 +150,58 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual([(g["intervention"], g["basis_pmids"]) for g in gaps], [("A + B", ["11", "12"])])
         rows.append(example("14", intervention="B plus A"))
         self.assertFalse([g for g in evidence.gap_map(rows)["untested"] if g.get("derived")])
+
+    def test_reading_priorities_reference_saved_papers_and_both_timing_labels(self):
+        def review_for(rows, time, endpoint, species="mouse"):
+            matrix = evidence.gap_map(rows)["matrix"]
+            row = next(r for r in matrix["rows"] if r["time_point"] == time and r["species"] == species and not r.get("derived"))
+            return row["cells"][matrix["columns"].index(endpoint)]["review"]
+
+        row = example("11", endpoint="width", time_point="day one")
+        row["findings"].append({**FINDING, "endpoint": "mass", "time_point": "day two"})
+        other = example("12", endpoint="velocity", species="rat", time_point="day two")
+        rows = [row, other]
+        lead = review_for(rows, "day one", "mass")
+        self.assertEqual((lead["priority"], lead["related_pmids"]), ("explore", ["11"]))
+        self.assertIn("same publication", lead["reason"])
+        self.assertIn("day one", lead["steps"][0])
+        self.assertIn("day two", lead["steps"][0])
+        self.assertEqual(len(lead["steps"]), 3)
+        self.assertEqual(review_for(rows, "day one", "width")["priority"], "reported")
+        distant = review_for(rows, "day one", "velocity")
+        self.assertEqual(distant["priority"], "defer")
+        self.assertNotIn("12", distant["related_pmids"])
+        row["confidence"] = "low"
+        self.assertEqual(review_for(rows, "day one", "mass")["priority"], "check")
+
+    def test_unclear_or_similarly_named_endpoints_need_verification(self):
+        first = example("11", endpoint="cardiac function", time_point="day one")
+        second = example("12", endpoint="cardiac function parameters", time_point="day two")
+        third = example("13", endpoint="mass and length", time_point="day two")
+        hidden = example("14", comparator="", endpoint="width", time_point="day one")
+        matrix = evidence.gap_map([first, second, third, hidden])["matrix"]
+        row = next(r for r in matrix["rows"] if r["time_point"] == "day one" and r["comparator"] == "vehicle")
+        by_endpoint = dict(zip(matrix["columns"], row["cells"]))
+        similar = by_endpoint["cardiac function parameters"]["review"]
+        self.assertEqual((similar["priority"], similar["related_pmids"]), ("check", ["11"]))
+        self.assertIn("similarly named", similar["reason"])
+        self.assertEqual(by_endpoint["mass and length"]["review"]["priority"], "defer")
+        unclear = next(r for r in matrix["rows"] if not r["comparator"])
+        self.assertEqual(unclear["cells"][matrix["columns"].index("cardiac function")]["review"]["priority"], "check")
+
+    def test_synthetic_combinations_offer_only_grounded_outcomes(self):
+        rows = [example("11", intervention="A"), example("12", intervention="B"),
+                example("13", intervention="A", endpoint="velocity")]
+        matrix = evidence.gap_map(rows)["matrix"]
+        combo = next(r for r in matrix["rows"] if r.get("derived"))
+        cells = dict(zip(matrix["columns"], combo["cells"]))
+        supported = cells["mass"]["review"]
+        self.assertEqual((supported["priority"], supported["related_pmids"]), ("explore", ["11", "12"]))
+        self.assertEqual(cells["velocity"]["review"]["priority"], "unlinked")
+        rows[1]["confidence"] = "low"
+        matrix = evidence.gap_map(rows)["matrix"]
+        combo = next(r for r in matrix["rows"] if r.get("derived"))
+        self.assertEqual(combo["cells"][matrix["columns"].index("mass")]["review"]["priority"], "check")
 
     def test_related_records_and_cell_lines(self):
         row = evidence.extract_record({**RECORD, "types": ["Duplicate Publication"]}, fake(OUTPUT))

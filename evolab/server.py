@@ -338,14 +338,15 @@ def serve(store, port):
                     result = know_job.stop(store, identifier)
                 else:
                     raise FileNotFoundError(self.path)
-            elif action in (["evidence"], ["gap"], ["gap", "phrase"]) or (len(action) == 2 and action[0] == "evidence"):
-                from . import evidence, know_job, pubmed_review, screening
+            elif action in (["evidence"], ["gap"], ["gap", "phrase"], ["gap", "plan"]) or (len(action) == 2 and action[0] == "evidence"):
+                from . import evidence, know_job, opportunity_plan, pubmed_review, screening
 
                 review = pubmed_review.view(store, project["review_id"]) if project["review_id"] else {}
                 included = {row["pmid"]: row["digest"] for row in review.get("rows", [])
                             if row["status"] == "included" and screening.is_decision(row, openai_review.is_author)}
                 wording = method == "POST" and action == ["gap", "phrase"]
-                if (method == "GET" and len(action) == 1) or wording:
+                checking = method == "POST" and action == ["gap", "plan"]
+                if (method == "GET" and len(action) == 1) or wording or checking:
                     rows = evidence.current_rows(folder, included)
                     if action[0] == "gap":
                         sources = know_job.resources(store, identifier)
@@ -357,6 +358,12 @@ def serve(store, port):
                             if gap not in result["untested"]:
                                 raise ValueError("Choose an empty comparison from the current evidence map.")
                             result = gap_wording.cached_phrase(folder, gap)
+                        else:
+                            plans = opportunity_plan.attach(folder, result["matrix"])
+                            if checking:
+                                if know_job.status(store, identifier)["status"] != "done":
+                                    raise ValueError("Finish the evidence search to save a reading plan.")
+                                result = opportunity_plan.set_step(folder, plans, payload)
                     else:
                         result = rows
                 elif method == "POST" and len(action) == 2 and action[1] in included:

@@ -1,0 +1,128 @@
+const assert = require("node:assert/strict");
+const {readFileSync} = require("node:fs");
+const path = require("node:path");
+const test = require("node:test");
+const vm = require("node:vm");
+
+function escapeHTML(value) {
+  const entities = {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"};
+  return String(value ?? "").replace(/[&<>"']/g, character => entities[character]);
+}
+
+const document = {addEventListener() {}, querySelector() { return document; }};
+const ui = vm.createContext({
+  document, URL, escapeHTML,
+  tip: escapeHTML,
+  label: value => String(value),
+});
+vm.runInContext(readFileSync(path.join(__dirname, "../evolab/ui/lifecycle.js"), "utf8"), ui);
+
+const comparison = {
+  intervention: "Reading", comparator: "Rest", species: "human", cell_system: "", time_point: "1 hour",
+};
+const steps = [
+  "Inspect the source passage for the recall measure.",
+  "Search for alternate names for the recall task.",
+  "Record which full texts measured delayed recall.",
+];
+function cell(priority, options = {}) {
+  return {
+    count: 0, pmids: [], direction: "empty", ...options,
+    review: {priority, reason: "A related paper measured the same outcome in another group.",
+      related_pmids: ["12345"], steps, ...options.review},
+  };
+}
+
+test("the shortlist prioritizes actionable gaps and filters out direct and unsupported cells", () => {
+  const matrix = {
+    columns: ["Processing speed", "Word recall", "Reading span", "Late recall", "Early recall"],
+    rows: [{...comparison, cells: [
+      cell("defer"), cell("reported", {count: 1, pmids: ["21111"], direction: "increase"}),
+      cell("unlinked"), cell("check"), cell("explore"),
+    ]}],
+  };
+  const list = ui.opportunityList(matrix, "all", 0);
+  assert.ok(list.indexOf("Early recall") >= 0);
+  assert.ok(list.indexOf("Early recall") < list.indexOf("Late recall"));
+  assert.ok(list.indexOf("Late recall") < list.indexOf("Processing speed"));
+  assert.doesNotMatch(list, /Word recall|Reading span/);
+  const deferred = ui.opportunityList(matrix, "defer", 0);
+  assert.match(deferred, /Processing speed/);
+  assert.doesNotMatch(deferred, /Early recall|Late recall/);
+});
+
+test("a large opportunity list remains browsable without rendering every card at once", () => {
+  const columns = Array.from({length: 107}, (_, i) => "Measure " + String(i).padStart(3, "0"));
+  const matrix = {columns, rows: [{...comparison, cells: columns.map(() => cell("check"))}]};
+  const first = ui.opportunityList(matrix, "all", 0);
+  const second = ui.opportunityList(matrix, "all", 1);
+  const titlesOn = page => columns.filter(title => page.includes(title));
+  const a = titlesOn(first), b = titlesOn(second);
+  assert.ok(a.length > 0 && a.length <= 10);
+  assert.ok(b.length > 0 && b.length <= 10);
+  assert.ok(a.every(title => !b.includes(title)));
+});
+
+test("the Know page offers one explorer and labels rankings from an unfinished review", async () => {
+  const matrix = {columns: ["Recall"], rows: [{...comparison, cells: [cell("check")]}]};
+  const map = {matrix, established: [], disagree: [], untested: [{...comparison, endpoint: "Recall"}],
+    reviewer: [], human: {comparisons: [], pmids: [], trials: [], geo: []}};
+  const data = {gap: map, evidence: [], resources: {geo: [], openml: []}};
+  ui.api = async url => data[url.split("/").at(-1)];
+  await ui.loadMap({id: "local"}, () => true);
+  const page = document.innerHTML;
+  assert.equal((page.match(/id="lc-map-explorer"/g) || []).length, 1);
+  assert.match(page, /data-map-view="matrix"/);
+  assert.match(page, /data-map-view="opportunities"/);
+  assert.match(page, /incomplete|partial results/i);
+  assert.match(page, /no direct evidence in this review/i);
+  assert.doesNotMatch(page, /What nobody has tested|show \d+ more gaps|0 · gap/i);
+});
+
+test("the selected opportunity shows its evidence, starting plan and saved checks", () => {
+  const planId = "00112233445566778899aabbccddeeff";
+  const endpoint = "Recall <delayed>";
+  const review = {reason: "This outcome was measured with a different comparator.",
+    plan_id: planId, completed: [1]};
+  const map = {matrix: {columns: [endpoint], rows: [{...comparison, cells: [cell("check", {review})]}]},
+    untested: [{...comparison, endpoint}]};
+  const rows = [{pmid: "12345", title: "Comparison source"}];
+  const detail = ui.cellDetail(map, rows, 0, 0);
+  assert.match(detail, /Recall &lt;delayed&gt;/);
+  assert.ok(detail.includes(review.reason));
+  assert.ok(detail.includes("https://pubmed.ncbi.nlm.nih.gov/12345/"));
+  assert.ok(steps.every(step => detail.includes(step)));
+  const checkboxes = detail.match(/<input\b[^>]*type="checkbox"[^>]*>/g) || [];
+  assert.equal(checkboxes.length, steps.length);
+  for (const [i, input] of checkboxes.entries()) {
+    assert.ok(input.includes('data-plan-id="' + planId + '"'));
+    assert.ok(input.includes('data-plan-step="' + i + '"'));
+    assert.equal(/\bchecked\b/.test(input), i === 1);
+  }
+  assert.match(detail, /1 of 3/);
+  assert.match(detail, /data-gap-phrase="0"/);
+  const provisional = ui.cellDetail(map, rows, 0, 0, true);
+  for (const checkbox of provisional.match(/<input\b[^>]*type="checkbox"[^>]*>/g) || []) {
+    assert.match(checkbox, /\bdisabled\b/);
+  }
+});
+
+test("direct evidence and unsupported synthetic pairings stay distinguishable", () => {
+  const reported = cell("reported", {count: 1, pmids: ["21111"], direction: "decrease",
+    review: {related_pmids: [], reason: "One publication reports this comparison."}});
+  const unsupported = cell("unlinked", {review: {steps: [], related_pmids: [], reason: "No source supports this pairing."}});
+  const map = {matrix: {columns: ["Recall"], rows: [
+    {...comparison, cells: [reported]},
+    {...comparison, intervention: "Reading + walking", derived: true, cells: [unsupported]},
+  ]}, untested: []};
+  const direct = ui.cellDetail(map, [{pmid: "21111", title: "Direct recall finding"}], 0, 0);
+  assert.ok(direct.includes("https://pubmed.ncbi.nlm.nih.gov/21111/"));
+  assert.match(direct, /1 paper reports this comparison in this review/i);
+  assert.doesNotMatch(direct, /data-gap-phrase/);
+  const unsupportedDetail = ui.cellDetail(map, [], 1, 0);
+  assert.ok(unsupportedDetail.includes(unsupported.review.reason));
+  assert.doesNotMatch(unsupportedDetail, /data-gap-phrase|data-plan-step|pubmed\.ncbi/);
+  const grid = ui.matrixTable(map.matrix, "all");
+  assert.match(grid, /decrease/i);
+  assert.doesNotMatch(grid, /0 · gap|What nobody has tested/i);
+});
