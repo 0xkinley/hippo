@@ -224,6 +224,8 @@ def _closest_means(intervals):
 def _power_estimate(design, inputs, scenario_n=None):
     from . import power
     options = dict(inputs, layout=design["layout"], alpha=design["alpha"], contrast=design.get("factorial_contrast", "interaction"))
+    if design["layout"] == "one_way":
+        options["method"] = "ordinary" if design.get("one_way_method") == "anova_tukey" else "welch"
     if any(not isinstance(inputs.get(k), list) or len(inputs[k]) != len(design["arms"]) for k in ("means", "sds")):
         raise ValueError("Enter one expected mean and animal SD for each group in the design.")
     if design["layout"] == "factorial_2x2":

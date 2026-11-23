@@ -1,0 +1,10 @@
+{
+  "source": "https://www.informatics.jax.org/downloads/reports/HOM_ProteinCoding.rpt",
+  "publisher": "Mouse Genome Informatics, The Jackson Laboratory",
+  "scope": "One-to-one protein-coding orthologs with MGI and HGNC identifiers",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "retrieved": "2026-11-23T16:44:22+00:00",
+  "source_last_modified": "2026-11-23T13:01:22+00:00",
+  "sha256": "3b4ad0bdad8e3ee04c2daeb86ce5f1303af505a31a8c7ca1978aef9a544cbc03",
+  "pair_count": 16536
+}

@@ -25,6 +25,7 @@ STATIC = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascri
           "/playback-figure.js": ("playback-figure.js", "text/javascript"),
           "/power.js": ("power.js", "text/javascript"), "/measurements.js": ("measurements.js", "text/javascript"),
           "/evo.js": ("evo.js", "text/javascript"),
+          "/lab.js": ("lab.js", "text/javascript"), "/lab.css": ("lab.css", "text/css"),
           "/lifecycle.js": ("lifecycle.js", "text/javascript"), "/lifecycle.css": ("lifecycle.css", "text/css")}
 
 
@@ -309,6 +310,9 @@ def serve(store, port):
                 raise ValueError("Open this research project's Know stage to run or resume its saved search.")
 
         def research_project(self, method, parts):
+            if len(parts) > 1 and parts[1] == "analyse":
+                self.lab_project(method, parts[0], parts[2:])
+                return
             payload = self.read_payload() if method == "POST" else {}
             if not parts:
                 if method == "POST":
@@ -566,7 +570,55 @@ def serve(store, port):
                         staged.unlink(missing_ok=True)
             self.json_response(status(store.root)[kind])
 
-        def read_payload(self):
+        def lab_project(self, method, identifier, action):
+            from . import lab_workflow, orthology
+
+            project = lifecycle.load(store, identifier)
+            if not study_types.for_project(project).get("analyse_available"):
+                raise ValueError("Lab analysis is available for lab experiments.")
+            if method == "GET":
+                if not action:
+                    result = lab_workflow.state(store, project)
+                elif len(action) == 2 and action[0] == "template":
+                    data = lab_workflow.template(store, project, action[1])
+                    self.send(data, "text/csv; charset=utf-8", filename=f"evolab-{action[1]}-template.csv")
+                    return
+                elif len(action) == 2 and action[0] == "result":
+                    result = lab_workflow.result_view(store, project, action[1])
+                elif len(action) == 4 and action[0] == "figure":
+                    query = urlsplit(self.path).query
+                    data, kind = lab_workflow.figure(store, project, *action[1:], query)
+                    ext = "txt" if action[-1] == "legend" else action[-1]
+                    mime = {"png": "image/png", "svg": "image/svg+xml", "pdf": "application/pdf", "txt": "text/plain; charset=utf-8"}[ext]
+                    stamp = {"real": "", "synthetic": "SYNTHETIC-", "simulated": "SIMULATED-"}[kind]
+                    filename = None if ext == "svg" and "preview=1" in query.split("&") else f"{stamp}evolab-figure.{ext}"
+                    self.send(data, mime, filename=filename)
+                    return
+                else:
+                    raise FileNotFoundError(self.path)
+            elif method == "POST":
+                big = lab_workflow.MAX_REQUEST if action in (["inspect"], ["confirm"]) else None
+                payload = self.read_payload(max_bytes=big)
+                if action == ["inspect"]:
+                    result = lab_workflow.inspect(store, project, payload)
+                elif action == ["confirm"]:
+                    result = lab_workflow.confirm(store, project, payload)
+                elif action == ["run"]:
+                    result = lab_workflow.run(store, project, payload)
+                elif len(action) == 2 and action[0] == "calibrate":
+                    result = lab_workflow.calibrate(store, project, action[1])
+                elif action == ["orthology", "refresh"]:
+                    try:
+                        result = orthology.refresh(store)
+                    except OSError as error:
+                        raise ValueError("The MGI report could not be refreshed. The saved copy is still available.") from error
+                else:
+                    raise FileNotFoundError(self.path)
+            else:
+                raise FileNotFoundError(self.path)
+            self.json_response(result)
+
+        def read_payload(self, *, max_bytes=None):
             if self.headers.get_content_type() != "application/json":
                 raise ValueError("Use application/json for project changes.")
             self.require_origin()
@@ -575,7 +627,7 @@ def serve(store, port):
             parts = urlsplit(self.path).path.strip("/").split("/")
             if len(parts) == 5 and parts[:2] == ["api", "research-projects"] and parts[3] == "evidence":
                 large_payload = True
-            limit = 2 * 1024 * 1024 if large_payload else 32_768
+            limit = max_bytes or (2 * 1024 * 1024 if large_payload else 32_768)
             if not 1 <= length <= limit:
                 raise ValueError("Request body is empty or exceeds the size limit.")
             payload = json.loads(self.rfile.read(length))

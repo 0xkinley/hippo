@@ -80,6 +80,9 @@ class ExperimentDesignTests(unittest.TestCase):
         self.assertEqual(lifecycle.load(self.store, self.pid)["stages"]["design"]["status"], "done")
         with self.assertRaisesRegex(ValueError, "Reload"):
             self.write(design.save, initial, d)
+        project = lifecycle.load(self.store, self.pid)
+        project["stages"]["analyse"] = {"status": "done", "summary": "Previous analysis saved."}
+        write_json(self.folder / "project.json", project)
         d2 = {**v1["design"], "primary_outcome": "Recall score"}
         with self.assertRaisesRegex(ValueError, "why the design"):
             self.write(design.lock, first, d2)
@@ -89,7 +92,9 @@ class ExperimentDesignTests(unittest.TestCase):
         self.assertEqual(len(second["versions"]), 2)
         self.assertEqual(second["versions"][1]["parent"], v1["fingerprint"])
         self.assertIn("scoring", second["versions"][1]["reason"])
-        self.assertEqual(lifecycle.load(self.store, self.pid)["stages"]["simulate"]["status"], "not started")
+        stages = lifecycle.load(self.store, self.pid)["stages"]
+        self.assertEqual(stages["simulate"]["status"], "not started")
+        self.assertEqual(stages["analyse"]["status"], "not started")
         unchanged = self.write(design.lock, second, second["versions"][1]["design"])
         self.assertEqual(len(unchanged["versions"]), 2)
         project = read_json(self.folder / "project.json")

@@ -44,6 +44,7 @@ STUDY_TYPES = {
                            "test_design_mismatch", "incomplete_arrive", "simulation_only_claim"),
         "simulate": True,
         "design_available": True,
+        "analyse_available": True,
         "default_sensitive": False,
     },
     "clinical_retrospective": {
@@ -82,6 +83,7 @@ STUDY_TYPES = {
                            "causal_claim_from_observational_data", "incomplete_strobe"),
         "simulate": False,
         "design_available": False,
+        "analyse_available": False,
         "default_sensitive": True,
     },
     "survey_population": {
@@ -117,4 +119,4 @@ def onboarding():
 
 def project_flow(project):
     config = for_project(project)
-    return {key: config[key] for key in ("name", "stages", "simulate", "design_available", "question_fields")}
+    return {key: config[key] for key in ("name", "stages", "simulate", "design_available", "analyse_available", "question_fields")}

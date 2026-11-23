@@ -125,6 +125,11 @@ def _validate(raw, gap, refs):
     if layout not in LAYOUTS:
         raise ValueError("Choose a supported study design.")
     design["layout"] = layout
+    if layout == "one_way":
+        one_way_method = raw.get("one_way_method", "welch_anova_games_howell")
+        if one_way_method not in ("welch_anova_games_howell", "anova_tukey"):
+            raise ValueError("Choose Welch or ordinary one-way ANOVA before locking the design.")
+        design["one_way_method"] = one_way_method
     if layout == "factorial_2x2":
         contrast = raw.get("factorial_contrast", "interaction")
         if contrast not in ("interaction", "main_a", "main_b"):
@@ -290,12 +295,17 @@ def _analysis(design):
                      "Group differences in change from the first to the final planned visit relative to " + groups[0]),
     }
     test, comparison = description[layout]
+    method_id = {"two_group": "welch_t", "one_way": "welch_anova_games_howell",
+                 "factorial_2x2": "factorial_anova", "repeated": "linear_mixed_model"}[layout]
+    if layout == "one_way" and design.get("one_way_method") == "anova_tukey":
+        method_id, test = "anova_tukey", "Ordinary one-way ANOVA with Tukey pairwise comparisons"
     contrast = design.get("factorial_contrast", "interaction")
     if layout == "factorial_2x2" and contrast in ("main_a", "main_b"):
         factor, other = ("A", "B") if contrast == "main_a" else ("B", "A")
         test = f"Two-way ANOVA with a prespecified marginal main-effect contrast for factor {factor}"
         comparison = f"Factor {factor} present versus absent, averaged equally over both levels of factor {other}"
     if design.get("strategy") == "replication" and layout == "two_group":
+        method_id = "blocked_linear_model"
         test = "Linear model with treatment and prespecified replication block"
         comparison += ", adjusted for replication block"
     outcomes = [design["primary_outcome"], *design["secondary_outcomes"]]
@@ -305,8 +315,16 @@ def _analysis(design):
                          (design["time_points"][-1] if design["time_points"] else "Assessment time pending"))
         row = {"outcome": outcome, "role": "secondary" if pos else "primary", "comparison": comparison,
                "assessment_time": analysis_time,
-               "test": test, "alpha": design["alpha"], "multiplicity": "Holm across secondary outcomes" if pos else "Single primary contrast"}
+               "method_id": method_id, "test": test, "alpha": design["alpha"],
+               "multiplicity": "Holm across secondary outcomes" if pos else "Single primary contrast"}
         assay = design["assays"][outcome]
+        if assay == "continuous" and layout != "repeated" and len(design["time_points"]) > 1:
+            row["longitudinal"] = {
+                "method_id": "linear_mixed_model",
+                "test": description["repeated"][0],
+                "comparison": "Group-by-visit interaction across the planned visits",
+                "multiplicity": "Holm across secondary outcomes and trajectories, plus Holm for visit comparisons",
+            }
         if assay == "qpcr":
             row["transformation"] = "Check reference gene stability, analyse ΔCt and report fold change as 2^(−ΔΔCt)."
         elif assay == "western":
@@ -396,13 +414,19 @@ def _power_basis(design):
                                        "assays", "reference_control")}
     if design["layout"] == "factorial_2x2":
         basis["factorial_contrast"] = design.get("factorial_contrast", "interaction")
+    if design["layout"] == "one_way":
+        basis["one_way_method"] = design.get("one_way_method", "welch_anova_games_howell")
     return basis
 
 
 def _same_protocol(previous, current):
     # Regenerating explanations or moving a matrix row does not change a locked protocol.
     fields = (*TEXT_FIELDS, "secondary_outcomes", "pmids", "candidate_id", "source_records", "strategy", "power")
+    def trajectories(design):
+        return {row["outcome"]: row["longitudinal"]["method_id"] for row in design.get("analysis_plan", [])
+                if row.get("longitudinal")}
     return (previous is not None and _power_basis(previous) == _power_basis(current)
+            and trajectories(previous) == trajectories(current)
             and all(previous.get(key) == current.get(key) for key in fields))
 
 
@@ -455,6 +479,8 @@ def _modify(store, identifier, payload, matrix, rows, *, locking, power_result, 
                 versions.append({**entry, "fingerprint": _hash(entry)})
                 project["stages"]["simulate"] = {"status": "not started",
                     "summary": f"Review predictions and power for locked design version {entry['version']}."}
+                project["stages"]["analyse"] = {"status": "not started",
+                    "summary": f"Bring in measurements for locked design version {entry['version']}."}
             saved.update(draft=None, draft_reason="", notice="")
         else:
             saved.update(draft=design, draft_reason=reason if previous and changed else "", notice="")

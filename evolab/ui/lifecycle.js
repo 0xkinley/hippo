@@ -24,8 +24,9 @@ function lcStages(p) {
 }
 
 function nextStage(p) {
+  const dataStarted = ["in progress", "done"].includes(p.stages.analyse?.status);
   return Object.keys(lcStages(p)).find(key => p.stages[key].status !== "done" &&
-    (key !== "simulate" || p.study_flow.simulate));
+    (key !== "simulate" || p.study_flow.simulate && !dataStarted));
 }
 
 function stageStrip(p) {
@@ -177,7 +178,7 @@ function pieceRow(piece, owner) {
 function journeyView(p, summary = {}) {
   const next = nextStage(p);
   const stages = lcStages(p);
-  const comesLater = key => key === "analyse" || key === "write" || key === "design" && !p.study_flow.design_available ||
+  const comesLater = key => key === "analyse" && !p.study_flow.analyse_available || key === "write" || key === "design" && !p.study_flow.design_available ||
     key === "simulate" && !p.study_flow.simulate;
   const progress = !next ? "All stages complete" : comesLater(next) ? "Next stage · " + stages[next].name + " (coming soon)" :
     "Current stage · " + stages[next].name;
@@ -186,7 +187,7 @@ function journeyView(p, summary = {}) {
     const coming = comesLater(key);
     const accessible = !coming && (key === "ask" || key === "know" && p.confirmed_at ||
       key === "design" && (p.stages.know.status === "done" || p.experiment_design) ||
-      key === "simulate" && design);
+      (key === "simulate" || key === "analyse") && design);
     const current = key === next && !coming;
     const status = coming ? "Coming soon" : p.stages[key].status === "done" ? "Done" :
       current ? "Current step" : accessible ? "Ready" : "Up next";
@@ -507,6 +508,8 @@ async function openLifecycle(id, stage) {
         }
         if (live() && ["running","stopping"].includes(job.status)) pollKnow(p, live);
       }
+    } else if (stage === "analyse" && p.study_flow.analyse_available) {
+      await openLabStage(p, live);
     } else if (stage === "analyse" || stage === "write") {
       const message = stage === "analyse" ? "Analysis tools are coming soon." : "Manuscript drafting is coming soon.";
       content.innerHTML = lcHeader(p, message, stage) + '<a class="primary" href="' + lcHref(p.id) + '">Return to your project</a>';

@@ -3,7 +3,7 @@
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-HOSTS = {"eutils.ncbi.nlm.nih.gov", "clinicaltrials.gov"}
+HOSTS = {"eutils.ncbi.nlm.nih.gov", "clinicaltrials.gov", "www.informatics.jax.org"}
 
 
 def allowed_host(url):

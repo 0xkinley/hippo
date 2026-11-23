@@ -54,6 +54,8 @@ function designAnalysis(d) {
       '<p>' + escapeHTML(row.comparison) + ' · ' + escapeHTML(row.assessment_time || "") + '</p><p>' + escapeHTML(row.test) + ' · α ' + escapeHTML(row.alpha) +
       ' · ' + escapeHTML(row.multiplicity) + '</p>' + (row.follow_up ? '<p>' + escapeHTML(row.follow_up) + '</p>' : '') +
       (row.transformation ? '<p>' + escapeHTML(row.transformation) + '</p>' : '') +
+      (row.longitudinal ? '<p><b>Secondary trajectory</b> · ' + escapeHTML(row.longitudinal.test) +
+        ' · ' + escapeHTML(row.longitudinal.multiplicity) + '</p>' : '') +
       '</li>').join("") + '</ul></details>';
 }
 
@@ -140,7 +142,12 @@ function designQuestion(d) {
     '><label>Primary factorial contrast<select name="factorial_contrast">' +
     [["interaction","Interaction between factors A and B"],["main_a","Main effect of factor A, averaged over B"],
       ["main_b","Main effect of factor B, averaged over A"]].map(([value,label]) => '<option value="' + value + '"' +
-      ((d.factorial_contrast || "interaction") === value ? ' selected' : '') + '>' + label + '</option>').join("") + '</select></label></div>';
+      ((d.factorial_contrast || "interaction") === value ? ' selected' : '') + '>' + label + '</option>').join("") + '</select></label></div>' +
+    '<div data-design-one-way' + (d.layout === "one_way" ? '' : ' hidden') +
+    '><label>Planned one-way analysis<select name="one_way_method">' +
+    '<option value="welch_anova_games_howell">Welch ANOVA and Games–Howell</option>' +
+    '<option value="anova_tukey"' + (d.one_way_method === "anova_tukey" ? ' selected' : '') +
+    '>Ordinary ANOVA and Tukey (common group variance)</option></select></label></div>';
 }
 
 function designGroups(d) {
@@ -230,6 +237,8 @@ function readStudyDesign(form, base) {
   data.alpha = form.elements.alpha.valueAsNumber;
   if (data.layout === "factorial_2x2") data.factorial_contrast = form.elements.factorial_contrast.value;
   else delete data.factorial_contrast;
+  if (data.layout === "one_way") data.one_way_method = form.elements.one_way_method.value;
+  else delete data.one_way_method;
   for (const key of ["secondary_outcomes","time_points"]) {
     data[key] = form.elements.namedItem(key).value.split("\n").map(item => item.trim()).filter(Boolean);
   }
@@ -433,8 +442,11 @@ async function openDesignStage(p, live, requestedPlan) {
     }
   }, true);
   host.addEventListener("change", event => {
-    if (event.target.name === "layout") event.target.form.querySelector("[data-design-contrast]").hidden = event.target.value !== "factorial_2x2";
-    if (event.target.closest("[data-design-arm]") || ["layout","factorial_contrast"].includes(event.target.name)) updateGroups(event.target.form);
+    if (event.target.name === "layout") {
+      event.target.form.querySelector("[data-design-contrast]").hidden = event.target.value !== "factorial_2x2";
+      event.target.form.querySelector("[data-design-one-way]").hidden = event.target.value !== "one_way";
+    }
+    if (event.target.closest("[data-design-arm]") || ["layout","factorial_contrast","one_way_method"].includes(event.target.name)) updateGroups(event.target.form);
     if (["primary_outcome","secondary_outcomes"].includes(event.target.name)) {
       const form = event.target.form;
       const d = readStudyDesign(form,editing);

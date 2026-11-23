@@ -802,6 +802,12 @@ def record_calibration(root, forecast_id, observation, *, measurement_id):
              "context": calibration_key, "covered": covered, "observed": record["effect"],
              "predicted": prediction["effect"], "raw_half_width": (hi - lo) / (2 * math.sqrt(prediction.get("variance_inflation", 1.))),
              "measurement": record, "observed_at": observation["observed_at"]}
+    members = observation.get("cohort_members", [])
+    if not isinstance(members, list) or any(not isinstance(member, str) or not re.fullmatch("[a-f0-9]{64}", member)
+                                             for member in members):
+        raise ValueError("Use the animal cohort recorded in the checked lab analysis.")
+    if members:
+        entry["cohort_members"] = members
     # One prospective calibration vote per independent cohort for a given intervention/endpoint.
     key = _key([measurement_id, calibration_key])
     folder = root / "virtual-mouse"
@@ -810,6 +816,10 @@ def record_calibration(root, forecast_id, observation, *, measurement_id):
         rows = read_json(store_path) if store_path.is_file() else {}
         if key in rows and rows[key] != entry:
             raise ValueError("This animal cohort has already contributed to calibration for this comparison.")
-        rows[key] = entry
-        write_json(store_path, rows)
+        cohort = set(members)
+        overlap = any(existing["project_id"] == entry["project_id"] and existing["context"] == calibration_key
+                      and cohort.intersection(existing.get("cohort_members", [])) for existing in rows.values())
+        if key not in rows and not overlap:
+            rows[key] = entry
+            write_json(store_path, rows)
     return calibrated_context(root)

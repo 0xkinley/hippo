@@ -35,6 +35,13 @@ def _overview_step(store, project):
         else:
             reason = "The evidence review is ready. Check what the papers covered before choosing an experiment."
         return _step("choose-design", "know", "Look for a research gap", reason)
+    if workflow.get("analyse_available"):
+        if stages["analyse"]["status"] == "done":
+            return _step("published-context", "know", "Revisit the published evidence",
+                         "Your lab analysis is saved. Check which papers address the same outcomes and settings.")
+        if stages["analyse"]["status"] in ("in progress", "needs attention") or stages["simulate"]["status"] == "done":
+            return _step("open-analysis", "analyse", "Open your lab analysis",
+                         "Use the locked plan to check the measurements and run the prespecified tests.")
     if stages["simulate"]["status"] != "done":
         return _step("simulate", "simulate", "Check your locked design",
                      "See which of your planned settings the published measurements can support.")
@@ -147,10 +154,17 @@ def suggest(store, project, page="project"):
         return _know_step(store, project, overview)
     if page == "design":
         return _design_step(store, project, study_types.for_project(project), overview)
-    if page == "simulate" and overview["stage"] == "simulate":
-        return _step("simulation-plan", "design", "Review the locked design",
-                     "Use the planned groups and visits to decide what to keep fixed when checking other settings.")
-    # Analyse and Write inherit the project next step until their workflows are available.
+    if page == "simulate":
+        workflow = study_types.for_project(project)
+        if workflow.get("analyse_available") and (project.get("experiment_design") or {}).get("versions"):
+            return _step("open-lab", "analyse", "Open Analyse",
+                         "Download a template or analyse measurements using the locked plan.")
+        if overview["stage"] == "simulate":
+            return _step("simulation-plan", "design", "Review the locked design",
+                         "Use the planned groups and visits to decide what to keep fixed when checking other settings.")
+    if page == "analyse" and overview["stage"] == "analyse":
+        return _step("review-analysis-design", "design", "Review the locked plan",
+                     "Check the primary outcome and planned comparisons before interpreting the results.")
     return overview
 
 
