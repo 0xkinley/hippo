@@ -113,6 +113,26 @@ class LifecycleTests(unittest.TestCase):
         query = self.request(base + "/ask/query", {"fields": fields})[1]["query"]
         self.assertEqual(query, "(exercise) AND (memory) AND (human)")
 
+    def test_evo_approvals_follow_current_project_and_save_only_notebook_entries(self):
+        base = self.project()
+        project = self.request(base)[1]
+        folder = lifecycle.project_dir(self.store, project["id"])
+        _, panel = self.request(base + "/evo")
+        self.assertEqual(panel["next"]["stage"], "ask")
+        self.assertEqual(panel["notebook"], [])
+        self.assertFalse((folder / "evo-notebook.json").exists())
+        self.assertEqual(self.request(base + "/evo/approve", {"key": "simulate"})[0], 400)
+        self.assertEqual(self.request(base + "/evo/approve", {"key": panel["next"]["key"]})[0], 200)
+        self.assertEqual(self.request(base)[1], project)
+        notebook = self.request(base + "/evo")[1]["notebook"]
+        self.assertEqual(len(notebook), 1)
+        self.assertEqual(notebook[0]["tool"], "Project navigation")
+        self.assertEqual(self.request(base + "/simulate/what-if", {"via": "evo"})[0], 400)
+        self.assertEqual(self.request(base + "/evo")[1]["notebook"], notebook)
+        self.request(base + "/ask/confirm", {"fields": self.fields, "query": "sleep AND memory"})
+        self.assertEqual(self.request(base + "/evo")[1]["next"]["stage"], "know")
+        self.assertEqual(self.request(base + "/evo/approve", {"key": panel["next"]["key"]})[0], 400)
+
     def test_study_type_choices_and_clinical_workflow(self):
         status, types = self.request("/study-types")
         self.assertEqual(status, 200)
@@ -244,6 +264,17 @@ class LifecycleTests(unittest.TestCase):
         _, state = self.request(base + "/design/lock", {"revision":state["revision"], "design":state["draft"]})
         locked = state["versions"][-1]
         params = {"fingerprint":locked["fingerprint"], "endpoint":"Recall score", "day":28, "n":4, "seed":67}
+        self.assertEqual(self.request(base + "/evo")[1]["next"]["stage"], "simulate")
+        pure = self.request(base + "/simulate/what-if", params)[1]
+        status, evo = self.request(base + "/simulate/what-if", {**params, "via":"evo"})
+        self.assertEqual(status, 200)
+        self.assertEqual(evo["prediction"], pure["prediction"])
+        self.assertEqual(evo["message"], pure["prediction"]["reason"])
+        self.assertIsNone(evo["prediction"]["effect"])
+        self.assertEqual(evo["notebook_entry"]["data_kind"], "SIMULATED – virtual mouse")
+        self.assertEqual(evo["notebook_entry"]["tool"], "Virtual mouse what-if")
+        self.assertFalse((folder / "simulations").exists())
+        self.assertNotIn("last_simulation", self.request(base)[1])
         _, empty = self.request(base + "/simulate/run", params)
         self.assertEqual(empty["cohort_count"], 0)
         self.assertEqual(empty["cohort_preview"], [])
@@ -254,6 +285,12 @@ class LifecycleTests(unittest.TestCase):
                            "dose_status":"not applicable", "unit":"points", "control_mean":50, "control_sd":3,
                            "control_n":10, "treated_mean":54 + i, "treated_sd":4, "treated_n":9}
             self.assertEqual(self.request(base + "/simulate/measurement", measurement)[0], 200)
+        _, forecast = self.request(base + "/simulate/what-if", {**params, "via":"evo"})
+        self.assertEqual(forecast["prediction"]["status"], "predicted")
+        self.assertEqual(forecast["prediction"]["studies"], ["10", "20"])
+        self.assertIn("95% prediction interval", forecast["message"])
+        self.assertIn("EvoLab", self.request(base + "/evo")[1]["notebook"][0]["by"])
+        self.assertEqual(self.request(base + "/simulate")[1]["last_run"]["id"], empty["id"])
         for mode in ("forecast", "conservative"):
             status, calc = self.request(base + "/design/power", {"design":edited, "power_inputs":{**planning, "mode":mode}})
             if mode == "forecast":

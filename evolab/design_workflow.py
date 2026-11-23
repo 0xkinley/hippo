@@ -6,7 +6,7 @@ import re
 import threading
 from uuid import uuid4
 
-from . import evidence, experiment_design, know_job, lifecycle, opportunity_plan, virtual_mouse
+from . import evidence, experiment_design, know_job, lifecycle, opportunity_plan, study_types, virtual_mouse
 from .storage import file_lock, read_json, utc_now, write_bytes, write_json
 
 
@@ -242,7 +242,7 @@ def _int(value, name, low, high):
 
 
 def _number(value, name, high):
-    if type(value) not in (int, float) or not math.isfinite(value) or not 0 <= value <= high:
+    if type(value) not in (int, float) or not 0 <= value <= high:
         raise ValueError(f"Enter a finite nonnegative {name}, at most {high}.")
     return value
 
@@ -297,8 +297,9 @@ def _saved_cohort_preview(path, run):
         return []
 
 
-def simulate(store, project, payload):
-    folder, rows = current_evidence(store, project)
+def _simulation_scenario(store, project, payload):
+    if not study_types.for_project(project)["simulate"]:
+        raise ValueError("Virtual mouse simulation is available for lab experiments.")
     versions = experiment_design.state(store, project["id"])["versions"]
     if not versions or payload.get("fingerprint") != versions[-1]["fingerprint"]:
         raise ValueError("Open the current locked design before running the virtual mouse.")
@@ -308,30 +309,49 @@ def simulate(store, project, payload):
     if endpoint not in [design["primary_outcome"], *design["secondary_outcomes"]]:
         raise ValueError("Choose a preregistered outcome from this design.")
     day = _number(payload.get("day"), "observation day", 100000)
-    n = _int(payload.get("n"), "Virtual animals per arm", 2, 500)
-    seed = _int(payload.get("seed"), "Seed", 0, 2**32 - 1)
-    arms = design["arms"]
-    index = _int(payload.get("arm", 1), "Intervention arm", 1, len(arms)-1)
+    index = _int(payload.get("arm", 1), "Intervention arm", 1, len(design["arms"]) - 1)
+    arm = design["arms"][index]
     include_coexposure = payload.get("include_coexposure", True)
     if type(include_coexposure) is not bool:
         raise ValueError("Select whether to include the locked arm’s co-exposure.")
+    dose = payload.get("dose")
+    dose = arm["cumulative_dose_mg_kg"] if dose is None else _number(dose, "cumulative dose", 1e7)
+    query = _arm_query(design, arm, endpoint, day, dose, arm["coexposure"] if include_coexposure else "")
+    return version, index, query
+
+
+def preview_simulation(store, project, payload):
+    """Check one what-if with the same locked design and evidence as a saved run."""
+    version, index, query = _simulation_scenario(store, project, payload)
+    folder, rows = current_evidence(store, project)
+    records = virtual_mouse.records(folder, rows)
+    calibration = virtual_mouse.calibrated_context(store.root)
+    arm = version["design"]["arms"][index]
+    return {"data_kind": virtual_mouse.STAMP, "arm": index, "arm_name": arm["name"],
+            "endpoint": query["endpoint"], "day": query["day"],
+            "prediction": virtual_mouse.predict(records, query, calibration)}
+
+
+def simulate(store, project, payload):
+    version, index, selected_query = _simulation_scenario(store, project, payload)
+    design = version["design"]
+    endpoint, day = selected_query["endpoint"], selected_query["day"]
+    n = _int(payload.get("n"), "Virtual animals per arm", 2, 500)
+    seed = _int(payload.get("seed"), "Seed", 0, 2**32 - 1)
+    arms = design["arms"]
+    include_coexposure = payload.get("include_coexposure", True)
+    folder, rows = current_evidence(store, project)
     records = virtual_mouse.records(folder, rows)
     calibration = virtual_mouse.calibrated_context(store.root)
     predictions = {}
     for i, arm in enumerate(arms[1:], start=1):
-        dose = arm["cumulative_dose_mg_kg"]
-        coexposure = arm["coexposure"]
-        if i == index:
-            if payload.get("dose") is not None:
-                dose = _number(payload["dose"], "cumulative dose", 1e7)
-            if not include_coexposure:
-                coexposure = ""
-        query = _arm_query(design, arm, endpoint, day, dose, coexposure)
+        query = selected_query if i == index else _arm_query(
+            design, arm, endpoint, day, arm["cumulative_dose_mg_kg"], arm["coexposure"])
         predictions[arm["name"]] = virtual_mouse.predict(records, query, calibration)
     selected = predictions[arms[index]["name"]]
     planned_days = {x for t in design["time_points"] if (x := virtual_mouse._day(t)) is not None}
     planned_settings = (day in planned_days and
-                        (payload.get("dose") is None or payload["dose"] == arms[index]["cumulative_dose_mg_kg"]) and
+                        selected_query["dose_mg_kg"] == arms[index]["cumulative_dose_mg_kg"] and
                         (include_coexposure or not arms[index]["coexposure"]))
     days = planned_days.copy()
     query = selected["query"]

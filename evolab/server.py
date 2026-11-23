@@ -24,6 +24,7 @@ STATIC = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascri
           "/dox-ef.js": ("dox-ef.js", "text/javascript"), "/dox-ef.css": ("dox-ef.css", "text/css"),
           "/playback-figure.js": ("playback-figure.js", "text/javascript"), "/lab-mouse.webp": ("lab-mouse.webp", "image/webp"),
           "/power.js": ("power.js", "text/javascript"), "/measurements.js": ("measurements.js", "text/javascript"),
+          "/evo.js": ("evo.js", "text/javascript"),
           "/lifecycle.js": ("lifecycle.js", "text/javascript"), "/lifecycle.css": ("lifecycle.css", "text/css")}
 
 
@@ -324,6 +325,14 @@ def serve(store, port):
             folder = lifecycle.project_dir(store, identifier)
             if not action and method == "GET":
                 result = lifecycle.present(project)
+            elif action == ["evo"] and method == "GET":
+                from . import project_agent
+
+                result = {"next": project_agent.suggest(store, project), "notebook": project_agent.notebook(store, project)}
+            elif action == ["evo", "approve"] and method == "POST":
+                from . import project_agent
+
+                result = project_agent.approve(store, project, payload)
             elif len(action) == 2 and action[0] == "stage" and method == "POST":
                 result = lifecycle.present(lifecycle.update_stage(store, identifier, action[1], payload, manual=True))
             elif action == ["ask", "draft"] and method == "POST":
@@ -388,6 +397,14 @@ def serve(store, port):
                     result = virtual_mouse.save_measurement(folder, rows, payload)
                 elif method == "POST" and action == ["simulate", "run"]:
                     result = workflow.simulate(store, project, payload)
+                elif method == "POST" and action == ["simulate", "what-if"]:
+                    from . import project_agent
+
+                    via = payload.get("via", "simulator")
+                    if via not in ("simulator", "evo"):
+                        raise ValueError("Choose a valid virtual mouse tool.")
+                    run = project_agent.what_if if via == "evo" else workflow.preview_simulation
+                    result = run(store, project, payload)
                 elif method == "GET" and len(action) == 3 and action[:2] == ["simulate", "cohort"]:
                     self.send(workflow.dataset(folder, action[2]), "text/csv; charset=utf-8",
                               filename=f"SIMULATED-virtual-mouse-{action[2]}.csv")

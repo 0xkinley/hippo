@@ -229,7 +229,15 @@ function mouseControls(version, run, designHref) {
     '<button type="button" class="quiet" data-sim-view-result' + (run ? '' : ' hidden') + '>View last result ↓</button>' +
     '<button type="button" class="secondary" data-sim-back data-sim-go="compare" hidden>Back</button>' +
     '<button type="button" class="primary" data-sim-next data-sim-go="settings">Next · Settings →</button>' +
+    '<button type="button" class="secondary" data-sim-evo hidden>Ask Evo to check this setting</button>' +
     '<button type="submit" class="primary" hidden>Check evidence and simulate</button></div></footer></form></section>';
+}
+
+function simToolInputs(form, version) {
+  const fields = form.elements;
+  return {fingerprint:version.fingerprint, arm:Number(fields.arm.value), endpoint:fields.endpoint.value,
+    day:fields.day.valueAsNumber, dose:fields.dose.value ? fields.dose.valueAsNumber : null,
+    include_coexposure:fields.coexposure.checked};
 }
 
 function simDoseHelp(arm) {
@@ -256,6 +264,8 @@ function simShowPage(form, key, focus = false) {
     forward.textContent = "Next · " + next.name + " →";
   }
   form.querySelector('[type="submit"]').hidden = Boolean(next);
+  const evo = form.querySelector("[data-sim-evo]");
+  if (evo) evo.hidden = Boolean(next);
   if (focus) form.querySelector("#sim-title-" + key).focus();
 }
 
@@ -327,7 +337,7 @@ async function openSimulationStage(p, live, focusPlayback = false) {
     }
     updateScenario(form);
   });
-  host.addEventListener("click", event => {
+  host.addEventListener("click", async event => {
     const button = event.target.closest("button");
     if (!button) return;
     if (button.hasAttribute("data-sim-go")) {
@@ -337,6 +347,19 @@ async function openSimulationStage(p, live, focusPlayback = false) {
       updateScenario(button.form);
     } else if (button.hasAttribute("data-sim-view-result")) {
       host.querySelector("#m2-run-result").focus();
+    } else if (button.hasAttribute("data-sim-evo")) {
+      const form = button.form;
+      const error = form.querySelector(".form-error");
+      if (!form.elements.day.reportValidity()) return;
+      error.textContent = "";
+      button.disabled = true;
+      try {
+        await askEvoWhatIf(p, simToolInputs(form, version), live);
+      } catch (problem) {
+        if (live()) error.textContent = problem.message;
+      } finally {
+        button.disabled = false;
+      }
     } else if (button.hasAttribute("data-edit-scenario")) {
       const form = host.querySelector("#m2-run");
       const index = Number(player.querySelector("[data-play-group]").value);
@@ -389,15 +412,15 @@ async function openSimulationStage(p, live, focusPlayback = false) {
         const inputs = form.elements;
         form.inert = true;
         form.querySelector(".sim-status").textContent = "Checking the evidence for each group…";
-        const run = await api(base + "/run",{fingerprint:version.fingerprint,arm:Number(inputs.arm.value),endpoint:inputs.endpoint.value,
-          day:inputs.day.valueAsNumber,dose:inputs.dose.value ? inputs.dose.valueAsNumber : null,
-          n:inputs.n.valueAsNumber,seed:inputs.seed.valueAsNumber,include_coexposure:inputs.coexposure.checked});
+        const run = await api(base + "/run", {...simToolInputs(form, version),
+          n:inputs.n.valueAsNumber, seed:inputs.seed.valueAsNumber});
         if (!live()) return;
         const result = host.querySelector("#m2-run-result");
         lastRun = run;
         result.innerHTML = mouseRunView(p,run,version);
         form.querySelector("[data-sim-view-result]").hidden = false;
         displayPlayback(run,true,true);
+        mountEvo(p, "simulate", live);
       }
     } catch (e) { if (live()) error.textContent = e.message; }
     finally {

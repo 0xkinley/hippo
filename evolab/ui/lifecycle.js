@@ -457,6 +457,7 @@ async function openLifecycle(id, stage) {
         if (live() && ["running","stopping"].includes(job.status)) pollKnow(p, live);
       }
     } else content.innerHTML = journeyView(p);
+    if (live()) mountEvo(p, stage, live);
   } catch (error) {
     if (live()) content.innerHTML = '<p class="form-error" role="alert">' + escapeHTML(error.message) + '</p><a href="#home">Back to my research</a>';
   }
@@ -475,7 +476,10 @@ function pollKnow(p, live) {
         updateJobPanel(p, job);
       }
       if (["running","stopping"].includes(job.status)) pollKnow(p, live);
-      else await loadMap(p, live);
+      else {
+        await loadMap(p, live);
+        if (live()) mountEvo(p, "know", live);
+      }
     } catch (error) {
       if (live()) {
         document.querySelector("#lc-job .form-error").textContent = error.message + " Reconnecting…";

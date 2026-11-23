@@ -465,7 +465,10 @@ async function openDesignStage(p, live, requestedPlan) {
       feedback = action === "lock" ? "Locked version " + state.versions.at(-1).version + "." : "Draft saved.";
       setBusy(false);
       render();
-      if (action === "lock") host.querySelector('[data-design-simulate]')?.focus();
+      if (action === "lock") {
+        host.querySelector('[data-design-simulate]')?.focus();
+        mountEvo(p, "design", live);
+      }
       else {
         showDesignPage(host.querySelector("#m2-design-form"),form.dataset.activePage);
         const saved = host.querySelector('[data-design-edit-note]');
