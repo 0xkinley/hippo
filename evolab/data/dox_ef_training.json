@@ -1,0 +1,27 @@
+[
+  {
+    "study": "10.1371/journal.pone.0058421",
+    "url": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0058421#pone-0058421-t001",
+    "title": "Comparative Cardiac Toxicity of Anthracyclines In Vitro and In Vivo in the Mouse",
+    "strain": "CF-1",
+    "sex": "male",
+    "age": "2 months",
+    "method": "Doppler echocardiography using M-mode and the Teicholz formula",
+    "locator": "Table 1, LVEF (%) column, conventional doxorubicin and control rows",
+    "day": 10,
+    "dose": 10,
+    "doses": [
+      [
+        0,
+        10
+      ]
+    ],
+    "treated": 54,
+    "control": 71,
+    "treated_sem": 3,
+    "control_sem": 2,
+    "n_treated": 10,
+    "n_control": 10,
+    "notes": "Absolute group means after a single intraperitoneal administration."
+  }
+]

@@ -1,0 +1,68 @@
+[
+  {
+    "study": "10.1186/s40959-024-00241-1",
+    "title": "Characterization of systolic and diastolic function, alongside proteomic profiling, in doxorubicin-induced cardiovascular toxicity in mice",
+    "url": "https://link.springer.com/article/10.1186/s40959-024-00241-1/figures/1",
+    "locator": "Figure 1B, left-hand LVEF panel, week 2 vehicle and DOX bars. Means digitized to the nearest whole EF percent.",
+    "measurement_note": "The measured group means are approximate. They were read from the published bars in Figure 1B and rounded to whole EF percentages.",
+    "strain": "C57BL/6J",
+    "sex": "male",
+    "n_treated": 8,
+    "n_control": 8,
+    "day": 14,
+    "dose": 8,
+    "doses": [
+      [
+        0,
+        4
+      ],
+      [
+        7,
+        4
+      ]
+    ],
+    "treated": 53,
+    "control": 69
+  },
+  {
+    "study": "10.1186/s40959-024-00241-1",
+    "title": "Characterization of systolic and diastolic function, alongside proteomic profiling, in doxorubicin-induced cardiovascular toxicity in mice",
+    "url": "https://link.springer.com/article/10.1186/s40959-024-00241-1/figures/1",
+    "locator": "Figure 1B, left-hand LVEF panel, week 6 vehicle and DOX bars. Means digitized to the nearest whole EF percent.",
+    "measurement_note": "The measured group means are approximate. They were read from the published bars in Figure 1B and rounded to whole EF percentages.",
+    "strain": "C57BL/6J",
+    "sex": "male",
+    "n_treated": 8,
+    "n_control": 8,
+    "day": 42,
+    "dose": 24,
+    "doses": [
+      [
+        0,
+        4
+      ],
+      [
+        7,
+        4
+      ],
+      [
+        14,
+        4
+      ],
+      [
+        21,
+        4
+      ],
+      [
+        28,
+        4
+      ],
+      [
+        35,
+        4
+      ]
+    ],
+    "treated": 55,
+    "control": 72
+  }
+]

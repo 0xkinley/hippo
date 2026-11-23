@@ -374,7 +374,8 @@ async function openLifecycle(id, stage) {
         '<div id="lc-screening">' + screeningView(review, job) + '</div>';
     }
     else if (stage === "design") await openDesignStage(p, live, hash.split("/")[3]);
-    else if (stage === "simulate") await openSimulationStage(p, live);
+    else if (stage === "simulate" && hash.split("/")[3] === "dose-response") await openDoxEF(p,live);
+    else if (stage === "simulate") await openSimulationStage(p, live, hash.split("/")[3] === "playback");
     else if (stage === 'know') {
       content.innerHTML = '<header class="lc-header lc-know-header"><nav class="lc-crumb" aria-label="Breadcrumb">' +
         '<a href="#home">My research</a><span aria-hidden="true">/</span><a href="' + lcHref(p.id) +

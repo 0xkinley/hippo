@@ -230,6 +230,8 @@ def simulation_state(store, project):
     calibration = virtual_mouse.calibrated_context(store.root)
     if run:
         run["sources_changed"] = run.get("evidence_fingerprint") != virtual_mouse._key([records, calibration])
+        if "cohort_preview" not in run:
+            run["cohort_preview"] = _saved_cohort_preview(path, run)
     return {"version": version, "records": records, "last_run": run, "calibration": calibration}
 
 
@@ -245,19 +247,54 @@ def _number(value, name, high):
     return value
 
 
-def _csv_bytes(rows):
-    def cell(value):
-        if isinstance(value, str) and value.startswith(("=", "+", "-", "@", "\t", "\r", "\n")):
-            return "'" + value
-        return value
+def _csv_cell(value):
+    if isinstance(value, str) and value.startswith(("=", "+", "-", "@", "\t", "\r", "\n")):
+        return "'" + value
+    return value
 
+
+def _csv_bytes(rows):
     out = io.StringIO(newline="")
     columns = list(rows[0])
     writer = csv.writer(out)
-    writer.writerow([cell(key) for key in columns])
+    writer.writerow([_csv_cell(key) for key in columns])
     for row in rows:
-        writer.writerow([cell(row[key]) for key in columns])
+        writer.writerow([_csv_cell(row[key]) for key in columns])
     return out.getvalue().encode("utf-8")
+
+
+def _cohort_preview(rows, run, *, from_csv=False):
+    """Show the first twelve animals per group from this run's actual one-visit cohort."""
+    # Generated animal IDs distinguish original group names even when CSV quoting makes them identical.
+    groups = [run["control"], *sorted(run["predictions"])]
+    wanted = {f"SIM-{index}-{i}": group for index, group in enumerate(groups, 1)
+              for i in range(1, min(run["n"], 12) + 1)}
+    column = _csv_cell(run["endpoint"]) if from_csv else run["endpoint"]
+    preview = []
+    for row in rows:
+        group = wanted.pop(row.get("animal_id"), None)
+        if group is None or row.get("group") != (_csv_cell(group) if from_csv else group):
+            continue
+        try:
+            value = float(row[column])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if math.isfinite(value):
+            preview.append({"group": group, "value": value})
+        if not wanted:
+            break
+    return preview
+
+
+def _saved_cohort_preview(path, run):
+    if not run["cohort_count"]:
+        return []
+    csv_path = path.with_name("SIMULATED-" + path.stem + ".csv")
+    try:
+        with csv_path.open(encoding="utf-8", newline="") as stream:
+            return _cohort_preview(csv.DictReader(stream), run, from_csv=True)
+    except (FileNotFoundError, csv.Error, UnicodeDecodeError):
+        return []
 
 
 def simulate(store, project, payload):
@@ -335,6 +372,7 @@ def simulate(store, project, payload):
               "predictions":predictions, "time_course":curve, "cohort_count":len(cohort or []), "cohort_message":explanation, "power":chance,
               "data_kind":virtual_mouse.STAMP, "evidence_fingerprint":virtual_mouse._key([records, calibration]),
               "scenario":{"dose":payload.get("dose"), "include_coexposure":include_coexposure, "preregistered":planned_settings}}
+    result["cohort_preview"] = _cohort_preview(cohort, result) if cohort else []
     with file_lock(folder / "project.lock", blocking=True):
         project = lifecycle.load(store, project["id"])
         if experiment_design.state(store, project["id"])["versions"][-1]["fingerprint"] != version["fingerprint"]:

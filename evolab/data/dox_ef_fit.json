@@ -1,0 +1,73 @@
+{
+  "protocol": {
+    "version": "dose-onset-v1",
+    "held_out": "10.1186/s40959-024-00241-1",
+    "onset_candidates_days": [
+      1,
+      2,
+      4,
+      7,
+      14,
+      28,
+      56
+    ],
+    "target": "Doxorubicin-only group mean EF minus its concurrent vehicle-control mean (percentage points).",
+    "curve": "Loss = slope × sum of earlier doses × (1 − exp(−elapsed days since each dose / onset time)). Each term uses its own elapsed time. The effect starts at zero. Loss accumulates without recovery.",
+    "fit": "Choose nonnegative slope and onset time by least squares on training contrasts. Each publication has the same total weight, split equally across its visits. Reference EF is the training-study average of control means, with the same weights. Displayed EF is bounded to 0–100%.",
+    "test": "Freeze the complete fit before revealing the reserved study outcomes. Score every reserved visit. Primary metric is mean absolute error of the treated-minus-control difference. Compare with predicting zero difference. Also report absolute EF error using the training-only control reference."
+  },
+  "training_digest": "6088ce575e6e309e04efd05b2e250247381d9b0268e249fadba2391bb45d0f1a",
+  "parameters": {
+    "onset": 1,
+    "slope": 0.22500058752074928,
+    "reference": 62.97266666666667
+  },
+  "blind_predictions": [
+    {
+      "day": 14,
+      "doses": [
+        [
+          0,
+          4
+        ],
+        [
+          7,
+          4
+        ]
+      ],
+      "ef": 61.173483410790475,
+      "contrast": -1.7991832558761942
+    },
+    {
+      "day": 42,
+      "doses": [
+        [
+          0,
+          4
+        ],
+        [
+          7,
+          4
+        ],
+        [
+          14,
+          4
+        ],
+        [
+          21,
+          4
+        ],
+        [
+          28,
+          4
+        ],
+        [
+          35,
+          4
+        ]
+      ],
+      "ef": 57.57347401114154,
+      "contrast": -5.399192655525127
+    }
+  ]
+}

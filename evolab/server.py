@@ -20,6 +20,9 @@ STATIC = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascri
           "/styles.css": ("styles.css", "text/css"), "/multisite.js": ("multisite.js", "text/javascript"),
           "/methods.js": ("methods.js", "text/javascript"), "/review.js": ("review.js", "text/javascript"),
           "/design.js": ("design.js", "text/javascript"), "/simulate.js": ("simulate.js", "text/javascript"),
+          "/playback.js": ("playback.js", "text/javascript"),
+          "/dox-ef.js": ("dox-ef.js", "text/javascript"), "/dox-ef.css": ("dox-ef.css", "text/css"),
+          "/playback-figure.js": ("playback-figure.js", "text/javascript"), "/lab-mouse.webp": ("lab-mouse.webp", "image/webp"),
           "/power.js": ("power.js", "text/javascript"), "/measurements.js": ("measurements.js", "text/javascript"),
           "/lifecycle.js": ("lifecycle.js", "text/javascript"), "/lifecycle.css": ("lifecycle.css", "text/css")}
 
@@ -94,7 +97,8 @@ def serve(store, port):
             parts = path.strip("/").split("/")
             if method == "GET" and path in STATIC:
                 filename, mime = STATIC[path]
-                self.send((UI / filename).read_bytes(), f"{mime}; charset=utf-8")
+                content_type = f"{mime}; charset=utf-8" if mime.startswith("text/") else mime
+                self.send((UI / filename).read_bytes(), content_type)
                 return
             if parts[:2] == ["api", "research-projects"]:
                 self.research_project(method, parts[2:])
@@ -361,6 +365,15 @@ def serve(store, port):
                     result = workflow.design_power(store, project, payload)
                 elif method == "GET" and action == ["simulate"]:
                     result = workflow.simulation_state(store, project)
+                elif action == ["simulate", "dose-response"] and method in ("GET", "POST"):
+                    from . import dox_ef_model
+
+                    summary = dox_ef_model.report()
+                    if method == "POST":
+                        result = dox_ef_model.trajectory(summary, payload.get("schedule"), payload.get("total"))
+                    else:
+                        result = {**summary, "scenario": dox_ef_model.trajectory(
+                            summary, 0, summary["schedules"][0]["original_dose"])}
                 elif method == "POST" and action == ["simulate", "measurement"]:
                     _, rows = workflow.current_evidence(store, project)
                     result = virtual_mouse.save_measurement(folder, rows, payload)

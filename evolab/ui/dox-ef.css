@@ -1,0 +1,30 @@
+.ef-entry {display:inline-block; margin:10px 0 2px; font-size:14px; font-weight:650; color:var(--lab-accent)}
+.ef-lab {font:400 15px/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--lab-text);font-variant-numeric:tabular-nums}
+.ef-section {margin-bottom:18px;padding:clamp(15px,3vw,28px);background:var(--lab-paper);border:var(--lab-border);border-radius:7px}
+.ef-section h2 {font-weight:650;font-size:clamp(24px,4vw,33px);font-family:inherit;line-height:1.2;letter-spacing:-.04em;margin:5px 0 8px}
+.ef-section p {margin:6px 0 12px}.ef-section a {color:var(--lab-accent);text-underline-offset:3px}
+.ef-back,.ef-small,.ef-citation {font-size:13px}.ef-small,.ef-section>p,.ef-readout p {color:var(--lab-muted)}
+.ef-controls {display:flex;gap:12px;flex-wrap:wrap;padding:12px 0 5px;align-items:end}
+.ef-controls label,.ef-scrubber label {font-size:13px;font-weight:600;min-width:0}
+.ef-controls :is(select,input[type=number]) {display:block;border:var(--lab-border);border-radius:4px;background:var(--lab-field);color:var(--lab-text);font:inherit;padding:7px;max-width:100%;margin-top:3px}
+.ef-controls input[type=number] {width:10em}.ef-slider-label {flex:1 1 150px}
+.ef-lab input[type=range] {width:100%;accent-color:var(--lab-accent);display:block}
+.ef-output {display:grid;grid-template-columns:minmax(0,3fr) minmax(145px,1fr);gap:16px;align-items:center;border-block:var(--lab-border);padding-block:12px}
+.ef-chart {display:block;width:100%;color:var(--lab-muted);font:12px var(--mono)}
+.ef-chart text {fill:currentColor}.ef-grid {stroke:var(--lab-rule);stroke-width:0.7}
+.ef-reference {stroke:var(--lab-axis);stroke-dasharray:4 3}.ef-curve {fill:none;stroke:var(--lab-accent);stroke-width:3}
+.ef-cursor {stroke:var(--lab-axis);stroke-dasharray:2 3}.ef-dot,.ef-dose-mark {fill:var(--lab-accent)}
+.ef-band {fill:var(--lab-accent);opacity:.15}.ef-legend {display:flex;justify-content:center;gap:15px;color:var(--lab-muted);font-size:12px}
+.ef-legend span::before {content:"";display:inline-block;vertical-align:middle;margin-right:5px;width:17px;border-top:3px solid var(--lab-accent)}
+.ef-legend span+span::before {border-top:2px dashed var(--lab-axis)}
+.ef-readout {font-size:13px}.ef-readout img {display:block;width:100%;max-width:200px;border-radius:4px;margin:0 0 8px}
+.ef-readout strong {display:block;font-size:clamp(26px,4vw,42px);line-height:1.1;letter-spacing:-.05em}.ef-readout small {font-size:13px}
+.ef-scrubber {display:flex;align-items:center;gap:15px;margin:15px 0 4px}.ef-scrubber label {display:flex;align-items:center;gap:8px;flex:1}
+.ef-scrubber output {min-width:58px}.ef-scrubber button {background:var(--lab-accent);color:var(--lab-paper);border:0;border-radius:4px;box-shadow:none;padding:7px 15px}
+.ef-table-wrap {overflow:auto}.ef-table-wrap table {width:100%;border-collapse:collapse}.ef-table-wrap caption {text-align:left;color:var(--lab-muted);font-size:13px}
+.ef-table-wrap :is(td,th) {padding:8px 5px;text-align:right;border-bottom:var(--lab-border);font-size:14px}.ef-table-wrap :is(th,td):first-child{text-align:left}
+.ef-section details {border-top:var(--lab-border);padding:9px 0}.ef-section summary {cursor:pointer;font-weight:600}.ef-section .ef-verdict {margin:13px 0;color:var(--lab-text)}
+.ef-formula {font-family:var(--mono)}.ef-lab [data-ef-status]:empty {display:none}
+@media(max-width:650px){.ef-output{grid-template-columns:1fr}.ef-readout img{float:left;width:75px;margin:0 10px 4px 0}.ef-readout{min-height:60px}.ef-legend{margin:0}.ef-controls label:first-child{flex-basis:100%}.ef-section{padding:12px}.ef-table-wrap :is(td,th){font-size:12px}}
+.ef-legend{flex-wrap:wrap}.ef-observed{fill:var(--lab-paper);stroke:var(--lab-accent);stroke-width:1.8}
+.ef-legend span:nth-child(3)::before{width:7px;height:7px;border:2px solid var(--lab-accent);border-radius:50%}

@@ -88,6 +88,25 @@ class VirtualMouseTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "eligible mouse"):
                 self.save(i)
 
+    def test_prediction_records_preserve_source_calculation_inputs(self):
+        source = self.save(1, coexposure="B")
+        old = vm.predict(self.data(), query(coexposure="B", day=45))["records"][0]
+        self.save(1, coexposure="B", treated_mean=49, revision=source["revision"])
+        for field in ("revision", "locator", "by", "record_type", "scale", "unit", "control_mean", "control_sd",
+                      "control_n", "treated_mean", "treated_sd", "treated_n", "exposure", "coexposure", "comparator"):
+            self.assertEqual(old[field], source[field])
+        self.assertEqual(old["effect"], old["treated_mean"] - old["control_mean"])
+        self.assertEqual(old["variance"], old["treated_sd"]**2 / old["treated_n"] + old["control_sd"]**2 / old["control_n"])
+        fold_query = query(endpoint="X expression", scale="log2_fold")
+        self.save(2, **fold_query, record_type="fold_change", value=4, se=.5, n=14)
+        fold = vm.predict(self.data(), fold_query)["records"][0]
+        self.assertEqual((fold["value"], fold["se"], fold["n"], fold["effect"]), (4, .5, 14, 2))
+        self.save(3, exposure="C", record_type="source_only")
+        pointer = vm.predict(self.data(), query(exposure="C"))["records"][0]
+        self.assertEqual(pointer["record_type"], "source_only")
+        self.assertIsNone(pointer["effect"])
+        self.assertFalse({"treated_mean", "control_mean", "value", "se"} & pointer.keys())
+
     def test_explicit_numeric_abstract_and_direction_only_context(self):
         source = {"endpoint":"Ejection fraction", "intervention":"A", "comparator":"Vehicle", "species":"mouse",
                   "direction":"decrease", "time_point":"4 weeks",

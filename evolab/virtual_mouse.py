@@ -403,8 +403,12 @@ def _inside_observed_settings(records, query):
 
 
 def _source_trace(records):
+    """Snapshot the reported inputs with their normalized contrast, even when no forecast is possible."""
     fields = ("pmid", "locator", "by", "digest", "revision", "effect", "variance", "day", "dose_mg_kg", "cohort_id", "strain", "sex")
-    return [{k: r.get(k) for k in fields} for r in records]
+    reported = ("record_type", "endpoint", "scale", "unit", "species", "exposure", "coexposure", "comparator",
+                "dose_status", "control_mean", "control_sd", "control_n", "treated_mean", "treated_sd", "treated_n",
+                "value", "se", "n")
+    return [{**{k: r.get(k) for k in fields}, **{k: r[k] for k in reported if k in r}} for r in records]
 
 
 def _shell(query, status, reason, candidates=()):

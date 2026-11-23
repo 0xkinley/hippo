@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from evolab import experiment_design, lifecycle, openai_review, screening, server
+from evolab import design_workflow, experiment_design, lifecycle, openai_review, screening, server
 from evolab.storage import Store, write_json
 
 
@@ -162,6 +162,7 @@ class LifecycleTests(unittest.TestCase):
         params = {"fingerprint":locked["fingerprint"], "endpoint":"Recall score", "day":28, "n":4, "seed":67}
         _, empty = self.request(base + "/simulate/run", params)
         self.assertEqual(empty["cohort_count"], 0)
+        self.assertEqual(empty["cohort_preview"], [])
         self.assertEqual(self.request(base + "/simulate/cohort/" + empty["id"], attachment=True)[0], 404)
         for i, pmid in enumerate(["10","20"]):
             measurement = {"record_type":"arms", "pmid":pmid, "locator":"Supplemental table A", "endpoint":"Recall score",
@@ -193,11 +194,28 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual({a["group"] for a in animals}, {"Control","Exposure"})
         self.assertTrue(all(a["data_kind"] == "SIMULATED – virtual mouse" for a in animals))
         self.assertEqual(len({a["animal_id"] for a in animals}), 8)
+        expected = [{"group": a["group"], "value": float(a["Recall score"])} for a in animals]
+        self.assertEqual(run["cohort_preview"], expected)
+        self.assertEqual(self.request(base + "/simulate")[1]["last_run"]["cohort_preview"], expected)
+        # Runs saved before playback was introduced keep their original seeded CSV.
+        path = folder / "simulations" / (run["id"] + ".json")
+        del run["cohort_preview"]
+        write_json(path, run)
+        self.assertEqual(self.request(base + "/simulate")[1]["last_run"]["cohort_preview"], expected)
         self.assertEqual(self.request(base)[1]["stages"]["simulate"]["status"], "done")
         changed = {**locked["design"], "age":"Older animals"}
         self.request(base + "/design/lock", {"revision":state["revision"], "design":changed, "reason":"Change age stratum"})
         self.assertIsNone(self.request(base + "/simulate")[1]["last_run"])
         self.assertEqual(self.request(base + "/simulate/run", params)[0], 400)
+
+    def test_playback_limits_each_group_and_preserves_csv_escaped_names(self):
+        run = {"control": "=Group", "predictions": {"'=Group": {}}, "endpoint": "@Outcome", "n": 15}
+        rows = [{"animal_id": f"SIM-{index}-{i}", "group": group, "@Outcome": float(index*100+i)}
+                for index, group in enumerate(["=Group", "'=Group"], 1) for i in range(1, 16)]
+        csv_rows = csv.DictReader(io.StringIO(design_workflow._csv_bytes(rows).decode()))
+        preview = design_workflow._cohort_preview(csv_rows, run, from_csv=True)
+        self.assertEqual(preview, [{"group": row["group"], "value": row["@Outcome"]}
+                                  for row in rows[:12] + rows[15:27]])
 
     def test_screening_exception_follows_the_paper_through_http_views(self):
         base = self.project()
