@@ -24,6 +24,7 @@ function lcStages(p) {
 }
 
 function nextStage(p) {
+  if (p.study_type === "clinical_retrospective" && p.stages.design?.status === "in progress") return "design";
   const dataStarted = ["in progress", "done"].includes(p.stages.analyse?.status);
   return Object.keys(lcStages(p)).find(key => p.stages[key].status !== "done" &&
     (key !== "simulate" || p.study_flow.simulate && !dataStarted));
@@ -178,15 +179,18 @@ function pieceRow(piece, owner) {
 function journeyView(p, summary = {}) {
   const next = nextStage(p);
   const stages = lcStages(p);
+  const clinical = p.study_type === "clinical_retrospective";
   const comesLater = key => key === "analyse" && !p.study_flow.analyse_available || key === "write" || key === "design" && !p.study_flow.design_available ||
     key === "simulate" && !p.study_flow.simulate;
   const progress = !next ? "All stages complete" : comesLater(next) ? "Next stage · " + stages[next].name + " (coming soon)" :
     "Current stage · " + stages[next].name;
   const design = p.experiment_design?.versions?.at(-1)?.design;
+  const chart = p.clinical_design?.versions?.at(-1);
+  const designReady = clinical ? p.confirmed_at : p.stages.know.status === "done" || p.experiment_design;
   const cards = Object.entries(stages).map(([key, {name, help}]) => {
     const coming = comesLater(key);
     const accessible = !coming && (key === "ask" || key === "know" && p.confirmed_at ||
-      key === "design" && (p.stages.know.status === "done" || p.experiment_design) ||
+      key === "design" && designReady ||
       (key === "simulate" || key === "analyse") && design);
     const current = key === next && !coming;
     const status = coming ? "Coming soon" : p.stages[key].status === "done" ? "Done" :
@@ -203,7 +207,10 @@ function journeyView(p, summary = {}) {
     '<p><a href="' + lcHref(p.id, "know") + '">See the findings in Know</a></p>' +
     '<details class="lc-disclosure"><summary>Show the receipts</summary><ul class="lc-list">' +
     [finding, summary.comparison].filter(Boolean).map(findingReceipt).join("") + '</ul></details></div>' : '';
-  const plan = design ? '<div class="lc-project-receipt"><h2>Locked design</h2><p>' +
+  const plan = chart ? '<div class="lc-project-receipt"><h2>Locked chart-review protocol</h2><p>' +
+    escapeHTML(chart.protocol.outcome) + ' · ' + escapeHTML(chart.protocol.outcome_window) +
+    '</p><a href="' + lcHref(p.id, "design") + '">Review the protocol</a></div>' :
+    design ? '<div class="lc-project-receipt"><h2>Locked design</h2><p>' +
     escapeHTML(design.primary_outcome) + ' · ' + escapeHTML(design.time_points.join(", ")) + ' · ' +
     design.arms.length + (design.arms.length === 1 ? ' group' : ' groups') +
     '</p><a href="' + lcHref(p.id, "design") + '">Review the plan</a></div>' : '';
@@ -486,10 +493,11 @@ async function openLifecycle(id, stage) {
     }
     else if ((stage === "design" && !p.study_flow.design_available) || (stage === "simulate" && !p.study_flow.simulate)) {
       content.innerHTML = lcHeader(p, "Start with the published evidence.", stage) + lcPanel("Study workflow",
-        '<p>The chart-review protocol and literature comparison are coming soon.</p>' +
+        '<p>' + (stage === "design" ? 'Design is coming soon for this study type.' : 'Published-rate comparisons are coming soon.') + '</p>' +
         '<a class="primary" href="' + lcHref(p.id, p.confirmed_at ? "know" : "ask") + '">' +
         (p.confirmed_at ? 'Open Know' : 'Open Ask') + '</a>');
     }
+    else if (stage === "design" && p.study_type === "clinical_retrospective") await openClinicalDesign(p, live);
     else if (stage === "design") await openDesignStage(p, live, hash.split("/")[3]);
     else if (stage === "simulate" && hash.split("/")[3] === "dose-response") await openDoxEF(p,live);
     else if (stage === "simulate") await openSimulationStage(p, live, hash.split("/")[3] === "playback");
@@ -982,7 +990,7 @@ function cellDetail(map, rows, i, j, partial = false) {
     escapeHTML([row.species, contextLine(row)].filter(Boolean).join(' · ')) + '</p><p><strong>' + evidence + '</strong></p>' +
     (review.plan_id ? '<p class="lc-technical">Comparison ID <code>' + escapeHTML(review.plan_id) + '</code></p>' : '') +
     (review.reason ? '<p>' + escapeHTML(review.reason) + '</p>' : '') + citations + plan +
-    (ranked && !partial && review.plan_id && lifecycleProject?.study_flow?.design_available ? '<p><a class="primary" href="' +
+    (ranked && !partial && review.plan_id && lifecycleProject?.study_type !== "clinical_retrospective" && lifecycleProject?.study_flow?.design_available ? '<p><a class="primary" href="' +
       lcHref(lifecycleProject.id, "design/" + review.plan_id) + '">' +
       (review.visit_alias ? 'Review this comparison in Design' : 'Design a study for this comparison') + '</a></p>' : '') +
     (index >= 0 ? '<button type="button" class="secondary" data-gap-phrase="' + index +

@@ -1,0 +1,58 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const test = require("node:test");
+const vm = require("node:vm");
+
+const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, character => ({
+  "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;",
+})[character]);
+const ctx = vm.createContext({escapeHTML, citationChips: ids => ids.map(id => `PMID ${id}`).join(", ")});
+vm.runInContext(fs.readFileSync(path.join(__dirname, "../evolab/ui/clinical-design.js"), "utf8"), ctx);
+
+function readInputs(values, sources = []) {
+  const fields = Object.fromEntries(Object.entries(values).map(([name, value]) => [name, {value}]));
+  return JSON.parse(JSON.stringify(ctx.clinicalPowerInputs(fields, sources)));
+}
+
+test("one-proportion planning sends fractions and labels manual assumptions", () => {
+  assert.deepEqual(readInputs({sample_method:"one_proportion", source_a:"assumption", pmid_a:"", rate_a:"25",
+    reason_a:" Proposed planning rate ", confidence:"95", margin:"4"}), {method:"one_proportion", rate_a:.25,
+    source_a:{kind:"assumption",reason:"Proposed planning rate"}, alpha:.05, margin:.04});
+});
+
+test("two-proportion planning sends the cited passage, counts and applicability for each Know rate", () => {
+  const passage = "24 of 80 patients had the outcome.";
+  const inputs = readInputs({sample_method:"two_proportions", source_a:"know", pmid_a:"1001", passage_a:passage,
+    events_a:"24", total_a:"80", applicability_a:" Same patient group and outcome window. ", source_b:"assumption",
+    pmid_b:"", rate_b:"18", reason_b:"Comparator planning assumption", alpha:"5", power:"80"},
+  [{pmid:"1001", digest:"example"}]);
+  assert.deepEqual(inputs, {method:"two_proportions", source_a:{kind:"know", pmid:"1001", passage, digest:"example",
+    events:24, total:80, applicability:"Same patient group and outcome window."}, rate_b:.18,
+    source_b:{kind:"assumption", reason:"Comparator planning assumption"}, alpha:.05, power:.8});
+});
+
+test("planning receipts keep citation details and show when normal approximation counts are small", () => {
+  const html = ctx.clinicalPowerReceipt({method:"one_proportion", n_total:20, rates:{a:.01}, confidence_level:.95,
+    inputs:{margin:.05}, refs:{a:{pmid:"1001", events:1, total:100, passage:"1 of 100 <patients>",
+      applicability:"Similar records."}}, reliable_normal_approximation:false});
+  assert.match(html, /20 patients total/);
+  assert.match(html, /95% confidence · 5 percentage-point margin/);
+  assert.match(html, /Check this estimate/);
+  assert.match(html, /PMID 1001 · 1% · 1 of 100/);
+  assert.match(html, /1 of 100 &lt;patients&gt;/);
+  assert.match(html, /Similar records/);
+  assert.equal(ctx.clinicalPercent(0.0000001), "<0.0001%");
+  assert.equal(ctx.clinicalPercent(0.9999999), ">99.9999%");
+});
+
+test("protocol editor offers draft and explicit lock confirmation with revision rationale", () => {
+  const editor = ctx.clinicalProtocolEditor({draft:{reason:"Update the review dates"}, can_lock:true, checklist:[],
+    versions:[{protocol:{}}], power_sources:[]}, {inclusion:"Adults in <named unit>"}, true);
+  assert.match(editor, /Adults in &lt;named unit&gt;/);
+  assert.match(editor, /name="amendment_reason" required[^>]*>Update the review dates/);
+  assert.match(editor, /Save draft/);
+  assert.match(editor, /data-cd-lock>Lock protocol/);
+  assert.match(editor, /read-only planning record with the ethics and consent status you entered/);
+  assert.match(editor, /data-cd-confirm-lock>Confirm protocol lock/);
+});

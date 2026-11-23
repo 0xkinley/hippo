@@ -1,6 +1,7 @@
 """Study workflows shared by onboarding, the project journey, and analysis planning."""
 
 DEFAULT = "lab_animal"
+CLINICAL = "clinical_retrospective"
 
 _STAGES = {
     "ask": {"name": "Ask", "help": "Define who or what you are studying and what you want to measure.",
@@ -47,9 +48,9 @@ STUDY_TYPES = {
         "analyse_available": True,
         "default_sensitive": False,
     },
-    "clinical_retrospective": {
+    CLINICAL: {
         "name": "Study from patient records",
-        "description": "Start a question and literature review. The chart-review protocol is coming later.",
+        "description": "Review the literature and plan a retrospective chart review.",
         "available": True,
         "stages": {
             **_STAGES,
@@ -82,7 +83,7 @@ STUDY_TYPES = {
         "reviewer_rules": ("eligibility_unreported", "confounding_unaddressed", "missing_data_unreported",
                            "causal_claim_from_observational_data", "incomplete_strobe"),
         "simulate": False,
-        "design_available": False,
+        "design_available": True,
         "analyse_available": False,
         "default_sensitive": True,
     },

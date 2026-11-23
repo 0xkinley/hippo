@@ -1,0 +1,74 @@
+/* The chart-review editor uses the same controls and paper colours as the other research stages. */
+#clinical-design-stage {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cd-section {
+  border: 0;
+  border-top: 1px solid var(--muted);
+  margin: 1.25rem 0 0;
+  min-width: 0;
+  padding: .75rem 0 0;
+}
+.cd-section > legend {
+  color: var(--ink);
+  font-size: 1.05rem;
+  font-weight: 750;
+  padding-right: .65rem;
+}
+.cd-fields-wide { grid-column: 1 / -1; }
+.cd-help { color: var(--muted); font-weight: 500; }
+.cd-note {
+  background: var(--soft);
+  border-left: 3px solid var(--ink);
+  margin: 0 0 .75rem;
+  padding: .65rem .8rem;
+}
+.cd-note > p { margin: 0 0 .35rem; }
+.cd-actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .65rem;
+  margin-top: .85rem;
+}
+.cd-actions > button { max-width: 100%; }
+.cd-checklist, .cd-power, .cd-version {
+  border: 1px solid var(--muted);
+  border-radius: 10px;
+  margin: .8rem 0;
+  padding: .7rem .9rem;
+}
+.cd-power { margin-top: 1.2rem; }
+.cd-power > summary { margin-bottom: .45rem; }
+.cd-rate {
+  border: 1px dashed var(--muted);
+  border-radius: 8px;
+  margin: 0 0 .7rem;
+  min-width: 0;
+  padding: .6rem .7rem .05rem;
+}
+.cd-rate > legend { font-size: .92rem; font-weight: 700; padding: 0 .3rem; }
+.cd-source-quote {
+  border-left: 2px solid var(--muted);
+  color: var(--ink);
+  margin: 0 0 .7rem;
+  padding-left: .7rem;
+}
+.cd-estimate { background: var(--soft); border-radius: 8px; margin-top: .7rem; padding: .65rem .8rem; }
+.cd-feedback:empty { display: none; }
+.cd-feedback:not(:empty) { margin: .5rem 0; }
+.cd-protocol-values {
+  display: grid;
+  gap: .6rem .9rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: .45rem 0 .75rem;
+}
+.cd-protocol-values dt { font-weight: 700; }
+.cd-protocol-values dd { color: var(--muted); margin: .18rem 0 0; }
+.cd-version h4 { margin-top: .75rem; }
+.cd-lock-dialog { overflow-wrap: anywhere; }
+
+@media (max-width: 550px) {
+  .cd-protocol-values { grid-template-columns: minmax(0, 1fr); }
+}

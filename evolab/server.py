@@ -19,7 +19,9 @@ UI = Path(__file__).parent / "ui"
 STATIC = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
           "/styles.css": ("styles.css", "text/css"), "/multisite.js": ("multisite.js", "text/javascript"),
           "/methods.js": ("methods.js", "text/javascript"), "/review.js": ("review.js", "text/javascript"),
-          "/design.js": ("design.js", "text/javascript"), "/simulate.js": ("simulate.js", "text/javascript"),
+          "/design.js": ("design.js", "text/javascript"),
+          "/clinical-design.js": ("clinical-design.js", "text/javascript"), "/clinical-design.css": ("clinical-design.css", "text/css"),
+          "/simulate.js": ("simulate.js", "text/javascript"),
           "/playback.js": ("playback.js", "text/javascript"),
           "/dox-ef.js": ("dox-ef.js", "text/javascript"), "/dox-ef.css": ("dox-ef.css", "text/css"),
           "/playback-figure.js": ("playback-figure.js", "text/javascript"),
@@ -373,12 +375,23 @@ def serve(store, port):
                     result = know_job.stop(store, identifier)
                 else:
                     raise FileNotFoundError(self.path)
+            elif action[:1] == ["design"] and project["study_type"] == study_types.CLINICAL:
+                from . import clinical_design, clinical_power
+
+                if method == "GET" and action == ["design"]:
+                    result = clinical_design.state(store, project)
+                elif method == "POST" and action in (["design", "save"], ["design", "lock"]):
+                    result = clinical_design.save(store, identifier, payload, locking=action[-1] == "lock")
+                elif method == "POST" and action == ["design", "power"]:
+                    result = clinical_power.estimate(payload, clinical_power.sources(store, project))
+                else:
+                    raise FileNotFoundError(self.path)
             elif action and action[0] in {"design", "simulate"}:
                 from . import design_workflow as workflow, experiment_design, virtual_mouse
 
                 config = study_types.for_project(project)
                 if action[0] == "design" and not config["design_available"]:
-                    raise ValueError("The chart-review protocol builder is coming soon. You can start with Ask and Know.")
+                    raise ValueError("Design is coming soon for this study type.")
                 if action[0] == "simulate" and not config["simulate"]:
                     raise ValueError("Virtual mouse simulation is available for lab experiments.")
                 if method == "GET" and action == ["design"]:

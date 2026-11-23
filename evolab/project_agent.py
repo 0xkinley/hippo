@@ -8,18 +8,40 @@ def _step(key, stage, label, reason, **details):
     return {"key": key, "stage": stage, "label": label, "reason": reason, "by": "EvoLab project rules", **details}
 
 
+def _clinical_plan_step(project, page):
+    plan = project.get("clinical_design", {})
+    search_finished = project["stages"]["know"]["status"] == "done"
+    if page in {"project", "know"}:
+        if plan.get("draft"):
+            return _step("continue-chart-design", "design", "Continue the chart-review protocol",
+                         "Review the saved draft and lock the protocol when the definitions are ready.")
+        if not plan.get("versions"):
+            return _step("chart-design", "design", "Open Design",
+                         "Define the chart-review groups and outcome. You can draft while the literature review continues.")
+        if search_finished and page == "project":
+            return _step("review-chart-design", "design", "Review the locked protocol",
+                         "Check the locked definitions, analysis plan and ethics status before collecting data.")
+    if page == "know":
+        return _step("review-chart-question", "ask", "Review the study question",
+                     "The protocol is locked. Check how the review question and search terms match its scope.")
+    return _step("chart-evidence", "know", "Review the published evidence",
+                 "Check which papers support the planned comparison and any sample-size assumptions.")
+
+
 def _overview_step(store, project):
     stages = project["stages"]
     workflow = study_types.for_project(project)
     if not project.get("confirmed_at"):
         return _step("question", "ask", "Review the question",
                      "Confirm who you are studying, what you will measure and which words to search.")
+    if project.get("study_type") == study_types.CLINICAL:
+        return _clinical_plan_step(project, "project")
     if stages["know"]["status"] != "done":
         return _step("evidence", "know", "Open the evidence search",
                      "The search still has work to do. Check the terms, progress and any papers needing attention.")
     if not workflow["design_available"]:
-        return _step("clinical-evidence", "know", "Review the papers",
-                     "The chart-review protocol builder is coming soon. You can check the papers behind this review now.")
+        return _step("review-evidence", "know", "Review the papers",
+                     "Check the papers behind this review while study design is being built.")
     design = project.get("experiment_design") or {}
     if design.get("draft"):
         return _step("draft", "design", "Review your design",
@@ -52,6 +74,8 @@ def _overview_step(store, project):
 def _know_step(store, project, overview):
     if not project.get("confirmed_at"):
         return overview
+    if project.get("study_type") == study_types.CLINICAL:
+        return _clinical_plan_step(project, "know")
     if project["stages"]["know"]["status"] != "done":
         return _step("check-terms", "ask", "Review the saved search terms",
                      "The search still has work to do. Check whether its starting terms cover the question.")
@@ -113,6 +137,8 @@ def _design_alternatives(design, match, records):
 
 
 def _design_step(store, project, workflow, overview):
+    if project.get("study_type") == study_types.CLINICAL:
+        return _clinical_plan_step(project, "design") if project.get("confirmed_at") else overview
     if not workflow["design_available"] or project["stages"]["know"]["status"] != "done":
         return overview
     design_state = project.get("experiment_design") or {}

@@ -1,0 +1,185 @@
+"""Editable chart-review protocols and immutable planning snapshots."""
+
+from datetime import date
+
+from . import clinical_power, experiment_design, lifecycle, study_types
+from .storage import file_lock, utc_now, write_json
+
+
+FIELDS = {
+    "inclusion": "Inclusion criteria",
+    "exclusion": "Exclusion criteria",
+    "study_start": "Study start",
+    "study_end": "Study end",
+    "exposure": "Exposure definition",
+    "comparison": "Comparison group",
+    "outcome": "Primary outcome definition",
+    "outcome_window": "Outcome measurement window",
+    "confounders": "Confounders",
+    "primary_analysis": "Primary analysis",
+    "secondary_analyses": "Secondary analyses",
+    "missing_data": "Missing-data plan",
+    "ethics_status": "Ethics status",
+    "ethics_approval": "Approval or exemption reference",
+    "consent_status": "Consent status",
+    "consent_waiver": "Consent waiver reference or details",
+}
+CORE_FIELDS = tuple(name for name in FIELDS if name not in {"secondary_analyses", "ethics_approval", "consent_waiver"})
+ETHICS = ("", "pending", "approved", "exempt")
+CONSENT = ("", "pending", "waived", "required", "not_applicable")
+PREFILL_FIELDS = {"inclusion": "population", "exposure": "exposure", "comparison": "comparison",
+                  "outcome": "outcomes", "outcome_window": "time_frame"}
+
+
+def _verified(project):
+    if project.get("study_type") != study_types.CLINICAL:
+        raise ValueError("Open a study from patient records to use the chart-review protocol builder.")
+    saved = project.get("clinical_design", {"revision": 0, "draft": None, "versions": []})
+    if not isinstance(saved, dict) or type(saved.get("revision")) is not int or not isinstance(saved.get("versions"), list):
+        raise ValueError("This chart-review protocol could not be read.")
+    parent = None
+    for number, version in enumerate(saved["versions"], 1):
+        if not isinstance(version, dict) or version.get("version") != number or version.get("parent") != parent:
+            raise ValueError("A locked chart-review protocol failed its fingerprint check.")
+        signed = {key: value for key, value in version.items() if key != "fingerprint"}
+        parent = experiment_design._hash(signed)
+        if version.get("fingerprint") != parent:
+            raise ValueError("A locked chart-review protocol failed its fingerprint check.")
+    return saved
+
+
+def _checklist(protocol, power):
+    def item(title, criteria):
+        missing = [label for label, present in criteria if not present]
+        return {"item": title, "status": "missing" if missing else "planned",
+                "detail": "Specify " + ", ".join(missing) + "." if missing else "Recorded in the protocol."}
+
+    return [
+        item("Study period", [("the study dates", protocol["study_start"] and protocol["study_end"])]),
+        item("Participants", [("who can be included", protocol["inclusion"]), ("who is excluded", protocol["exclusion"])]),
+        item("Variables and measurement", [("the exposure", protocol["exposure"]), ("the comparison group", protocol["comparison"]),
+                                            ("the measured outcome", protocol["outcome"]), ("the outcome window", protocol["outcome_window"])]),
+        item("Confounding", [("potential confounders or why none are planned", protocol["confounders"])]),
+        item("Study size", [("a sample-size estimate with its assumptions", power)]),
+        item("Statistical methods", [("the primary analysis", protocol["primary_analysis"]),
+                                     ("how missing data will be reported and handled", protocol["missing_data"])]),
+        {"item": "Results and participant flow", "status": "pending", "detail": "Complete after data collection and analysis."},
+    ]
+
+
+def _prefill(project):
+    question = project.get("question_structured") or {}
+    fields = {name: question[key] for name, key in PREFILL_FIELDS.items() if question.get(key)} if project.get("confirmed_at") else {}
+    return {"fields": fields, "by": "Confirmed Ask fields" if fields else ""}
+
+
+def _question_fingerprint(project):
+    return experiment_design._hash({key: project.get(key) for key in (
+        "question", "question_structured", "query", "review_id", "search_version",
+    )})
+
+
+def _present(project, saved, sources):
+    current = saved["draft"] or (saved["versions"][-1] if saved["versions"] else {})
+    protocol = current.get("protocol", dict.fromkeys(FIELDS, ""))
+    question_fingerprint = _question_fingerprint(project)
+    stale_draft = saved["draft"] and saved["draft"].get("question_fingerprint") != question_fingerprint
+    return {**saved, "prefill": _prefill(project), "checklist": _checklist(protocol, current.get("power")),
+            "review_id": project.get("review_id"), "question_fingerprint": question_fingerprint,
+            "notice": "The question or search changed after this draft was saved. Review the definitions before locking." if stale_draft else "",
+            "know_status": project["stages"]["know"]["status"], "can_lock": bool(project.get("confirmed_at")),
+            "power_sources": sources}
+
+
+def state(store, project):
+    return _present(project, _verified(project), clinical_power.sources(store, project))
+
+
+def _dated(value, label):
+    try:
+        parsed = date.fromisoformat(value)
+    except ValueError as error:
+        raise ValueError(f"Enter {label.lower()} as a valid date.") from error
+    if parsed.isoformat() != value:
+        raise ValueError(f"Enter {label.lower()} in year-month-day format.")
+    return parsed
+
+
+def _protocol(raw, locking):
+    if not isinstance(raw, dict) or set(raw) - FIELDS.keys():
+        raise ValueError("Provide the chart-review protocol fields.")
+    protocol = {}
+    for key, label in FIELDS.items():
+        value = raw.get(key, "")
+        lifecycle.text_field(value, label, 1200)
+        protocol[key] = value.strip().replace("\r\n", "\n").replace("\r", "\n")
+    if protocol["ethics_status"] not in ETHICS:
+        raise ValueError("Choose the protocol's ethics status.")
+    if protocol["consent_status"] not in CONSENT:
+        raise ValueError("Choose the protocol's consent status.")
+    start = _dated(protocol["study_start"], FIELDS["study_start"]) if protocol["study_start"] else None
+    end = _dated(protocol["study_end"], FIELDS["study_end"]) if protocol["study_end"] else None
+    if start and end and end < start:
+        raise ValueError("The study end must be on or after the study start.")
+    if locking:
+        missing = [FIELDS[name] for name in CORE_FIELDS if not protocol[name]]
+        if protocol["ethics_status"] in {"approved", "exempt"} and not protocol["ethics_approval"]:
+            missing.append(FIELDS["ethics_approval"])
+        if protocol["consent_status"] == "waived" and not protocol["consent_waiver"]:
+            missing.append(FIELDS["consent_waiver"])
+        if missing:
+            raise ValueError("Complete these fields before locking: " + ", ".join(missing) + ".")
+    return protocol
+
+
+def save(store, project_id, payload, *, locking=False):
+    folder = lifecycle.project_dir(store, project_id)
+    with file_lock(folder / "project.lock", blocking=True):
+        project = lifecycle.load(store, project_id)
+        saved = _verified(project)
+        revision = payload.get("revision")
+        if type(revision) is not int or revision != saved["revision"]:
+            raise ValueError("The chart-review protocol changed. Reopen Design before saving.")
+        question_fingerprint = _question_fingerprint(project)
+        if ("review_id" not in payload or payload["review_id"] != project.get("review_id")
+                or payload.get("question_fingerprint") != question_fingerprint):
+            raise ValueError("The confirmed question or evidence search changed. Reopen Design before saving.")
+        if locking and not project.get("confirmed_at"):
+            raise ValueError("Confirm the research question in Ask before locking the protocol.")
+        protocol = _protocol(payload.get("protocol"), locking)
+        versions, draft = saved["versions"], saved["draft"]
+        previous = versions[-1] if versions else None
+        inputs = payload.get("power_inputs")
+        sources = clinical_power.sources(store, project)
+        if previous and protocol == previous["protocol"] and inputs == previous["power_inputs"]:
+            power = previous["power"]
+        else:
+            power = clinical_power.estimate(inputs, sources) if inputs is not None else None
+        inputs = power["inputs"] if power else None
+        changed = previous is None or protocol != previous["protocol"] or power != previous["power"]
+        reason = lifecycle.text_field(payload.get("reason", (draft or {}).get("reason", "")), "Reason for amendment", 1000)
+        if previous and changed and not reason:
+            raise ValueError("Describe the reason for changing the locked protocol.")
+
+        if locking:
+            if changed:
+                version = {"version": len(versions) + 1, "parent": previous["fingerprint"] if previous else None,
+                           "locked_at": utc_now(), "reason": reason if previous else "", "protocol": protocol,
+                           "power": power, "power_inputs": inputs, "by": "Checked by researcher",
+                           "review_id": project.get("review_id"), "question_fingerprint": question_fingerprint,
+                           "know_status": project["stages"]["know"]["status"]}
+                versions.append({**version, "fingerprint": experiment_design._hash(version)})
+            elif draft is None:
+                return _present(project, saved, sources)
+            saved["draft"] = None
+            project["stages"]["design"] = {"status": "done",
+                                           "summary": f"Chart-review protocol version {versions[-1]['version']} locked."}
+        else:
+            saved["draft"] = {"protocol": protocol, "power": power, "power_inputs": inputs,
+                              "reason": reason if previous and changed else "", "updated_at": utc_now(),
+                              "question_fingerprint": question_fingerprint}
+            project["stages"]["design"] = {"status": "in progress", "summary": "Chart-review protocol draft saved."}
+        saved["revision"] += 1
+        project["clinical_design"] = saved
+        write_json(folder / "project.json", project)
+        return _present(project, saved, sources)

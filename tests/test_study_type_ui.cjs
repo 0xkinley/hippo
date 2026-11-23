@@ -38,6 +38,22 @@ test("clinical Ask uses its configured vocabulary and submits blank animal detai
   for (const key of ["species", "strain", "sex"]) assert.equal(fields[key], "");
 });
 
+test("clinical Design is reachable from the project during evidence review", () => {
+  const stages = {ask:{name:"Ask"}, know:{name:"Know"}, design:{name:"Design"},
+    simulate:{name:"Expected results"}, analyse:{name:"Analyse"}, write:{name:"Write"}};
+  const p = {id:"test", question:"Clinical question", study_type:"clinical_retrospective", confirmed_at:"today", pieces:[],
+    stages:{ask:{status:"done"}, know:{status:"needs attention"}, design:{status:"not started"},
+      simulate:{status:"not started"}, analyse:{status:"not started"}, write:{status:"not started"}},
+    study_flow:{name:"Study from patient records", stages, design_available:true, simulate:false, analyse_available:false}};
+  const opened = ui.journeyView(p);
+  assert.match(opened, /data-stage="design"><a href="#research\/test\/design"[\s\S]*?<small>Ready<\/small>/);
+  assert.match(opened, /Expected results<\/span><small>Coming soon/);
+  const saved = ui.journeyView({...p, stages:{...p.stages, design:{status:"in progress"}}});
+  assert.match(saved, /Current stage · Design/);
+  const locked = ui.journeyView({...p, clinical_design:{versions:[{protocol:{outcome:"Primary outcome", outcome_window:"Visit window"}}]}});
+  assert.match(locked, /Locked chart-review protocol[\s\S]*Primary outcome · Visit window[\s\S]*Review the protocol/);
+});
+
 test("Ask previews a correction and offers a versioned rerun without changing the active search", () => {
   const project = {id:"test", question:"Study question", confirmed_at:"yesterday", search_version:2,
     review_id:"current", question_structured:{exposure:"Stress", outcomes:"Treatment-induced change"},

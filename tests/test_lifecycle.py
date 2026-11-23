@@ -171,14 +171,17 @@ class LifecycleTests(unittest.TestCase):
         flow = project["study_flow"]
         self.assertEqual(flow["stages"]["simulate"]["name"], "Expected results")
         self.assertFalse(flow["simulate"])
-        self.assertFalse(flow["design_available"])
+        self.assertTrue(flow["design_available"])
+        self.assertFalse(flow["analyse_available"])
         self.assertNotIn("species", flow["question_fields"])
         file = lifecycle.project_dir(self.store, project["id"]) / "project.json"
         self.assertEqual(read_json(file)["study_type"], "clinical_retrospective")
         self.assertNotIn("study_flow", read_json(file))
         base = "/" + project["id"]
         self.assertEqual(self.request(base + "/know")[1]["status"], "idle")
-        self.assertEqual(self.request(base + "/design")[0], 400)
+        status, state = self.request(base + "/design")
+        self.assertEqual((status, state["draft"], state["versions"]), (200, None, []))
+        self.assertEqual(self.request(base + "/design/propose", {})[0], 404)
         self.assertEqual(self.request(base + "/simulate/run", {})[0], 400)
         self.assertEqual(self.request(base + "/simulate/dose-response")[0], 400)
         self.assertEqual(self.request(base + "/stage/simulate", {"status": "in progress"})[0], 400)
@@ -186,6 +189,28 @@ class LifecycleTests(unittest.TestCase):
         status, confirmed = self.request(base + "/ask/confirm", {"fields": fields, "query": "exercise AND adults"})
         self.assertEqual(status, 200)
         self.assertEqual(confirmed["study_flow"], flow)
+        _, state = self.request(base + "/design")
+        self.assertEqual(state["prefill"]["fields"]["inclusion"], "adults")
+        self.assertEqual(state["prefill"]["fields"]["exposure"], "exercise")
+        self.assertEqual(self.request(base + "/evo/project")[1]["next"]["stage"], "design")
+        self.assertEqual(self.request(base + "/evo/know")[1]["next"]["stage"], "design")
+        self.assertEqual(self.request(base + "/evo/design")[1]["next"]["stage"], "know")
+        self.assertEqual(self.request(base + "/stage/design", {"status": "done"})[0], 400)
+
+        sample_size = {"method": "one_proportion", "rate_a": 0.5, "alpha": 0.05, "margin": 0.05,
+                       "source_a": {"kind": "assumption", "reason": "Conservative planning input for this test"}}
+        status, power = self.request(base + "/design/power", sample_size)
+        self.assertEqual((status, power["n_total"]), (200, 385))
+        status, saved = self.request(base + "/design/save", {"revision": state["revision"],
+            "protocol": {"inclusion": "Adults with linked outcomes"}, "power_inputs": sample_size,
+            "review_id": state["review_id"], "question_fingerprint": state["question_fingerprint"]})
+        self.assertEqual(status, 200, saved)
+        self.assertEqual(saved["draft"]["protocol"]["inclusion"], "Adults with linked outcomes")
+        self.assertEqual(saved["draft"]["power"]["n_total"], 385)
+        _, saved_project = self.request(base)
+        self.assertEqual(saved_project["stages"]["design"]["status"], "in progress")
+        self.assertEqual(saved_project["review_id"], confirmed["review_id"])
+        self.assertEqual(saved_project["stages"]["know"], confirmed["stages"]["know"])
 
     def test_legacy_project_uses_lab_defaults_and_persists_them_on_edit(self):
         base = self.project()
@@ -473,6 +498,89 @@ class LifecycleTests(unittest.TestCase):
             self.assertTrue(self.request(base + "/ask/draft", {})[1]["reason"])
         with patch.object(lifecycle, "ASK_SEND", return_value=answer(self.fields)):
             self.assertEqual(self.request(base + "/ask/draft", {})[1]["by"], openai_review.by("test-model"))
+
+    def test_clinical_http_lock_and_amendment_recheck_know_rate_sources(self):
+        from test_clinical_design import PROTOCOL
+        from test_clinical_power import OTHER_PASSAGE, PAPER, PASSAGE
+
+        status, project = self.request(data={"question": "Is an admission marker associated with transfer?",
+                                             "study_type": "clinical_retrospective"})
+        self.assertEqual(status, 201, project)
+        base = "/" + project["id"]
+        fields = dict.fromkeys(lifecycle.FIELDS, "")
+        fields.update(population="Adults", exposure="Admission marker", outcomes="Critical care transfer")
+        status, project = self.request(base + "/ask/confirm", {"fields": fields, "query": "admission marker"})
+        self.assertEqual(status, 200, project)
+        lifecycle.update_stage(self.store, project["id"], "know", {"status": "needs attention", "summary": "Partial review."})
+        folder = lifecycle.evidence_dir(self.store, project)
+        review = self.store.root / "review-plans" / project["review_id"]
+
+        def refresh_paper(digest):
+            pmid = PAPER["pmid"]
+            abstract = PASSAGE + " " + OTHER_PASSAGE
+            paper = {"pmid": pmid, "digest": digest, "title": PAPER["title"], "journal": "Test journal",
+                     "date": "2020", "author": "Example", "abstract": [abstract]}
+            decision = {"status": "included", "digest": digest, "by": openai_review.by("test"),
+                        "producer": "EvoLab screening", "version": screening.VERSION}
+            extraction = {**paper, "abstract": abstract, "status": "extracted", "species": "human",
+                          "producer": "EvoLab extraction", "by": openai_review.by("test"),
+                          "key_numbers": [PASSAGE, OTHER_PASSAGE], "findings": []}
+            write_json(review / "pubmed.json", {"query": project["query"], "translation": project["query"],
+                                               "searched_at": "2020-01-01", "records": [paper]})
+            write_json(review / "screening.json", {"query": project["query"], "decisions": {pmid: decision}})
+            write_json(folder / "evidence.json", {"rows": [extraction]})
+
+        def estimate(digest):
+            inputs = {"method": "two_proportions", "alpha": .05, "power": .8, "rate_a": .87}
+            for group, passage, events in (("a", PASSAGE, 12), ("b", OTHER_PASSAGE, 18)):
+                inputs["source_" + group] = {"kind": "know", "pmid": PAPER["pmid"], "digest": digest,
+                    "passage": passage, "events": events, "total": 60,
+                    "applicability": "The passage reports the outcome in the corresponding group."}
+            status, calculation = self.request(base + "/design/power", inputs)
+            self.assertEqual(status, 200, calculation)
+            self.assertEqual(calculation["rates"], {"a": .2, "b": .3})
+            self.assertEqual((calculation["n_per_group"], calculation["n_total"]), (294, 588))
+            return calculation
+
+        def edit(state):
+            return {key: state[key] for key in ("revision", "review_id", "question_fingerprint")}
+
+        refresh_paper("published-v1")
+        state = self.request(base + "/design")[1]
+        self.assertEqual(state["power_sources"], [{**PAPER, "digest": "published-v1"}])
+        first = estimate("published-v1")
+        route = base + "/design/lock"
+        status, locked = self.request(route, {**edit(state), "protocol": PROTOCOL, "power_inputs": first["inputs"]})
+        self.assertEqual(status, 200, locked)
+        v1, = locked["versions"]
+        self.assertEqual(v1["power"], first)
+        self.assertEqual(v1["know_status"], "needs attention")
+        self.assertEqual(self.request(base)[1]["stages"]["design"]["status"], "done")
+
+        refresh_paper("published-v2")
+        change = {"protocol": {**PROTOCOL, "confounders": "Age, baseline severity and admission year."},
+                  "reason": "Include the planned calendar-year adjustment."}
+        status, error = self.request(route, {**edit(locked), **change, "power_inputs": first["inputs"]})
+        self.assertEqual(status, 400, error)
+        self.assertIn("current published rate", error["error"])
+        current = self.request(base + "/design")[1]
+        self.assertEqual(edit(current), edit(locked))
+        self.assertEqual(current["versions"], [v1])
+
+        refreshed = estimate("published-v2")
+        status, draft = self.request(base + "/design/save", {**edit(current), **change, "power_inputs": refreshed["inputs"]})
+        self.assertEqual(status, 200, draft)
+        self.assertEqual(draft["versions"], [v1])
+        self.assertEqual(draft["draft"]["power"], refreshed)
+        status, error = self.request(route, {**edit(current), **change, "power_inputs": refreshed["inputs"]})
+        self.assertEqual(status, 400, error)
+        self.assertIn("protocol changed", error["error"])
+        status, amended = self.request(route, {**edit(draft), **change, "power_inputs": refreshed["inputs"]})
+        self.assertEqual(status, 200, amended)
+        prior, v2 = amended["versions"]
+        self.assertEqual(prior, v1)
+        self.assertEqual((v2["parent"], v2["reason"], v2["power"]), (v1["fingerprint"], change["reason"], refreshed))
+        self.assertEqual(self.request(base + "/design")[1]["versions"], [v1, v2])
 
 
 class OpenAIReviewTests(unittest.TestCase):
