@@ -4,6 +4,7 @@ import hashlib
 import json
 import re
 
+from .search_concepts import pubmed_query
 from .storage import read_json, write_json
 
 
@@ -11,12 +12,8 @@ def draft(store, payload, *, research_project=None):
     question = str(payload.get("question") or "").strip()
     if not 5 <= len(question) <= 500:
         raise ValueError("Enter a research question between 5 and 500 characters.")
-    # Preserve the user's concepts. Bibliographic databases can expand ordinary terms.
-    topic = re.sub(r"^(?:what (?:is|does) (?:the )?(?:published |current |clinical )?evidence "
-                   r"(?:say |show )?(?:of|for|on|about)|(?:a )?(?:systematic |literature )?review of)\s+",
-                   "", question.rstrip("?."), flags=re.I)
-    terms = re.sub(r"\s+(?:in|among)\s+", " AND ", topic, count=1, flags=re.I)
-    terms = str(payload.get("terms") or terms).strip()
+    # Preserve custom queries verbatim apart from surrounding whitespace.
+    terms = str(payload.get("terms") or pubmed_query((question,), question=True)).strip()
     if not 1 <= len(terms) <= 1000:
         raise ValueError("Use between 1 and 1,000 characters for the search terms.")
     plan = {"question": question, "terms": terms, "type": "Literature review protocol",

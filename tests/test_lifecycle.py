@@ -113,6 +113,40 @@ class LifecycleTests(unittest.TestCase):
         query = self.request(base + "/ask/query", {"fields": fields})[1]["query"]
         self.assertEqual(query, "(exercise) AND (memory) AND (human)")
 
+    def test_pubmed_terms_are_concepts_instead_of_question_prose(self):
+        base = self.project()
+        fields = dict(self.fields, exposure="Does sleep restriction worsen caffeine-induced anxiety in mice?",
+                      outcomes="anxiety", population="mice")
+        query = self.request(base + "/ask/query", {"fields": fields})[1]["query"]
+        self.assertEqual(query, "(sleep restriction) AND (caffeine) AND (anxiety) AND (mice)")
+        fields.update(exposure="5-FU or capecitabine", outcomes="quality of life; change in weight", population="")
+        query = self.request(base + "/ask/query", {"fields": fields})[1]["query"]
+        self.assertEqual(query, "(5-FU OR capecitabine) AND (quality of life) AND (change in weight) AND (mouse)")
+        fields.update(outcomes="change in mouse heart weight", population="in mice")
+        query = self.request(base + "/ask/query", {"fields": fields})[1]["query"]
+        self.assertEqual(query, "(5-FU OR capecitabine) AND (change in mouse heart weight) AND (mouse)")
+
+    def test_ask_keeps_an_explicit_inducing_agent_without_inventing_a_measurement(self):
+        question = "Does sleep restriction worsen caffeine-induced anxiety in mice?"
+        for outcome in ("caffeine-induced anxiety", "anxiety"):
+            with self.subTest(outcome=outcome):
+                _, project = self.request(data={"question":question})
+                base = "/" + project["id"]
+                fields = dict(self.fields, outcomes=outcome)
+                with patch.object(lifecycle, "ASK_SEND", return_value=answer(fields)):
+                    status, draft = self.request(base + "/ask/draft", {})
+                self.assertEqual(status, 200)
+                self.assertEqual(draft["fields"]["exposure"], "sleep restriction, caffeine")
+                self.assertEqual(draft["fields"]["outcomes"], "anxiety")
+                self.assertEqual(draft["query"], "(sleep restriction) AND (caffeine) AND (anxiety) AND (mouse)")
+
+        _, project = self.request(data={"question":question})
+        with patch.object(lifecycle, "ASK_SEND", side_effect=OSError("unavailable")):
+            status, draft = self.request("/" + project["id"] + "/ask/draft", {})
+        self.assertEqual(status, 200)
+        self.assertEqual(draft["query"], "(sleep restriction) AND (caffeine) AND (anxiety) AND (mice)")
+        self.assertFalse(any(draft["fields"].values()))
+
     def test_gap_to_locked_design_and_seeded_cohort_download(self):
         base = self.project()
         _, project = self.request(base + "/ask/confirm", {"fields": self.fields, "query": "sleep AND memory"})

@@ -13,6 +13,7 @@ const context = vm.createContext({
   label: value => value ? value.replace(/^\w/, first => first.toUpperCase()) : "Pending",
 });
 vm.runInContext(readFileSync(path.join(__dirname, "../evolab/ui/lifecycle.js"), "utf8"), context);
+vm.runInContext(readFileSync(path.join(__dirname, "../evolab/ui/review.js"), "utf8"), context);
 
 function phase(name, state, detail, done = 0, total = 0, failed = 0) {
   return { name, state, detail, done, total, failed };
@@ -22,6 +23,15 @@ function panel(status, step, phases, other = {}) {
   const project = {id: "project", confirmed_at: "yesterday", query: "test query", review_id: "review"};
   return context.jobPanel(project, {status, step, phases, message: "", errors: {}, ...other});
 }
+
+test("the saved query is visible before the first search action", () => {
+  const html = panel("idle", "", []);
+  assert.match(html, /Exact PubMed query[\s\S]*test query[\s\S]*#research\/project\/ask[\s\S]*data-lc="start"/);
+  assert.doesNotMatch(html, /<details/);
+  const review = context.reviewHTML({id: "legacy-review", query: "test <terms>"}, false);
+  assert.match(review, /Exact PubMed query[\s\S]*test &lt;terms&gt;[\s\S]*data-pubmed-run=/);
+  assert.doesNotMatch(review, /<details/);
+});
 
 test("an active extraction names the public paper and shows saved work", () => {
   const html = panel("running", "Extraction", [

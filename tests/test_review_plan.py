@@ -19,3 +19,10 @@ class ReviewPlanTests(unittest.TestCase):
             self.assertEqual(review_plan.load(store, plan["id"]), plan)
             with self.assertRaises(ValueError):
                 review_plan.load(store, "..")
+
+    def test_question_only_review_keeps_noun_phrases_and_drops_relationship_prose(self):
+        with tempfile.TemporaryDirectory() as folder:
+            plan = review_plan.draft(Store(folder), {
+                "question":"Does exercise protect against loss of balance in older participants?",
+            })
+        self.assertEqual(plan["terms"], "exercise AND loss of balance AND older participants")

@@ -3,7 +3,7 @@
 import re
 from uuid import uuid4
 
-from . import openai_review, review_plan
+from . import openai_review, review_plan, search_concepts
 from .storage import file_lock, read_json, utc_now, write_json
 
 STAGES = ("ask", "know", "design", "simulate", "analyse", "write")
@@ -80,36 +80,14 @@ def validate_fields(data):
     return fields
 
 
-# Questions are prose. A bibliographic search uses the concepts on either side of the relationship.
-FILLER = re.compile(
-    r"\b(?:what|how|whether|does|do|did|can|could|would|will|may|might|is|are|was|were|has|have|had|"
-    r"protect(?:s|ed)?(?:\s+against)?|worsen(?:s|ed)?|improve(?:s|d)?|affect(?:s|ed)?|"
-    r"increase(?:s|d)?|decrease(?:s|d)?|reduce(?:s|d)?|impact(?:s|ed)?|associated\s+with|"
-    r"effect(?:s)?\s+of|influence(?:s|d)?|induced|compared\s+(?:with|to)|"
-    r"the|a|an|on|of|in|among|with|by|for|against)\b", re.I
-)
-
-
 def build_query(data):
     fields = validate_fields(data)
-    groups = []
-    species_names = ({"mouse", "mice", "murine", "mus musculus"},
-                     {"rat", "rats", "rattus norvegicus"}, {"human", "humans", "homo sapiens"})
-    for key in ("exposure", "outcomes", "population", "species"):
-        if key == "population" and any({fields[key].casefold(), fields["species"].casefold()} <= names
-                                       for names in species_names):
-            continue
-        value = FILLER.sub(" ", fields[key].replace("-induced", " "))
-        # Keep multi-word concepts together, and preserve explicit alternatives.
-        for group in re.split(r"\s+and\s+|[,;]", value, flags=re.I):
-            terms = [" ".join(re.findall(r"[\w][\w.'/-]*", term)).strip(" ./-")
-                     for term in re.split(r"\bor\b", group, flags=re.I)]
-            concept = " OR ".join(dict.fromkeys(t for t in terms if t))
-            if concept and concept.casefold() not in [g.casefold() for g in groups]:
-                groups.append(concept)
-    if not groups:
+    query = search_concepts.pubmed_query(
+        (fields[key] for key in ("exposure", "outcomes", "species", "population")), group_each=True,
+    )
+    if not query:
         raise ValueError("Enter at least one searchable concept or edit the question fields.")
-    return " AND ".join(f"({group})" for group in groups)
+    return query
 
 
 def propose(store, identifier):
@@ -120,20 +98,29 @@ def propose(store, identifier):
         "Extract only concepts explicitly stated in this research question. Use short searchable noun phrases. "
         "Keep the population or experimental model, the exposure or intervention, the comparison, the measured "
         "outcomes, and the time frame separate. Put species, strain and sex in their own fields, without "
-        "duplicating them in population. Preserve modifiers that define an exposure. If an outcome is induced "
-        "by an agent, retain that agent. Do not infer a comparator, endpoint, duration, strain or sex. Use an "
-        "empty string for every unspecified field. Return the eight requested strings as JSON.\nQuestion: "
+        "duplicating them in population. Preserve modifiers that define each exposure. Include all agents or "
+        "conditions explicitly named as exposures, even when one modifies another or appears in a phrase "
+        "such as an agent-induced outcome. Put the agent in exposure and the observed condition in outcomes. "
+        "Separate multiple exposures with commas. Keep outcomes at the level of detail stated in the question. "
+        "Do not infer a comparator, measurement, duration, strain or sex. Use an empty string for every "
+        "unspecified field. Return the eight requested strings as JSON.\nQuestion: "
         + project["question"]
     )
     try:
         raw, model = openai_review.ask(prompt, FIELD_SCHEMA, ASK_SEND)
         fields = validate_fields(raw)
+        agent, outcome = search_concepts.induced_outcome(project["question"], fields["outcomes"])
+        if agent:
+            exposures = fields["exposure"]
+            if not re.search(r"(?<!\w)" + re.escape(agent) + r"(?!\w)", exposures, re.I):
+                fields["exposure"] = text_field(", ".join(filter(None, (exposures, agent))), "Exposure", 300)
+            fields["outcomes"] = outcome
         query = build_query(fields)
         draft = {"fields": fields, "query": query, "by": openai_review.by(model), "reason": ""}
     except (OSError, ValueError, KeyError, TypeError) as error:
         # No inferred assignments when a structured model answer is unavailable.
         fields = dict.fromkeys(FIELDS, "")
-        keywords = " ".join(FILLER.sub(" ", project["question"].rstrip("?.")).split())
+        keywords = search_concepts.pubmed_query((project["question"],), group_each=True, question=True)
         draft = {"fields": fields, "query": keywords, "by": "EvoLab editable form",
                  "reason": f"OpenAI could not structure the question. Retry or fill in the concepts before confirming. {error}"}
     folder = project_dir(store, identifier)

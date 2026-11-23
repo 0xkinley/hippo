@@ -156,8 +156,9 @@ function studyComparisonHTML(rows) {
 function reviewHTML(result, busy) {
   const run = '<button type="button" class="secondary" data-pubmed-run="' + escapeHTML(result.id) + '"' +
     (busy ? ' disabled' : '') + '>' + (busy ? 'Searching PubMed…' : result.searched_at ? 'Refresh PubMed search' : 'Run PubMed review') + '</button>';
+  const query = '<p><b>Exact PubMed query</b></p><p class="lc-source-text">' + escapeHTML(result.query) + '</p>';
   const method = '<details class="screen-group"><summary>Search and eligibility</summary><p>' + escapeHTML(result.criteria) +
-    '</p><p><b>PubMed query</b></p><code>' + escapeHTML(result.query) + '</code>' +
+    '</p>' + query +
     (result.method ? '<p>' + escapeHTML(result.method) + '</p>' : '') + '</details>';
   const intro = '<article class="pubmed-results"><header class="rep-intro"><div class="eyebrow">Research results</div><h1>' +
     escapeHTML(result.question) + '</h1></header>';
@@ -171,7 +172,7 @@ function reviewHTML(result, busy) {
     (result.summary_by ? ' · Summary by: ' + escapeHTML(result.summary_by) : '') + '</p>' : '';
   const gaps = (result.gaps || []).length ? '<section><h3>What no included study answers</h3><ul>' +
     result.gaps.map(g => '<li>' + escapeHTML(g) + '</li>').join('') + '</ul></section>' : '';
-  if (!result.searched_at) return intro + trial + fitHTML(result.fit, false) + run + method + '</article>';
+  if (!result.searched_at) return intro + query + run + trial + fitHTML(result.fit, false) + '</article>';
   const summary = (result.summary || []).map(s => '<section><h3>' + escapeHTML(s.title) + '</h3><p>' + escapeHTML(s.text) +
     '</p><small>' + s.pmids.map(id => {const r=result.rows.find(x=>x.pmid===id); return paperLink(id,r ? r.author+' '+r.date : id);}).join(' · ') + '</small></section>').join('') + gaps;
   const comparisons = summary && result.rows.every(r => r.status !== 'included' || r.comparison) ?

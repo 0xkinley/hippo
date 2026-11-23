@@ -244,11 +244,14 @@ function jobPanel(p, job) {
   const privacy = 'Search terms go to PubMed, ClinicalTrials.gov and GEO. EvoLab checks the OpenML catalog locally. ' +
     'Screening and extraction send your question, eligibility criteria and public paper text to OpenAI. Uploaded datasets stay on this computer.';
   const started = job.status !== "idle";
-  const body = '<div id="lc-job-activity">' + knowProgress(job) + '</div>' + (!started ? '<p>' + privacy + '</p>' : '') +
-    '<div id="lc-job-actions">' + jobActions(p, job) + '</div><details class="lc-disclosure"><summary>' +
-    (started ? 'Search terms and data sharing' : 'Search terms') + '</summary><p class="lc-source-text">' +
-    escapeHTML(p.query || 'Confirm the question in Ask first.') + '</p>' + (started ? '<p>' + privacy + '</p>' : '') +
-    '</details>';
+  const terms = '<p class="lc-source-text">' + escapeHTML(p.query || 'Confirm the question in Ask first.') + '</p>';
+  const preview = p.confirmed_at ? '<div><p><strong>Exact PubMed query</strong></p>' + terms +
+    '<a href="' + lcHref(p.id, 'ask') + '">Edit search terms</a></div>' : '';
+  const details = '<details class="lc-disclosure"><summary>Search terms and data sharing</summary>' +
+    terms + '<p>' + privacy + '</p></details>';
+  const body = '<div id="lc-job-activity">' + knowProgress(job) + '</div>' +
+    (!started ? preview + '<p>' + privacy + '</p>' : '') +
+    '<div id="lc-job-actions">' + jobActions(p, job) + '</div>' + (started ? details : '');
   const feedback = '<span class="sr-only" id="lc-job-announcement" role="status"></span><p class="form-error" role="alert"></p>';
   if (job.status === "done") {
     return '<details class="lc-search-history"><summary><strong>Search complete</strong> ' +
