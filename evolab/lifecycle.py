@@ -57,6 +57,9 @@ def update_stage(store, identifier, stage, payload, *, manual=False):
     folder = project_dir(store, identifier)
     with file_lock(folder / "project.lock", blocking=True):
         project = load(store, identifier)
+        if manual and stage in ("design", "simulate"):
+            if payload["status"] == "done" or project.get("experiment_design"):
+                raise ValueError("Use the Design or Simulate stage to update its verified work.")
         if manual and stage in ("ask", "know"):
             owned = project.get("confirmed_at") if stage == "ask" else (folder / "know-job.json").is_file()
             if owned or payload["status"] == "done":

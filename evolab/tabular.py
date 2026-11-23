@@ -22,7 +22,7 @@ import numpy as np
 
 from . import agent, ai_planner, harmonize, reviewer
 from .research import event
-from .storage import read_json, sha256, utc_now, write_bytes, write_json
+from .storage import VIRTUAL_MOUSE_STAMP, read_json, sha256, utc_now, write_bytes, write_json
 from .tabular_models import auroc, score
 
 MISSING = {"", "na", "n/a", "nan", "null", "none", "?", "-", "missing"}
@@ -69,12 +69,18 @@ def upload(store, filename, data):
     digest = hashlib.sha256(data).hexdigest()
     folder = data_dir(store)
     path = folder / f"{digest[:12]}.csv"
+    header, body = _parse_table(data)
     if not path.exists():
         write_bytes(path, data)
+    elif sha256(path) != digest:
+        raise ValueError("The stored dataset differs from the uploaded file.")
     meta_path = folder / f"{digest[:12]}.json"
     if not meta_path.exists() or not read_json(meta_path).get("source"):
         write_json(meta_path, {"filename": name, "sha256": digest, "bytes": len(data), "uploaded": utc_now()})
-    return profile(store, digest[:12])
+    meta = read_json(meta_path)
+    if meta["sha256"] != digest:
+        raise ValueError("The stored dataset differs from the uploaded file.")
+    return _profile(digest[:12], header, body, meta)
 
 
 def load_table(store, dataset):
@@ -87,6 +93,11 @@ def load_table(store, dataset):
     meta = read_json(data_dir(store) / f"{dataset}.json")
     if hashlib.sha256(raw).hexdigest() != meta["sha256"] or not meta["sha256"].startswith(dataset):
         raise ValueError("The dataset changed after upload. Attach the original file or start a new plan.")
+    header, body = _parse_table(raw)
+    return header, body, meta
+
+
+def _parse_table(raw):
     text = raw.decode("utf-8-sig", errors="replace")
     try:
         dialect = csv.Sniffer().sniff(text[:20_000], delimiters=",;\t")
@@ -102,7 +113,11 @@ def load_table(store, dataset):
     if len(rows) - 1 > MAX_ROWS:
         raise ValueError(f"This file exceeds the supported limit of {MAX_ROWS} rows.")
     body = [row + [""] * (len(header) - len(row)) for row in rows[1:]]
-    return header, body, meta
+    for index, name in enumerate(header):
+        if name.casefold() == "data_kind" and any(row[index].strip().casefold() == VIRTUAL_MOUSE_STAMP.casefold() for row in body):
+            raise ValueError("This file contains virtual-mouse simulations. Use Simulate to inspect these rows. "
+                             "Upload observed measurements for a real-data study.")
+    return header, body
 
 
 def as_number(value):
@@ -141,6 +156,10 @@ def describe(header, body):
 
 def profile(store, dataset):
     header, body, meta = load_table(store, dataset)
+    return _profile(dataset, header, body, meta)
+
+
+def _profile(dataset, header, body, meta):
     return {"dataset": dataset, "filename": meta["filename"], "sha256": meta["sha256"], "rows": len(body),
             "columns": describe(header, body), "source": meta.get("source")}
 

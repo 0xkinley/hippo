@@ -16,6 +16,7 @@ memory and can't be published.
 import json
 
 from . import ai_planner
+from .storage import VIRTUAL_MOUSE_STAMP
 
 ORDER = {"accept": 0, "accept with caveats": 1, "reject": 2}
 SCHEMA = {
@@ -39,6 +40,9 @@ def rule_checks(state):
     def add(severity, code, message):
         findings.append({"severity": severity, "code": code, "message": message})
 
+    if VIRTUAL_MOUSE_STAMP in (state.get("data_kind"), plan.get("data_kind"), verification.get("data_kind")):
+        add("blocker", "virtual-mouse-simulation", "The study uses virtual-mouse simulations. "
+            "Conclusions about observed animals require independently measured data.")
     flagged = {item["column"] for item in plan.get("leakage", [])} | {item["column"] for item in plan.get("timing_names", [])}
     flagged |= {item["column"] for item in (plan.get("ai") or {}).get("timing_risks", [])}
     kept = sorted(flagged - set(plan.get("excluded", [])))

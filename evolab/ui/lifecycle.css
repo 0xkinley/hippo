@@ -193,3 +193,20 @@
   .lc-panel .panel-body { padding:4px 14px 16px; }
   .lc-folder { min-height:0; }
 }
+
+/* Design and simulation share the evidence review's editable forms and panels. */
+#m2-design-stage select,#m2-sim-stage select { max-width:100%; min-width:0; }
+#m2-design-stage .lc-fields textarea,#m2-sim-stage .lc-fields input { width:100%; min-width:0; }
+#m2-gap { display:block; width:100%; margin:6px 0 12px; }
+.m2-candidates { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr)); gap:12px; }
+.m2-candidates article { border:1px solid var(--muted); padding:14px; border-radius:12px; }
+.m2-candidates button,#m2-run button { margin:10px 0; }
+.m2-raw { white-space:pre-wrap; overflow-wrap:anywhere; }
+.m2-predictions h4 { margin:0 0 4px; }
+.m2-range { position:relative; height:14px; max-width:430px; margin:8px 6px; }
+.m2-range i { position:absolute; height:4px; top:5px; background:var(--green); border:1px solid var(--ink); }
+.m2-range b { position:absolute; top:1px; width:9px; height:9px; border-radius:50%; background:var(--ink); transform:translateX(-50%); }
+.m2-curve { width:100%; max-width:540px; height:auto; display:block; }
+.m2-curve line { stroke:var(--green); stroke-width:2; }
+.m2-curve circle { fill:var(--ink); }
+.m2-curve text { fill:var(--muted); font:12px var(--mono); }

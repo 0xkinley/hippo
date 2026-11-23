@@ -10,7 +10,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 from urllib.parse import unquote, urlsplit
 
-from . import lifecycle, openai_review
+from . import lifecycle
 from .evolution import POLICIES
 from .research import create_project, run_project
 from .storage import file_lock, read_json, research_package, sha256
@@ -19,6 +19,8 @@ UI = Path(__file__).parent / "ui"
 STATIC = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
           "/styles.css": ("styles.css", "text/css"), "/multisite.js": ("multisite.js", "text/javascript"),
           "/methods.js": ("methods.js", "text/javascript"), "/review.js": ("review.js", "text/javascript"),
+          "/design.js": ("design.js", "text/javascript"), "/simulate.js": ("simulate.js", "text/javascript"),
+          "/power.js": ("power.js", "text/javascript"), "/measurements.js": ("measurements.js", "text/javascript"),
           "/lifecycle.js": ("lifecycle.js", "text/javascript"), "/lifecycle.css": ("lifecycle.css", "text/css")}
 
 
@@ -343,12 +345,37 @@ def serve(store, port):
                     result = know_job.stop(store, identifier)
                 else:
                     raise FileNotFoundError(self.path)
-            elif action in (["evidence"], ["gap"], ["gap", "phrase"], ["gap", "plan"]) or (len(action) == 2 and action[0] == "evidence"):
-                from . import evidence, know_job, opportunity_plan, pubmed_review, screening
+            elif action and action[0] in {"design", "simulate"}:
+                from . import design_workflow as workflow, experiment_design, virtual_mouse
 
-                review = pubmed_review.view(store, project["review_id"]) if project["review_id"] else {}
-                accepted = [row for row in review.get("rows", []) if row["status"] == "included"
-                            and screening.is_decision(row, openai_review.is_author)]
+                if method == "GET" and action == ["design"]:
+                    result = experiment_design.state(store, identifier)
+                elif method == "GET" and action == ["design", "job"]:
+                    result = workflow.proposal_status(folder)
+                elif method == "POST" and action == ["design", "propose"]:
+                    self.json_response(workflow.start_proposal(store, project, payload), HTTPStatus.ACCEPTED)
+                    return
+                elif method == "POST" and action in (["design", "save"], ["design", "lock"]):
+                    result = workflow.save_design(store, project, payload, action[-1] == "lock")
+                elif method == "POST" and action == ["design", "power"]:
+                    result = workflow.design_power(store, project, payload)
+                elif method == "GET" and action == ["simulate"]:
+                    result = workflow.simulation_state(store, project)
+                elif method == "POST" and action == ["simulate", "measurement"]:
+                    _, rows = workflow.current_evidence(store, project)
+                    result = virtual_mouse.save_measurement(folder, rows, payload)
+                elif method == "POST" and action == ["simulate", "run"]:
+                    result = workflow.simulate(store, project, payload)
+                elif method == "GET" and len(action) == 3 and action[:2] == ["simulate", "cohort"]:
+                    self.send(workflow.dataset(folder, action[2]), "text/csv; charset=utf-8",
+                              filename=f"SIMULATED-virtual-mouse-{action[2]}.csv")
+                    return
+                else:
+                    raise FileNotFoundError(self.path)
+            elif action in (["evidence"], ["gap"], ["gap", "phrase"], ["gap", "plan"]) or (len(action) == 2 and action[0] == "evidence"):
+                from . import evidence, know_job, opportunity_plan, screening
+
+                accepted = know_job.included_sources(store, project)
                 included = {row["pmid"]: row["digest"] for row in accepted}
                 exceptions = {row["pmid"]: {"by": row["by"], "reason": row["reason"],
                                              "original_status": row["original_decision"]["status"]}

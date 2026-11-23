@@ -18,6 +18,12 @@ class _StopRequested(Exception):
     pass
 
 
+def included_sources(store, project):
+    review = pubmed_review.view(store, project["review_id"]) if project.get("review_id") else {}
+    return [row for row in review.get("rows", []) if row["status"] == "included"
+            and screening.is_decision(row, openai_review.is_author)]
+
+
 def _read_job(folder):
     path = folder / "know-job.json"
     state = read_json(path) if path.exists() else dict(IDLE)

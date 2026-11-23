@@ -109,14 +109,16 @@ function pieceRow(piece, owner) {
 function journeyView(p) {
   const next = nextStage(p);
   const cards = Object.entries(journey).map(([key, [title, purpose, output]]) => {
-    const stage = p.stages[key], available = key === "ask" || key === "know" && Boolean(p.confirmed_at);
+    const stage = p.stages[key], available = key === "ask" || key === "know" && Boolean(p.confirmed_at) ||
+      key === "design" && (p.stages.know.status === "done" || Boolean(p.experiment_design)) ||
+      key === "simulate" && Boolean(p.experiment_design?.versions?.length);
     const action = stage.status === "done" ? "Review" : stage.status === "not started" ? "Start" : "Continue";
     return '<li class="panel lc-stage' + (key === next ? " current" : "") + '"><div><h2>' + title + '</h2>' + lcStatus(stage.status) +
       '</div><p>' + purpose + '</p><p class="lc-output"><b>Output</b> ' + escapeHTML(stage.summary || output) + '</p>' +
       (stage.by ? '<small>' + escapeHTML(stage.by) + '</small>' : '') +
       (available ? '<a class="' + (key === next ? "primary" : "secondary") + '" href="' + lcHref(p.id, key) +
         '" aria-label="' + action + ' ' + title + '">' + action + '</a>' :
-        '<button type="button" class="secondary" disabled>' + (key === "know" ? "Confirm Ask first" : "Later milestone") + '</button>') + '</li>';
+        '<button type="button" class="secondary" disabled>' + ({know:"Confirm Ask first",design:"Finish Know first",simulate:"Lock a design first"}[key] || "Later milestone") + '</button>') + '</li>';
   }).join("");
   return lcHeader(p) + '<div class="lc-project-layout"><section><h2 class="lc-group-title">Research journey</h2>' +
     '<ol class="lc-journey">' + cards + '</ol></section><aside>' +
@@ -371,6 +373,8 @@ async function openLifecycle(id, stage) {
         '<a class="secondary" href="' + lcHref(p.id, "know") + '">Back to the evidence map</a>' +
         '<div id="lc-screening">' + screeningView(review, job) + '</div>';
     }
+    else if (stage === "design") await openDesignStage(p, live, hash.split("/")[3]);
+    else if (stage === "simulate") await openSimulationStage(p, live);
     else if (stage === 'know') {
       content.innerHTML = '<header class="lc-header lc-know-header"><nav class="lc-crumb" aria-label="Breadcrumb">' +
         '<a href="#home">My research</a><span aria-hidden="true">/</span><a href="' + lcHref(p.id) +
@@ -378,7 +382,11 @@ async function openLifecycle(id, stage) {
         '<h1>' + escapeHTML(p.question) + '</h1></header><div id="lc-job">' + jobPanel(p, job) +
         '</div><div id="lc-results"></div>';
       if (job.status !== "idle") {
-        try { await loadMap(p, live); }
+        try {
+          await loadMap(p, live);
+          const planId = hash.split("/")[3];
+          if (planId && live()) openComparisonById(planId);
+        }
         catch (error) {
           if (live()) document.querySelector("#lc-results").innerHTML = '<p role="alert">' + escapeHTML(error.message) +
             '</p><button class="secondary" data-lc="reload-map">Reload evidence map</button>';
@@ -725,9 +733,26 @@ function cellDetail(map, rows, i, j, partial = false) {
     '</span>' : '') + '<h3>' + escapeHTML(endpoint) + '</h3><p>' +
     escapeHTML([row.species, contextLine(row)].filter(Boolean).join(' · ')) + '</p><p><strong>' + evidence + '</strong></p>' +
     (review.reason ? '<p>' + escapeHTML(review.reason) + '</p>' : '') + citations + plan +
+    (ranked && !partial && review.plan_id && lifecycleProject ? '<p><a class="primary" href="' +
+      lcHref(lifecycleProject.id, "design/" + review.plan_id) + '">Design a study for this comparison</a></p>' : '') +
     (index >= 0 ? '<button type="button" class="secondary" data-gap-phrase="' + index +
       '">Describe this evidence gap with OpenAI</button><p role="status"></p>' : '') +
     '<button type="button" class="quiet lc-return" data-map-back>Back to comparisons</button>';
+}
+
+function openComparisonById(planId) {
+  const matrix = currentMap?.matrix;
+  if (!matrix) return;
+  for (const [i,row] of matrix.rows.entries()) {
+    const j = row.cells.findIndex(c => c.review?.plan_id === planId);
+    if (j >= 0) {
+      const detail = document.getElementById("lc-cell-result");
+      detail.innerHTML = cellDetail(currentMap, evidenceRows, i, j, knowJob?.status !== "done");
+      detail.hidden = false;
+      detail.focus();
+      return;
+    }
+  }
 }
 
 document.addEventListener("click", event => {

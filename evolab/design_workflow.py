@@ -1,0 +1,368 @@
+"""Coordinate background proposals and evidence-based simulations of a locked design."""
+import csv
+import io
+import math
+import re
+import threading
+from uuid import uuid4
+
+from . import evidence, experiment_design, know_job, lifecycle, opportunity_plan, virtual_mouse
+from .storage import file_lock, read_json, utc_now, write_bytes, write_json
+
+
+def current_evidence(store, project):
+    included = {r["pmid"]: r["digest"] for r in know_job.included_sources(store, project)}
+    folder = lifecycle.project_dir(store, project["id"])
+    rows = evidence.current_rows(folder, included)
+    return folder, rows
+
+
+def design_context(folder, rows):
+    matrix = evidence.gap_map(rows)["matrix"]
+    opportunity_plan.attach(folder, matrix)
+    return matrix
+
+
+def _finished_review(store, identifier):
+    if know_job.status(store, identifier)["status"] != "done":
+        raise ValueError("Finish the evidence search before changing this design.")
+
+
+def proposal_status(folder):
+    path = folder / "design-job.json"
+    with file_lock(folder / "design-job.lock", blocking=True):
+        record = read_json(path) if path.exists() else {"status": "idle", "message": ""}
+        if record["status"] == "running":
+            try:
+                with file_lock(folder / "design-worker.lock"):
+                    record.update(status="error", message="The proposal run was interrupted. Request designs again.")
+                    write_json(path, record)
+            except BlockingIOError:
+                pass
+        return record
+
+
+def start_proposal(store, project, payload):
+    identifier = project["id"]
+    _finished_review(store, identifier)
+    folder, rows = current_evidence(store, project)
+    matrix = design_context(folder, rows)
+    plan_id = payload.get("plan_id")
+    if not any(cell["review"].get("plan_id") == plan_id and plan_id
+               for row in matrix["rows"] for cell in row["cells"]):
+        raise ValueError("Choose a current opportunity from the evidence map.")
+    file = folder / "design-job.json"
+    with file_lock(folder / "design-job.lock", blocking=True):
+        owner = file_lock(folder / "design-worker.lock")
+        try:
+            owner.__enter__()
+        except BlockingIOError:
+            job = read_json(file)
+            if job["plan_id"] != plan_id:
+                raise ValueError("Another comparison is being reviewed. Wait for its proposals.")
+            return job
+        try:
+            if payload.get("revision") != experiment_design.state(store, identifier)["revision"]:
+                raise ValueError("The design changed. Reload it before requesting proposals.")
+            job = {"status": "running", "plan_id": plan_id, "started": utc_now(),
+                   "message": "Requesting candidate designs from OpenAI for the selected comparison and citations."}
+            write_json(file, job)
+            def run():
+                try:
+                    state = experiment_design.propose(store, identifier, payload, matrix, rows,
+                        recheck=lambda: current_evidence(store, lifecycle.load(store, identifier))[1])
+                    done = {"status": "done", "message": state["notice"] or "Candidate designs are ready."}
+                except Exception as error:
+                    done = {"status": "error", "message": str(error) if isinstance(error, ValueError)
+                            else "The proposal run could not finish. Request designs again."}
+                try:
+                    write_json(file, {**job, **done, "finished": utc_now()})
+                finally:
+                    owner.__exit__(None, None, None)
+            threading.Thread(target=run, name="design-proposals", daemon=True).start()
+        except BaseException:
+            owner.__exit__(None, None, None)
+            raise
+    return job
+
+
+def save_design(store, project, payload, locking):
+    _finished_review(store, project["id"])
+    folder, rows = current_evidence(store, project)
+    estimate = design_power(store, project, payload) if payload.get("power_inputs") is not None else None
+    operation = experiment_design.lock if locking else experiment_design.save
+    return operation(store, project["id"], payload, design_context(folder, rows), rows, power_result=estimate,
+                     recheck=lambda: current_evidence(store, lifecycle.load(store, project["id"]))[1])
+
+
+def _arm_query(design, arm, endpoint, day, dose, coexposure):
+    return {"endpoint": endpoint, "species": design["species"], "exposure": arm["intervention"] or coexposure,
+            "coexposure": coexposure if arm["intervention"] else "", "comparator": design["arms"][0]["name"],
+            "dose_mg_kg": dose, "day": day, "strain": design["strain"], "sex": design["sex"]}
+
+
+def _forecast_inputs(design, predictions, conservative=False):
+    if not predictions or any(p["status"] != "predicted" or p.get("treated_sd") is None or p.get("control_sd") is None
+                              for p in predictions.values()):
+        raise ValueError("Forecast-based power needs a supported prediction and within-group SDs for every arm.")
+    if any(design.get("assays", {}).get(p["query"]["endpoint"]) in {"qpcr", "western"} for p in predictions.values()):
+        raise ValueError("Enter power assumptions on the preregistered assay analysis scale, including its animal-level SD.")
+    baseline, residual = virtual_mouse.shared_control(predictions)
+    means, sds, intervals = [baseline], [residual], [[baseline, baseline]]
+    for arm in design["arms"][1:]:
+        pred = predictions[arm["name"]]
+        convert = lambda effect: virtual_mouse._absolute_mean(effect, pred["scale"], baseline)
+        means.append(convert(pred["effect"]))
+        sds.append(pred["treated_sd"])
+        intervals.append([convert(x) for x in pred["prediction_interval"]])
+    pmids = sorted({source for p in predictions.values() for source in p["studies"]})
+    inputs = {"means": means, "sds": sds, "mean_ranges": intervals, "source": "Matched virtual-mouse studies: " + ", ".join(pmids),
+              "matched_measurements": {name: p["records"] for name,p in predictions.items()}}
+    if conservative:
+        if design["layout"] == "one_way":
+            # Closest compatible set of group means to a common mean minimizes the omnibus signal.
+            inputs["means"] = _closest_means(intervals)
+        else:
+            contrast = design.get("factorial_contrast", "interaction")
+            if design["layout"] == "two_group":
+                weights = [-1, 1]
+            elif contrast in ("main_a", "main_b"):
+                factor = "factor_a" if contrast == "main_a" else "factor_b"
+                weights = [.5 if a[factor] else -.5 for a in design["arms"]]
+            else:
+                weights = [1 if a["factor_a"] == a["factor_b"] else -1 for a in design["arms"]]
+            lo = sum(w * (pair[0] if w > 0 else pair[1]) for w, pair in zip(weights, intervals))
+            hi = sum(w * (pair[1] if w > 0 else pair[0]) for w, pair in zip(weights, intervals))
+            inputs.update(conservative=True, effect_interval=[lo, hi])
+        inputs["source"] += " (conservative planning using the prediction ranges)"
+    return inputs
+
+
+def _paired_inputs(baseline, final, correlation, conservative):
+    if type(correlation) not in (int, float) or not -1 < correlation < 1:
+        raise ValueError("Specify the expected within-animal correlation between the first and final visits.")
+    changes = [b-a for a,b in zip(baseline["means"], final["means"])]
+    # Encode the exact paired-change variance in the common marginal-SD input of the planning calculator.
+    sds = [math.sqrt((a*a+b*b-2*correlation*a*b)/(2*(1-correlation)))
+           for a,b in zip(baseline["sds"], final["sds"])]
+    result = {"means": changes, "sds": sds, "source": "Paired change from first to final visit. " +
+              baseline["source"] + ". Final visit: " + final["source"] + ". Correlation supplied by researcher.",
+              "visit_assumptions": [baseline,final]}
+    if conservative:
+        # Allow every visit/arm estimate to vary across its prediction range without assuming cancellation.
+        ranges = [(b[0]-a[1],b[1]-a[0]) for a,b in zip(baseline["mean_ranges"], final["mean_ranges"])]
+        if len(changes) == 2:
+            result.update(effect_interval=[ranges[1][0]-ranges[0][1], ranges[1][1]-ranges[0][0]], conservative=True)
+        else:
+            result["means"] = _closest_means(ranges)
+    return result
+
+
+def _closest_means(intervals):
+    from scipy.optimize import minimize_scalar
+    def closest(center):
+        return [min(hi, max(lo, center)) for lo, hi in intervals]
+    low, high = min(pair[0] for pair in intervals), max(pair[1] for pair in intervals)
+    center = minimize_scalar(lambda c: sum((m-c)**2 for m in closest(c)), bounds=(low, high),
+                             method="bounded").x if high > low else low
+    return closest(center)
+
+
+def _power_estimate(design, inputs, scenario_n=None):
+    from . import power
+    options = dict(inputs, layout=design["layout"], alpha=design["alpha"], contrast=design.get("factorial_contrast", "interaction"))
+    if any(not isinstance(inputs.get(k), list) or len(inputs[k]) != len(design["arms"]) for k in ("means", "sds")):
+        raise ValueError("Enter one expected mean and animal SD for each group in the design.")
+    if design["layout"] == "factorial_2x2":
+        order = sorted(range(len(design["arms"])), key=lambda i: (design["arms"][i]["factor_b"], design["arms"][i]["factor_a"]))
+        for key in ("means", "sds"):
+            options[key] = [inputs[key][i] for i in order]
+    if scenario_n is not None:
+        options["scenario_n"] = scenario_n
+    return power.estimate(options)
+
+
+def design_power(store, project, payload):
+    raw = payload.get("design")
+    inputs = payload.get("power_inputs")
+    if not isinstance(raw, dict) or not isinstance(inputs, dict):
+        raise ValueError("Supply a design and its power assumptions.")
+    folder, rows = current_evidence(store, project)
+    gap, refs = experiment_design._gap(design_context(folder, rows), raw.get("plan_id"), rows)
+    design = experiment_design._validate(raw, gap, refs)
+    mode = inputs.get("mode")
+    if mode not in ("manual", "forecast", "conservative"):
+        raise ValueError("Choose the source of the planning effect.")
+    # Server selects the layout, contrast, and alpha from the schema-validated design.
+    inputs = {key: inputs.get(key) for key in ("mode", "means", "sds", "source", "target_power", "attrition", "unpowered_n", "correlation")}
+    if mode != "manual":
+        day = virtual_mouse._day(design["time_points"][-1]) if design["time_points"] else None
+        if day is None:
+            raise ValueError("Use a primary assessment such as Day 28 to match forecast evidence.")
+        records = virtual_mouse.records(folder, rows)
+        calibration = virtual_mouse.calibrated_context(store.root)
+        def at_visit(visit, conservative=False):
+            preds = {a["name"]: virtual_mouse.predict(records, _arm_query(design, a, design["primary_outcome"],
+                     visit, a["cumulative_dose_mg_kg"], a["coexposure"]), calibration) for a in design["arms"][1:]}
+            return _forecast_inputs(design, preds, conservative)
+        if design["layout"] == "repeated":
+            first = virtual_mouse._day(design["time_points"][0])
+            if first is None or first >= day:
+                raise ValueError("Choose distinct first and final assessment days for paired-change power.")
+            inputs.update(_paired_inputs(at_visit(first), at_visit(day), inputs["correlation"], mode == "conservative"))
+        else:
+            inputs.update(at_visit(day, mode == "conservative"))
+    result = _power_estimate(design, inputs)
+    if result.get("status") == "insufficient":
+        raise ValueError(result["message"])
+    result["inputs"] = inputs
+    return result
+
+
+def simulation_state(store, project):
+    folder, rows = current_evidence(store, project)
+    state = experiment_design.state(store, project["id"])
+    version = state["versions"][-1] if state["versions"] else None
+    latest = project.get("last_simulation", {})
+    path = folder / "simulations" / (latest.get("id", "") + ".json")
+    run = read_json(path) if version and latest.get("fingerprint") == version["fingerprint"] and path.is_file() else None
+    records = virtual_mouse.records(folder, rows)
+    calibration = virtual_mouse.calibrated_context(store.root)
+    if run:
+        run["sources_changed"] = run.get("evidence_fingerprint") != virtual_mouse._key([records, calibration])
+    return {"version": version, "records": records, "last_run": run, "calibration": calibration}
+
+
+def _int(value, name, low, high):
+    if type(value) is not int or not low <= value <= high:
+        raise ValueError(f"{name} must be a whole number between {low} and {high}.")
+    return value
+
+
+def _number(value, name, high):
+    if type(value) not in (int, float) or not math.isfinite(value) or not 0 <= value <= high:
+        raise ValueError(f"Enter a finite nonnegative {name}, at most {high}.")
+    return value
+
+
+def _csv_bytes(rows):
+    def cell(value):
+        if isinstance(value, str) and value.startswith(("=", "+", "-", "@", "\t", "\r", "\n")):
+            return "'" + value
+        return value
+
+    out = io.StringIO(newline="")
+    columns = list(rows[0])
+    writer = csv.writer(out)
+    writer.writerow([cell(key) for key in columns])
+    for row in rows:
+        writer.writerow([cell(row[key]) for key in columns])
+    return out.getvalue().encode("utf-8")
+
+
+def simulate(store, project, payload):
+    folder, rows = current_evidence(store, project)
+    versions = experiment_design.state(store, project["id"])["versions"]
+    if not versions or payload.get("fingerprint") != versions[-1]["fingerprint"]:
+        raise ValueError("Open the current locked design before running the virtual mouse.")
+    version = versions[-1]
+    design = version["design"]
+    endpoint = payload.get("endpoint")
+    if endpoint not in [design["primary_outcome"], *design["secondary_outcomes"]]:
+        raise ValueError("Choose a preregistered outcome from this design.")
+    day = _number(payload.get("day"), "observation day", 100000)
+    n = _int(payload.get("n"), "Virtual animals per arm", 2, 500)
+    seed = _int(payload.get("seed"), "Seed", 0, 2**32 - 1)
+    arms = design["arms"]
+    index = _int(payload.get("arm", 1), "Intervention arm", 1, len(arms)-1)
+    include_coexposure = payload.get("include_coexposure", True)
+    if type(include_coexposure) is not bool:
+        raise ValueError("Select whether to include the locked arm’s co-exposure.")
+    records = virtual_mouse.records(folder, rows)
+    calibration = virtual_mouse.calibrated_context(store.root)
+    predictions = {}
+    for i, arm in enumerate(arms[1:], start=1):
+        dose = arm["cumulative_dose_mg_kg"]
+        coexposure = arm["coexposure"]
+        if i == index:
+            if payload.get("dose") is not None:
+                dose = _number(payload["dose"], "cumulative dose", 1e7)
+            if not include_coexposure:
+                coexposure = ""
+        query = _arm_query(design, arm, endpoint, day, dose, coexposure)
+        predictions[arm["name"]] = virtual_mouse.predict(records, query, calibration)
+    selected = predictions[arms[index]["name"]]
+    planned_days = {x for t in design["time_points"] if (x := virtual_mouse._day(t)) is not None}
+    planned_settings = (day in planned_days and
+                        (payload.get("dose") is None or payload["dose"] == arms[index]["cumulative_dose_mg_kg"]) and
+                        (include_coexposure or not arms[index]["coexposure"]))
+    days = planned_days.copy()
+    query = selected["query"]
+    if query:
+        days |= {r["day"] for r in records["quantitative"] if r.get("day") is not None and virtual_mouse._comparable(r, query)}
+    curve = []
+    for visit in sorted(days | {day})[:60]:
+        point = virtual_mouse.predict(records, {**query, "day":visit}, calibration) if query and day != visit else selected
+        curve.append({"day":visit, "effect":point["effect"], "interval":point["prediction_interval"], "status":point["status"]})
+    cohort = None
+    try:
+        cohort = virtual_mouse.cohort(predictions, n, seed, control_label=arms[0]["name"])
+        explanation = ""
+    except ValueError as error:
+        explanation = str(error)
+    try:
+        scenario_inputs = _forecast_inputs(design, predictions)
+        saved = (design.get("power") or {}).get("inputs", {})
+        if design["layout"] == "repeated":
+            first = virtual_mouse._day(design["time_points"][0]) if design["time_points"] else None
+            if first is None or first >= day:
+                raise ValueError("Paired-change power requires a supported baseline and a later observation day.")
+            baseline = {name: virtual_mouse.predict(records, {**p["query"], "day":first}, calibration)
+                        for name,p in predictions.items()}
+            scenario_inputs = _paired_inputs(_forecast_inputs(design, baseline), scenario_inputs, saved.get("correlation"), False)
+            scenario_inputs["correlation"] = saved["correlation"]
+        calculation = _power_estimate(design, dict(scenario_inputs, target_power=saved.get("target_power", .8),
+                                      attrition=0, unpowered_n=None), scenario_n=n)
+        probability = calculation.get("scenario_power")
+        chance = {k: calculation.get(k) for k in ("scenario_power", "scenario_n", "method", "source", "effect", "alpha")}
+        chance["message"] = (f"At {n} animals per arm, the conditional chance of detecting the planned contrast "
+                             f"is {probability:.1%}, using forecast means and within-arm variability."
+                             if probability is not None else calculation["message"])
+    except ValueError as error:
+        chance = {"message": str(error)}
+    result = {"id":uuid4().hex[:16], "fingerprint":version["fingerprint"], "version":version["version"], "created":utc_now(),
+              "endpoint":endpoint, "day":day, "n":n, "seed":seed, "arm":index, "control":arms[0]["name"],
+              "predictions":predictions, "time_course":curve, "cohort_count":len(cohort or []), "cohort_message":explanation, "power":chance,
+              "data_kind":virtual_mouse.STAMP, "evidence_fingerprint":virtual_mouse._key([records, calibration]),
+              "scenario":{"dose":payload.get("dose"), "include_coexposure":include_coexposure, "preregistered":planned_settings}}
+    with file_lock(folder / "project.lock", blocking=True):
+        project = lifecycle.load(store, project["id"])
+        if experiment_design.state(store, project["id"])["versions"][-1]["fingerprint"] != version["fingerprint"]:
+            raise ValueError("A new version was locked during simulation. Open it and run again.")
+        for arm in arms[1:]:
+            prediction = predictions[arm["name"]]
+            observed = prediction["query"]
+            if (prediction["status"] == "predicted" and day in planned_days
+                    and observed["dose_mg_kg"] == arm["cumulative_dose_mg_kg"]
+                    and observed["exposure"] == (arm["intervention"] or arm["coexposure"])
+                    and observed["coexposure"] == (arm["coexposure"] if arm["intervention"] else "")):
+                prediction["forecast_id"] = virtual_mouse.freeze_prediction(store.root, project["id"], version["fingerprint"], prediction)
+        target = folder / "simulations"
+        if cohort:
+            write_bytes(target / ("SIMULATED-" + result["id"] + ".csv"), _csv_bytes(cohort))
+        write_json(target / (result["id"] + ".json"), result)
+        project["last_simulation"] = {k:result[k] for k in ("id","fingerprint")}
+        if planned_settings and endpoint == design["primary_outcome"]:
+            project["stages"]["simulate"] = {"status":"done" if cohort else "needs attention",
+                "summary":f"Version {version['version']} checked for {endpoint} on day {day:g}. " +
+                          (f"{len(cohort)} simulated rows available." if cohort else "The available measurements cannot support a full virtual cohort.")}
+        elif project["stages"]["simulate"]["status"] == "not started":
+            project["stages"]["simulate"] = {"status":"in progress", "summary":"Exploratory run saved. Check the locked primary outcome at a planned visit."}
+        write_json(folder / "project.json", project)
+    return result
+
+
+def dataset(folder, identifier):
+    if not re.fullmatch("[a-f0-9]{16}", identifier):
+        raise ValueError("Choose a saved simulated cohort.")
+    return (folder / "simulations" / ("SIMULATED-" + identifier + ".csv")).read_bytes()

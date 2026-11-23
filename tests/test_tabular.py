@@ -1,4 +1,5 @@
 import csv
+import hashlib
 import io
 import json
 import tempfile
@@ -6,8 +7,8 @@ import unittest
 
 import numpy as np
 
-from evolab import memory, publish, tabular
-from evolab.storage import Store
+from evolab import memory, publish, reviewer, tabular
+from evolab.storage import Store, VIRTUAL_MOUSE_STAMP, write_json
 
 
 def synthetic_csv(rows=600, seed=3, leak=True):
@@ -70,6 +71,28 @@ class TabularTests(unittest.TestCase):
         self.assertIn("leakage-kept", [item["code"] for item in review["rules"]])
         self.assertFalse([entry for entry in memory.findings(self.store) if entry["type"] in ("result", "null")])
         self.assertIn("Reviewer 2 rejected", publish.eligibility(state))
+
+    def test_renamed_and_mixed_simulated_rows_stay_out_of_real_studies(self):
+        body = f"animal_id,data_kind,outcome\nA,real,0\nB,{VIRTUAL_MOUSE_STAMP},1\n".encode()
+        digest = hashlib.sha256(body).hexdigest()
+        prefix = digest[:12]
+        path = tabular.data_dir(self.store) / (prefix + ".csv")
+        with self.assertRaisesRegex(ValueError, "Use Simulate"):
+            tabular.upload(self.store, "observations.csv", body)
+        self.assertFalse(path.exists())
+        path.write_bytes(body)
+        write_json(path.with_suffix(".json"), {"sha256": digest, "filename": "observations.csv"})
+        with self.assertRaisesRegex(ValueError, "Use Simulate"):
+            tabular.profile(self.store, prefix)
+        observed = body.replace(VIRTUAL_MOUSE_STAMP.encode(), b"real")
+        self.assertEqual(tabular.upload(self.store, "observations.csv", observed)["rows"], 2)
+
+    def test_reviewer_rejects_an_analysis_labelled_as_a_simulation(self):
+        state = {"plan": {"data_kind": VIRTUAL_MOUSE_STAMP}, "verification": {},
+                 "trials": [{"id": "baseline", "accuracy": .5}]}
+        findings, _ = reviewer.rule_checks(state)
+        self.assertEqual(reviewer.rule_verdict(findings), "reject")
+        self.assertEqual(findings[0]["code"], "virtual-mouse-simulation")
 
     def test_ai_reviewer_can_only_make_the_verdict_stricter(self):
         from evolab import reviewer

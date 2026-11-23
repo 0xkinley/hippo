@@ -13,6 +13,9 @@ from tempfile import NamedTemporaryFile
 from uuid import uuid4
 
 
+VIRTUAL_MOUSE_STAMP = "SIMULATED – virtual mouse"
+
+
 def utc_now():
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 

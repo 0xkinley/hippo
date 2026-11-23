@@ -1,12 +1,14 @@
 import io
+import csv
 import json
 import os
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from evolab import lifecycle, openai_review, screening, server
+from evolab import experiment_design, lifecycle, openai_review, screening, server
 from evolab.storage import Store, write_json
 
 
@@ -31,7 +33,7 @@ class LifecycleTests(unittest.TestCase):
             mock.start()
             self.addCleanup(mock.stop)
 
-    def request(self, route="", data=None, origin="http://localhost:8765"):
+    def request(self, route="", data=None, origin="http://localhost:8765", *, attachment=False):
         method = "GET" if data is None else "POST"
         body = json.dumps(data).encode() if data is not None else b""
         path = route if route.startswith("/api/") else "/api/research-projects" + route
@@ -50,6 +52,8 @@ class LifecycleTests(unittest.TestCase):
         with patch("sys.stderr", new_callable=io.StringIO):
             self.handler(Connection(), ("127.0.0.1", 12345), None)
         headers, raw = response.getvalue().split(b"\r\n\r\n", 1)
+        if attachment:
+            return int(headers.split()[1]), headers.decode(), raw
         return int(headers.split()[1]), json.loads(raw)
 
     def project(self):
@@ -108,6 +112,92 @@ class LifecycleTests(unittest.TestCase):
         fields = dict(self.fields, exposure="Does exercise protect against", species="human", population="")
         query = self.request(base + "/ask/query", {"fields": fields})[1]["query"]
         self.assertEqual(query, "(exercise) AND (memory) AND (human)")
+
+    def test_gap_to_locked_design_and_seeded_cohort_download(self):
+        base = self.project()
+        _, project = self.request(base + "/ask/confirm", {"fields": self.fields, "query": "sleep AND memory"})
+        folder = lifecycle.project_dir(self.store, project["id"])
+        review = self.store.root / "review-plans" / project["review_id"]
+        papers, decisions, extractions = [], {}, []
+        for pmid, outcome, visit in [("10", "Recall score", "Day 14"), ("20", "Attention score", "Day 28")]:
+            paper = {"pmid": pmid, "digest": pmid + "-v1", "title": "Mouse study " + pmid, "author": "A", "date": "2020",
+                     "journal": "Journal", "abstract": ["A mouse study of sleep and memory."]}
+            papers.append(paper)
+            decisions[pmid] = {"status":"included", "reason":"Matches criteria.", "by":openai_review.by("test"),
+                               "producer":"EvoLab screening", "version":screening.VERSION, "digest":paper["digest"],
+                               "design":"animal study", "population":"animal"}
+            finding = {"species":"mouse", "cell_system":"", "endpoint":outcome, "intervention":"Exposure",
+                       "comparator":"Control", "time_point":visit, "direction":"increase", "quote":"The score increased."}
+            extractions.append({**paper, "species":"mouse", "findings":[finding], "confidence":"high", "status":"extracted",
+                                "producer":"EvoLab extraction", "by":openai_review.by("test")})
+        write_json(review / "pubmed.json", {"query":project["query"], "searched_at":"2020-01-01",
+                                           "translation":project["query"], "records":papers})
+        write_json(review / "screening.json", {"query":project["query"], "decisions":decisions})
+        write_json(folder / "evidence.json", {"rows":extractions})
+        write_json(folder / "know-job.json", {"status":"done", "step":"Complete", "total":2, "screening_version":screening.VERSION})
+        lifecycle.update_stage(self.store, project["id"], "know", {"status":"done", "summary":"Evidence ready."})
+        matrix = self.request(base + "/gap")[1]["matrix"]
+        row = next(r for r in matrix["rows"] if r["time_point"] == "Day 28")
+        gap = row["cells"][matrix["columns"].index("Recall score")]["review"]
+        choices = [{"strategy":s, "pmids":gap["related_pmids"]} for s in ["parallel","replication"]]
+        with patch.object(experiment_design, "DESIGN_SEND", return_value=answer({"proposals":choices})):
+            status, _ = self.request(base + "/design/propose", {"revision":0, "plan_id":gap["plan_id"]})
+            self.assertEqual(status, 202)
+            limit = time.monotonic() + 3
+            while time.monotonic() < limit and self.request(base + "/design/job")[1]["status"] == "running":
+                time.sleep(.01)
+            self.assertEqual(self.request(base + "/design/job")[1]["status"], "done")
+        state = self.request(base + "/design")[1]
+        self.assertEqual(state["draft"]["by"], openai_review.by("test-model"))
+        edited = {**state["draft"], "title":"Validated planning example", "primary_outcome":"Recall score"}
+        planning = {"mode":"manual", "means":[0,.5], "sds":[1,1], "source":"Test assumptions",
+                    "target_power":.8, "attrition":0, "unpowered_n":8}
+        self.assertEqual(self.request(base + "/design/power", {"design":edited, "power_inputs":
+                         {**planning, "means":[0,.5,1]}})[0], 400)
+        _, state = self.request(base + "/design/save", {"revision":state["revision"], "design":edited,
+                                "power_inputs":planning})
+        self.assertEqual(state["draft"]["n_per_group"], 64)
+        _, state = self.request(base + "/design/lock", {"revision":state["revision"], "design":state["draft"]})
+        locked = state["versions"][-1]
+        params = {"fingerprint":locked["fingerprint"], "endpoint":"Recall score", "day":28, "n":4, "seed":67}
+        _, empty = self.request(base + "/simulate/run", params)
+        self.assertEqual(empty["cohort_count"], 0)
+        self.assertEqual(self.request(base + "/simulate/cohort/" + empty["id"], attachment=True)[0], 404)
+        for i, pmid in enumerate(["10","20"]):
+            measurement = {"record_type":"arms", "pmid":pmid, "locator":"Supplemental table A", "endpoint":"Recall score",
+                           "species":"mouse", "day":28, "exposure":"Exposure", "comparator":"Control",
+                           "dose_status":"not applicable", "unit":"points", "control_mean":50, "control_sd":3,
+                           "control_n":10, "treated_mean":54 + i, "treated_sd":4, "treated_n":9}
+            self.assertEqual(self.request(base + "/simulate/measurement", measurement)[0], 200)
+        for mode in ("forecast", "conservative"):
+            status, calc = self.request(base + "/design/power", {"design":edited, "power_inputs":{**planning, "mode":mode}})
+            if mode == "forecast":
+                self.assertEqual(status, 200, calc)
+                self.assertIn("10, 20", calc["source"])
+            else:
+                self.assertEqual(status, 400)
+                self.assertIn("includes zero", calc["error"])
+        downloads = []
+        for _ in range(2):
+            status, run = self.request(base + "/simulate/run", params)
+            self.assertEqual(status, 200)
+            self.assertEqual(run["cohort_count"], 8, run["cohort_message"])
+            self.assertIn("conditional chance", run["power"]["message"])
+            self.assertEqual(self.request(base + "/simulate")[1]["last_run"]["id"], run["id"])
+            status, headers, content = self.request(base + "/simulate/cohort/" + run["id"], attachment=True)
+            self.assertEqual(status, 200)
+            self.assertIn("SIMULATED-virtual-mouse-", headers)
+            downloads.append(content)
+        self.assertEqual(downloads[0], downloads[1])
+        animals = list(csv.DictReader(io.StringIO(downloads[0].decode())))
+        self.assertEqual({a["group"] for a in animals}, {"Control","Exposure"})
+        self.assertTrue(all(a["data_kind"] == "SIMULATED – virtual mouse" for a in animals))
+        self.assertEqual(len({a["animal_id"] for a in animals}), 8)
+        self.assertEqual(self.request(base)[1]["stages"]["simulate"]["status"], "done")
+        changed = {**locked["design"], "age":"Older animals"}
+        self.request(base + "/design/lock", {"revision":state["revision"], "design":changed, "reason":"Change age stratum"})
+        self.assertIsNone(self.request(base + "/simulate")[1]["last_run"])
+        self.assertEqual(self.request(base + "/simulate/run", params)[0], 400)
 
     def test_screening_exception_follows_the_paper_through_http_views(self):
         base = self.project()
