@@ -76,15 +76,8 @@ def _day(label):
     return float(days or days2) if days or days2 else 7 * float(weeks or weeks2)
 
 
-def _paper_sources(rows):
-    superseded = evidence._superseded_preprints(rows)
-    return {r["pmid"]: r for r in rows if evidence.usable(r) and not r.get("publication_flags")
-            and r["pmid"] not in superseded and not set(r.get("publication_types") or []) &
-            {"Duplicate Publication", "Retracted Publication", "Retraction of Publication"}}
-
-
 def _mouse_papers(rows):
-    return {pmid: r for pmid, r in _paper_sources(rows).items() if r.get("species") == "mouse" or
+    return {pmid: r for pmid, r in evidence.eligible_publications(rows).items() if r.get("species") == "mouse" or
             any(f.get("species") == "mouse" for f in r.get("findings", []))}
 
 
@@ -277,7 +270,7 @@ def _from_finding(row, finding):
     return result
 
 
-def records(folder, rows):
+def records(folder, rows, *, include_calibration=True):
     papers = _mouse_papers(rows)
     result = {"quantitative": [], "direction_only": [], "measurement_sources": [], "eligible_pmids": sorted(papers)}
     for paper in papers.values():
@@ -301,7 +294,7 @@ def records(folder, rows):
             if item["effect"] is not None:
                 result["quantitative"].append(item)
     calibration = folder.parent.parent / "virtual-mouse" / "calibration.json"
-    if calibration.is_file():
+    if include_calibration and calibration.is_file():
         result["quantitative"].extend(check["measurement"] for check in read_json(calibration).values()
                                        if check["project_id"] == folder.name)
     return result

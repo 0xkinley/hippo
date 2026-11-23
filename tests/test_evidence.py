@@ -164,6 +164,8 @@ class EvidenceTests(unittest.TestCase):
         lead = review_for(rows, "day one", "mass")
         self.assertEqual((lead["priority"], lead["related_pmids"]), ("explore", ["11"]))
         self.assertIn("same publication", lead["reason"])
+        self.assertTrue(lead["visit_alias"])
+        self.assertNotIn("opportunity", lead)
         self.assertIn("day one", lead["steps"][0])
         self.assertIn("day two", lead["steps"][0])
         self.assertEqual(len(lead["steps"]), 3)
@@ -197,6 +199,7 @@ class EvidenceTests(unittest.TestCase):
         cells = dict(zip(matrix["columns"], combo["cells"]))
         supported = cells["mass"]["review"]
         self.assertEqual((supported["priority"], supported["related_pmids"]), ("explore", ["11", "12"]))
+        self.assertIn("each exposure separately", supported["opportunity"])
         self.assertEqual(cells["velocity"]["review"]["priority"], "unlinked")
         rows[1]["confidence"] = "low"
         matrix = evidence.gap_map(rows)["matrix"]

@@ -63,11 +63,11 @@ test("a large opportunity list remains browsable without rendering every card at
   assert.ok(a.every(title => !b.includes(title)));
 });
 
-async function renderKnowMap(findings = {}, evidence = []) {
+async function renderKnowMap(findings = {}, evidence = [], summary = {}) {
   const matrix = {columns: ["Recall"], rows: [{...comparison, cells: [cell("check")]}]};
   const map = {matrix, established: [], disagree: [], untested: [{...comparison, endpoint: "Recall"}],
     reviewer: [], human: {comparisons: [], pmids: [], trials: [], geo: []}, ...findings};
-  const data = {gap: map, evidence, resources: {geo: [], openml: []}};
+  const data = {gap: map, evidence, findings: summary, resources: {geo: [], openml: []}};
   ui.api = async url => data[url.split("/").at(-1)];
   await ui.loadMap({id: "local"}, () => true);
   return document.innerHTML;
@@ -77,10 +77,39 @@ test("the Know page offers one explorer and labels rankings from an unfinished r
   const page = await renderKnowMap();
   assert.equal((page.match(/id="lc-map-explorer"/g) || []).length, 1);
   assert.match(page, /data-map-view="matrix"/);
-  assert.match(page, /data-map-view="opportunities"/);
+  assert.match(page, /See all combinations/);
+  assert.match(page, /data-know-nerd/);
   assert.match(page, /incomplete|partial results/i);
-  assert.match(page, /no direct evidence in this review/i);
+  assert.match(page, /no clear new comparison/i);
   assert.doesNotMatch(page, /What nobody has tested|show \d+ more gaps|0 · gap/i);
+});
+
+test("the default shortlist shows at most five supported ideas and leaves visit aliases in the full matrix", () => {
+  const columns = ["Visit alias", ...Array.from({length: 6}, (_, i) => "Grounded outcome " + i)];
+  const matrix = {columns, rows: [{...comparison, cells: [cell("explore", {review: {visit_alias: true}}),
+    ...columns.slice(1).map(() => cell("explore", {review: {opportunity: "The related paper measured this outcome separately."}}))]}]};
+  const page = ui.matrixView(matrix, false, {id: "project"});
+  assert.equal((page.match(/data-map-cell/g) || []).length, 5);
+  assert.doesNotMatch(page, /Visit alias|Grounded outcome 5|Review priority/);
+  const detail = ui.cellDetail({matrix}, [], 0, 0);
+  assert.match(detail, /already reported visit/);
+  assert.doesNotMatch(detail, /Describe this evidence gap/);
+  const empty = ui.matrixView({...matrix, columns: [columns[0]], rows: [{...comparison, cells: [matrix.rows[0].cells[0]]}]}, false, {id:"project"});
+  assert.match(empty, /Widen the search/);
+  assert.match(empty, /another visit label/);
+});
+
+test("the Know summary shows each observed contrast with its scope and a source receipt", async () => {
+  const finding = {kind: "published_measurement", pmid: "12345", title: "The source paper", endpoint: "Ejection fraction",
+    exposure: "Treatment", coexposure: "Stress", comparator: "vehicle", species: "mouse", day: 27, scale: "percentage_points",
+    effect: -12.9312, locator: "Figure 4", by: "Researcher transcription", dose_mg_kg: 24};
+  const page = await renderKnowMap({}, [], {finding, comparison: {...finding, coexposure: "", effect: -5.6007},
+    included_count: 4, publication_count: 3});
+  assert.match(document.textContent, /12\.9 percentage points lower at day 27 with Treatment plus Stress versus vehicle/);
+  assert.match(page, /The same mouse study reported Ejection fraction was about 5\.6 percentage points lower.+Treatment versus vehicle/);
+  assert.match(page, /Show the receipts[\s\S]*12345[\s\S]*Figure 4[\s\S]*Researcher transcription/);
+  assert.match(page, /4 records met the screening criteria\. 3 publications supplied usable extractions/);
+  assert.doesNotMatch(page, /interaction|prediction|12\.9312|5\.6007/);
 });
 
 test("the Know report links to ordered findings, opportunities and sources with scoped counts", async () => {

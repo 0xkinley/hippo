@@ -414,7 +414,7 @@ def serve(store, port):
                     return
                 else:
                     raise FileNotFoundError(self.path)
-            elif action in (["evidence"], ["gap"], ["gap", "phrase"], ["gap", "plan"]) or (len(action) == 2 and action[0] == "evidence"):
+            elif action in (["evidence"], ["findings"], ["gap"], ["gap", "phrase"], ["gap", "plan"]) or (len(action) == 2 and action[0] == "evidence"):
                 from . import evidence, know_job, opportunity_plan, screening
 
                 accepted = know_job.included_sources(store, project)
@@ -448,6 +448,10 @@ def serve(store, port):
                                 if know_job.status(store, identifier)["status"] != "done":
                                     raise ValueError("Finish the evidence search to save a reading plan.")
                                 result = opportunity_plan.set_step(folder, plans, payload)
+                    elif action == ["findings"]:
+                        from . import known_findings
+
+                        result = known_findings.summary(folder, rows, project, len(included))
                     else:
                         result = [{**row, "screening_exception": exceptions[row["pmid"]]}
                                   if row["pmid"] in exceptions else row for row in rows]

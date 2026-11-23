@@ -7,6 +7,7 @@ let knowTimer;
 let knowJob = null;
 let evidenceRows = [];
 let currentMap = null;
+let knowNerdMode = false;
 
 const askFieldKeys = ["population", "exposure", "comparison", "outcomes", "time_frame", "species", "strain", "sex"];
 
@@ -442,7 +443,7 @@ async function openLifecycle(id, stage) {
       content.innerHTML = '<header class="lc-header lc-know-header"><nav class="lc-crumb" aria-label="Breadcrumb">' +
         '<a href="#home">My research</a><span aria-hidden="true">/</span><a href="' + lcHref(p.id) +
         '">Project journey</a><span aria-hidden="true">/</span><span aria-current="page">Know · Evidence map</span></nav>' +
-        '<h1>' + escapeHTML(p.question) + '</h1></header><div id="lc-job">' + jobPanel(p, job) +
+        '<h1 data-know-headline>Find out what the research says.</h1><p>' + escapeHTML(p.question) + '</p></header><div id="lc-job">' + jobPanel(p, job) +
         '</div><div id="lc-results"></div>';
       if (job.status !== "idle") {
         try {
@@ -542,6 +543,36 @@ function listed(items, html, empty) {
 const reviewTiers = {explore:"Explore first", check:"Check first", defer:"Defer for now"};
 const opportunitiesPerPage = 5;
 
+function shortlistedOpportunities(matrix) {
+  const eligible = [];
+  matrix.rows.forEach((row, i) => row.cells.forEach((cell, j) => {
+    if (!cell.count && cell.review?.opportunity) eligible.push({row, cell, i, j});
+  }));
+  return eligible.sort((a, b) => Number(Boolean(b.row.derived)) - Number(Boolean(a.row.derived)) ||
+    b.cell.review.related_pmids.length - a.cell.review.related_pmids.length).slice(0, opportunitiesPerPage);
+}
+
+function opportunityCards(matrix, leads, technical = false) {
+  return '<ul class="lc-leads">' + leads.map(({row, cell, i, j}) =>
+    '<li><button class="lc-lead" type="button" data-map-cell data-row="' + i + '" data-col="' + j +
+    '" aria-controls="lc-cell-result" aria-pressed="false"><span class="lc-lead-title">' +
+    escapeHTML(matrix.columns[j]) + '</span>' +
+    (technical ? '<span class="lc-tier tier-' + cell.review.priority + '">' + reviewTiers[cell.review.priority] + '</span>' : '') +
+    '<span class="lc-lead-context">' + escapeHTML([row.species, contextLine(row)].filter(Boolean).join(" · ")) +
+    '</span><span class="lc-lead-cta">View plan <span aria-hidden="true">→</span></span>' +
+    '<span class="lc-lead-reason">' + escapeHTML(technical ? cell.review.reason : cell.review.opportunity) + '</span>' +
+    '</button></li>').join("") + '</ul>';
+}
+
+function opportunityShortlist(matrix, project) {
+  const leads = shortlistedOpportunities(matrix);
+  if (leads.length) return opportunityCards(matrix, leads);
+  const aliases = matrix.rows.some(row => row.cells.some(cell => cell.review?.visit_alias));
+  return '<p class="lc-no-leads">This review found no clear new comparison.' +
+    (aliases ? ' Some empty cells may be measurements the same paper reports under another visit label.' : '') + '</p>' +
+    (project ? '<a class="primary" href="' + lcHref(project.id, 'ask') + '">Widen the search</a>' : '');
+}
+
 function opportunityList(matrix, priority = "all", page = 0) {
   const byTier = {explore:[], check:[], defer:[]};
   matrix.rows.forEach((row, i) => row.cells.forEach((cell, j) => {
@@ -557,18 +588,10 @@ function opportunityList(matrix, priority = "all", page = 0) {
     '<option value="' + key + '"' + (priority === key ? ' selected' : '') + '>' + name + ' (' +
     (byTier[key]?.length ?? all.length) + ')</option>').join("") +
     '<option value="started"' + (priority === "started" ? ' selected' : '') + '>Started plans</option>';
-  const cards = leads.slice(first, first + opportunitiesPerPage).map(({row, cell, i, j}) =>
-    '<li><button class="lc-lead" type="button" data-map-cell data-row="' + i + '" data-col="' + j +
-    '" aria-controls="lc-cell-result" aria-pressed="false"><span class="lc-lead-title">' +
-    escapeHTML(matrix.columns[j]) + '</span><span class="lc-tier tier-' + cell.review.priority + '">' +
-    reviewTiers[cell.review.priority] + '</span><span class="lc-lead-context">' +
-    escapeHTML([row.species, contextLine(row)].filter(Boolean).join(" · ")) +
-    '</span><span class="lc-lead-cta">View plan <span aria-hidden="true">→</span></span>' +
-    (cell.review.reason ? '<span class="lc-lead-reason">' + escapeHTML(cell.review.reason) + '</span>' : '') +
-    '</button></li>').join("");
+  const cards = leads.slice(first, first + opportunitiesPerPage);
   return '<div class="lc-map-tools"><label for="lc-priority-filter">Review priority</label>' +
     '<select id="lc-priority-filter" data-page="' + page + '">' + filters + '</select></div>' +
-    (cards ? '<ul class="lc-leads">' + cards + '</ul>' :
+    (cards.length ? opportunityCards(matrix, cards, true) :
       '<p class="lc-no-leads">' + (priority === "started" ? 'Check a step in a starting plan to find it here.' :
         priority === "all" ? 'No candidate comparisons to review yet.' :
         'No comparisons in this priority group.') + '</p>') +
@@ -597,11 +620,12 @@ function matrixTable(matrix, endpoint = "all") {
       return '<td><button type="button" class="lc-cell tier-' + color +
         (cell.count ? '' : ' lc-empty-cell') + '" data-map-cell data-row="' + i + '" data-col="' + j +
         '" aria-pressed="false" aria-controls="lc-cell-result" aria-label="' +
-        escapeHTML([title, contextLine(row), row.species, main + " in this review", hint].join(", ")) +
-        '"><strong>' + main + '</strong><small>' + escapeHTML(hint) + '</small></button></td>';
+        escapeHTML([title, contextLine(row), row.species, main + " in this review", ...(cell.count ? [hint] : [])].join(", ")) +
+        '"><strong>' + main + '</strong><small' + (cell.count ? '' : ' class="lc-technical"') + '>' + escapeHTML(hint) + '</small></button></td>';
     }).join("") + '</tr>').join("");
   const key = Object.entries(keyLabels).filter(([color]) => visibleColors.has(color)).map(([color, name]) =>
-    '<li><i class="lc-key-swatch tier-' + color + '" aria-hidden="true"></i>' + name + '</li>').join("");
+    '<li' + (Object.hasOwn(reviewTiers, color) || color === 'unranked' ? ' class="lc-technical"' : '') +
+    '><i class="lc-key-swatch tier-' + color + '" aria-hidden="true"></i>' + name + '</li>').join("");
   return '<div class="lc-map-tools"><label for="lc-outcome-filter">Outcome to compare</label><select id="lc-outcome-filter">' +
     '<option value="all">All outcomes</option>' + options + '</select></div>' +
     '<p class="lc-grid-note">Each filled cell shows how many publications report the comparison and the direction they found. Related publications can share a cohort.</p>' +
@@ -611,15 +635,16 @@ function matrixTable(matrix, endpoint = "all") {
     '</th>').join("") + '</tr></thead><tbody>' + body + '</tbody></table></div>';
 }
 
-function matrixView(matrix, partial = false) {
-  if (!matrix?.columns.length || !matrix.rows.length) return '<p>The matrix will appear when a reviewed paper supplies an outcome and comparison.</p>';
-  return '<div id="lc-map-explorer">' + (partial ? '<p class="lc-partial-map">Search in progress or incomplete. Priorities can change as more papers are checked.</p>' : '') +
-    '<div class="lc-map-switch" role="group" aria-label="Choose how to explore the evidence">' +
-    '<button type="button" data-map-view="opportunities" aria-controls="lc-map-body" aria-pressed="true">Ranked opportunities</button>' +
-    '<button type="button" data-map-view="matrix" aria-controls="lc-map-body" aria-pressed="false">Full matrix</button></div>' +
-    '<div id="lc-map-body">' + opportunityList(matrix) + '</div>' +
+function matrixView(matrix, partial = false, project = null) {
+  if (!matrix?.columns.length || !matrix.rows.length) return '<p>The matrix will appear when a reviewed paper supplies an outcome and comparison.</p>' +
+    (project && !partial ? '<a class="primary" href="' + lcHref(project.id, 'ask') + '">Widen the search</a>' : '');
+  return '<div id="lc-map-explorer">' + (partial ? '<p class="lc-partial-map">The search is still incomplete. These leads can change as more papers are checked.</p>' : '') +
+    '<div id="lc-map-body">' + opportunityShortlist(matrix, partial ? null : project) + '</div>' +
+    '<div class="lc-opportunity-actions" role="group" aria-label="Explore all comparisons">' +
+    '<button type="button" class="quiet" data-map-view="matrix" aria-controls="lc-map-body" aria-pressed="false">See all combinations</button>' +
+    '<button type="button" class="quiet lc-technical" data-map-view="plans" aria-controls="lc-map-body" aria-pressed="false">All reading plans</button></div>' +
     '<div id="lc-cell-result" role="region" aria-label="Selected comparison" tabindex="-1" hidden></div>' +
-    (matrix.combination_limit_reached ? '<p>Up to 40 possible pairings of separately studied interventions are shown.</p>' : '') + '</div>';
+    (matrix.combination_limit_reached ? '<p class="lc-technical">Up to 40 possible pairings of separately studied interventions are shown.</p>' : '') + '</div>';
 }
 
 function sourceURL(url) {
@@ -691,12 +716,48 @@ function comparableFindings(map) {
   return findings || '<p class="lc-comparison-note">No matching or opposing findings across comparable papers in this review.</p>';
 }
 
+function knownHeadline(finding, sameStudy = false) {
+  if (!finding) return "The reviewed papers have yet to answer this question.";
+  const study = {mouse:"mouse study", rat:"rat study", human:"human study", cells:"cell study"}[finding.species] || "study";
+  const source = (sameStudy ? "The same " : "One ") + study + " reported ";
+  const groups = [finding.exposure, finding.coexposure].filter(Boolean).join(" plus ");
+  const visit = Number.isFinite(finding.day) ? " at day " + finding.day : finding.time_point ? " (" + finding.time_point + ")" : "";
+  const context = visit + " with " + groups + " versus " + finding.comparator;
+  if (finding.kind === "published_measurement") {
+    const effect = finding.effect, endpoint = finding.endpoint;
+    if (effect === 0) return source + "the same " + endpoint + context + ".";
+    if (finding.scale === "log2_fold") {
+      const fold = (2 ** effect).toPrecision(2);
+      return source + "about " + fold + " times the " + endpoint + context + ".";
+    }
+    const value = Math.abs(effect).toFixed(1);
+    const amount = value === "0.0" ? "less than 0.1" : "about " + value;
+    const unit = finding.scale === "percentage_points" ? " percentage points" : "%";
+    return source + endpoint + " was " + amount + unit +
+      (effect < 0 ? " lower" : " higher") + context + ".";
+  }
+  const direction = finding.direction;
+  if (direction === "no clear difference") {
+    return source + "no clear difference in " + finding.endpoint + context + ".";
+  }
+  return source + (direction === "decrease" ? "lower " : "higher ") +
+    finding.endpoint + context + ".";
+}
+
+function findingReceipt(finding) {
+  return '<li>' + paperReference(finding) + '<p>' + escapeHTML(finding.locator) + '</p>' +
+    (Number.isFinite(finding.dose_mg_kg) ? '<p>Cumulative dose · ' + escapeHTML(finding.dose_mg_kg) + ' mg/kg</p>' : '') +
+    (finding.quote ? '<blockquote>' + escapeHTML(finding.quote) + '</blockquote>' : '') +
+    '<small>' + escapeHTML(finding.by || 'unverified') + '</small></li>';
+}
+
 function evidenceRow(row) {
   const detail = [row.species, row.strain, row.sex, row.age, row.model, row.n != null ? "n = " + row.n : ""].filter(Boolean).join(" · ");
   return '<details class="lc-record"><summary>' + escapeHTML(row.title || "PMID " + row.pmid) + '</summary>' +
     (row.screening_exception ? '<p class="lc-exception-note"><strong>Included by researcher.</strong> Original screening decision · ' +
       escapeHTML(row.screening_exception.original_status) + '.</p>' : '') +
     '<p class="lc-by">' + escapeHTML(row.by || "unverified") + (row.original_by ? ' · Originally ' + escapeHTML(row.original_by) : '') + '</p>' +
+    (row.digest ? '<p class="lc-technical">Source digest <code>' + escapeHTML(row.digest) + '</code></p>' : '') +
     '<p>' + citationChips([row.pmid]) + ' · ' + escapeHTML(row.confidence || "unspecified") + ' confidence</p>' +
     (row.reason ? '<p>' + escapeHTML(row.reason) + '</p>' : '') + '<p>' + escapeHTML(detail) + '</p>' +
     (row.n_context ? '<p>Reported sample size</p><blockquote>' + escapeHTML(row.n_context) + '</blockquote>' : '') +
@@ -708,7 +769,7 @@ function evidenceRow(row) {
     '<div class="split-line"><button class="secondary" data-lc="edit" data-pmid="' + escapeHTML(row.pmid) + '">Check or correct row</button></div></details>';
 }
 
-function reviewFindings(map, rows, partial) {
+function reviewFindings(map, rows, partial, summary = {}) {
   const reported = (map.matrix?.rows || []).reduce((total, row) => total + row.cells.filter(cell => cell.count > 0).length, 0);
   const measures = [
     [rows.length, "Paper with extraction", "Papers with extractions"],
@@ -718,9 +779,21 @@ function reviewFindings(map, rows, partial) {
   const counts = measures.map(([count, singular, plural]) =>
     '<div><dt>' + (count === 1 ? singular : plural) + '</dt><dd>' + count + '</dd></div>').join("");
   const cautions = map.reviewer || [];
+  const finding = summary.finding, comparator = summary.comparison;
+  const agreement = map.established?.[0], dispute = map.disagree?.[0];
+  const comparisonReadout = comparator ? '<p>' + escapeHTML(knownHeadline(comparator, true)) + '</p>' : '';
+  let comparisonScope = '<p>This review found no pair of papers with opposing results for the same comparison.</p>';
+  if (dispute) comparisonScope = '<p>Papers disagree about ' + escapeHTML(dispute.endpoint) + ' under comparable conditions.</p>';
+  else if (agreement) comparisonScope = '<p>At least two papers reported the same direction for ' + escapeHTML(agreement.endpoint) + ' under comparable conditions.</p>';
+  const receipts = '<details class="lc-disclosure"><summary>Show the receipts</summary>' +
+    (finding ? '<ul class="lc-list">' + [finding, comparator].filter(Boolean).map(findingReceipt).join("") + '</ul>' : '') +
+    comparableFindings(map) + (Number.isInteger(summary.included_count) ? '<p>' + summary.included_count +
+      (summary.included_count === 1 ? ' record met' : ' records met') + ' the screening criteria. ' + summary.publication_count +
+      (summary.publication_count === 1 ? ' publication supplied' : ' publications supplied') + ' usable extractions.</p>' : '') + '</details>';
   return '<section aria-labelledby="lc-findings-heading" class="lc-review-findings"><h2 id="lc-findings-heading" tabindex="-1">Review findings</h2>' +
     (partial ? '<p class="lc-partial-map">Partial results from the search so far.</p>' : '') +
-    '<dl class="lc-review-counts">' + counts + '</dl>' + comparableFindings(map) +
+    comparisonReadout + comparisonScope + receipts +
+    '<dl class="lc-review-counts lc-technical">' + counts + '</dl>' +
     (cautions.length ? '<details class="lc-review-cautions"><summary>Review limitations (' + cautions.length + ')</summary>' +
       listed(cautions, finding => '<span class="lc-tag">' + escapeHTML(label(finding.severity)) + '</span> ' + escapeHTML(finding.message)) +
       '</details>' : '') + '</section>';
@@ -742,22 +815,25 @@ function reviewSources(p, map, rows, resources) {
 }
 
 async function loadMap(p, live) {
-  const [map, rows, resources] = await Promise.all(["/gap","/evidence","/resources"].map(suffix => api(lcPath(p.id, suffix))));
+  const [map, rows, resources, summary] = await Promise.all(["/gap","/evidence","/resources","/findings"].map(suffix => api(lcPath(p.id, suffix))));
   if (!live()) return;
   const host = document.querySelector("#lc-results");
   if (!host) return;
+  const headline = document.querySelector("[data-know-headline]");
+  if (headline) headline.textContent = knownHeadline(summary?.finding);
   currentMap = map;
   evidenceRows = rows;
   const partial = knowJob?.status !== "done";
-  host.innerHTML = '<div class="lc-report"><div class="lc-report-nav" role="group" aria-label="Jump to a review section">' +
+  host.innerHTML = '<div class="lc-report' + (knowNerdMode ? ' lc-nerd-mode' : '') + '"><div class="lc-report-nav" role="group" aria-label="Jump to a review section">' +
     '<span>On this page</span><button type="button" data-review-jump="lc-findings-heading">Findings</button>' +
     '<button type="button" data-review-jump="lc-opportunities-heading">Opportunities</button>' +
-    '<button type="button" data-review-jump="lc-sources-heading">Sources</button></div>' +
-    reviewFindings(map, rows, partial) +
+    '<button type="button" data-review-jump="lc-sources-heading">Sources</button><label class="lc-nerd-control">' +
+    '<input type="checkbox" data-know-nerd' + (knowNerdMode ? ' checked' : '') + '> Nerd mode</label></div>' +
+    reviewFindings(map, rows, partial, summary) +
     '<section aria-labelledby="lc-opportunities-heading" class="panel lc-panel lc-opportunities">' +
     '<div class="panel-head"><div><h2 id="lc-opportunities-heading" tabindex="-1">Research opportunities</h2>' +
-    '<p>Each lead has no direct evidence in this review. Select one to see the related papers and a starting plan.</p></div></div>' +
-    '<div class="panel-body">' + matrixView(map.matrix, partial) + '</div></section>' +
+    '<p>Start with untested comparisons that have related papers worth reading.</p></div></div>' +
+    '<div class="panel-body">' + matrixView(map.matrix, partial, p) + '</div></section>' +
     reviewSources(p, map, rows, resources) + '</div>';
 }
 
@@ -792,16 +868,18 @@ function cellDetail(map, rows, i, j, partial = false) {
       escapeHTML([row.intervention, endpoint].filter(Boolean).join(" AND ")) +
       '"></label><button class="secondary" type="submit">Search PubMed ↗</button></form></details>';
   }
-  const index = ranked ? (map.untested || []).findIndex(gap => gap.endpoint === endpoint &&
+  const index = ranked && !review.visit_alias ? (map.untested || []).findIndex(gap => gap.endpoint === endpoint &&
     ["intervention","comparator","time_point","species","cell_system"].every(key => gap[key] === row[key])) : -1;
   const evidence = cell.count ? cell.count + (cell.count === 1 ? ' paper reports' : ' papers report') +
-    ' this comparison in this review.' : 'No direct evidence in this review.';
-  return (ranked ? '<span class="lc-tier tier-' + review.priority + '">' + reviewTiers[review.priority] +
+    ' this comparison in this review.' : review.visit_alias ? 'This may be an already reported visit.' : 'No direct evidence in this review.';
+  return (ranked ? '<span class="lc-tier lc-technical tier-' + review.priority + '">' + reviewTiers[review.priority] +
     '</span>' : '') + '<h3>' + escapeHTML(endpoint) + '</h3><p>' +
     escapeHTML([row.species, contextLine(row)].filter(Boolean).join(' · ')) + '</p><p><strong>' + evidence + '</strong></p>' +
+    (review.plan_id ? '<p class="lc-technical">Comparison ID <code>' + escapeHTML(review.plan_id) + '</code></p>' : '') +
     (review.reason ? '<p>' + escapeHTML(review.reason) + '</p>' : '') + citations + plan +
     (ranked && !partial && review.plan_id && lifecycleProject?.study_flow?.design_available ? '<p><a class="primary" href="' +
-      lcHref(lifecycleProject.id, "design/" + review.plan_id) + '">Design a study for this comparison</a></p>' : '') +
+      lcHref(lifecycleProject.id, "design/" + review.plan_id) + '">' +
+      (review.visit_alias ? 'Review this comparison in Design' : 'Design a study for this comparison') + '</a></p>' : '') +
     (index >= 0 ? '<button type="button" class="secondary" data-gap-phrase="' + index +
       '">Describe this evidence gap with OpenAI</button><p role="status"></p>' : '') +
     '<button type="button" class="quiet lc-return" data-map-back>Back to comparisons</button>';
@@ -831,7 +909,7 @@ document.addEventListener("click", event => {
     const selected = body.querySelector('[data-map-cell][aria-pressed="true"]');
     detail.hidden = true;
     selected?.setAttribute("aria-pressed", "false");
-    (selected || body.querySelector("select"))?.focus();
+    (selected || body.querySelector("select") || explorer.querySelector("[data-map-view]"))?.focus();
     return;
   }
   if (control.hasAttribute("data-map-cell")) {
@@ -848,13 +926,27 @@ document.addEventListener("click", event => {
     body.querySelector("[data-map-cell]")?.focus();
     return;
   }
-  if (control.getAttribute("aria-pressed") === "true") return;
+  const alreadyOpen = control.getAttribute("aria-pressed") === "true";
   detail.hidden = true;
-  for (const toggle of explorer.querySelectorAll("[data-map-view]")) toggle.setAttribute("aria-pressed", String(toggle === control));
-  body.innerHTML = control.dataset.mapView === "matrix" ? matrixTable(currentMap.matrix) : opportunityList(currentMap.matrix);
+  for (const toggle of explorer.querySelectorAll("[data-map-view]")) {
+    const selected = !alreadyOpen && toggle === control;
+    toggle.setAttribute("aria-pressed", String(selected));
+    toggle.textContent = selected ? "Back to recommended comparisons" :
+      toggle.dataset.mapView === "matrix" ? "See all combinations" : "All reading plans";
+  }
+  body.innerHTML = alreadyOpen ? opportunityShortlist(currentMap.matrix, knowJob?.status === "done" ? lifecycleProject : null) :
+    control.dataset.mapView === "matrix" ? matrixTable(currentMap.matrix) : opportunityList(currentMap.matrix);
 });
 
 document.addEventListener("change", event => {
+  const nerd = event.target.closest("[data-know-nerd]");
+  if (nerd) {
+    knowNerdMode = nerd.checked;
+    const report = nerd.closest(".lc-report");
+    report.classList.toggle("lc-nerd-mode", knowNerdMode);
+    if (!knowNerdMode) report.querySelector('[data-map-view="plans"][aria-pressed="true"]')?.click();
+    return;
+  }
   const filter = event.target.closest("#lc-priority-filter,#lc-outcome-filter");
   if (!filter || !currentMap) return;
   const explorer = filter.closest("#lc-map-explorer"), body = explorer.querySelector("#lc-map-body");

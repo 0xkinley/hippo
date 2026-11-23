@@ -298,6 +298,14 @@ def _superseded_preprints(rows):
     return linked
 
 
+def eligible_publications(rows, *, superseded=None):
+    """Current, validated extractions that can supply a finding in the review."""
+    superseded = _superseded_preprints(rows) if superseded is None else superseded
+    excluded_types = {"Duplicate Publication", "Retracted Publication", "Retraction of Publication"}
+    return {r["pmid"]: r for r in rows if usable(r) and r["pmid"] not in superseded
+            and not r.get("publication_flags") and not excluded_types.intersection(r.get("publication_types") or [])}
+
+
 def _review(rows, included, superseded):
     findings = []
 
@@ -419,8 +427,13 @@ class _ReviewGuide:
         search = f'Search for “{target}” and its synonyms with “{arm}” and “{control}”.'
         record = "Record the search terms and any papers that report this exact comparison, including a null result."
 
-        def result(priority, reason, references, *steps):
-            return {"priority": priority, "reason": reason, "related_pmids": sorted(references), "steps": list(steps)}
+        def result(priority, reason, references, *steps, opportunity=None, visit_alias=False):
+            review = {"priority": priority, "reason": reason, "related_pmids": sorted(references), "steps": list(steps)}
+            if opportunity:
+                review["opportunity"] = opportunity
+            if visit_alias:
+                review["visit_alias"] = True
+            return review
 
         if papers:
             return result("reported", "The cited publications report this outcome for this comparison.", [],
@@ -469,6 +482,7 @@ class _ReviewGuide:
                           row_papers or related, "Find the source description of the groups, population and timing.",
                           "Update the extraction only where the source identifies the groups or timing.", search)
         if closest:
+            visit_alias = bool(not components and nearby[2] & row_papers)
             if candidates is not None:
                 reason = "The component interventions were reported separately for this outcome with matching comparator, species and time-point labels."
                 first = "Read the component reports and check whether a combined group appears in their full texts."
@@ -486,8 +500,14 @@ class _ReviewGuide:
             if (closest.isdisjoint(self.clear) or (row_papers and row_papers.isdisjoint(self.clear))
                     or (components and not components <= self.clear)):
                 return result("check", reason + " Some supporting extractions have low or unknown confidence.",
-                              closest | row_papers, first, "Verify the source passages before using these extractions.", search)
-            return result("explore", reason, closest, first, search, record)
+                              closest | row_papers, first, "Verify the source passages before using these extractions.", search,
+                              visit_alias=visit_alias)
+            opportunity = None
+            if components:
+                opportunity = "Papers measured the outcome for each exposure separately. This review found no result for them together."
+            elif not visit_alias and (closest - row_papers) & self.clear:
+                opportunity = "Other papers measured this outcome under similar conditions. This review found no result for this exact comparison."
+            return result("explore", reason, closest, first, search, record, opportunity=opportunity, visit_alias=visit_alias)
         if related:
             return result("defer", "The reviewed abstracts report this outcome for the same species or cell system in more distant comparisons.",
                           related, "Compare the groups and timing in the cited papers with the selected comparison.", search, record)
@@ -503,9 +523,7 @@ def gap_map(rows, trials=(), geo=(), included_pmids=None):
     grid = defaultdict(lambda: defaultdict(lambda: defaultdict(set)))
     human_pmids = set()
     superseded = _superseded_preprints(rows)
-    for row in rows:
-        if not usable(row) or row.get("publication_flags") or row["pmid"] in superseded:
-            continue
+    for row in eligible_publications(rows, superseded=superseded).values():
         if row["species"] == "human":
             human_pmids.add(row["pmid"])
         for finding in row["findings"]:
