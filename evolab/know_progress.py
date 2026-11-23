@@ -7,6 +7,13 @@ from .storage import read_json
 
 SOURCES = {"ClinicalTrials.gov": ("trials", "trial with posted results", "trials with posted results"),
            "GEO": ("geo", "GEO series", "GEO series"), "OpenML": ("openml", "catalog match", "catalog matches")}
+PHASES = {"PubMed": (0, 10), "ClinicalTrials.gov": (10, 15), "GEO": (15, 20),
+          "OpenML": (20, 25), "Screening": (25, 75), "Extraction": (75, 99)}
+
+
+def percent(step, done, total):
+    low, high = PHASES[step]
+    return round(low + (high - low) * done / total) if total else low
 
 
 def _phase(name, state, detail, done=None, total=None, failed=0, issues=()):
@@ -64,9 +71,48 @@ def _saved_counts(search_path, sources_path, screen_path, evidence_path, stamps)
             "previous_saved": sum(row["status"] in ("extracted", "checked") for row in previous)}
 
 
-def describe(folder, review, job):
+def saved_counts(folder, review):
     paths = (review / "pubmed.json", folder / "know-sources.json", review / "screening.json", folder / "evidence.json")
-    counts = _saved_counts(*paths, tuple(_stamp(path) for path in paths))
+    return _saved_counts(*paths, tuple(_stamp(path) for path in paths))
+
+
+def after_inclusion(job, counts):
+    """Reconcile the job summary with the effective inclusions and saved extractions."""
+    errors = dict(job.get("errors", {}))
+    errors.pop("Extraction", None)
+    if counts["issues"]:
+        errors["Extraction"] = "Review the papers with unsuccessful extractions, then resume."
+    saved, total = counts["extracted"], counts["included"]
+    ready = (counts["records"] == counts["screened"]
+             and all(key in counts["sources"] for key, _, _ in SOURCES.values()))
+    if errors:
+        status = "needs attention"
+        message = "Screening decisions saved. Resume to retry " + ", ".join(errors) + "."
+    elif ready and saved == total:
+        status = "done"
+        message = f"Screened {counts['screened']} PubMed records. Included {total} and extracted evidence from {saved}."
+    elif ready:
+        status = "stopped"
+        pending = total - saved
+        message = (f"{pending} included {'paper is' if pending == 1 else 'papers are'} awaiting extraction. "
+                   "Resume to extract the pending evidence.")
+    else:
+        status = "stopped"
+        message = "Screening decisions saved. Resume the unfinished evidence search."
+    step = "Complete" if status == "done" else ("Extraction" if ready else job["step"])
+    progress = percent("Extraction", saved, total) if ready else min(job.get("percent", 0), 99)
+    return {"status": status, "step": step, "message": message, "errors": errors,
+            "done": saved if ready else job.get("done", 0), "total": total if ready else job.get("total", 0),
+            "percent": 100 if status == "done" else progress,
+            "eta_minutes": 0 if status == "done" else None, "current_paper": None}
+
+
+def describe(folder, review, job):
+    counts = saved_counts(folder, review)
+    # A process can exit between saving a screening edit and refreshing the job summary.
+    if job["status"] == "done" and counts["records"] is not None and (
+            job.get("total") != counts["included"] or counts["extracted"] < counts["included"]):
+        job = {**job, **after_inclusion(job, counts)}
     n, screened, included = counts["records"], counts["screened"], counts["included"]
     issues, extracted = counts["issues"], counts["extracted"]
     errors = job.get("errors", {})

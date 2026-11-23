@@ -324,6 +324,11 @@ def serve(store, port):
                 result = lifecycle.confirm(store, identifier, payload)
             elif action == ["pieces"] and method == "POST":
                 result = lifecycle.add_piece(store, identifier, payload.get("kind"), payload.get("id"))
+            elif len(action) == 2 and action[0] == "screening" and method == "POST":
+                from . import know_job
+
+                result = know_job.set_inclusion(store, identifier, action[1], digest=payload.get("digest"),
+                                                include=payload.get("include"), note=payload.get("note", ""))
             elif action in (["know"], ["know", "start"], ["know", "stop"], ["resources"]):
                 from . import know_job
 
@@ -342,8 +347,12 @@ def serve(store, port):
                 from . import evidence, know_job, opportunity_plan, pubmed_review, screening
 
                 review = pubmed_review.view(store, project["review_id"]) if project["review_id"] else {}
-                included = {row["pmid"]: row["digest"] for row in review.get("rows", [])
-                            if row["status"] == "included" and screening.is_decision(row, openai_review.is_author)}
+                accepted = [row for row in review.get("rows", []) if row["status"] == "included"
+                            and screening.is_decision(row, openai_review.is_author)]
+                included = {row["pmid"]: row["digest"] for row in accepted}
+                exceptions = {row["pmid"]: {"by": row["by"], "reason": row["reason"],
+                                             "original_status": row["original_decision"]["status"]}
+                              for row in accepted if row.get("producer") == screening.RESEARCHER_PRODUCER}
                 wording = method == "POST" and action == ["gap", "phrase"]
                 checking = method == "POST" and action == ["gap", "plan"]
                 if (method == "GET" and len(action) == 1) or wording or checking:
@@ -351,6 +360,12 @@ def serve(store, port):
                     if action[0] == "gap":
                         sources = know_job.resources(store, identifier)
                         result = evidence.gap_map(rows, trials=sources["trials"], geo=sources["geo"], included_pmids=included)
+                        if exceptions:
+                            count = len(exceptions)
+                            label = "paper was" if count == 1 else "papers were"
+                            result["reviewer"].append({"code": "screening-exceptions", "severity": "note",
+                                "message": f"{count} {label} included by researcher decision. See the screening decisions "
+                                           f"for the original assessment of PMID {', '.join(sorted(exceptions))}."})
                         if wording:
                             from . import gap_wording
 
@@ -365,7 +380,8 @@ def serve(store, port):
                                     raise ValueError("Finish the evidence search to save a reading plan.")
                                 result = opportunity_plan.set_step(folder, plans, payload)
                     else:
-                        result = rows
+                        result = [{**row, "screening_exception": exceptions[row["pmid"]]}
+                                  if row["pmid"] in exceptions else row for row in rows]
                 elif method == "POST" and len(action) == 2 and action[1] in included:
                     if payload.get("digest", included[action[1]]) != included[action[1]]:
                         raise ValueError("This paper changed since you opened it. Reload its evidence before editing.")

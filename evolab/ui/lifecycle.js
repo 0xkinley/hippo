@@ -269,6 +269,76 @@ function updateJobPanel(p, job) {
   if (announcement.textContent !== summary) announcement.textContent = summary;
 }
 
+function screeningControls(row, busy) {
+  const undo = row.status === "included" && row.producer === "EvoLab researcher inclusion" && row.original_decision;
+  if (!row.digest || (!undo && !["excluded","uncertain"].includes(row.status))) return "";
+  return '<div class="lc-screen-action"><button type="button" class="secondary" data-lc="' +
+    (undo ? 'undo-inclusion' : 'include-paper') + '" data-pmid="' + escapeHTML(row.pmid) +
+    '" data-digest="' + escapeHTML(row.digest) + '"' + (busy ? ' disabled' : '') + '>' +
+    (undo ? 'Undo inclusion' : 'Include in this review') + '</button><p class="form-error" role="alert"></p></div>';
+}
+
+function screeningView(review, job) {
+  const busy = ["running","stopping"].includes(job.status);
+  const extraction = job.phases?.find(phase => phase.name === "Extraction");
+  const remaining = (extraction?.total || 0) - (extraction?.done || 0);
+  let next = "";
+  if (busy) {
+    next = '<p>The evidence search is active. You can change a screening decision once the search pauses or finishes.</p>' +
+      '<button class="secondary" type="button" data-lc="reload-screening">Refresh decisions</button>';
+  } else if (remaining > 0 && job.status !== "done") {
+    const otherWork = review.counts?.pending > 0 || job.phases.some(phase => phase.name !== "Extraction" && phase.state !== "done");
+    next = '<div class="lc-screen-action"><p>' + remaining + (remaining === 1 ? ' included paper needs' : ' included papers need') +
+      ' a validated extraction. ' + (otherWork ? 'Resuming also finishes pending searches and screening. ' : '') +
+      'OpenAI will receive the public paper text.</p>' +
+      '<button class="primary" type="button" data-lc="start-extraction">' +
+      (otherWork ? 'Resume evidence search' : 'Extract pending evidence with OpenAI') + '</button>' +
+      '<p class="form-error" role="alert"></p></div>';
+  }
+  return lcPanel("Which papers counted?", '<p class="lc-source-text">' + escapeHTML(review.query) + '</p><p>' +
+    escapeHTML(review.criteria) + '</p>' + (review.searched_at ? '<p>' + review.total + ' PubMed records · ' +
+    review.counts.included + ' included · ' + review.counts.excluded + ' excluded · ' +
+    review.counts.uncertain + ' need full text · ' + review.counts.pending + ' pending</p>' +
+    '<p id="lc-screen-feedback" role="status" tabindex="-1"></p>' + next +
+    ["included","excluded","uncertain","pending"].map(key => screenGroup(review, key,
+      key === "uncertain" ? "Need full text" : label(key), row => screeningControls(row, busy))).join("") :
+    '<p>The PubMed search has no saved results yet.</p>'));
+}
+
+async function changeInclusion(button, p) {
+  const panel = button.closest("#lc-screening");
+  const include = button.dataset.lc === "include-paper";
+  const pmid = button.dataset.pmid;
+  const controls = [...panel.querySelectorAll('button[data-lc]:not(:disabled)')];
+  controls.forEach(control => { control.disabled = true; });
+  button.textContent = "Saving decision…";
+  const openGroups = [...panel.querySelectorAll("details[data-screen-group][open]")].map(el => el.dataset.screenGroup);
+  try {
+    const job = await api(lcPath(p.id, "/screening/" + encodeURIComponent(pmid)), {include, digest:button.dataset.digest});
+    reviewCache.delete(p.review_id);
+    let review;
+    try {
+      review = await api("/api/research/review-plans/" + encodeURIComponent(p.review_id) + "/pubmed");
+    } catch (error) {
+      throw new Error("Decision saved. Refresh this page to see the updated screening list. " + error.message);
+    }
+    if (!panel.isConnected) return;
+    knowJob = job;
+    panel.innerHTML = screeningView(review, job);
+    const row = [...panel.querySelectorAll("[data-screen-pmid]")].find(el => el.dataset.screenPmid === pmid);
+    for (const group of panel.querySelectorAll("[data-screen-group]")) {
+      group.open = openGroups.includes(group.dataset.screenGroup) || group.contains(row);
+    }
+    const feedback = panel.querySelector("#lc-screen-feedback");
+    feedback.textContent = include ?
+      "PMID " + pmid + " included by researcher." : "Original screening decision restored for PMID " + pmid + ".";
+    if (include && panel.querySelector('[data-lc="start-extraction"]')) feedback.focus();
+    else (row?.querySelector("button[data-lc]") || feedback).focus();
+  } finally {
+    controls.forEach(control => { control.disabled = false; });
+  }
+}
+
 async function openLifecycle(id, stage) {
   const token = ++lifecycleLoad, hash = location.hash;
   clearTimeout(knowTimer);
@@ -276,7 +346,7 @@ async function openLifecycle(id, stage) {
   content.innerHTML = '<p class="loading" role="status">Opening research project…</p>';
   try {
     const path = lcPath(id);
-    const [p, job] = await Promise.all([api(path), stage === 'ask' || stage === 'know' ? api(path + '/know') : null]);
+    const [p, job] = await Promise.all([api(path), ["ask","know","screening"].includes(stage) ? api(path + '/know') : null]);
     if (!live()) return;
     lifecycleProject = p;
     knowJob = job;
@@ -285,11 +355,7 @@ async function openLifecycle(id, stage) {
       const review = await api("/api/research/review-plans/" + encodeURIComponent(p.review_id) + "/pubmed");
       if (live()) content.innerHTML = lcHeader(p, "Screening decisions") +
         '<a class="secondary" href="' + lcHref(p.id, "know") + '">Back to the evidence map</a>' +
-        lcPanel("Which papers counted?", '<p class="lc-source-text">' + escapeHTML(review.query) + '</p><p>' + escapeHTML(review.criteria) + '</p>' +
-          (review.searched_at ? '<p>' + review.total + ' PubMed records · ' + review.counts.included + ' included · ' +
-            review.counts.excluded + ' excluded · ' + review.counts.uncertain + ' need full text · ' + review.counts.pending + ' pending</p>' +
-            ["included","excluded","uncertain","pending"].map(key => screenGroup(review, key, key === "uncertain" ? "Need full text" : label(key))).join("") :
-            '<p>The PubMed search has no saved results yet.</p>'));
+        '<div id="lc-screening">' + screeningView(review, job) + '</div>';
     }
     else if (stage === 'know') {
       content.innerHTML = lcHeader(p, "Know · Evidence map") + '<div id="lc-job">' + jobPanel(p, job) +
@@ -340,7 +406,7 @@ function selectedLifecycle() {
 }
 
 function lcNotice(message, origin) {
-  const error = origin?.closest("dialog,form,.panel")?.querySelector(".form-error");
+  const error = origin?.closest(".lc-screen-action,dialog,form,.panel")?.querySelector(".form-error");
   if (error) error.textContent = message;
   else noticeText(message);
 }
@@ -509,6 +575,8 @@ function humanSection(human, resources) {
 function evidenceRow(row) {
   const detail = [row.species, row.strain, row.sex, row.age, row.model, row.n != null ? "n = " + row.n : ""].filter(Boolean).join(" · ");
   return '<details class="lc-record"><summary>' + escapeHTML(row.title || "PMID " + row.pmid) + '</summary>' +
+    (row.screening_exception ? '<p class="lc-exception-note"><strong>Included by researcher.</strong> Original screening decision · ' +
+      escapeHTML(row.screening_exception.original_status) + '.</p>' : '') +
     '<p class="lc-by">' + escapeHTML(row.by || "unverified") + (row.original_by ? ' · Originally ' + escapeHTML(row.original_by) : '') + '</p>' +
     '<p>' + citationChips([row.pmid]) + ' · ' + escapeHTML(row.confidence || "unspecified") + ' confidence</p>' +
     (row.reason ? '<p>' + escapeHTML(row.reason) + '</p>' : '') + '<p>' + escapeHTML(detail) + '</p>' +
@@ -743,6 +811,14 @@ document.addEventListener("click", async event => {
         if (p.review_id) reviewCache.delete(p.review_id);
         await openLifecycle(p.id, "know");
       }
+    } else if (action === "include-paper" || action === "undo-inclusion") {
+      await changeInclusion(button, p);
+    } else if (action === "start-extraction") {
+      button.textContent = "Starting extraction…";
+      await api(path + "/know/start", {});
+      if (ownsView()) location.hash = lcHref(p.id, "know");
+    } else if (action === "reload-screening") {
+      await openLifecycle(p.id, "screening");
     } else if (action === "reload-map") await openLifecycle(p.id, "know");
     else if (action === "edit") openCorrection(evidenceRows.find(r => r.pmid === button.dataset.pmid));
     else if (action === "add-finding") button.form.querySelector(".lc-findings").insertAdjacentHTML("beforeend", findingForm());

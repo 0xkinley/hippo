@@ -98,18 +98,33 @@ async function useTrialResults(button) {
   }
 }
 
-function screenGroup(result, key, label) {
+function screeningAttribution(row) {
+  return row.producer === "EvoLab screening" ? row.by || "unverified" :
+    [row.by, "unverified"].filter(Boolean).join(" · ");
+}
+
+function screenGroup(result, key, label, controls) {
   const rows = result.rows.filter(r => r.status === key);
   if (!rows.length) return "";
-  return '<details class="screen-group"' + (key === "included" ? ' open' : '') + '><summary>' + label + ' (' + rows.length +
-    ')</summary><ol>' + rows.map(r => '<li><small>' + escapeHTML([r.author, r.journal, r.date, r.group, r.design, r.population].filter(Boolean).join(" · ")) +
-      '</small><h3>' + paperLink(r.pmid, r.title) + '</h3><p>' + escapeHTML(r.reason) + '</p>' +
-      (r.status !== 'pending' ? '<small>' + escapeHTML(r.producer === 'EvoLab screening' ? r.by || 'unverified' :
-        [r.by, 'unverified'].filter(Boolean).join(' · ')) + '</small>' : '') +
-      (r.ai_by ? '<details><summary>Original AI decision</summary><p>' + escapeHTML(r.ai_status) + ' · ' +
-        escapeHTML(r.ai_reason) + '</p><small>' + escapeHTML(r.ai_by) + '</small></details>' : '') +
+  return '<details class="screen-group" data-screen-group="' + escapeHTML(key) + '"' +
+    (key === "included" ? ' open' : '') + '><summary>' + label + ' (' + rows.length +
+    ')</summary><ol>' + rows.map(r => {
+      const original = controls && r.producer === "EvoLab researcher inclusion" && r.original_decision;
+      const automated = original || r;
+      return '<li data-screen-pmid="' + escapeHTML(r.pmid) + '"><small>' +
+      escapeHTML([r.author, r.journal, r.date, r.group, r.design, r.population].filter(Boolean).join(" · ")) +
+      '</small><h3>' + paperLink(r.pmid, r.title) + '</h3><p>' +
+      (controls && r.status === 'excluded' ? '<strong>Why excluded?</strong> ' : '') + escapeHTML(r.reason) + '</p>' +
+      (r.status !== 'pending' ? '<small>' +
+        escapeHTML(original ? r.by : screeningAttribution(r)) + '</small>' : '') +
+      (original ? '<div class="lc-original-screen"><strong>Original screening decision · ' +
+        escapeHTML(original.status) + '</strong><p>' + escapeHTML(original.reason) +
+        '</p><small>' + escapeHTML(screeningAttribution(original)) + '</small></div>' : '') +
+      (automated.ai_by ? '<details><summary>Original AI decision</summary><p>' + escapeHTML(automated.ai_status) + ' · ' +
+        escapeHTML(automated.ai_reason) + '</p><small>' + escapeHTML(automated.ai_by) + '</small></details>' : '') +
       (publicationURL(r.source) ? '<a href="' + escapeHTML(publicationURL(r.source)) + '" target="_blank" rel="noopener noreferrer">Source ↗</a>' : '') +
-      '</li>').join('') + '</ol></details>';
+      (controls ? controls(r) : '') + '</li>';
+    }).join('') + '</ol></details>';
 }
 
 function studyComparisonHTML(rows) {

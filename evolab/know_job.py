@@ -10,8 +10,6 @@ from . import datasources, evidence, geo_search, know_progress, lifecycle, opena
 from .storage import file_lock, read_json, utc_now, write_json
 
 ACTIVE = {"running", "stopping"}
-PHASES = {"PubMed": (0, 10), "ClinicalTrials.gov": (10, 15), "GEO": (15, 20),
-          "OpenML": (20, 25), "Screening": (25, 75), "Extraction": (75, 99)}
 IDLE = {"status": "idle", "step": "", "message": "Confirm your question, then start the search.",
         "done": 0, "total": 0, "percent": 0, "eta_minutes": None, "errors": {}, "review_id": None}
 
@@ -90,8 +88,10 @@ def start(store, identifier):
                 return _details(store, folder, _read_job(folder))
             previous = _read_job(folder)
             if previous["status"] == "done":
-                owner.close()
-                return _details(store, folder, previous)
+                completed = _details(store, folder, previous)
+                if completed["status"] == "done":
+                    owner.close()
+                    return completed
             state = _update(folder, status="running", step="Starting", message="Opening your saved search.",
                             screening_version=screening.VERSION, review_id=project["review_id"], errors={}, eta_minutes=None,
                             failed_paper={}, current_paper=None)
@@ -112,6 +112,30 @@ def stop(store, identifier):
             state.update(status="stopping", message="Stopping after the current paper or source.", updated=utc_now())
             write_json(folder / "know-job.json", state)
         return _details(store, folder, state)
+
+
+def set_inclusion(store, identifier, pmid, *, digest, include, note=""):
+    """Save a screening exception and reconcile the local queue without starting a search."""
+    folder = _folder(store, identifier)
+    try:
+        with file_lock(folder / "know-worker.lock"):
+            project = lifecycle.load(store, identifier)
+            review_id = project.get("review_id")
+            if not project.get("confirmed_at") or not review_id:
+                raise ValueError("Confirm the research question before editing screening decisions.")
+            screening.set_inclusion(store, review_id, pmid, digest=digest, include=include, note=note)
+            review = store.root / "review-plans" / review_id
+            state = _read_job(folder)
+            updates = know_progress.after_inclusion(state, know_progress.saved_counts(folder, review))
+            if any(state.get(key) != value for key, value in updates.items()):
+                state = _update(folder, **updates)
+            stage = {"status": "in progress" if state["status"] == "stopped" else state["status"],
+                     "summary": state["message"]}
+            if project["stages"]["know"] != stage:
+                lifecycle.update_stage(store, identifier, "know", stage)
+            return know_progress.describe(folder, review, state)
+    except BlockingIOError as exc:
+        raise ValueError("Pause the active evidence search and wait for it to stop before changing screening decisions.") from exc
 
 
 def _worker(store, project, folder, owner):
@@ -154,8 +178,7 @@ def _collect(store, project, folder):
     errors, timing = {}, {}
 
     def progress(step, done, total, *, allow_stop=True):
-        low, high = PHASES[step]
-        percent = low + (high - low) * done / total if total else low
+        percent = know_progress.percent(step, done, total)
         eta = None
         if step in ("Screening", "Extraction") and total:
             start_count, started = timing.setdefault(step, (done, time.monotonic()))
@@ -168,7 +191,7 @@ def _collect(store, project, folder):
                    "OpenML": "Matching the local OpenML catalog.",
                    "Screening": f"Screened {done} of {total} titles and abstracts.",
                    "Extraction": f"Checked {done} of {total} included papers for evidence."}[step]
-        state = _update(folder, step=step, done=done, total=total, percent=round(percent),
+        state = _update(folder, step=step, done=done, total=total, percent=percent,
                         eta_minutes=eta, message=message, errors=dict(errors), current_paper=None)
         if state["status"] == "stopping" and allow_stop:
             raise _StopRequested
@@ -227,13 +250,15 @@ def _collect(store, project, folder):
 
     if not snapshot.exists():
         return errors, 0, 0, 0
-    records = read_json(snapshot)["records"]
+    search = read_json(snapshot)
+    records = search["records"]
     attempt("Screening", lambda: screening.run(store, review_id, progress=partial(progress, "Screening"),
                                                 before_record=partial(working_on, "Screening"),
                                                 summarize=False, ask=openai_review.ask, by=openai_review.by,
                                                 is_author=openai_review.is_author, species=fields["species"]))
     decisions_path = review_folder / "screening.json"
-    decisions = read_json(decisions_path).get("decisions", {}) if decisions_path.exists() else {}
+    screened = read_json(decisions_path) if decisions_path.exists() else {}
+    decisions = screened.get("decisions", {}) if screened.get("query") == search["query"] else {}
     valid = {r["pmid"]: decisions[r["pmid"]] for r in records
              if decisions.get(r["pmid"], {}).get("digest") == r["digest"]
              and screening.is_decision(decisions[r["pmid"]], openai_review.is_author)}

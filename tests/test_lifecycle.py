@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from evolab import lifecycle, openai_review, server
+from evolab import lifecycle, openai_review, screening, server
 from evolab.storage import Store, write_json
 
 
@@ -108,6 +108,41 @@ class LifecycleTests(unittest.TestCase):
         fields = dict(self.fields, exposure="Does exercise protect against", species="human", population="")
         query = self.request(base + "/ask/query", {"fields": fields})[1]["query"]
         self.assertEqual(query, "(exercise) AND (memory) AND (human)")
+
+    def test_screening_exception_follows_the_paper_through_http_views(self):
+        base = self.project()
+        _, project = self.request(base + "/ask/confirm", {"fields": self.fields, "query": "memory AND sleep"})
+        review_folder = self.store.root / "review-plans" / project["review_id"]
+        project_folder = lifecycle.project_dir(self.store, project["id"])
+        record = {"pmid": "27", "digest": "rat-digest", "title": "Sleep and recall in rats",
+                  "author": "Author", "date": "2020", "journal": "Journal", "abstract": ["Rats completed a recall task."]}
+        decision = {"status": "excluded", "reason": "The study concerns rats.", "by": openai_review.by("test"),
+                    "producer": "EvoLab screening", "version": screening.VERSION, "digest": record["digest"],
+                    "design": "animal study", "population": "animal"}
+        write_json(review_folder / "pubmed.json", {"query": project["query"], "searched_at": "2020-01-01",
+                                                   "translation": project["query"], "records": [record]})
+        write_json(review_folder / "screening.json", {"query": project["query"], "decisions": {"27": decision}})
+        # A prior cached extraction is visible only while the current decision includes its paper.
+        row = {**record, "species": "rat", "findings": [], "confidence": "high", "status": "extracted",
+               "producer": "EvoLab extraction", "by": openai_review.by("test")}
+        write_json(project_folder / "evidence.json", {"rows": [row]})
+        path = base + "/screening/27"
+        change = {"include": True, "digest": record["digest"], "note": "Include as rat evidence."}
+        self.assertEqual(self.request(base + "/evidence")[1], [])
+        self.assertEqual(self.request(path, change, origin="https://example.com")[0], 400)
+        for patch_fields in ({"digest": "older"}, {"include": 1}):
+            self.assertEqual(self.request(path, {**change, **patch_fields})[0], 400)
+        self.assertEqual(self.request(base + "/screening/99", change)[0], 400)
+        self.assertEqual(self.request(path, change)[0], 200)
+        result, = self.request(base + "/evidence")[1]
+        self.assertEqual(result["species"], "rat")
+        self.assertEqual(result["screening_exception"], {"by": screening.RESEARCHER_BY,
+                         "reason": "Include as rat evidence.", "original_status": "excluded"})
+        flags = self.request(base + "/gap")[1]["reviewer"]
+        self.assertTrue(any(f["code"] == "screening-exceptions" and "27" in f["message"] for f in flags))
+        self.assertEqual(self.request(path, {**change, "include": False})[0], 200)
+        self.assertEqual(self.request(base + "/evidence")[1], [])
+        self.assertFalse(any(f["code"] == "screening-exceptions" for f in self.request(base + "/gap")[1]["reviewer"]))
 
     def test_reading_plan_checkmarks_follow_the_comparison_and_sources(self):
         base, other_project = self.project(), self.project()

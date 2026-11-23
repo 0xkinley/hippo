@@ -305,7 +305,7 @@ def _review(rows, included, superseded):
         findings.append({"severity": "major", "code": code, "message": message})
 
     if len(included) < 5:
-        flag("few-papers", f"Only {len(included)} papers met the inclusion criteria. The evidence base is small.")
+        flag("few-papers", f"This review includes {len(included)} {'paper' if len(included) == 1 else 'papers'}. The evidence base is small.")
     complete = [r for r in rows if usable(r)]
     if len(complete) < len(included):
         flag("incomplete", f"Validated extractions are available for {len(complete)} of {len(included)} included papers.")

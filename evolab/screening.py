@@ -10,7 +10,7 @@ of those papers is dropped. Everything here is a draft for a person to check.
 import json
 import re
 
-from . import ai_planner, review_plan
+from . import ai_planner, openai_review, review_plan
 from .storage import file_lock, read_json, utc_now, write_json
 
 STATUSES = ["included", "excluded", "uncertain"]
@@ -19,6 +19,8 @@ DESIGNS = ["randomized trial", "observational study", "case series or report", "
 POPULATIONS = ["human", "animal", "both", "lab only", "unclear"]
 VERSION = 2
 SPECIES_RULE = "EvoLab species eligibility check"
+RESEARCHER_BY = "Included by researcher"
+RESEARCHER_PRODUCER = "EvoLab researcher inclusion"
 SPECIES_TERMS = {
     "mouse": r"mouse|mice|murine|mus musculus",
     "rat": r"rats?|rattus (?:norvegicus|rattus)",
@@ -44,12 +46,64 @@ def _ask(prompt, schema, send=None, timeout=90):
 
 
 def is_decision(row, is_author=None):
+    if row.get("producer") == RESEARCHER_PRODUCER:
+        original = row.get("original_decision")
+        if (row.get("status") != "included" or row.get("by") != RESEARCHER_BY or row.get("version") != VERSION
+                or not row.get("changed_at") or not isinstance(original, dict)
+                or original.get("status") not in ("excluded", "uncertain")
+                or not row.get("digest") or row["digest"] != original.get("digest")):
+            return False
+        # The researcher changed eligibility only. Validate the original source decision
+        # just as we would if its automated outcome were still in effect.
+        row = original
     if row.get("status") not in STATUSES or not row.get("by"):
         return False
     if is_author is None:
         return True
     author = row.get("ai_by") if row["by"] == SPECIES_RULE else row["by"]
     return row.get("producer") == "EvoLab screening" and row.get("version") == VERSION and is_author(author)
+
+
+def set_inclusion(store, review_id, pmid, *, digest, include, note=""):
+    """Set one project's inclusion exception. The caller holds the Know worker lock."""
+    if not isinstance(pmid, str) or not re.fullmatch(r"[0-9]+", pmid) or not isinstance(digest, str) or not digest:
+        raise ValueError("Choose a saved PubMed paper and its current record version.")
+    if type(include) is not bool or not isinstance(note, str) or len(note.strip()) > 500:
+        raise ValueError("Choose whether to include the paper. An optional note can contain up to 500 characters.")
+    plan = review_plan.load(store, review_id)
+    if not review_plan.managed_by_know(store, plan):
+        raise ValueError("Choose a paper from a research project's Know review.")
+    folder = store.root / "review-plans" / plan.get("protocol_id", review_id)
+    path = folder / "screening.json"
+    with file_lock(folder / "screening.lock", blocking=True):
+        if not path.is_file() or not (folder / "pubmed.json").is_file():
+            raise ValueError("This paper needs a saved screening decision first.")
+        snapshot = read_json(folder / "pubmed.json")
+        screening = read_json(path)
+        record = next((r for r in snapshot["records"] if r["pmid"] == pmid), None)
+        if record is None:
+            raise ValueError("This paper is outside the project's saved PubMed search.")
+        decision = screening.get("decisions", {}).get(pmid, {})
+        if (snapshot.get("query") != screening.get("query") or snapshot.get("query") != plan["terms"]
+                or record["digest"] != digest or decision.get("digest") != digest
+                or not is_decision(decision, openai_review.is_author)):
+            raise ValueError("The paper or its screening decision has changed. Reload the review and check its current status.")
+        manual = decision.get("producer") == RESEARCHER_PRODUCER
+        if not manual and decision["status"] == "included":
+            raise ValueError("This paper already meets the review criteria.")
+        if manual == include:
+            return False
+        if include:
+            screening["decisions"][pmid] = {
+                "status": "included", "by": RESEARCHER_BY, "producer": RESEARCHER_PRODUCER, "version": VERSION,
+                "reason": note.strip() or "The researcher chose to include this paper in this review.",
+                "changed_at": utc_now(), "digest": digest, "design": decision.get("design", ""),
+                "population": decision.get("population", ""), "original_decision": decision,
+            }
+        else:
+            screening["decisions"][pmid] = decision["original_decision"]
+        write_json(path, screening)
+        return True
 
 
 def _species_names(text):

@@ -8,7 +8,7 @@ from unittest.mock import patch
 from urllib.request import Request
 
 from evolab import evidence, geo_search, know_job, lifecycle, literature_http, openai_review, pubmed_review, screening
-from evolab.storage import Store, read_json, write_json
+from evolab.storage import Store, file_lock, read_json, write_json
 
 
 def article(pmid):
@@ -151,6 +151,70 @@ class KnowJobTests(unittest.TestCase):
             release.set()
         self.assertEqual(self.wait()["status"], "stopped")
         self.assertEqual(self.pubmed.call_count, 1)
+
+    def test_include_rat_as_exception_extract_once_and_restore_original_screening(self):
+        project = self.confirm()
+        mouse_article = article
+        def by_species(pmid):
+            xml = mouse_article(pmid)
+            return xml.replace("Mouse measurements", "Rat measurements") if pmid == "2" else xml
+
+        with patch(__name__ + ".article", side_effect=by_species):
+            know_job.start(self.store, self.id)
+            self.assertEqual(self.wait()["status"], "done")
+        review_id = project["review_id"]
+        path = self.store.root / "review-plans" / review_id / "screening.json"
+        original = read_json(path)["decisions"]["2"]
+        self.assertEqual((original["status"], original["by"]), ("excluded", screening.SPECIES_RULE))
+        self.assertEqual([r["pmid"] for r in evidence.load_rows(self.folder)], ["1"])
+        self.asked.clear()
+
+        def include(value, digest=original["digest"]):
+            return know_job.set_inclusion(self.store, self.id, "2", digest=digest, include=value,
+                                          note="Include this related rat study.")
+
+        with file_lock(self.folder / "know-worker.lock"), self.assertRaisesRegex(ValueError, "Pause"):
+            include(True)
+        with self.assertRaises(ValueError):
+            include(True, digest="superseded")
+        state = include(True)
+        self.assertEqual(state["status"], "stopped")
+        extraction = next(phase for phase in state["phases"] if phase["name"] == "Extraction")
+        self.assertEqual((extraction["done"], extraction["total"]), (1, 2))
+        manual = read_json(path)["decisions"]["2"]
+        self.assertEqual(manual["original_decision"], original)
+        self.assertEqual(pubmed_review.view(self.store, review_id)["counts"]["included"], 2)
+        include(True)
+        self.assertEqual(manual, read_json(path)["decisions"]["2"])
+        self.assertEqual(include(False)["status"], "done")
+        self.assertEqual(read_json(path)["decisions"]["2"], original)
+        include(True)
+        self.assertEqual(self.asked, [])
+        transport = self.ask.side_effect
+
+        def extract_rat(method, url, body, timeout):
+            self.assertIn("Rat measurements", body["input"])
+            result = transport(method, url, body, timeout)
+            part = result["output"][0]["content"][0]
+            data = json.loads(part["text"])
+            data["species"] = data["findings"][0]["species"] = "rat"
+            part["text"] = json.dumps(data)
+            return result
+
+        self.ask.side_effect = extract_rat
+        know_job.start(self.store, self.id)
+        self.assertEqual(self.wait()["status"], "done")
+        self.assertEqual(len(self.asked), 1)
+        self.assertEqual(self.pubmed.call_count, 1)
+        self.assertEqual(self.trials.call_count, 1)
+        self.assertEqual(self.geo.call_count, 1)
+        matrix = evidence.gap_map(evidence.load_rows(self.folder))["matrix"]
+        self.assertEqual({r["species"] for r in matrix["rows"]}, {"mouse", "rat"})
+        include(False)
+        self.assertEqual(read_json(path)["decisions"]["2"], original)
+        self.assertEqual(pubmed_review.view(self.store, review_id)["counts"]["excluded"], 1)
+        self.assertEqual(include(True)["status"], "done")  # Cached rat extraction is still current.
+        self.assertEqual(len(self.asked), 1)
 
     def test_progress_pause_at_saved_paper_then_resume_without_duplicate_requests(self):
         project = self.confirm()
