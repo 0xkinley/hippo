@@ -1,0 +1,228 @@
+"use strict";
+
+let currentFit = null, fitTimer, fitVersion = 0;
+const reviewCache = new Map();
+const activeReviews = new Set();
+
+function fitHTML(fit, editable) {
+  if (!fit?.sources?.length) return "";
+  const rows = fit.sources.map(s => '<li><b>' + escapeHTML(s.name) + '</b> · ' + s.rows.toLocaleString() +
+    ' rows<p>' + escapeHTML(s.reason) + '</p></li>').join("");
+  const groups = editable ? fit.groups.map((g,i) => '<button class="secondary" type="button" data-fit-group="' +
+    i + '">Use the ' + g.ids.length + ' sources measuring ' + escapeHTML(g.outcome) + '</button>').join("") : "";
+  const age = fit.age_summary;
+  const comparison = age ? '<h4>What can all these files tell us?</h4><p>Across all ' + age.rows.toLocaleString() +
+    ' records, ' + age.n.toLocaleString() + ' have a recorded age. Their median age is <b>' + age.median +
+    ' years</b>.</p><ul>' + age.sources.map(s =>
+      '<li>' + escapeHTML(s.name) + ' · median ' + s.median + ' years (' + s.n + ' of ' + s.rows +
+      ' recorded, column ' + escapeHTML(s.column) + ')</li>').join('') +
+    '</ul><p>Each record contributes once. This describes the people in these files. It does not estimate a treatment effect.</p>' : '';
+  return '<section class="source-fit"><h3>Can these datasets work together?</h3><p>' + escapeHTML(fit.message) +
+    '</p><ul>' + rows + '</ul>' + comparison + (fit.sources.length > 1 && !age ? '<p><b>Predictors matched across every file</b> · ' +
+      (fit.shared.length ? fit.shared.map(escapeHTML).join(', ') + '. Check their definitions and units.' :
+        'None confirmed from the headers or known mappings. Numbered columns need a data dictionary.') + '</p>' : '') + groups + '</section>';
+}
+
+function scheduleFit() {
+  const version = ++fitVersion, box = document.querySelector("#basket-fit");
+  clearTimeout(fitTimer);
+  currentFit = null;
+  box.textContent = basketSources.length ? "Checking what these sources measure…" : "";
+  if (!basketSources.length) return;
+  fitTimer = setTimeout(async () => {
+    try {
+      const fit = await api("/api/research/source-fit", {datasets: basketSources.map(p => p.dataset),
+        question: researchForm.elements.question.value, target: researchForm.elements.target.value});
+      if (version !== fitVersion) return;
+      currentFit = fit;
+      box.innerHTML = fitHTML(fit, true);
+      updateResearchButton();
+      if (!asksForEvidence(researchForm.elements.question.value) && !fit.unusable && basketSources.length > 1 && !proposedMapping && researchForm.elements.target.value) {
+        await proposeMapping(document.querySelector('#basket-mapping [data-action="match"]'), false);
+      }
+    } catch (error) { if (version === fitVersion) box.textContent = error.message; }
+  }, 220);
+}
+
+function paperLink(pmid, title) {
+  return '<a href="https://pubmed.ncbi.nlm.nih.gov/' + encodeURIComponent(pmid) + '/" target="_blank" rel="noopener noreferrer">' +
+    escapeHTML(title) + ' ↗</a>';
+}
+
+function trialCell(value, row) {
+  if (value.value == null) return 'Not reported';
+  const count = row.stat === 'COUNT_OF_PARTICIPANTS' || /^number of patients/i.test(row.unit);
+  let display = escapeHTML(value.value);
+  if (value.participants != null) display += count ? ' of ' + escapeHTML(value.participants) :
+    '<small>n = ' + escapeHTML(value.participants) + '</small>';
+  if (value.lowerLimit != null && value.upperLimit != null) {
+    display += '<small>' + escapeHTML(row.spread || 'Range') + ' ' + escapeHTML(value.lowerLimit) + ' to ' + escapeHTML(value.upperLimit) + '</small>';
+  }
+  return display;
+}
+
+function trialResultsHTML(trial) {
+  const rows = trial.rows.map(r => '<tr><th scope="row">' + escapeHTML(r.title) + (r.category ? ' · ' + escapeHTML(r.category) : '') +
+    '<small>' + escapeHTML(r.type.toLowerCase() + ' · ' + r.time) + '</small><small>' +
+    escapeHTML(r.stat.toLowerCase().replaceAll('_',' ') + ' · ' + r.unit) + '</small></th>' +
+    r.values.map(v => '<td>' + trialCell(v,r) + '</td>').join('') + '</tr>').join('');
+  return '<section class="trial-comparison"><h3>' + escapeHTML(trial.title) + '</h3><p class="form-hint">' +
+    escapeHTML(trial.arms.join(' vs ')) + '. Numbers as posted by the trial team; EvoLab does not re-analyse them.</p>' +
+    '<details open><summary>Posted outcomes (' + trial.rows.length + ')</summary><div class="scroll"><table><thead><tr><th scope="col">Outcome</th>' +
+    trial.arms.map(name => '<th scope="col">' + escapeHTML(name) + '</th>').join('') + '</tr></thead><tbody>' + rows +
+    '</tbody></table></div></details><p class="form-hint">Group results posted ' + escapeHTML(trial.posted) +
+    ' · Saved ' + escapeHTML(trial.imported.slice(0,10)) + ' · <a target="_blank" rel="noopener noreferrer" href="' +
+    escapeHTML(trial.url) + '">ClinicalTrials.gov ' + escapeHTML(trial.id) + ' ↗</a></p></section>';
+}
+
+async function useTrialResults(button) {
+  const slot = button.closest('.data-card').querySelector('.trial-result-slot');
+  button.disabled = true;
+  slot.textContent = 'Importing the posted group results…';
+  try {
+    const plan = await requestReviewPlan();
+    const trial = await api('/api/research/review-plans/' + plan.id + '/trial-results/' + encodeURIComponent(button.dataset.importTrial), {});
+    reviewCache.delete(plan.id);
+    slot.innerHTML = trialResultsHTML(trial) + '<a data-open-review href="#review/' + encodeURIComponent(plan.id) + '">Open saved comparison in this review →</a>';
+    button.textContent = 'Added to this question';
+  } catch (error) {
+    slot.textContent = error.message;
+    button.disabled = false;
+  }
+}
+
+function screenGroup(result, key, label) {
+  const rows = result.rows.filter(r => r.status === key);
+  if (!rows.length) return "";
+  return '<details class="screen-group"' + (key === "included" ? ' open' : '') + '><summary>' + label + ' (' + rows.length +
+    ')</summary><ol>' + rows.map(r => '<li><small>' + escapeHTML([r.author, r.journal, r.date, r.group, r.design, r.population].filter(Boolean).join(" · ")) +
+      '</small><h3>' + paperLink(r.pmid, r.title) + '</h3><p>' + escapeHTML(r.reason) + '</p>' +
+      (r.source ? '<a href="' + escapeHTML(r.source) + '" target="_blank" rel="noopener noreferrer">Source checked ↗</a>' : '') +
+      '</li>').join('') + '</ol></details>';
+}
+
+function studyComparisonHTML(rows) {
+  const studies = rows.filter(r => r.status === 'included' && r.comparison);
+  const reference = studies.find(r => r.comparison.category === 'reference');
+  if (!reference) return '';
+  const categories = [
+    ['septic_response', 'Septic shock observed before and after B12'],
+    ['indirect', 'Other treatment comparisons or mixed shock populations'],
+    ['levels', 'Studies that measured B12 levels in blood'],
+  ];
+  const groups = categories.map(([key, label]) => {
+    const members = studies.filter(r => r.comparison.category === key);
+    if (!members.length) return '';
+    return '<details class="screen-group"><summary>' + escapeHTML(label) + ' (' + members.length + ')</summary>' +
+      '<ol>' + members.map(r => {
+        const c = r.comparison;
+        return '<li><h4>' + escapeHTML(r.author + ' · ' + r.date) + '</h4><p>' +
+          escapeHTML(c.population) + '. ' + escapeHTML(c.comparator) + '</p><p><b>Finding</b> · ' +
+          escapeHTML(c.result) + '</p><p><b>Comparison with the trial</b> · ' + escapeHTML(c.fit) +
+          '</p><p>' + paperLink(r.pmid, r.title) + (c.source ? ' · <a target="_blank" rel="noopener noreferrer" href="' +
+          escapeHTML(c.source) + '">Publisher’s report ↗</a>' : '') + '</p></li>';
+      }).join('') + '</ol></details>';
+  }).join('');
+  const anchor = reference.comparison;
+  return '<section class="comparison-studies"><h2>Which studies can we compare?</h2><p><b>Reference trial</b> · ' +
+    paperLink(reference.pmid, reference.author + ' ' + reference.date) + '</p><p>' +
+    escapeHTML(anchor.population) + '. ' + escapeHTML(anchor.comparator) + ' ' + escapeHTML(anchor.result) +
+    '</p><p class="form-hint">' + escapeHTML(anchor.fit) + '</p>' +
+    (anchor.coverage ? '<p>' + escapeHTML(anchor.coverage) + '</p>' : '') + groups +
+    '<p class="form-hint">These study-level findings were extracted from PubMed abstracts and selected primary reports. Expand a group to see the findings, timing, limitations and sources for each paper.</p></section>';
+}
+
+function reviewHTML(result, busy) {
+  const run = '<button type="button" class="secondary" data-pubmed-run="' + escapeHTML(result.id) + '"' +
+    (busy ? ' disabled' : '') + '>' + (busy ? 'Searching PubMed…' : result.searched_at ? 'Refresh PubMed search' : 'Run PubMed review') + '</button>';
+  const method = '<details class="screen-group"><summary>Search and eligibility</summary><p>' + escapeHTML(result.criteria) +
+    '</p><p><b>PubMed query</b></p><code>' + escapeHTML(result.query) + '</code>' +
+    (result.method ? '<p>' + escapeHTML(result.method) + '</p>' : '') + '</details>';
+  const intro = '<article class="pubmed-results"><header class="rep-intro"><div class="eyebrow">Research results</div><h1>' +
+    escapeHTML(result.question) + '</h1></header>';
+  const trial = (result.trial_results || []).map(trialResultsHTML).join('') +
+    '<div class="trial-finder"><button type="button" class="secondary" data-find-trials="' + escapeHTML(result.id) + '">🔎 find registered trials with results</button>' +
+    '<span class="data-id"><input data-trial-id placeholder="NCT01234567" aria-label="ClinicalTrials.gov ID"><button type="button" class="secondary" data-add-trial="' +
+    escapeHTML(result.id) + '">add trial</button></span><div class="trial-found" aria-live="polite"></div></div>';
+  const screen = result.searched_at && result.counts.pending ? '<button type="button" class="primary" data-screen-review="' + escapeHTML(result.id) + '"' +
+    (busy ? ' disabled' : '') + '>🤖 screen ' + result.counts.pending + ' papers with the local AI (about ' + Math.max(1, Math.round(result.counts.pending * 4 / 60)) + ' min)</button>' : '';
+  const provenance = result.searched_at ? '<p class="form-hint provenance">Screening by: ' + escapeHTML((result.screened_by || []).join('; ') || 'not screened yet') +
+    (result.summary_by ? ' · Summary by: ' + escapeHTML(result.summary_by) : '') + '</p>' : '';
+  const gaps = (result.gaps || []).length ? '<section><h3>What no included study answers</h3><ul>' +
+    result.gaps.map(g => '<li>' + escapeHTML(g) + '</li>').join('') + '</ul></section>' : '';
+  if (!result.searched_at) return intro + trial + fitHTML(result.fit, false) + run + method + '</article>';
+  const summary = (result.summary || []).map(s => '<section><h3>' + escapeHTML(s.title) + '</h3><p>' + escapeHTML(s.text) +
+    '</p><small>' + s.pmids.map(id => {const r=result.rows.find(x=>x.pmid===id); return paperLink(id,r ? r.author+' '+r.date : id);}).join(' · ') + '</small></section>').join('') + gaps;
+  const comparisons = summary && result.rows.every(r => r.status !== 'included' || r.comparison) ?
+    studyComparisonHTML(result.rows) : '';
+  const synthesis = summary ? '<div class="panel review-summary"><h2>' +
+    (comparisons ? 'What the studies say together' : 'What the evidence says') + '</h2>' + summary + '</div>' :
+    '<p>The search is saved. Screen the papers to get a summary.</p>' + screen;
+  return intro + '<p class="section-sub">PubMed · ' + escapeHTML(result.searched_at.slice(0,10)) + ' · ' + result.total +
+    ' records · ' + result.counts.included + ' included · ' + result.counts.excluded + ' excluded' +
+    (result.counts.uncertain ? ' · ' + result.counts.uncertain + ' need full text' : '') +
+    (result.counts.pending ? ' · ' + result.counts.pending + ' await screening' : '') + '</p>' + provenance +
+    (comparisons ? synthesis + comparisons + trial + fitHTML(result.fit, false) : trial + fitHTML(result.fit, false) + synthesis) +
+    '<h2>Which papers counted?</h2>' + screenGroup(result,"included","Included") +
+    screenGroup(result,"excluded","Excluded and why") + screenGroup(result,"uncertain","Need full text") +
+    screenGroup(result,"pending","Awaiting screening") + method + run + '</article>';
+}
+
+async function openReviewResults(id, run=false) {
+  if (!/^[0-9a-f]{64}$/.test(id || "")) { content.textContent = "Choose a saved research question from My research."; return; }
+  const key = '#review/' + id;
+  const paint = html => { if (location.hash === key) content.innerHTML = html; };
+  if (activeReviews.has(id)) return;
+  if (reviewCache.has(id)) {
+    paint(reviewHTML(reviewCache.get(id), run));
+    if (!run) return;
+  } else paint('<p role="status">Loading your research question…</p>');
+  activeReviews.add(id);
+  try {
+    const result = await api('/api/research/review-plans/' + id + '/pubmed', run ? {} : undefined);
+    reviewCache.set(id, result);
+    paint(reviewHTML(result, false));
+  } catch (error) {
+    paint((reviewCache.has(id) ? reviewHTML(reviewCache.get(id), false) : '') +
+      '<p role="alert">' + escapeHTML(error.message) + '</p>');
+  } finally { activeReviews.delete(id); }
+}
+
+document.addEventListener("click", async e => {
+  const button = e.target.closest("[data-pubmed-run]");
+  if (button) openReviewResults(button.dataset.pubmedRun, true);
+  const screen = e.target.closest("[data-screen-review]");
+  if (screen) {
+    const id = screen.dataset.screenReview;
+    screen.disabled = true;
+    screen.textContent = 'The local AI is reading every abstract… keep this tab open';
+    try {
+      await api('/api/research/review-plans/' + id + '/screen', {});
+      reviewCache.delete(id);
+      await openReviewResults(id);
+    } catch (error) { screen.disabled = false; screen.textContent = error.message; }
+  }
+  const find = e.target.closest("[data-find-trials]");
+  if (find) {
+    const slot = find.closest('.trial-finder').querySelector('.trial-found');
+    slot.textContent = 'Searching ClinicalTrials.gov for trials with posted results…';
+    try {
+      const found = await api('/api/research/review-plans/' + find.dataset.findTrials + '/trials');
+      slot.innerHTML = found.trials.length ? '<ul class="data-list">' + found.trials.map(t => '<li class="data-card"><div><b>' + escapeHTML(t.title) +
+        '</b><small>' + escapeHTML([t.id, t.phase, t.status, t.enrolled ? t.enrolled + ' enrolled' : ''].filter(Boolean).join(' · ')) +
+        '</small></div><div class="data-actions"><a href="' + escapeHTML(t.url) + '" target="_blank" rel="noopener noreferrer">registry ↗</a>' +
+        '<button type="button" class="primary" data-add-trial="' + escapeHTML(find.dataset.findTrials) + '" data-nct="' + escapeHTML(t.id) + '">add results</button></div></li>').join('') + '</ul>' :
+        '<p>No registered trials with posted results matched "' + escapeHTML(found.terms) + '".</p>';
+    } catch (error) { slot.textContent = error.message; }
+  }
+  const add = e.target.closest("[data-add-trial]");
+  if (add) {
+    const nct = add.dataset.nct || add.closest('.trial-finder').querySelector('[data-trial-id]').value.trim();
+    add.disabled = true;
+    try {
+      await api('/api/research/review-plans/' + add.dataset.addTrial + '/trial-results/' + encodeURIComponent(nct), {});
+      reviewCache.delete(add.dataset.addTrial);
+      openReviewResults(add.dataset.addTrial);
+    } catch (error) { add.disabled = false; add.textContent = error.message; }
+  }
+});

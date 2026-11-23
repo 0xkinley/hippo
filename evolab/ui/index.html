@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>EvoLab</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/methods.js" defer></script>
+  <script src="/review.js" defer></script>
+  <script src="/app.js" defer></script>
+  <script src="/multisite.js" defer></script>
+</head>
+<body>
+  <div class="ticker" aria-hidden="true"><div id="ticker-track"></div></div>
+  <header class="topnav">
+    <a class="brand" href="#home"><span class="brand-icon" aria-hidden="true">✺</span>evolab</a>
+    <nav class="global-nav" aria-label="Scientist">
+      <a href="#home" data-page="home">my research</a>
+      <a href="#scientist" data-page="scientist">the scientist</a>
+      <a href="#memory" data-page="memory">memory</a>
+      <a href="#methods" data-page="methods">research methods</a>
+    </nav>
+    <button id="new-research" class="primary new-study" type="button"><span aria-hidden="true">＋</span> new research</button>
+    <button id="new-project" class="quiet" type="button">or try an example</button>
+  </header>
+  <div class="studybar">
+    <div class="project-section">
+      <label for="project-select">study</label>
+      <select id="project-select" aria-label="Choose a research study"></select>
+      <button id="new-project-side" class="quiet" type="button" hidden>＋ New study</button>
+    </div>
+    <nav class="study-nav" aria-label="Study">
+      <a href="#overview" data-page="overview">overview</a>
+      <a href="#timeline" data-page="timeline">timeline</a>
+      <a href="#experiments" data-page="experiments">experiments</a>
+      <a href="#workflow" data-page="workflow">workflow</a>
+      <a href="#evidence" data-page="evidence">receipts</a>
+      <a href="#publish" data-page="publish">publish</a>
+    </nav>
+    <span class="sr-only" id="page-label">Overview</span>
+  </div>
+  <main>
+    <div id="notice" role="status" hidden></div>
+    <div id="content" class="content" aria-live="off">
+      <p class="loading">Loading the lab…</p>
+    </div>
+  </main>
+
+  <dialog id="research-dialog" aria-labelledby="research-heading">
+    <form id="research-form">
+      <div class="dialog-head"><h2 id="research-heading">New research</h2><button class="close" type="button" data-close="research-dialog" aria-label="Close">×</button></div>
+      <p class="form-hint">Ask a question and add your datasets. EvoLab checks which measurements and outcomes they can use together.</p>
+      <section class="wiz">
+        <h3><span>1</span> your question</h3>
+        <textarea name="question" aria-label="Research question" rows="2" maxlength="500" placeholder="What would you like to find out?"></textarea>
+        <p class="form-hint"><a href="/#methods" target="_blank" rel="noopener">Find a method for your research question ↗</a></p>
+      </section>
+      <section class="wiz" id="prediction-data">
+        <h3><span>2</span> your data</h3>
+        <p class="form-hint">Attach one or more tables with column names. EvoLab checks which measurements they share and whether they can answer your question.</p>
+        <div class="data-options">
+          <label class="secondary study-file-picker" for="research-file">📄 upload CSV files</label>
+          <button class="secondary" type="button" data-action="find-data">🔎 ask the scientist to find open data</button>
+        </div>
+        <input id="research-file" type="file" multiple accept=".csv,.tsv,.txt">
+        <details class="plan-options"><summary>Use a dataset already on this computer</summary>
+          <label>Saved dataset<select id="saved-dataset"></select></label>
+          <button type="button" class="secondary" data-action="attach-saved">Add to this question</button></details>
+        <div class="data-id"><label>OpenML dataset ID<input id="openml-id" inputmode="numeric" placeholder="e.g. 194"></label>
+          <button class="secondary" type="button" data-fetch-id>add from OpenML</button></div>
+        <div id="data-suggestions"></div><ul id="source-cards" class="data-list" aria-label="Data basket"></ul>
+        <div id="basket-fit" aria-live="polite"></div>
+        <p id="research-file-status" class="form-hint" role="status"></p>
+        <div id="research-columns" hidden>
+          <label>what are you trying to predict? (the outcome column)<select name="target"></select></label>
+          <details class="plan-options" id="predictor-options"><summary>Choose which columns to learn from</summary>
+            <p class="form-hint">Include measurements available when a prediction would be made.</p>
+            <ul id="research-column-list" class="column-list"></ul></details>
+        </div>
+      </section>
+      <section id="basket-mapping" class="wiz" hidden></section>
+      <section class="wiz" id="research-plan-step" hidden>
+        <h3><span>3</span> the plan</h3>
+        <details class="plan-options" id="budget-options"><summary>Experiment budget and local AI settings</summary><div class="form-grid">
+          <label>ideas to try<input name="candidates" type="number" min="1" max="20" value="12"></label>
+          <label>time limit (seconds)<input name="seconds" type="number" min="20" max="900" value="300"></label>
+        </div>
+        <label class="checkbox"><input type="checkbox" name="use_ai" checked> let the local AI help plan</label>
+        <label class="checkbox"><input type="checkbox" name="ai_code" checked> let the agent invent features by writing code (checked in a sandbox)</label>
+        <p id="planner-status" class="form-hint"></p></details>
+        <p id="draft-guidance" class="form-hint" role="status"></p>
+        <button class="secondary" type="button" data-action="draft-plan">draft the plan</button>
+        <div id="research-plan"></div>
+      </section>
+      <fieldset class="wiz people" id="research-people" hidden>
+        <legend><span>4</span> does this data describe real people?</legend>
+        <label class="checkbox"><input type="radio" name="personal" value="yes"> yes (patients, users, participants)</label>
+        <label class="checkbox"><input type="radio" name="personal" value="no"> no</label>
+        <p class="form-hint">If yes, EvoLab asks you to confirm the data's terms before anything can be shared publicly.</p>
+      </fieldset>
+      <div id="review-result"></div>
+      <p id="research-error" class="form-error" role="alert" hidden></p>
+      <footer class="dialog-actions"><button class="secondary" type="button" data-close="research-dialog">Close</button><button id="research-start" class="primary" type="submit" disabled>approve plan &amp; run</button></footer>
+    </form>
+  </dialog>
+  <dialog id="replication-dialog" aria-labelledby="replication-title">
+    <form id="replication-form">
+      <div class="dialog-head"><h2 id="replication-title">Test across hospitals</h2><button class="close" type="button" data-close="replication-dialog" aria-label="Close">×</button></div>
+      <p id="rep-parent"></p>
+      <label>Study design<select id="rep-mode"><option value="both">Compare both designs</option><option value="repeat">Repeat and combine</option><option value="pool">Pool and hold out each hospital</option></select></label>
+      <fieldset class="wiz"><legend>Attached sources</legend><div id="rep-sources"></div><p class="form-hint">You can attach another CSV or OpenML dataset through New research.</p></fieldset>
+      <button type="button" class="secondary" id="rep-match">Review source mappings</button>
+      <section id="rep-mapping"></section><p id="rep-error" role="alert"></p>
+      <footer class="dialog-actions"><button class="secondary" type="button" id="rep-lock" disabled>Review locked protocol</button>
+        <button class="primary" type="submit" id="rep-start" disabled>Run validation</button></footer>
+      <p id="rep-protocol" role="status"></p>
+    </form>
+  </dialog>
+  <dialog id="study-dialog" aria-labelledby="study-heading">
+    <form id="study-form">
+      <div class="dialog-head"><h2 id="study-heading">New study</h2><button class="close" type="button" data-close="study-dialog" aria-label="Close">×</button></div>
+      <p class="form-hint">Pick a study. Each card says what question it asks, what happens, and what you get at the end.</p>
+      <fieldset class="study-cards">
+        <legend class="sr-only">Study</legend>
+        <label class="study-card"><input type="radio" name="study" value="digits" checked>
+          <span class="sc-title">Handwritten digits <em>quick start · ~2 min</em></span>
+          <span class="sc-q">Can the scientist find a better way to read handwritten numbers?</span>
+          <span class="sc-what">Tries up to 16 ideas on bundled images, takes the final exam, and double-checks it. No files needed.</span>
+          <span class="sc-last" data-last="digits"></span></label>
+        <label class="study-card"><input type="radio" name="study" value="eicu">
+          <span class="sc-title">ICU ventilation pilot <em>needs eICU demo files</em></span>
+          <span class="sc-q">Six hours after ICU admission, can we predict who will need a ventilator soon?</span>
+          <span class="sc-what">First checks whether the data can answer the question at all, changes the question if not, then runs 5 experiments.</span>
+          <span class="sc-last" data-last="icu"></span></label>
+        <label class="study-card"><input type="radio" name="study" value="icu-memory">
+          <span class="sc-title">Does memory help? <em>needs PhysioNet 2019 files</em></span>
+          <span class="sc-q">On a new ICU question (sepsis), does the scientist do better when it remembers an earlier study?</span>
+          <span class="sc-what">Runs the same study twice: once starting from scratch, once starting from what a verified earlier study learned. Then compares them.</span>
+          <span class="sc-last" data-last="icu-memory"></span></label>
+      </fieldset>
+      <section id="dataset-intake" class="study-intake">
+        <header><h3>Attach dataset</h3><a id="dataset-source" target="_blank" rel="noopener">Open data source ↗</a></header>
+        <p id="study-question"></p>
+        <label class="secondary study-file-picker" for="dataset-files">Choose dataset files</label>
+        <input id="dataset-files" type="file" multiple accept=".zip,.gz,.txt">
+        <p id="dataset-status" role="status"></p>
+        <ul id="dataset-checklist"></ul>
+      </section>
+      <label id="memory-source-field">Learn from this earlier study
+        <select name="memory_project"></select>
+        <span class="form-hint">The "with memory" run starts from what this study learned. The "without memory" run starts from scratch. Only studies whose results re-ran identically can be used.</span>
+      </label>
+      <p id="study-budget" class="form-hint"></p>
+      <p id="study-error" role="alert" hidden></p>
+      <footer class="dialog-actions"><button class="secondary" type="button" data-close="study-dialog">Cancel</button><button id="start-study" class="primary" type="submit" disabled>Run comparison</button></footer>
+    </form>
+  </dialog>
+  <dialog id="project-dialog" aria-labelledby="project-heading">
+    <form id="project-form">
+      <div class="dialog-head"><h2 id="project-heading">New research project</h2><button class="close" type="button" data-close="project-dialog" aria-label="Close">×</button></div>
+      <label>Project title<input name="title" value="Handwritten digit classification" maxlength="100" required></label>
+      <label>Research objective<textarea name="objective" rows="3" maxlength="1000" required>Improve classifier accuracy on the held-out handwritten digits.</textarea></label>
+      <p class="form-hint">Experiments use the bundled 8 × 8 digit images and rank candidates by validation accuracy.</p>
+      <div class="form-grid">
+        <label>Candidate budget<input name="candidates" type="number" min="1" max="20" value="16" required></label>
+        <label>Time limit (seconds)<input name="seconds" type="number" min="10" max="600" value="120" required></label>
+      </div>
+      <label>Executor<select name="executor"><option value="local">Local process</option><option value="docker">Docker worker</option></select></label>
+      <label class="checkbox"><input name="generate_code" type="checkbox" disabled> Generate experiment code with EvoScientist</label>
+      <label class="checkbox"><input name="evolve" type="checkbox" checked> Evaluate workflow improvements</label>
+      <p id="form-error" role="alert" hidden></p>
+      <footer class="dialog-actions"><button class="secondary" type="button" data-close="project-dialog">Cancel</button><button class="primary" type="submit">Run project <span aria-hidden="true">↗</span></button></footer>
+    </form>
+  </dialog>
+  <dialog id="detail-dialog" aria-labelledby="detail-heading"><div id="detail-content"></div></dialog>
+</body>
+</html>

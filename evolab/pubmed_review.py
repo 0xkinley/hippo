@@ -1,0 +1,126 @@
+"""Run a saved review's PubMed search and attach screening decisions to verified records."""
+
+import hashlib
+import json
+import time
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
+import xml.etree.ElementTree as ET
+
+from . import review_plan
+from .storage import file_lock, read_json, utc_now, write_json
+
+
+def _get(endpoint, **params):
+    url = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/" + endpoint + "?" + urlencode(
+        {"db": "pubmed", "tool": "EvoLab", **params})
+    try:
+        with urlopen(Request(url, headers={"User-Agent": "EvoLab literature review"}), timeout=30) as response:
+            return response.read()
+    except OSError as error:
+        raise ValueError(f"PubMed could not complete the request. Try the search again. ({error})") from error
+
+
+def _text(node, path):
+    element = node.find(path)
+    return "" if element is None else " ".join("".join(element.itertext()).split())
+
+
+def parse_records(raw):
+    root = ET.fromstring(raw)
+    if root.tag != "PubmedArticleSet":
+        raise ValueError("PubMed did not return an article set.")
+    records = {}
+    for entry in root:
+        article = entry.find("MedlineCitation/Article")
+        if article is None:  # PubMed also indexes book chapters.
+            article = entry.find("BookDocument")
+        if article is None:
+            raise ValueError("Unrecognized PubMed record.")
+        pmid = _text(entry, ".//PMID")
+        title = _text(article, "ArticleTitle") or _text(article, "Book/BookTitle")
+        abstract = [" ".join("".join(n.itertext()).split()) for n in article.findall("Abstract/AbstractText")]
+        record = {"pmid": pmid, "title": title, "journal": _text(article, "Journal/ISOAbbreviation") or _text(article, "Book/BookTitle"),
+                  "date": _text(article, "Journal/JournalIssue/PubDate/Year") or _text(article, "Journal/JournalIssue/PubDate/MedlineDate") or _text(article, "Book/PubDate/Year"),
+                  "author": _text(article, "AuthorList/Author/LastName") or _text(article, "AuthorList/Author/CollectiveName"),
+                  "abstract": abstract, "types": [n.text for n in article.findall("PublicationTypeList/PublicationType")],
+                  "indexing": [_text(n, "DescriptorName") for n in entry.findall(".//MeshHeading")],
+                  "notices": [(n.get("RefType"), _text(n, "PMID")) for n in entry.findall(".//CommentsCorrections")]}
+        if not pmid.isdecimal() or not title or pmid in records:
+            raise ValueError("PubMed returned an incomplete or repeated record.")
+        record["digest"] = hashlib.sha256(json.dumps(record, sort_keys=True).encode()).hexdigest()
+        records[pmid] = record
+    return records
+
+
+def _paths(store, identifier):
+    plan = review_plan.load(store, identifier)
+    folder = store.root / "review-plans" / plan.get("protocol_id", identifier)
+    path = folder / "screening.json"
+    screening = read_json(path) if path.is_file() else {}
+    return plan, folder, screening
+
+
+def view(store, identifier):
+    plan, folder, screening = _paths(store, identifier)
+    query = screening.get("query", plan["terms"])
+    base = {"id": identifier, "question": plan["question"], "query": query, "criteria": screening.get("criteria", "")}
+    from . import trial_results
+    trials = trial_results.saved(store, identifier)
+    if trials:
+        base["trial_results"] = trials
+    source_path = folder / "sources.json"
+    datasets = plan.get("datasets")
+    if datasets is None and source_path.is_file():
+        datasets = read_json(source_path)
+    if datasets:
+        from .source_fit import assess
+        base["fit"] = assess(store, datasets, plan["question"])
+    path = folder / "pubmed.json"
+    if not path.exists():
+        return {**base, "searched_at": None}
+    search = read_json(path)
+    rows, counts = [], dict(included=0, excluded=0, uncertain=0, pending=0)
+    for record in search["records"]:
+        decision = screening.get("decisions", {}).get(record["pmid"], {})
+        if decision.get("digest") != record["digest"] or search["query"] != query:
+            decision = {"status": "pending", "reason": "This version of the record awaits screening."}
+        counts[decision["status"]] += 1
+        rows.append({**{k: record[k] for k in ("pmid", "title", "journal", "date", "author")}, **decision})
+    complete = (not counts["pending"] and len(rows) == len(screening.get("decisions", {}))
+                and search["query"] == query and bool(screening.get("summary")))
+    unrecorded = "not recorded: written outside EvoLab's screening step, so treat it as unverified"
+    screened_by = sorted({decision.get("by") or unrecorded for decision in screening.get("decisions", {}).values()})
+    return {**base, "query": search["query"], "searched_at": search["searched_at"], "translation": search["translation"],
+            "total": len(rows), "counts": counts, "rows": rows, "summary": screening["summary"] if complete else [],
+            "gaps": screening.get("gaps", []) if complete else [], "method": screening.get("method", "") if complete else "",
+            "screened_by": screened_by,
+            "summary_by": (screening.get("summary_by") or "not recorded: written outside EvoLab's pipeline, so treat it as unverified")
+                          if complete else ""}
+
+
+def run(store, identifier, get=_get):
+    plan, folder, screening = _paths(store, identifier)
+    query = screening.get("query", plan["terms"])
+    with file_lock(folder / "pubmed.lock", blocking=True):
+        try:
+            result = json.loads(get("esearch.fcgi", term=query, retmode="json", retmax=9999))["esearchresult"]
+            count, ids = int(result["count"]), result["idlist"]
+            if count > 9999:
+                raise ValueError("This query exceeds PubMed’s 9,999-record retrieval limit. Narrow the search terms.")
+            if result.get("errorlist") or len(ids) != count or len(set(ids)) != count or any(not i.isdecimal() for i in ids):
+                raise ValueError("PubMed returned an invalid query or an incomplete list of identifiers.")
+            records = {}
+            for start in range(0, count, 100):
+                time.sleep(.36)
+                batch = ids[start:start + 100]
+                fetched = parse_records(get("efetch.fcgi", id=",".join(batch), retmode="xml"))
+                if set(fetched) != set(batch):
+                    raise ValueError("PubMed did not return all requested citations. Please retry.")
+                records.update(fetched)
+            snapshot = {"searched_at": utc_now(), "query": query, "translation": result.get("querytranslation", ""),
+                        "records": [records[i] for i in ids]}
+        except (KeyError, ET.ParseError, json.JSONDecodeError) as error:
+            raise ValueError("PubMed returned an unreadable response. Please retry.") from error
+        write_json(folder / "pubmed.json", snapshot)
+        return view(store, identifier)

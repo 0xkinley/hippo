@@ -1,0 +1,7 @@
+FROM python:3.13-slim
+COPY requirements.txt /requirements.txt
+RUN pip install --no-cache-dir -r /requirements.txt
+COPY evolab/__init__.py evolab/protocol.py evolab/worker.py evolab/container_worker.py /usr/local/lib/python3.13/site-packages/evolab/
+ENV OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+WORKDIR /work
+ENTRYPOINT ["python", "-B", "-s", "-m", "evolab.worker"]

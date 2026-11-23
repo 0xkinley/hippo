@@ -1,0 +1,9 @@
+*
+!Dockerfile.worker
+!requirements.txt
+!evolab/
+evolab/*
+!evolab/__init__.py
+!evolab/protocol.py
+!evolab/worker.py
+!evolab/container_worker.py

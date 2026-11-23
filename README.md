@@ -1,0 +1,180 @@
+# EvoLab
+
+EvoLab runs a bounded computational research project on 8 × 8 handwritten digits. It plans candidate experiments, records evidence, replays the selected result in fresh workers, and compares research workflows on a separate task suite.
+
+## Run locally
+
+Use Python 3.12 or 3.13 on macOS or Linux.
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m evolab run
+python -m evolab serve
+```
+
+Open [the local dashboard](http://127.0.0.1:8765/). The home page is a shelf of folders, one per study, stamped with its outcome (verified, inconclusive, no gain, rejected, stopped or in progress); opening a folder shows that study's dashboard. From there you can create projects, inspect experiment branches, activate a saved workflow, or download the evidence package. The local planner uses a fixed classifier objective and a library of typed interventions. The title and objective fields document the experiment. The default run uses 16 candidate trials, one baseline, three recorded seeds, and a 120-second wall-clock budget shared by research and workflow evaluation.
+
+```bash
+python -m evolab list
+python -m evolab audit PROJECT_ID --replay
+python -m evolab workflows
+python -m evolab activate ordered-v1
+```
+
+Projects and the workflow registry are stored under `.evolab/`. Use `--root PATH` before the subcommand to change that location. An interrupted run can continue with `python -m evolab resume PROJECT_ID` while its original deadline is active.
+
+## Reference run
+
+Project `50cb36a64a4b` completed 16 candidate experiments. A 1-nearest-neighbor classifier with normalized ink intensity achieved **97.66%** held-out accuracy. The nearest-centroid baseline achieved **88.15%** on the same 242 test images. The paired 95% bootstrap interval for the gain was **+6.06 to +13.22 percentage points**. Validation and test predictions replayed exactly.
+
+The adaptive search workflow improved mean held-out task accuracy by **6.97 percentage points** over the original order of interventions with four candidates per task. The registry promoted it after replay and per-task regression checks. These tasks use disjoint data from the research and development cohorts. They cover three transformations of the same dataset family, with some images shared across workflow tasks.
+
+The [research report](.evolab/projects/50cb36a64a4b/report.md), [manifest](.evolab/projects/50cb36a64a4b/manifest.json), and per-trial evidence are included in the local project. The report records unsuccessful configurations alongside successful ones.
+
+## Research your own data
+
+Click **New research** in the dashboard to ask a question about your own CSV (one row per case, a header row, and an outcome column with 2 to 20 values). EvoLab profiles the columns, skips IDs and free text, and drafts a plan before anything runs:
+
+- a feasibility check that refuses questions the data can't answer (too few rows with the rarer outcome) and warns when results will be noisy;
+- a leakage check that flags any column which alone predicts the outcome almost perfectly, usually because it was recorded after the outcome;
+- a fixed split into training rows, practice (validation) rows and sealed final-exam (test) rows;
+- a logistic-regression baseline, the ideas to try, the metric (AUROC for yes/no outcomes, balanced accuracy otherwise) and the success rule.
+
+If Ollama is running with `qwen3:4b` (or the model named in `EVOLAB_PLANNER_MODEL`), a local AI planner also reads the question and the column profile (names, types, missing share and one example value per column; never the rows). It restates the question, names columns it thinks were recorded after the outcome, orders the allowed ideas for this data and lists caveats. EvoLab validates its answer: unknown columns and ideas are dropped, and any failure falls back to the rule-based plan with the reason shown. A name check also flags columns such as discharge or length-of-stay fields. Findings from earlier verified studies on the same file are shown in the plan and move ideas that helped before to the front and ideas that hurt to the back. The model is asked once per draft; the approved plan is stored and reused rather than regenerated.
+
+When the local model is available, it also runs the study as an agent. After every result it reads the practice scores and picks the next experiment from a menu of valid, untried moves (one allowed change applied to an experiment it has already seen), or decides to stop. Ollama's structured output restricts the answer to that menu, EvoLab validates it again, and an invalid answer is recorded and replaced by the rule search; after three failures in a row the rules finish the study. The agent has no tool for the final exam and never sees test scores; the verifier opens the sealed rows after the agent stops. Every step, including rejected moves, is saved in `agent-trace.json` and shown on the study page as the agent's notebook.
+
+The agent can also invent up to three new features by writing code (switch this off with "let the agent invent features by writing code" in New research). It writes one function, `make_features(X, columns)`, which receives the predictor columns but never the outcome. The code is checked in layers before it touches real data: an allow-list that rejects imports, loops, comprehensions, `**`, underscore names and anything outside a short list of NumPy functions and array methods; execution with only `np` and a few safe built-ins in scope; property checks on made-up data (1 to 5 new columns, mostly finite values, deterministic, and row-independent, so a row's features can't use other rows such as the sealed final exam); and a separate Python process with a CPU-time limit and timeout. Code that fails any check is shown as rejected in the notebook and the rules choose that step instead. Approved code is saved as `features/<id>.py` in the evidence package, applied by the isolated worker in every run and replay, and flagged by Reviewer 2 when the winner depends on it. These checks cover safety and honesty, not scientific sense: a feature can pass and still be a poor idea, which is what the experiment and the final exam are for. Docker is not used for AI-written features yet.
+
+Instead of uploading, you can ask the scientist to find data. It matches your question against a curated catalog of open OpenML datasets (diabetes, breast cancer, heart disease, liver and kidney disease, hepatitis, thyroid and a few non-medical sets) using keywords or the local AI; the question never leaves the computer. Nothing is downloaded until you pick a dataset. EvoLab then contacts openml.org only, refuses inactive, private or unlicensed datasets, caps the download at 64 MiB, and records the source, version, licence and citation in the plan, report and publication. Any OpenML dataset ID can also be entered directly. Outcome labels with stray quotes or tabs are cleaned, and every merge is listed in the plan. If the starting model is already near-perfect on practice data, the search is skipped and the study says so.
+
+After the final exam, Reviewer 2 checks the whole study before anything enters memory. Rule checks always run: flagged leakage columns still in use, a failed replay or a "verified" label whose interval includes zero block the study; near-perfect scores, few rare cases in the final exam and a large drop from practice to final exam are major concerns; many comparisons on a small practice set, heavy missingness, rare outcomes and studies about people without a subgroup check are minor ones. When the local model is available it adds a written critique and a suggested next study, and it can make the verdict stricter but never more lenient. A rejected study keeps its results out of memory and can't be published; "accept with caveats" attaches the caveats to its memory entries and the paper. The review is saved as `review.json` and shown on the study page.
+
+The plan gets a fingerprint when you approve it, and the run refuses to start if anything changed. Each idea runs in a fresh, isolated Python process that receives practice rows without their labels. The winner is tested once on the sealed rows with a paired bootstrap interval, then re-run to confirm identical predictions. A gain counts as verified only when the interval stays above zero; otherwise the study reports "inconclusive" or "worse". The uploaded file stays in `.evolab/research-data/` and is identified in reports by its SHA-256 hash; it is not included in evidence or publication packages. Continuous outcomes are not supported yet.
+
+## Combine your data with open data
+
+In **New research**, add local CSVs or add individual OpenML datasets to the data basket. Pick the development source and outcome. Review the shared column and label mappings, edit them if needed, and confirm before drafting the plan. Unmatched predictors are omitted across all sources. The plan records source hashes, licences, conversions and possible unit differences. Values keep their supplied units.
+
+EvoLab searches on the development source alone. Once it locks a winner, it scores and replays the winner and baseline separately on each external cohort. The dashboard, report and manuscript show the paired 95% intervals. A reproducible result can still fail to transfer. Study files stay local. An OpenML download starts when you choose a dataset.
+
+The four heart-disease catalog entries are Cleveland **194** (303 rows), Hungary **231** (294), Switzerland **1513** (123) and Long Beach VA **1512** (200). The Swiss release contains 13 columns including its outcome. For a comparison with a numbered release, the suggested shared predictors are age, sex and chest-pain type. The basket proposes binary disease labels with 0 as absence for Cleveland/Hungary and 1 as absence in the numbered releases. The confirmation screen shows each conversion. [Original UCI data and codebook](https://archive.ics.uci.edu/dataset/45/heart+disease).
+
+From a completed binary AUROC study with a replayed winner, choose **Test across hospitals**. Select the sources, review their outcome codes and predictor mappings, then lock the protocol. **Repeat and combine** refits the selected model and baseline in each source, checks the original split, and combines five-fold held-out gains using random effects with I². **Pool and hold out each hospital** trains on the remaining sources in turn and gives each held-out source equal weight. **Compare both designs** pairs the results on the same patients. The dashboard shows how each hospital did, how uncertain the gains are, and how much ranking survives a within-hospital shuffle. The follow-up uses the original model settings without a new search.
+
+## Review the published evidence
+
+A research question can also start a literature review. EvoLab saves a search protocol, runs the PubMed search when you ask, and then screens every title and abstract with the local model against the eligibility criteria: include, exclude or needs the full text, plus the study design and whether it is a human, animal or lab study. Screening is strict: a paper is included only if it tests the thing the question asks about, and a paper without an abstract can't be included on its title alone. The summary is drafted only from included papers, and any citation that isn't one of them is dropped. Each decision and the summary record who made them ("qwen3:4b (local AI, check before relying)"); screening that EvoLab didn't produce is shown as unverified. You can also look up registered trials with posted results on ClinicalTrials.gov and add any trial by its NCT ID; the posted group results are shown as published, without re-analysis. EvoLab contacts PubMed and ClinicalTrials.gov only when you click.
+
+## Scientific memory
+
+EvoLab keeps a persistent memory of findings across studies. A finding enters memory only when its study completed and its predictions replayed exactly. Each entry links to its evidence file and checks that file against the SHA-256 hash in the study manifest. When a later study reproduces a finding, the entry counts it as a replication. Failed experiments and inconclusive results are kept alongside wins. The dashboard shows memory on **The scientist** and **Memory** pages, and on each study under "what it already knew".
+
+## Publish a verified study
+
+The **Publish** page turns a verified study into a citable package: `paper.md` (a manuscript draft that includes negative results and limitations), `CITATION.cff`, Zenodo metadata, and the full evidence bundle. Authors must be people; EvoLab is credited in the methods. Studies that did not replay exactly cannot be packaged.
+
+To get a DOI, create a Zenodo personal access token with the `deposit:write` scope and start the dashboard with it:
+
+```bash
+ZENODO_TOKEN=your-token python -m evolab serve
+```
+
+EvoLab then creates an **unpublished draft** on the Zenodo sandbox, reserves a DOI, writes it into `CITATION.cff`, and uploads the package. Review the draft on Zenodo and press Publish there. Set `ZENODO_URL=https://zenodo.org` for real DOIs. Studies built on patient-derived data require confirming that the dataset's terms allow sharing before a draft is created.
+
+## Use the upstream Harness² adapter
+
+```bash
+python -m pip install -r requirements-harness2.txt
+python -m evolab run --harness2
+```
+
+The pinned upstream core runs Propose–Probe–Compose using a deterministic policy proposer and actual classifier probes on the development partition. The adapter passes the resulting policy to EvoLab’s held-out promotion gate. Each workspace records one holdout decision for the suite. The adapter can also repeat development selection for a saved project without accessing the holdout.
+
+```bash
+python -m evolab harness2-development 50cb36a64a4b --output .evolab/harness2-replay
+```
+
+The upstream development replay for the reference run also composed the adaptive policy. Its [recorded comparison](.evolab/harness2-development/comparison.json) includes the proposal and composition trace. [Harness² upstream](https://github.com/google-research/harness2/tree/6868817518876de8fd170c6a8354daca273b6191).
+
+## Generate hypotheses live with EvoScientist
+
+Install the optional adapter, start Ollama, and make sure the model is available locally.
+
+```bash
+python -m pip install -r requirements-evoscientist.txt
+ollama serve
+```
+
+In a second terminal, with the same environment and workspace active:
+
+```bash
+ollama pull qwen3:4b
+python -m evolab run --evoscientist qwen3:4b
+```
+
+Skip the pull if the model is already installed. Use `--ollama-url` for a different loopback port. The adapter uses EvoScientist's model factory and research prompt with Ollama's structured output. It asks for up to three distinct, single-change hypotheses and submits them to the same validation code as other proposals. EvoLab uses them first and fills the remaining candidate slots with the active search policy. Hypothesis generation, experiment execution, and verification share the existing project deadline. A live request that fails validation or times out fails the project before experiments begin, with the cause recorded in the project log.
+
+The evidence package includes `hypotheses.json` with the prompt, model response, normalized proposals, model name, and EvoScientist version. Each live trial records its proposal source. The model receives the project objective and experimental protocol.
+
+### Import previously generated proposals
+
+The proposal handoff also accepts checked baseline interventions as JSON. Generate a prompt, run it with an already configured EvoScientist installation, and save the assistant’s JSON array as `proposals.json`.
+
+```bash
+python -m evolab evoscientist-prompt > proposal-prompt.txt
+EvoSci --prompt-file proposal-prompt.txt
+python -m evolab run --proposals proposals.json
+```
+
+Each imported entry contains a `config` object and optional `rationale`. For example, `{"config":{"classifier":"knn"},"rationale":"Local examples will preserve handwriting variation."}`. EvoLab checks the configuration and executes its trusted implementation. The reference run generated its own proposals with the local search policy. [EvoScientist upstream](https://github.com/EvoScientist/EvoScientist).
+
+## Workers and scope
+
+The default worker is a fresh subprocess for bundled experiment code. It receives a minimal environment and a validated configuration. Docker adds a read-only filesystem, disabled networking, and container CPU and memory limits.
+
+```bash
+docker build -f Dockerfile.worker -t evolab-worker:local .
+python -m evolab run --executor docker
+```
+
+### Generate experiment code
+
+With Docker and local Ollama running, use the image build above, then run:
+
+```bash
+python -m evolab run --executor docker --generate-code --evoscientist qwen3:4b
+python -m evolab audit PROJECT_ID --replay
+```
+
+EvoScientist selects from supported NumPy implementations for pairwise distance, ridge coefficients, and neighbor voting. EvoLab generates one Python estimator module from those choices. Synthetic cases check it against the reference algorithms before EvoLab spends any candidate slots. The model can revise its choices using the synthetic check output within the same project deadline. Each candidate runs its own configuration with the accepted module, while the baseline uses the reference estimator. Feature preparation, split selection, and scoring run on the host. Every seed gets a fresh container with training labels and shuffled evaluation features streamed on stdin. Evaluation labels, dataset files, and the Docker socket stay outside it.
+
+The container runs as an unprivileged user with a read-only root filesystem, no host mounts, and networking disabled. Each container attempt is limited to 0.33 CPU cores, 256 MiB memory, 24 processes, 25 seconds, and 128 KiB of output. A timed-out seed can retry once within its candidate slot and the project deadline. The 16-candidate, 120-second project budget includes both model calls. Replay uses the saved Python and the recorded local Docker image ID.
+
+The research platform covers a single built-in ML workload, uses an on-disk registry, and has no paid model dependency. The broader roadmap includes live literature retrieval, ResearchGym and PaperBench, and hosted multi-user infrastructure.
+
+Dataset attribution and checksum appear in the [data notes](evolab/data/README.md).
+
+## Compare frozen workflows on unseen tasks
+
+Place the original UCI `optdigits.tra` file and the Fashion-MNIST
+`t10k-images-idx3-ubyte.gz`, `t10k-labels-idx1-ubyte.gz`, and `LICENSE`
+(saved as `fashion-LICENSE`) in the input directory. The comparison freezes
+the task subsets before either workflow searches them:
+
+```bash
+python -m evolab compare-workflows --inputs PATH_TO_INPUTS \
+  --output .evolab/benchmarks/new-comparison --optimized adaptive-ef60da7a
+python -m evolab audit-comparison .evolab/benchmarks/new-comparison --replay
+```
+
+The original workflow defaults to `ordered-v1`. Both arms use one shared
+EvoScientist-generated estimator and the same pinned Docker image. Each arm gets
+16 candidates and 120 active seconds per task. Code generation and synthetic
+checks are charged equally. The report includes paired test accuracy, exact
+replay, per-task intervals, and the result of applying the existing workflow gate.
+The comparison runs the saved policies as fixed inputs.
+
+[UCI optical digits data](https://archive.ics.uci.edu/dataset/80/optical+recognition+of+handwritten+digits) · [Fashion-MNIST data and license](https://github.com/zalandoresearch/fashion-mnist).

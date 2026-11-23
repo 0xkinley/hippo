@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EvoLab Overview Mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f6f4ef; --surface: #fffdf8; --ink: #1c1724; --muted: #6d6574; --faint: #a59cab; --line: #e5dfe3;
+  --accent: #6a3fa0; --accent-soft: #efe6f8; --accent-glow: rgba(106,63,160,.18);
+  --gain: #1f7a4f; --gain-soft: #def2e6; --loss: #b23a52; --loss-soft: #f9e3e8;
+  --node-lo: #d9d2df; --grid: #ece6ea;
+  --serif: "Instrument Serif", Georgia, serif; --sans: Inter, -apple-system, system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #110e16; --surface: #19151f; --ink: #f1ecf5; --muted: #a39aab; --faint: #6d6475; --line: #2b2533;
+    --accent: #b48cff; --accent-soft: #2a2038; --accent-glow: rgba(180,140,255,.22);
+    --gain: #5fd39a; --gain-soft: #163326; --loss: #ff7d96; --loss-soft: #3a1a22; --node-lo: #3a3343; --grid: #241f2b;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #110e16; --surface: #19151f; --ink: #f1ecf5; --muted: #a39aab; --faint: #6d6475; --line: #2b2533;
+  --accent: #b48cff; --accent-soft: #2a2038; --accent-glow: rgba(180,140,255,.22);
+  --gain: #5fd39a; --gain-soft: #163326; --loss: #ff7d96; --loss-soft: #3a1a22; --node-lo: #3a3343; --grid: #241f2b;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 28px clamp(16px, 4vw, 48px) 64px; }
+.mono { font-family: var(--mono); }
+
+/* top bar */
+.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -.03em; font-size: 18px; }
+.brand svg { width: 26px; height: 26px; }
+.tabs { display: flex; gap: 2px; font-size: 13px; }
+.tabs a { padding: 7px 12px; border-radius: 999px; color: var(--muted); text-decoration: none; font-weight: 500; }
+.tabs a.on { background: var(--ink); color: var(--bg); }
+.theme { border: 1px solid var(--line); background: transparent; color: var(--muted); border-radius: 999px; padding: 6px 11px; font: 500 12px var(--sans); cursor: pointer; }
+
+/* headline */
+.head { margin: 44px 0 30px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; align-items: end; }
+.kicker { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font: 500 12px var(--mono); color: var(--muted); }
+.pill { display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px 4px 8px; border-radius: 999px; background: var(--gain-soft); color: var(--gain); font: 600 12px var(--sans); }
+.pill i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 0 currentColor; animation: pulse 2.4s infinite; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 50%, transparent); } 70%,100% { box-shadow: 0 0 0 7px transparent; } }
+h1 { font: 400 clamp(38px, 5.4vw, 68px)/1 var(--serif); letter-spacing: -.02em; margin: 14px 0 0; }
+h1 em { color: var(--accent); }
+.sub { color: var(--muted); font-size: 15px; margin-top: 12px; max-width: 60ch; line-height: 1.5; }
+.btn { display: inline-flex; gap: 8px; align-items: center; border-radius: 10px; padding: 10px 15px; font: 600 13px var(--sans); border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; text-decoration: none; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+:root[data-theme="dark"] .btn.primary { color: #160f20; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn.primary { color: #160f20; } }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* result band */
+.result { display: grid; grid-template-columns: 1.15fr 1fr 1fr; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--line); }
+.result > div { padding: 24px 24px 26px 0; }
+.result > div + div { padding-left: 24px; border-left: 1px solid var(--line); }
+.label { font: 500 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.big { font: 500 clamp(44px, 6vw, 76px)/1 var(--mono); letter-spacing: -.05em; margin-top: 12px; font-variant-numeric: tabular-nums; }
+.big small { font-size: .38em; letter-spacing: -.02em; color: var(--muted); }
+.big.gain { color: var(--gain); }
+.note { color: var(--muted); font-size: 13px; margin-top: 10px; line-height: 1.5; }
+.note b { color: var(--ink); font-weight: 600; }
+.ci { margin-top: 18px; }
+.ci svg { width: 100%; max-width: 360px; height: auto; overflow: visible; }
+.checks { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 10px; }
+.checks li { display: grid; grid-template-columns: 22px 1fr; gap: 8px; font-size: 13px; align-items: start; }
+.checks .tick { width: 22px; height: 22px; border-radius: 50%; background: var(--gain-soft); color: var(--gain); display: grid; place-items: center; font-size: 12px; font-weight: 700; }
+.checks span small { display: block; color: var(--muted); font: 400 11px var(--mono); margin-top: 2px; }
+
+/* sections */
+section.block { margin-top: 52px; }
+.block-head { display: flex; justify-content: space-between; align-items: end; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+h2 { font: 400 32px/1.05 var(--serif); margin: 6px 0 0; letter-spacing: -.01em; }
+.block-head p { color: var(--muted); font-size: 14px; margin: 6px 0 0; max-width: 62ch; line-height: 1.5; }
+
+/* lineage */
+.tree-card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 10px 8px 6px; position: relative; overflow-x: auto; }
+#tree { display: block; min-width: 700px; width: 100%; }
+#tree .edge { fill: none; stroke: var(--line); stroke-width: 1.5; transition: stroke .3s; }
+#tree .edge.best { stroke: var(--accent); stroke-width: 2.5; }
+#tree .node circle.dot { stroke: var(--surface); stroke-width: 2.5; transition: r .2s; }
+#tree .node text { font: 500 11.5px var(--sans); fill: var(--ink); paint-order: stroke; stroke: var(--surface); stroke-width: 5px; stroke-linejoin: round; }
+#tree .node text.acc { font: 500 11px var(--mono); fill: var(--muted); }
+#tree .node.loss text.acc { fill: var(--loss); }
+#tree .node.win text { font-weight: 700; }
+#tree .node.win text.acc { fill: var(--accent); }
+#tree .node { cursor: pointer; transition: opacity .45s, transform .45s; }
+#tree .node.hidden { opacity: 0; transform: translateX(-10px); }
+#tree .edge.hidden { opacity: 0; }
+#tree .halo { fill: var(--accent-glow); }
+#tree .depth { font: 500 10px var(--mono); fill: var(--faint); letter-spacing: .08em; text-transform: uppercase; }
+#tree .node:hover circle.dot { r: 9; }
+.legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 12px; color: var(--muted); padding: 6px 14px 10px; }
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+.swatch { width: 54px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--node-lo), var(--accent)); }
+.line-sw { width: 20px; height: 2.5px; background: var(--accent); border-radius: 2px; }
+.tip { position: absolute; pointer-events: none; background: var(--ink); color: var(--bg); padding: 8px 10px; border-radius: 8px; font-size: 12px; line-height: 1.4; max-width: 240px; opacity: 0; transition: opacity .12s; }
+.tip b { font-family: var(--mono); font-weight: 500; }
+
+/* digits */
+.digits-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 20px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 20px; }
+.card h3 { margin: 0; font-size: 14px; font-weight: 600; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.card h3 .count { font: 500 12px var(--mono); color: var(--muted); }
+.strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 12px; margin-top: 16px; }
+.digit { display: grid; gap: 6px; justify-items: center; }
+.digit canvas { width: 100%; aspect-ratio: 1; border-radius: 8px; image-rendering: pixelated; background: var(--bg); }
+.digit .verdict { font: 500 11px var(--mono); color: var(--muted); white-space: nowrap; }
+.digit .verdict s { color: var(--loss); text-decoration-thickness: 1.5px; }
+.digit .verdict b { color: var(--gain); font-weight: 700; }
+.digit.missed .verdict b { color: var(--loss); }
+.seg { display: inline-flex; background: var(--bg); border-radius: 999px; padding: 3px; border: 1px solid var(--line); }
+.seg button { border: 0; background: transparent; color: var(--muted); font: 500 12px var(--sans); padding: 6px 12px; border-radius: 999px; cursor: pointer; }
+.seg button.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+
+.features { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 120px)); gap: 12px; margin-top: 16px; }
+.feat { display: grid; gap: 6px; }
+.feat canvas { width: 100%; aspect-ratio: 1; border-radius: 8px; image-rendering: pixelated; }
+.feat span { font-size: 12px; font-weight: 600; }
+.feat small { font-size: 11px; color: var(--muted); line-height: 1.35; }
+.feat.used span::after { content: " ★"; color: var(--accent); }
+
+.footnote { margin-top: 40px; color: var(--faint); font: 400 12px var(--mono); }
+
+@media (max-width: 860px) {
+  .head { grid-template-columns: 1fr; }
+  .result { grid-template-columns: 1fr; }
+  .result > div, .result > div + div { padding: 20px 0; border-left: 0; }
+  .result > div + div { border-top: 1px solid var(--line); }
+  .digits-grid { grid-template-columns: 1fr; }
+  .tabs { order: 3; width: 100%; overflow-x: auto; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="brand">
+      <svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="7" fill="var(--accent)"/><circle cx="7" cy="13" r="2.4" fill="#fff"/><circle cx="18" cy="7.5" r="2.2" fill="#fff" opacity=".7"/><circle cx="18" cy="18.5" r="2.6" fill="#fff"/><path d="M8.8 12 16 8.4M8.8 14 15.8 17.6" stroke="#fff" stroke-width="1.4" opacity=".8"/></svg>
+      EvoLab
+    </div>
+    <nav class="tabs" aria-label="Sections"><a class="on" href="#">Overview</a><a href="#">Timeline</a><a href="#">Experiments</a><a href="#">Workflow</a><a href="#">Evidence</a></nav>
+    <button class="theme" id="theme" type="button">Toggle theme</button>
+  </div>
+
+  <header class="head">
+    <div>
+      <div class="kicker"><span class="pill"><i></i>Verified</span><span>50cb36a6</span><span>·</span><span>16 candidates in 10 s</span><span>·</span><span>workflow ordered-v1</span></div>
+      <h1>Handwritten digits, <em>97.7% on unseen images</em></h1>
+      <p class="sub">EvoLab searched 16 variations of a nearest-centroid classifier. The search moved to k-nearest neighbours, then to k = 1, then to contrast-normalised pixels. The winning configuration was locked before the held-out test and replayed exactly.</p>
+    </div>
+    <div class="actions"><button class="btn" id="replay" type="button">▶ Replay the search</button><a class="btn primary" href="#">Open report ↗</a></div>
+  </header>
+
+  <div class="result" aria-label="Verified result">
+    <div>
+      <div class="label">Held-out test accuracy</div>
+      <div class="big"><span data-count="97.66">97.66</span><small>%</small></div>
+      <div class="note"><b>kNN (k=1) · contrast</b> on 242 unseen images. Baseline nearest centroid: <b class="mono">88.15%</b>.</div>
+    </div>
+    <div>
+      <div class="label">Gain over baseline</div>
+      <div class="big gain">+<span data-count="9.50">9.50</span><small> pp</small></div>
+      <div class="ci" aria-label="95 percent paired bootstrap interval from plus 6.06 to plus 13.22 percentage points">
+        <svg id="ci" viewBox="0 0 300 54"></svg>
+      </div>
+    </div>
+    <div>
+      <div class="label">Integrity checks</div>
+      <ul class="checks">
+        <li><span class="tick">✓</span><span>Winner locked on validation<small>exp-15 · 99.07% mean of 3 seeds</small></span></li>
+        <li><span class="tick">✓</span><span>Validation replay matched<small>identical predictions in a fresh worker</small></span></li>
+        <li><span class="tick">✓</span><span>Test replay matched<small>identical predictions in a fresh worker</small></span></li>
+      </ul>
+    </div>
+  </div>
+
+  <section class="block">
+    <div class="block-head">
+      <div><div class="label">How it got there</div><h2>The search tree</h2><p>Every experiment changes one thing about its parent. Colour shows validation accuracy; the highlighted path is the line of improvements that led to the winner.</p></div>
+    </div>
+    <div class="tree-card">
+      <svg id="tree" role="img" aria-label="Experiment lineage tree"></svg>
+      <div class="legend"><span><i class="swatch"></i>85% → 99% validation</span><span><i class="line-sw"></i>Path to the winner</span><span style="color:var(--loss)">Red score = below baseline</span></div>
+      <div class="tip" id="tip"></div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="block-head">
+      <div><div class="label">What changed, in pictures</div><h2>Digits the winner got right</h2><p>Real images from the held-out test set, with what each model predicted.</p></div>
+      <div class="seg" role="tablist"><button class="on" data-set="fixed" type="button">Fixed (21)</button><button data-set="missed" type="button">Still wrong (9)</button><button data-set="correct" type="button">Both right</button></div>
+    </div>
+    <div class="digits-grid">
+      <div class="card"><h3 id="set-title">Baseline wrong → winner right <span class="count" id="set-count"></span></h3><div class="strip" id="strip"></div></div>
+      <div class="card"><h3>What each change does <span class="count">one test digit</span></h3><div class="features" id="features"></div></div>
+    </div>
+  </section>
+
+  <p class="footnote">Design mockup · data from project 50cb36a64a4b (state.json, verification.json, digits.csv.gz)</p>
+</div>
+
+<script>
+"use strict";
+const TRIALS = [{"id":"baseline","p":null,"n":"Nearest centroid · pixels","a":0.9185,"ch":"baseline"},{"id":"exp-01","p":"baseline","n":"Nearest centroid · centered","a":0.8574,"ch":"feature"},{"id":"exp-02","p":"baseline","n":"Nearest centroid · contrast","a":0.9204,"ch":"feature"},{"id":"exp-03","p":"baseline","n":"Nearest centroid · smoothed","a":0.9019,"ch":"feature"},{"id":"exp-04","p":"baseline","n":"Nearest centroid · edges","a":0.8519,"ch":"feature"},{"id":"exp-05","p":"baseline","n":"Nearest centroid · pixel edges","a":0.9,"ch":"feature"},{"id":"exp-06","p":"baseline","n":"kNN (k=3) · pixels","a":0.9796,"ch":"classifier"},{"id":"exp-07","p":"baseline","n":"Ridge (λ=0.1) · pixels","a":0.937,"ch":"classifier"},{"id":"exp-08","p":"exp-06","n":"kNN (k=3) · centered","a":0.9778,"ch":"feature"},{"id":"exp-09","p":"exp-06","n":"kNN (k=3) · contrast","a":0.9796,"ch":"feature"},{"id":"exp-10","p":"exp-06","n":"kNN (k=3) · smoothed","a":0.9796,"ch":"feature"},{"id":"exp-11","p":"exp-06","n":"kNN (k=3) · edges","a":0.9444,"ch":"feature"},{"id":"exp-12","p":"exp-06","n":"kNN (k=3) · pixel edges","a":0.9704,"ch":"feature"},{"id":"exp-13","p":"exp-06","n":"kNN (k=1) · pixels","a":0.987,"ch":"neighbors"},{"id":"exp-14","p":"exp-13","n":"kNN (k=1) · centered","a":0.9852,"ch":"feature"},{"id":"exp-15","p":"exp-13","n":"kNN (k=1) · contrast","a":0.9907,"ch":"feature"},{"id":"exp-16","p":"exp-15","n":"kNN (k=1) · smoothed","a":0.9889,"ch":"feature"}];
+const DIGITS = {"fixed":[{"px":[0,0,0,0,5,15,1,0,0,0,0,0,11,16,1,0,0,0,0,8,15,16,3,0,0,2,13,15,5,16,0,0,0,8,14,2,3,16,0,0,0,0,0,0,4,15,0,0,0,0,0,0,5,15,0,0,0,0,0,0,5,16,1,0],"y":1,"b":9,"c":1},{"px":[0,0,0,0,12,11,1,0,0,0,0,1,16,16,7,0,0,0,1,14,16,16,7,0,0,1,14,16,14,16,8,0,0,5,12,3,8,16,7,0,0,0,0,0,8,16,4,0,0,0,0,0,8,16,1,0,0,0,0,0,11,12,0,0],"y":1,"b":9,"c":1},{"px":[0,0,0,0,5,15,8,0,0,0,0,2,15,16,9,0,0,0,3,15,16,16,10,0,0,7,16,10,8,16,7,0,0,0,1,0,8,16,4,0,0,0,0,0,11,16,1,0,0,0,0,0,9,16,1,0,0,0,0,0,8,14,0,0],"y":1,"b":9,"c":1},{"px":[0,0,8,14,1,0,0,0,0,0,7,16,3,0,0,0,0,0,6,16,6,0,0,0,0,0,6,16,9,0,0,0,0,0,2,16,14,0,0,0,0,0,0,8,16,3,0,0,0,0,12,12,16,16,12,4,0,0,7,16,16,16,12,5],"y":1,"b":2,"c":1},{"px":[0,0,0,14,10,0,0,0,0,3,14,16,13,0,0,0,2,16,16,16,5,0,0,0,1,11,14,15,1,0,0,0,0,0,8,16,1,0,0,0,0,0,7,16,1,0,0,0,0,0,1,15,5,0,0,0,0,0,0,13,13,0,0,0],"y":1,"b":5,"c":1},{"px":[0,0,13,14,10,2,0,0,0,0,6,16,16,16,0,0,0,0,0,16,16,16,4,0,0,0,4,16,16,14,2,0,0,0,8,16,16,7,0,0,0,3,15,16,16,4,0,0,0,1,16,16,14,1,0,0,0,0,14,16,13,3,0,0],"y":1,"b":8,"c":1},{"px":[0,0,10,15,1,0,0,0,0,0,11,16,1,0,0,0,0,1,16,16,1,0,0,0,0,0,8,16,5,0,0,0,0,0,0,14,10,0,0,0,0,0,0,10,14,0,0,0,0,0,5,11,15,6,4,1,0,0,10,16,16,16,16,10],"y":1,"b":2,"c":1},{"px":[0,0,3,15,4,0,0,0,0,0,0,15,11,0,0,0,0,0,0,15,16,2,0,0,0,0,0,14,16,8,0,0,0,0,0,7,13,14,0,0,0,0,0,0,4,16,4,0,0,0,3,9,13,16,12,5,0,0,3,15,16,16,16,16],"y":1,"b":3,"c":1},{"px":[0,0,0,0,9,13,0,0,0,0,0,2,16,16,1,0,0,0,0,5,9,15,0,0,0,0,0,0,5,14,0,0,0,0,0,3,15,7,0,0,0,7,16,16,11,0,0,0,0,0,11,14,16,7,3,0,0,0,0,0,9,15,9,0],"y":2,"b":1,"c":2},{"px":[0,0,0,6,15,12,1,0,0,4,12,16,12,16,3,0,0,15,16,6,4,16,3,0,0,4,5,1,15,12,0,0,0,0,0,7,16,10,1,0,0,0,3,2,4,15,7,0,0,0,12,15,8,11,14,0,0,0,1,8,15,16,11,0],"y":3,"b":9,"c":3},{"px":[0,0,2,11,12,1,0,0,0,2,14,9,9,8,0,0,0,10,12,0,13,6,0,0,0,6,5,2,13,2,0,0,0,0,0,10,9,0,0,0,0,0,0,1,10,9,1,0,0,0,6,7,0,12,6,0,0,0,1,12,16,16,5,0],"y":3,"b":2,"c":3},{"px":[0,0,5,11,16,16,8,0,0,0,15,14,8,12,15,0,0,0,0,0,2,14,9,0,0,0,0,0,11,12,1,0,0,0,0,1,16,5,0,0,0,0,0,1,14,9,0,0,0,0,1,4,15,9,0,0,0,0,7,16,11,2,0,0],"y":3,"b":7,"c":3}],"missed":[{"px":[0,1,7,13,16,13,0,0,0,7,16,16,16,14,0,0,0,1,7,16,10,1,0,0,0,1,16,15,0,0,0,0,0,0,8,15,14,3,0,0,0,0,0,1,14,15,3,0,0,0,1,5,13,16,7,0,0,0,8,15,10,6,0,0],"y":3,"b":5,"c":5},{"px":[0,4,13,16,16,12,3,0,0,3,7,4,13,16,6,0,0,0,0,8,15,5,0,0,0,0,0,12,8,0,0,0,0,0,0,7,12,0,0,0,0,0,0,4,12,0,0,0,0,1,7,12,11,0,0,0,0,3,15,12,2,0,0,0],"y":3,"b":7,"c":5},{"px":[0,4,13,16,16,7,0,0,0,8,12,16,16,13,0,0,0,0,9,16,16,3,0,0,0,0,15,16,6,0,0,0,0,0,10,11,9,2,0,0,0,0,1,7,15,13,2,0,0,0,3,4,7,16,10,0,0,2,11,15,11,8,2,0],"y":3,"b":8,"c":5},{"px":[0,0,0,11,16,8,0,0,0,0,6,16,13,3,0,0,0,0,8,16,8,0,0,0,0,0,13,16,2,0,0,0,0,0,15,16,5,0,0,0,0,2,16,16,16,5,0,0,0,1,10,16,16,14,0,0,0,0,0,12,16,15,0,0],"y":6,"b":1,"c":1},{"px":[0,0,4,6,11,5,0,0,0,2,14,7,2,15,0,0,0,4,8,0,0,10,2,0,0,0,14,8,8,13,1,0,0,0,15,10,16,7,0,0,0,1,10,0,1,10,4,0,0,0,12,2,0,6,8,0,0,0,6,10,11,7,1,0],"y":8,"b":9,"c":9},{"px":[0,0,3,6,14,5,0,0,0,0,7,15,15,13,0,0,0,0,3,14,13,12,0,0,0,0,0,16,13,1,0,0,0,0,2,16,8,0,0,0,0,0,10,9,14,0,0,0,0,0,12,4,15,2,0,0,0,0,4,15,14,0,0,0],"y":8,"b":1,"c":1}],"correct":[{"px":[0,0,2,11,13,5,0,0,0,1,14,9,8,14,0,0,0,6,13,1,2,16,2,0,0,7,7,0,0,12,5,0,0,7,9,0,0,3,9,0,0,2,12,0,0,4,11,0,0,0,12,6,4,14,7,0,0,0,3,13,16,9,0,0],"y":0,"b":0,"c":0},{"px":[0,0,6,16,11,0,0,0,0,0,9,16,16,5,0,0,0,0,8,16,16,4,0,0,0,0,10,16,13,0,0,0,0,0,13,16,12,0,0,0,0,0,10,16,9,0,0,0,0,0,9,16,10,0,0,0,0,0,4,15,16,3,0,0],"y":1,"b":1,"c":1},{"px":[0,0,11,12,0,0,0,0,0,7,16,16,5,0,0,0,0,5,13,16,8,0,0,0,0,0,1,16,8,0,0,0,0,0,7,16,5,0,0,0,0,0,9,15,1,0,0,0,0,0,16,15,9,7,2,0,0,0,12,14,13,12,5,0],"y":2,"b":2,"c":2},{"px":[0,0,2,9,13,8,0,0,0,1,14,11,8,14,0,0,0,9,14,0,14,6,0,0,0,0,2,4,15,0,0,0,0,0,0,6,12,12,2,0,0,0,0,0,0,9,9,0,0,0,14,13,4,10,11,0,0,0,3,10,14,15,5,0],"y":3,"b":3,"c":3},{"px":[0,0,0,6,16,4,0,0,0,0,1,13,15,1,0,0,0,1,11,16,5,0,0,0,0,8,16,10,0,10,6,0,0,12,16,8,9,16,12,0,0,2,15,16,16,16,7,0,0,0,0,4,16,11,0,0,0,0,0,7,16,3,0,0],"y":4,"b":4,"c":4},{"px":[0,0,3,8,9,11,14,1,0,0,9,16,16,16,13,0,0,0,16,5,8,0,0,0,0,4,16,16,16,6,0,0,0,2,9,2,9,10,0,0,0,0,0,0,8,8,0,0,0,0,8,12,13,5,0,0,0,0,5,13,10,1,0,0],"y":5,"b":5,"c":5},{"px":[0,0,0,7,11,0,0,0,0,0,1,16,10,0,0,0,0,0,7,11,0,0,0,0,0,0,11,8,1,1,0,0,0,0,12,16,16,15,5,0,0,0,14,11,0,1,15,0,0,0,6,11,1,3,14,2,0,0,0,8,16,16,7,0],"y":6,"b":6,"c":6},{"px":[0,0,2,11,16,4,0,0,0,0,12,9,11,15,1,0,0,0,2,0,4,16,0,0,0,0,0,2,8,15,1,0,0,4,16,16,16,15,7,0,0,3,6,4,16,3,0,0,0,0,0,6,11,0,0,0,0,0,0,12,7,0,0,0],"y":7,"b":7,"c":7},{"px":[0,1,10,13,9,2,0,0,0,2,12,4,12,10,0,0,0,0,14,5,11,11,0,0,0,0,2,8,8,15,2,0,0,0,0,0,0,12,5,0,0,0,0,0,0,4,12,0,0,0,4,1,0,8,11,0,0,0,11,16,16,14,3,0],"y":9,"b":9,"c":9}]};
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const NS = "http://www.w3.org/2000/svg";
+const el = (tag, attrs = {}, parent) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); parent && parent.appendChild(n); return n; };
+
+/* theme toggle */
+document.getElementById("theme").addEventListener("click", () => {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  drawAll();
+});
+
+function mix(a, b, t) {
+  const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const [x, y] = [p(a), p(b)];
+  return "rgb(" + x.map((v, i) => Math.round(v + (y[i] - v) * t)).join(",") + ")";
+}
+
+/* confidence interval */
+function drawCI() {
+  const svg = document.getElementById("ci"); svg.innerHTML = "";
+  const X = v => 10 + (v / 15) * 280;
+  el("line", {x1: X(0), x2: X(0), y1: 6, y2: 36, stroke: css("--faint"), "stroke-dasharray": "3 3"}, svg);
+  el("rect", {x: X(6.06), y: 15, width: X(13.22) - X(6.06), height: 12, rx: 6, fill: css("--gain-soft")}, svg);
+  el("line", {x1: X(6.06), x2: X(13.22), y1: 21, y2: 21, stroke: css("--gain"), "stroke-width": 2}, svg);
+  el("circle", {cx: X(9.5), cy: 21, r: 5.5, fill: css("--gain")}, svg);
+  const t = (x, s, anchor) => { const n = el("text", {x, y: 50, "text-anchor": anchor, fill: css("--muted"), style: "font:500 10px var(--mono)"}, svg); n.textContent = s; };
+  t(X(0), "0", "middle"); t(X(6.06), "+6.06", "middle"); t(X(13.22), "+13.22", "middle");
+  const lab = el("text", {x: X(15), y: 10, "text-anchor": "end", fill: css("--muted"), style: "font:500 10px var(--mono)"}, svg); lab.textContent = "95% CI";
+}
+
+/* lineage tree */
+const byId = Object.fromEntries(TRIALS.map(t => [t.id, {...t, kids: []}]));
+TRIALS.forEach(t => t.p && byId[t.p].kids.push(byId[t.id]));
+const winner = "exp-15", baseAcc = byId.baseline.a;
+const bestPath = new Set(); for (let n = byId[winner]; n; n = byId[n.p]) bestPath.add(n.id);
+let leaf = 0;
+(function layout(n, d) { n.d = d; if (!n.kids.length) n.row = leaf++; else { n.kids.forEach(k => layout(k, d + 1)); n.row = n.kids.reduce((s, k) => s + k.row, 0) / n.kids.length; } })(byId.baseline, 0);
+
+function drawTree(animate) {
+  const svg = document.getElementById("tree"); svg.innerHTML = "";
+  const colW = 200, left = 26, W = left + 4 * colW + 175, rowH = 30, top = 34, H = top + leaf * rowH + 10;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const P = n => [left + n.d * colW, top + n.row * rowH];
+  ["Baseline", "1 change", "2 changes", "3 changes", "4 changes"].forEach((s, d) => { const t = el("text", {x: left + d * colW - 6, y: 14, class: "depth"}, svg); t.textContent = s; });
+  const lo = css("--node-lo"), hi = css("--accent");
+  const edges = el("g", {}, svg), nodes = el("g", {}, svg);
+  const order = [];
+  Object.values(byId).forEach(n => {
+    const [x, y] = P(n);
+    let edge = null;
+    if (n.p) {
+      const [px, py] = P(byId[n.p]); const mx = (px + x) / 2;
+      edge = el("path", {d: `M${px},${py} C${mx},${py} ${mx},${y} ${x},${y}`, class: "edge" + (bestPath.has(n.id) ? " best" : "")}, edges);
+    }
+    const g = el("g", {class: "node" + (n.id === winner ? " win" : "") + (n.a < baseAcc ? " loss" : ""), tabindex: 0}, nodes);
+    if (n.id === winner) el("circle", {cx: x, cy: y, r: 17, class: "halo"}, g);
+    const t = Math.max(0, Math.min(1, (n.a - .85) / .14));
+    el("circle", {cx: x, cy: y, r: n.id === winner ? 9 : 7, fill: mix(lo, hi, t), class: "dot"}, g);
+    const name = el("text", {x: x + 15, y: y - 1}, g); name.textContent = n.id === "baseline" ? "Baseline" : n.n.replace(" · ", " · ");
+    const acc = el("text", {x: x + 15, y: y + 12, class: "acc"}, g);
+    acc.textContent = (n.a * 100).toFixed(2) + "%" + (n.id === "baseline" ? "" : "  " + ((n.a - baseAcc) >= 0 ? "+" : "−") + Math.abs((n.a - baseAcc) * 100).toFixed(1));
+    g.addEventListener("mouseenter", () => tip(n, x, y));
+    g.addEventListener("mouseleave", () => document.getElementById("tip").style.opacity = 0);
+    order.push({n, g, edge});
+  });
+  if (animate) {
+    order.sort((a, b) => a.n.id.localeCompare(b.n.id, undefined, {numeric: true}));
+    order.forEach(({g, edge}) => { g.classList.add("hidden"); edge && edge.classList.add("hidden"); });
+    order.forEach(({g, edge}, i) => setTimeout(() => { g.classList.remove("hidden"); edge && edge.classList.remove("hidden"); }, 120 + i * 220));
+  }
+}
+function tip(n, x, y) {
+  const svg = document.getElementById("tree"), t = document.getElementById("tip");
+  const r = svg.getBoundingClientRect(), s = r.width / svg.viewBox.baseVal.width, card = svg.parentElement.getBoundingClientRect();
+  const change = {baseline: "Reference model", feature: "Changed the image features", classifier: "Switched the classifier", neighbors: "Changed the number of neighbours"}[n.ch];
+  t.innerHTML = `<b>${n.id.toUpperCase()}</b> · ${change}<br>${n.n}<br>Validation <b>${(n.a * 100).toFixed(2)}%</b>` + (n.id === winner ? "<br>★ Chosen for the held-out test" : "");
+  t.style.left = Math.min(r.left - card.left + x * s + 18, card.width - 250) + "px";
+  t.style.top = (r.top - card.top + y * s + 18) + "px";
+  t.style.opacity = 1;
+}
+
+/* digits */
+function paint(canvas, px, max = 16, tint) {
+  canvas.width = canvas.height = 8; const ctx = canvas.getContext("2d");
+  const bg = css("--bg"), fg = tint || css("--ink");
+  px.forEach((v, i) => { ctx.fillStyle = mix(bg.length === 7 ? bg : "#f6f4ef", fg.length === 7 ? fg : "#1c1724", Math.max(0, Math.min(1, v / max))); ctx.fillRect(i % 8, Math.floor(i / 8), 1, 1); });
+}
+let set = "fixed";
+function drawDigits() {
+  const strip = document.getElementById("strip"); strip.innerHTML = "";
+  const titles = {fixed: "Baseline wrong → winner right", missed: "Both models still wrong, or winner wrong", correct: "Both models right"};
+  document.getElementById("set-title").firstChild.textContent = titles[set] + " ";
+  document.getElementById("set-count").textContent = {fixed: "12 of 21 shown", missed: "6 of 9 shown", correct: "10 of 212 shown"}[set];
+  DIGITS[set].forEach(d => {
+    const box = document.createElement("div"); box.className = "digit" + (set === "missed" ? " missed" : "");
+    const c = document.createElement("canvas"); paint(c, d.px); box.appendChild(c);
+    const v = document.createElement("div"); v.className = "verdict";
+    v.innerHTML = set === "fixed" ? `<s>${d.b}</s> → <b>${d.c}</b>` : set === "missed" ? `is ${d.y} · <b>${d.c}</b>` : `<b>${d.y}</b>`;
+    box.title = `True label ${d.y}. Baseline predicted ${d.b}, winner predicted ${d.c}.`;
+    box.appendChild(v); strip.appendChild(box);
+  });
+}
+document.querySelectorAll(".seg button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll(".seg button").forEach(x => x.classList.toggle("on", x === b)); set = b.dataset.set; drawDigits();
+}));
+
+function features() {
+  const px = DIGITS.fixed[0].px, at = (a, x, y) => (x < 0 || y < 0 || x > 7 || y > 7) ? 0 : a[y * 8 + x];
+  const mean = px.reduce((s, v) => s + v, 0) / 64;
+  const contrast = px.map(v => v / mean * 4);
+  const smooth = px.map((_, i) => { const x = i % 8, y = i >> 3; let s = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) s += at(px, x + dx, y + dy); return s / 9; });
+  const edges = px.map((_, i) => { const x = i % 8, y = i >> 3; return Math.hypot(at(px, x + 1, y) - at(px, x - 1, y), at(px, x, y + 1) - at(px, x, y - 1)); });
+  let cx = 0, cy = 0, tot = 0; px.forEach((v, i) => { cx += (i % 8) * v; cy += (i >> 3) * v; tot += v; });
+  const sx = Math.round(3.5 - cx / tot), sy = Math.round(3.5 - cy / tot);
+  const centered = px.map((_, i) => at(px, (i % 8) - sx, (i >> 3) - sy));
+  const items = [["Pixels", "Original 8 × 8 intensities", px, 16], ["Contrast", "Scaled by average ink", contrast, 16, true], ["Smoothed", "Averaged with neighbours", smooth, 16],
+    ["Edges", "Changes in intensity", edges, 26], ["Centered", "Shifted to the middle", centered, 16], ["Pixel + edges", "Both combined", px.map((v, i) => Math.max(v, edges[i])), 16]];
+  const box = document.getElementById("features"); box.innerHTML = "";
+  items.forEach(([name, desc, data, max, used]) => {
+    const f = document.createElement("div"); f.className = "feat" + (used ? " used" : "");
+    const c = document.createElement("canvas"); paint(c, data, max, css("--accent")); f.appendChild(c);
+    f.insertAdjacentHTML("beforeend", `<span>${name}</span><small>${desc}</small>`); box.appendChild(f);
+  });
+}
+
+/* count-up */
+function countUp() {
+  document.querySelectorAll("[data-count]").forEach(n => {
+    const target = parseFloat(n.dataset.count), t0 = performance.now();
+    const step = t => { const k = Math.min(1, (t - t0) / 900), e = 1 - Math.pow(1 - k, 3); n.textContent = (target * e).toFixed(2); if (k < 1) requestAnimationFrame(step); };
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) requestAnimationFrame(step);
+  });
+}
+
+function drawAll(animate) { drawCI(); drawTree(animate); drawDigits(); features(); }
+document.getElementById("replay").addEventListener("click", () => drawTree(true));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => drawAll());
+drawAll(true); countUp();
+</script>
+</body>
+</html>
