@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from evolab import evidence
+from evolab import evidence, opportunity_plan
 
 
 RECORD = {"pmid": "11", "title": "Plant extract in mice", "digest": "abc", "lab": "Unit A",
@@ -162,13 +162,27 @@ class EvidenceTests(unittest.TestCase):
         other = example("12", endpoint="velocity", species="rat", time_point="day two")
         rows = [row, other]
         lead = review_for(rows, "day one", "mass")
-        self.assertEqual((lead["priority"], lead["related_pmids"]), ("explore", ["11"]))
+        self.assertEqual((lead["priority"], lead["related_pmids"]), ("check", ["11"]))
         self.assertIn("same publication", lead["reason"])
         self.assertTrue(lead["visit_alias"])
         self.assertNotIn("opportunity", lead)
         self.assertIn("day one", lead["steps"][0])
         self.assertIn("day two", lead["steps"][0])
         self.assertEqual(len(lead["steps"]), 3)
+        report = evidence.gap_map(rows)
+        self.assertFalse(any(g["endpoint"] == "mass" and g["time_point"] == "day one" for g in report["untested"]))
+        matrix = report["matrix"]
+        day_one = next(r for r in matrix["rows"] if r["time_point"] == "day one")
+        review = day_one["cells"][matrix["columns"].index("mass")]["review"]
+        # Simulate a checkmark saved under the old Explore classification.
+        previous = review.pop("_plan_priority")
+        review["priority"] = previous
+        plans = opportunity_plan.attach(self.folder, matrix)
+        old_id = review["plan_id"]
+        opportunity_plan.set_step(self.folder, plans, {"plan_id": old_id, "step": 0, "checked": True})
+        review.update(priority="check", _plan_priority=previous)
+        opportunity_plan.attach(self.folder, matrix)
+        self.assertEqual((review["plan_id"], review["completed"]), (old_id, [0]))
         self.assertEqual(review_for(rows, "day one", "width")["priority"], "reported")
         distant = review_for(rows, "day one", "velocity")
         self.assertEqual(distant["priority"], "defer")

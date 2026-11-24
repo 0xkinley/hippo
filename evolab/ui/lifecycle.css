@@ -147,6 +147,7 @@ button.lc-intake-card:is(:hover,:focus-visible) { background:var(--soft); }
 .tier-defer { --tier-accent:#f5a146; }
 .tier-single { --tier-accent:#ec8291; }
 .tier-multiple { --tier-accent:#ac94e7; }
+.tier-fulltext { --tier-accent:#66b39b; }
 .tier-unranked { --tier-accent:var(--muted); }
 .lc-tier,.lc-cell,.lc-key-swatch {
   color:var(--ink);
@@ -187,6 +188,11 @@ button.lc-intake-card:is(:hover,:focus-visible) { background:var(--soft); }
 .lc-plan input { flex:none; accent-color:var(--green); }
 .lc-plan-search form { margin:8px 0 12px; }
 .lc-plan-search button { margin-top:6px; }
+.lc-full-text { max-width:40rem; margin:12px 0; padding:12px 15px; background:var(--soft); border-radius:9px; }
+#lc-cell-result .lc-full-text h4 { margin-top:0; }
+.lc-full-text [hidden], .lc-full-text .form-error:empty { display:none; }
+[data-gap-phrase] + [role="status"]:empty { margin:0; }
+.lc-full-text textarea { width:100%; }
 .lc-finding { border:2px solid var(--ink); border-radius:14px; margin:12px 0; padding:12px; min-width:0; }
 .lc-finding legend { font-weight:700; }
 #lc-ask [readonly] { background:var(--soft); }

@@ -501,8 +501,20 @@ def serve(store, port, *, hosting_options=None):
                     return
                 else:
                     raise FileNotFoundError(self.path)
+            elif action == ["gap", "full-text"] and method == "POST":
+                from . import evidence, full_text_evidence, know_job
+
+                with file_lock(folder / "project.lock", blocking=True):
+                    current = lifecycle.load(self.store, identifier)
+                    if not current.get("review_id") or payload.get("review_id") != current["review_id"]:
+                        raise ValueError("This search is no longer active. Reopen Know to record a full-text citation.")
+                    know_folder = lifecycle.evidence_dir(self.store, current)
+                    included = {row["pmid"]: row["digest"] for row in know_job.included_sources(self.store, current)}
+                    rows = evidence.current_rows(know_folder, included)
+                    report = evidence.gap_map(rows, included_pmids=included)
+                    result = full_text_evidence.save(know_folder, report, rows, payload)
             elif action in (["evidence"], ["findings"], ["gap"], ["gap", "phrase"], ["gap", "plan"]) or (len(action) == 2 and action[0] == "evidence"):
-                from . import evidence, know_job, opportunity_plan, screening
+                from . import evidence, full_text_evidence, know_job, opportunity_plan, screening
 
                 know_folder = lifecycle.evidence_dir(self.store, project)
                 accepted = know_job.included_sources(self.store, project)
@@ -517,6 +529,7 @@ def serve(store, port, *, hosting_options=None):
                     if action[0] == "gap":
                         sources = know_job.resources(self.store, identifier, project=project)
                         result = evidence.gap_map(rows, trials=sources["trials"], geo=sources["geo"], included_pmids=included)
+                        full_text_evidence.apply(result, know_folder, rows)
                         if exceptions:
                             count = len(exceptions)
                             label = "paper was" if count == 1 else "papers were"

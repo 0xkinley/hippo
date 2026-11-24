@@ -108,7 +108,7 @@ def _know_step(store, project, overview):
     if overview["stage"] != "know":
         return overview
     if study_types.for_project(project)["design_available"]:
-        matrix = design_workflow.design_context(folder, rows)
+        matrix = design_workflow.design_context(folder, rows, full_text_folder=lifecycle.evidence_dir(store, project))
         leads = [(row, cell["review"]) for row in matrix["rows"] for cell in row["cells"]
                  if not cell["count"] and cell["review"].get("opportunity")]
         if leads:

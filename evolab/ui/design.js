@@ -5,13 +5,16 @@ const designLayouts = {
   factorial_2x2: "Two factors with two levels each", repeated: "Repeated measurements",
 };
 
-function designChoices(matrix) {
+function designChoices(matrix, savedPlans = new Set()) {
   const groups = {explore: [], check: [], defer: []};
   for (const row of matrix?.rows || []) {
     row.cells.forEach((cell, col) => {
       const review = cell.review;
-      if (cell.count || !review?.plan_id || !review.related_pmids.length || !groups[review.priority]) return;
-      groups[review.priority].push({id: review.plan_id, endpoint: matrix.columns[col], row, pmids: review.related_pmids, reason:review.reason});
+      const tier = review?.visit_alias ? "check" : review?.priority;
+      if (cell.count || !review?.plan_id || !review.related_pmids.length || !groups[tier] ||
+          (cell.gap_resolved && !savedPlans.has(review.plan_id))) return;
+      groups[tier].push({id: review.plan_id, endpoint: matrix.columns[col], row, pmids: review.related_pmids,
+        reason:review.reason, resolved:cell.gap_resolved});
     });
   }
   return groups;
@@ -305,13 +308,15 @@ function designComparisonCard(p, selectedGap, busy, feedback, primary = true) {
   return '<section class="panel m2-comparison-card"><div class="panel-body">' +
     '<h2>' + escapeHTML(selectedGap.endpoint) + '</h2><p>' +
     escapeHTML(contextLine(selectedGap.row)) + '</p>' +
-    '<div class="split-line"><button type="button" class="' + buttonStyle + '" data-design-propose' +
-    (!ready || busy ? ' disabled' : '') + '>Propose designs</button>' +
+    (selectedGap.resolved ? '<p>Full-text evidence has been recorded for this comparison.</p>' : '') +
+    '<div class="split-line">' + (selectedGap.resolved ? '' : '<button type="button" class="' + buttonStyle + '" data-design-propose' +
+    (!ready || busy ? ' disabled' : '') + '>Propose designs</button>') +
     '<a href="' + lcHref(p.id,"know/" + selectedGap.id) + '">Review this comparison</a>' +
     '<a href="' + know + '">Change comparison</a></div>' +
     '<details class="lc-disclosure"><summary>Show the receipts</summary>' +
     (selectedGap.reason ? '<p>' + escapeHTML(selectedGap.reason) + '</p>' : '') +
-    '<p>OpenAI uses the selected comparison and its related public abstracts.</p>' + citationChips(selectedGap.pmids) + '</details>' +
+    (selectedGap.resolved ? '' : '<p>OpenAI uses the selected comparison and its related public abstracts.</p>') +
+    citationChips(selectedGap.pmids) + '</details>' +
     '<p role="status" id="m2-design-status">' + escapeHTML(feedback) + '</p></div></section>';
 }
 
@@ -325,7 +330,9 @@ async function openDesignStage(p, live, requestedPlan) {
   }
   let [state,map,job] = await Promise.all([api(base),api(lcPath(p.id,"/gap")),api(base + "/job")]);
   if (!live()) return;
-  const groups = designChoices(map.matrix), gaps = Object.values(groups).flat();
+  const savedPlans = new Set([state.draft?.plan_id, ...state.versions.map(version => version.design.plan_id),
+    ...state.candidates.map(candidate => candidate.plan_id), job.plan_id]);
+  const groups = designChoices(map.matrix, savedPlans), gaps = Object.values(groups).flat();
   const forms = new Map(), formKeys = new WeakMap();
   let {selected, editing, feedback} = initialDesignChoice(gaps,state,job,requestedPlan);
   let busy = false;

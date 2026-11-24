@@ -2,7 +2,9 @@ import copy
 import json
 import tempfile
 import unittest
+from unittest.mock import patch
 
+from evolab import design_workflow, evidence, full_text_evidence
 from evolab import experiment_design as design, lifecycle, opportunity_plan
 from evolab.storage import Store, read_json, write_json
 
@@ -65,6 +67,28 @@ class ExperimentDesignTests(unittest.TestCase):
         self.matrix["rows"][0]["cells"][0]["count"] = 1
         with self.assertRaisesRegex(ValueError, "current empty"):
             self.write(design.lock, saved, saved["draft"])
+
+    def test_new_proposal_rejects_a_gap_resolved_in_the_active_search(self):
+        project = {**lifecycle.load(self.store, self.pid), "search_version": 2}
+        know_folder = lifecycle.evidence_dir(self.store, project)
+        context = {"species": "mouse", "intervention": "Light", "comparator": "Control", "direction": "unclear"}
+        rows = [{**self.rows[0], "pmid": pmid, "digest": pmid + "-v1", "confidence": "high", "findings": [
+            {**context, "endpoint": endpoint, "time_point": visit},
+        ]} for pmid, endpoint, visit in (("101", "Width", ""), ("102", "Mass", "Follow-up"))]
+        report = evidence.gap_map(rows)
+        gap = next(gap for gap in report["untested"] if gap["endpoint"] == "Mass" and not gap["time_point"])
+        opportunity_plan.attach(know_folder, report["matrix"])
+        row = next(row for row in report["matrix"]["rows"] if not row["time_point"])
+        plan_id = row["cells"][report["matrix"]["columns"].index("Mass")]["review"]["plan_id"]
+        full_text_evidence.save(know_folder, report, rows, {"gap": gap, "pmid": "101", "locator": "Figure 2",
+                                                           "timing": "unclear"})
+
+        with patch.object(design_workflow, "_finished_review"), patch.object(
+                design_workflow, "current_evidence", return_value=(self.folder, rows)), patch.object(design, "propose") as propose:
+            with self.assertRaisesRegex(ValueError, "full-text citation"):
+                design_workflow.start_proposal(self.store, project, {"plan_id": plan_id, "revision": 0})
+        propose.assert_not_called()
+        self.assertFalse((self.folder / "design-job.json").exists())
 
     def test_lock_preserves_history_requires_deviation_and_detects_tampering(self):
         initial = self.propose()

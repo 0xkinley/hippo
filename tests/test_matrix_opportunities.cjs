@@ -90,17 +90,55 @@ test("the Know page offers one explorer and labels rankings from an unfinished r
 
 test("the default shortlist shows at most five supported ideas and leaves visit aliases in the full matrix", () => {
   const columns = ["Visit alias", ...Array.from({length: 6}, (_, i) => "Grounded outcome " + i)];
-  const matrix = {columns, rows: [{...comparison, cells: [cell("explore", {review: {visit_alias: true}}),
+  const matrix = {columns, rows: [{...comparison, cells: [cell("explore", {review: {visit_alias: true, plan_id:"saved-visit", completed:[0]}}),
     ...columns.slice(1).map(() => cell("explore", {review: {opportunity: "The related paper measured this outcome separately."}}))]}]};
   const page = ui.matrixView(matrix, false, {id: "project"});
   assert.equal((page.match(/data-map-cell/g) || []).length, 5);
   assert.doesNotMatch(page, /Visit alias|Grounded outcome 5|Review priority/);
   const detail = ui.cellDetail({matrix}, [], 0, 0);
   assert.match(detail, /already reported visit/);
-  assert.doesNotMatch(detail, /Describe this evidence gap/);
+  assert.match(detail, /Check visit labels/);
+  assert.match(detail, /Verify the reported visit/);
+  assert.match(detail, /data-plan-id="saved-visit" checked/);
+  assert.doesNotMatch(detail, /Explore first|Describe this evidence gap/);
+  const grid = ui.matrixTable(matrix, "0");
+  assert.match(grid, /tier-check[\s\S]*Possible match[\s\S]*Check visit labels/);
+  assert.doesNotMatch(grid, /tier-explore|No direct evidence/);
+  assert.match(ui.opportunityList(matrix, "check"), /Visit alias[\s\S]*Check visit labels/);
+  assert.doesNotMatch(ui.opportunityList(matrix, "explore"), /Visit alias/);
   const empty = ui.matrixView({...matrix, columns: [columns[0]], rows: [{...comparison, cells: [matrix.rows[0].cells[0]]}]}, false, {id:"project"});
   assert.match(empty, /Widen the search/);
   assert.match(empty, /another visit label/);
+});
+
+test("a partial review can record a paper's figure after the wording control", () => {
+  const row = {...comparison, species:"rat", time_point:""};
+  const candidate = cell("check", {review:{plan_id:"compare-dbp", related_pmids:["42560969"]}});
+  const map = {matrix:{columns:["DBP"], rows:[{...row, cells:[candidate]}]}, untested:[{...row, endpoint:"DBP"}]};
+  const detail = ui.cellDetail(map, [], 0, 0, true);
+  assert.match(detail, /Describe this evidence gap with OpenAI<\/button><p role="status"><\/p><button[^>]+>Record what you found/);
+  assert.match(detail, /<form id="lc-full-text"[^>]+data-gap-index="0" data-plan-id="compare-dbp" hidden>/);
+  assert.match(detail, /<option value="42560969">PMID 42560969<\/option>/);
+  assert.match(detail, /<option value="unclear">Timing unclear<\/option>/);
+  assert.match(detail, /Save full-text evidence/);
+});
+
+test("recorded full-text evidence stays in the matrix after a comparison leaves gap lists", () => {
+  const target = {...comparison, species:"rat", time_point:""};
+  const record = {pmid:"42560969", locator:"Figure 3F", timing:"unclear", note:"Figure and Methods give different times.", by:"Recorded by researcher"};
+  const recorded = cell("check", {review:{plan_id:"compare-dbp", opportunity:"Older gap suggestion"}, gap_resolved:true, full_text:[record]});
+  const other = cell("explore", {review:{opportunity:"Another comparison to check"}});
+  const matrix = {columns:["DBP", "SBP"], rows:[{...target, cells:[recorded, other]}]};
+  const map = {matrix, untested:[{...target, endpoint:"SBP"}]};
+  const detail = ui.cellDetail(map, [], 0, 0, true);
+  assert.match(detail, /Reported in full text[\s\S]*Full-text evidence[\s\S]*PMID 42560969[\s\S]*Figure 3F[\s\S]*Timing unclear/);
+  assert.match(detail, /Figure and Methods give different times/);
+  assert.doesNotMatch(detail, /Describe this evidence gap|No direct evidence|Older gap suggestion/);
+  assert.doesNotMatch(ui.opportunityList(matrix), /DBP|Older gap suggestion/);
+  assert.doesNotMatch(ui.opportunityShortlist(matrix), /DBP|Older gap suggestion/);
+  assert.match(ui.opportunityShortlist(matrix), /SBP/);
+  assert.match(ui.matrixTable(matrix, "0"), /tier-fulltext[\s\S]*DBP[\s\S]*Reported in full text/);
+  assert.match(ui.fullTextSources({id:"project"}, matrix), /Recorded full-text evidence \(1\)[\s\S]*#research\/project\/know\/compare-dbp">DBP/);
 });
 
 test("the Know headline names and compares both observed groups against the shared control", async () => {

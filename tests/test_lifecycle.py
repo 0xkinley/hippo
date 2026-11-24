@@ -290,6 +290,107 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual(self.request(prior_url)[1]["query"], "old search terms")
         self.assertEqual(self.request(prior_url, {})[0], 400)
 
+    def _full_text_review(self):
+        base = self.project()
+        _, project = self.request(base + "/ask/confirm", {"fields": self.fields, "query": "sleep AND memory"})
+        review = self.store.root / "review-plans" / project["review_id"]
+        folder = lifecycle.evidence_dir(self.store, project)
+        papers, decisions, extractions = [], {}, []
+        readings = [("10", "Circulation", ""), ("11", "Cardiac output", ""),
+                    ("20", "Diastolic blood pressure", "Day 14"), ("30", "Circulation", "Day 7")]
+        for pmid, outcome, visit in readings:
+            abstract = f"The study assessed {outcome} in mice."
+            paper = {"pmid": pmid, "digest": pmid + "-v1", "title": "Mouse study " + pmid, "author": "A",
+                     "date": "2020", "journal": "Journal", "abstract": [abstract]}
+            papers.append(paper)
+            decisions[pmid] = {"status": "included", "reason": "Matches criteria.", "by": openai_review.by("test"),
+                               "producer": "EvoLab screening", "version": screening.VERSION, "digest": paper["digest"],
+                               "design": "animal study", "population": "animal"}
+            finding = {"species": "mouse", "cell_system": "", "endpoint": outcome, "intervention": "Combined treatment",
+                       "comparator": "Model group", "time_point": visit, "direction": "unclear", "quote": abstract}
+            extractions.append({**paper, "abstract": abstract, "species": "mouse", "findings": [finding], "confidence": "high",
+                                "status": "extracted", "producer": "EvoLab extraction", "by": openai_review.by("test")})
+        write_json(review / "pubmed.json", {"query": project["query"], "searched_at": "2020-01-01",
+                                           "translation": project["query"], "records": papers})
+        write_json(review / "screening.json", {"query": project["query"], "decisions": decisions})
+        write_json(folder / "evidence.json", {"rows": extractions})
+        return base, project["review_id"], review
+
+    def _full_text_target(self, base, visit):
+        status, review = self.request(base + "/gap")
+        self.assertEqual(status, 200)
+        endpoint = "Diastolic blood pressure"
+        matrix = review["matrix"]
+        row = next(row for row in matrix["rows"] if row["time_point"] == visit)
+        return review["untested"], row["cells"][matrix["columns"].index(endpoint)]
+
+    def test_full_text_receipt_resolves_untimed_gap_without_changing_abstract_extraction(self):
+        base, review_id, _ = self._full_text_review()
+        untested, cell = self._full_text_target(base, "")
+        gap = next(item for item in untested if item["endpoint"] == "Diastolic blood pressure" and not item["time_point"])
+        route = base + "/gap/full-text"
+        abstract_evidence = self.request(base + "/evidence")[1]
+        data = {"gap": gap, "review_id": review_id, "pmid": "10", "locator": "Figure 3F", "timing": "unclear",
+                "note": "The Methods and figure give different assessment times."}
+        status, record = self.request(route, data)
+        self.assertEqual(status, 200)
+        self.assertEqual({key: record[key] for key in ("pmid", "locator", "timing", "note")},
+                         {key: data[key] for key in ("pmid", "locator", "timing", "note")})
+        self.assertEqual(record["by"], "Researcher full-text citation")
+        self.assertEqual(record["digest"], "10-v1")
+        self.assertFalse(record["time_point"])
+        self.assertEqual(self.request(route, data), (200, record))
+        untested, after = self._full_text_target(base, "")
+        self.assertNotIn(gap, untested)
+        self.assertTrue(after["gap_resolved"])
+        self.assertEqual(after["full_text"], [record])
+        self.assertEqual(after["review"]["plan_id"], cell["review"]["plan_id"])
+        self.assertEqual(self.request(base + "/gap/phrase", {"gap": gap})[0], 400)
+        self.assertEqual(self.request(base + "/evidence")[1], abstract_evidence)
+
+    def test_full_text_save_rejects_stale_review_and_unrelated_paper(self):
+        base, review_id, review = self._full_text_review()
+        untested, _ = self._full_text_target(base, "")
+        gap = next(item for item in untested if item["endpoint"] == "Diastolic blood pressure" and not item["time_point"])
+        route = base + "/gap/full-text"
+        data = {"gap": gap, "review_id": review_id, "pmid": "10", "locator": "Figure 3F", "timing": "unclear"}
+        for invalid in ({**data, "review_id": "old"}, {**data, "pmid": "999"}, {**data, "pmid": "30"},
+                        {**data, "locator": " "}, {**data, "timing": "unknown"}, {**data, "timing": "confirmed"},
+                        {**data, "gap": {**gap, "endpoint": "Invented outcome"}}):
+            with self.subTest(invalid=invalid):
+                self.assertEqual(self.request(route, invalid)[0], 400)
+        _, after_failed = self._full_text_target(base, "")
+        self.assertFalse(after_failed.get("full_text"))
+        self.assertEqual(self.request(route, data)[0], 200)
+        # A PubMed revision invalidates the saved source, while a second paper keeps the comparison in the matrix.
+        snapshot = read_json(review / "pubmed.json")
+        next(paper for paper in snapshot["records"] if paper["pmid"] == "10")["digest"] = "10-v2"
+        write_json(review / "pubmed.json", snapshot)
+        untested, after_revision = self._full_text_target(base, "")
+        self.assertIn(gap, untested)
+        self.assertFalse(after_revision.get("full_text"))
+
+    def test_full_text_receipt_needs_matching_confirmed_time_for_an_exact_visit(self):
+        base, review_id, _ = self._full_text_review()
+        untested, _ = self._full_text_target(base, "Day 7")
+        gap = next(item for item in untested if item["endpoint"] == "Diastolic blood pressure" and item["time_point"] == "Day 7")
+        route = base + "/gap/full-text"
+        data = {"gap": gap, "review_id": review_id, "pmid": "20", "locator": "Figure 4B"}
+        for timing in ({"timing": "unclear"}, {"timing": "confirmed", "time_point": "Day 9"}):
+            with self.subTest(timing=timing):
+                status, saved = self.request(route, {**data, **timing})
+                self.assertEqual(status, 200)
+                untested, after = self._full_text_target(base, "Day 7")
+                self.assertIn(gap, untested)
+                self.assertFalse(after.get("gap_resolved"))
+                self.assertEqual(after["full_text"], [saved])
+        status, confirmed = self.request(route, {**data, "timing": "confirmed", "time_point": "day 7"})
+        self.assertEqual(status, 200)
+        untested, after = self._full_text_target(base, "Day 7")
+        self.assertNotIn(gap, untested)
+        self.assertTrue(after["gap_resolved"])
+        self.assertEqual(after["full_text"], [confirmed])
+
     def test_gap_to_locked_design_and_seeded_cohort_download(self):
         base = self.project()
         _, project = self.request(base + "/ask/confirm", {"fields": self.fields, "query": "sleep AND memory"})

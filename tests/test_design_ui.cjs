@@ -53,6 +53,21 @@ test("a new design starts with a comparison selected in Know, without a dropdown
   assert.doesNotMatch(selected, /<select/);
 });
 
+test("a full-text receipt closes a new proposal while a saved design can still open", () => {
+  const review = {plan_id:"a", priority:"check", related_pmids:["1"]};
+  const matrix = {columns:["Outcome"], rows:[{intervention:"Treatment", cells:[{count:0, gap_resolved:true, review}]}]};
+  assert.equal(ctx.designChoices(matrix).check.length, 0);
+  const choices = ctx.designChoices(matrix, new Set([draft.plan_id])).check;
+  assert.equal(ctx.initialDesignChoice(choices,state,{},"a").editing,draft);
+  const locked = {versions:[{design:a}],draft:null,candidates:[]};
+  assert.equal(ctx.initialDesignChoice(choices,locked,{},"a").editing,a);
+
+  const card = ctx.designComparisonCard({id:"project", stages:{know:{status:"done"}}}, choices[0], false, "");
+  assert.match(card, /Full-text evidence has been recorded/);
+  assert.match(card, /#research\/project\/know\/a/);
+  assert.doesNotMatch(card, /Propose designs|OpenAI/);
+});
+
 test("Design presents the near-replication and planned sample size outside the protocol drawer", () => {
   const design = {
     ...a, title:"Study design", question:"Measure the outcome", layout:"factorial_2x2",

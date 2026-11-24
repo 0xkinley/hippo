@@ -502,12 +502,16 @@ class _ReviewGuide:
                 return result("check", reason + " Some supporting extractions have low or unknown confidence.",
                               closest | row_papers, first, "Verify the source passages before using these extractions.", search,
                               visit_alias=visit_alias)
+            if visit_alias:
+                review = result("check", reason, closest, first, search, record, visit_alias=True)
+                # Existing reading plans and designs already reference the old Explore plan ID.
+                return {**review, "_plan_priority": "explore"}
             opportunity = None
             if components:
                 opportunity = "Papers measured the outcome for each exposure separately. This review found no result for them together."
-            elif not visit_alias and (closest - row_papers) & self.clear:
+            elif (closest - row_papers) & self.clear:
                 opportunity = "Other papers measured this outcome under similar conditions. This review found no result for this exact comparison."
-            return result("explore", reason, closest, first, search, record, opportunity=opportunity, visit_alias=visit_alias)
+            return result("explore", reason, closest, first, search, record, opportunity=opportunity)
         if related:
             return result("defer", "The reviewed abstracts report this outcome for the same species or cell system in more distant comparisons.",
                           related, "Compare the groups and timing in the cited papers with the selected comparison.", search, record)
@@ -558,9 +562,11 @@ def gap_map(rows, trials=(), geo=(), included_pmids=None):
             papers = sorted(set().union(*directions.values()))
             observed = list(directions)
             direction = observed[0] if len(observed) == 1 else ("mixed" if observed else "empty")
-            cells.append({"count": len(papers), "direction": direction, "pmids": papers,
-                          "review": guide.cell(key, endpoint, endpoints, candidates.get(key), papers)})
+            review = guide.cell(key, endpoint, endpoints, candidates.get(key), papers)
+            cells.append({"count": len(papers), "direction": direction, "pmids": papers, "review": review})
             if not papers:
+                if review.get("visit_alias"):
+                    continue
                 if key not in candidates:
                     untested.append(entry)
                 elif endpoint in candidates[key]:

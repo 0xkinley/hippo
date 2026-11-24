@@ -17,8 +17,13 @@ def current_evidence(store, project):
     return folder, rows
 
 
-def design_context(folder, rows):
-    matrix = evidence.gap_map(rows)["matrix"]
+def design_context(folder, rows, *, full_text_folder=None):
+    report = evidence.gap_map(rows)
+    if full_text_folder is not None:
+        from . import full_text_evidence
+
+        full_text_evidence.apply(report, full_text_folder, rows)
+    matrix = report["matrix"]
     opportunity_plan.attach(folder, matrix)
     return matrix
 
@@ -45,12 +50,24 @@ def proposal_status(folder):
 def start_proposal(store, project, payload):
     identifier = project["id"]
     _finished_review(store, identifier)
-    folder, rows = current_evidence(store, project)
-    matrix = design_context(folder, rows)
     plan_id = payload.get("plan_id")
-    if not any(cell["review"].get("plan_id") == plan_id and plan_id
-               for row in matrix["rows"] for cell in row["cells"]):
-        raise ValueError("Choose a current opportunity from the evidence map.")
+
+    def checked_evidence(current):
+        folder, rows = current_evidence(store, current)
+        matrix = design_context(folder, rows, full_text_folder=lifecycle.evidence_dir(store, current))
+        cell = next((cell for row in matrix["rows"] for cell in row["cells"]
+                     if plan_id and cell["review"].get("plan_id") == plan_id), None)
+        if cell is None:
+            raise ValueError("Choose a current opportunity from the evidence map.")
+        if cell.get("gap_resolved"):
+            raise ValueError("This comparison has a full-text citation. Open Know to review the source.")
+        return folder, rows, matrix
+
+    def recheck():
+        _, latest_rows, _ = checked_evidence(lifecycle.load(store, identifier))
+        return latest_rows
+
+    folder, rows, matrix = checked_evidence(project)
     file = folder / "design-job.json"
     with file_lock(folder / "design-job.lock", blocking=True):
         owner = file_lock(folder / "design-worker.lock")
@@ -69,8 +86,7 @@ def start_proposal(store, project, payload):
             write_json(file, job)
             def run():
                 try:
-                    state = experiment_design.propose(store, identifier, payload, matrix, rows,
-                        recheck=lambda: current_evidence(store, lifecycle.load(store, identifier))[1])
+                    state = experiment_design.propose(store, identifier, payload, matrix, rows, recheck=recheck)
                     done = {"status": "done", "message": state["notice"] or "Candidate designs are ready."}
                 except Exception as error:
                     done = {"status": "error", "message": str(error) if isinstance(error, ValueError)

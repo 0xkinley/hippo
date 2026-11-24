@@ -22,7 +22,7 @@ def attach(folder, matrix):
             review = cell["review"]
             if review["priority"] not in {"explore", "check", "defer"}:
                 continue
-            key = [context, row.get("derived", False), endpoint, review["priority"],
+            key = [context, row.get("derived", False), endpoint, review.get("_plan_priority", review["priority"]),
                    review["steps"], sorted(review["related_pmids"])]
             plan_id = hashlib.sha256(json.dumps(key, ensure_ascii=False).encode()).hexdigest()
             review.update(plan_id=plan_id, completed=saved.get(plan_id, []))
