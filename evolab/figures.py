@@ -162,7 +162,7 @@ def _panel_legend(outcome, groups, visits, summaries, letter, median, longitudin
     return " ".join(filter(None, lines))
 
 
-def render(analysis, outcomes=None, *, annotate=False):
+def render(analysis, outcomes=None, *, annotate=False, figure_number=1):
     """Return editable SVG, 300 dpi PNG, PDF and a UTF-8 legend for one to four outcomes."""
     from matplotlib import rc_context
     from matplotlib.backends.backend_agg import FigureCanvasAgg
@@ -176,6 +176,8 @@ def render(analysis, outcomes=None, *, annotate=False):
         raise ValueError("Choose one to four distinct outcomes from this analysis.")
     if type(annotate) is not bool:
         raise ValueError("Choose whether to annotate the figure.")
+    if type(figure_number) is not int or figure_number < 1:
+        raise ValueError("Use a positive manuscript figure number.")
     data_kind = analysis.get("data_kind")
     if not isinstance(data_kind, str) or data_kind not in _STAMP:
         raise ValueError("The analysis needs a recognised data source before exporting figures.")
@@ -191,7 +193,7 @@ def render(analysis, outcomes=None, *, annotate=False):
         figure = Figure(figsize=(4.4 * cols, .5 + 3.4 * rows), layout="constrained", facecolor="white")
         FigureCanvasAgg(figure)
         axlist = figure.subplots(rows, cols, squeeze=False).flat
-        figure.suptitle(f"Figure 1  ·  {stamp}", color="#9C2824" if data_kind != "real" else "#252733",
+        figure.suptitle(f"Figure {figure_number}  ·  {stamp}", color="#9C2824" if data_kind != "real" else "#252733",
                         fontweight="bold", fontsize=11)
         descriptions = []
         for index, (name, ax) in enumerate(zip(selection, axlist)):
@@ -200,10 +202,11 @@ def render(analysis, outcomes=None, *, annotate=False):
             descriptions.append(_plot_panel(ax, available[name], groups, analysis.get("time_points", ()), letter, annotate))
         for ax in axlist:
             ax.remove()
-        legend = "\n\n".join((f"Figure 1. {stamp}.", *descriptions)) + "\n"
-        metadata = {"svg": {"Title": f"Figure 1 · {stamp}", "Description": legend, "Date": None},
-                    "png": {"Title": f"Figure 1 · {stamp}", "Description": legend},
-                    "pdf": {"Title": f"Figure 1 · {stamp}", "Subject": legend, "CreationDate": None, "ModDate": None}}
+        legend = "\n\n".join((f"Figure {figure_number}. {stamp}.", *descriptions)) + "\n"
+        title = f"Figure {figure_number} · {stamp}"
+        metadata = {"svg": {"Title": title, "Description": legend, "Date": None},
+                    "png": {"Title": title, "Description": legend},
+                    "pdf": {"Title": title, "Subject": legend, "CreationDate": None, "ModDate": None}}
         result = {"legend": legend.encode()}
         for format_name, info in metadata.items():
             buffer = BytesIO()

@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="/lab.css">
   <link rel="stylesheet" href="/run-kit.css">
   <link rel="stylesheet" href="/clinical-design.css">
+  <link rel="stylesheet" href="/write.css">
   <script src="/methods.js" defer></script>
   <script src="/review.js" defer></script>
   <script src="/evo.js" defer></script>
@@ -25,6 +26,9 @@
   <script src="/dox-ef.js" defer></script>
   <script src="/lab.js" defer></script>
   <script src="/run-kit.js" defer></script>
+  <script src="/write.js" defer></script>
+  <script src="/demo-tour.js" defer></script>
+  <script src="/privacy.js" defer></script>
   <script src="/app.js" defer></script>
   <script src="/multisite.js" defer></script>
 </head>
@@ -61,10 +65,30 @@
   </div>
   <main>
     <div id="notice" role="status" hidden></div>
+    <p id="background-status" role="status"></p>
     <div id="content" class="content" aria-live="off">
       <p class="loading">Loading the lab…</p>
     </div>
   </main>
+  <footer class="site-footer">
+    <p>For research use only. Do not use for clinical decisions. Check AI output before relying on it.</p>
+    <nav aria-label="Support">
+      <a href="#privacy">Privacy and data</a>
+      <button class="quiet" type="button" data-site-feedback>Feedback</button>
+    </nav>
+  </footer>
+
+  <dialog id="feedback-dialog" aria-labelledby="feedback-heading">
+    <form>
+      <div class="dialog-head"><h2 id="feedback-heading">What could EvoLab do better?</h2><button class="close" type="button"
+        data-close="feedback-dialog" aria-label="Close">×</button></div>
+      <label>Your feedback<textarea name="comment" rows="4" maxlength="2000" required></textarea></label>
+      <p class="form-hint">Your comment and the current page are saved in the workspace.</p>
+      <p class="form-error" role="alert"></p>
+      <footer class="dialog-actions"><button type="button" class="quiet" data-close="feedback-dialog">Cancel</button>
+        <button type="submit" class="primary">Save feedback</button></footer>
+    </form>
+  </dialog>
 
   <dialog id="question-dialog" aria-labelledby="question-heading">
     <form id="question-form">

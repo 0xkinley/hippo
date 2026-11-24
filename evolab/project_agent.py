@@ -36,6 +36,17 @@ def _overview_step(store, project):
                      "Confirm who you are studying, what you will measure and which words to search.")
     if project.get("study_type") == study_types.CLINICAL:
         return _clinical_plan_step(project, "project")
+    versions = (project.get("experiment_design") or {}).get("versions") or []
+    if versions and any(run.get("fingerprint") == versions[-1]["fingerprint"] and run.get("data_kind") == "real"
+                        for run in project.get("lab_runs", [])):
+        if stages["write"]["status"] == "done":
+            return _step("export-manuscript", "write", "Open manuscript downloads",
+                         "Your sections are accepted. Open the manuscript to download a copy.")
+        return _step("write-manuscript", "write", "Write your manuscript",
+                     "Start with figures and the saved analysis. Review and accept each section as you go.")
+    if project.get("demo") and project.get("lab_runs"):
+        return _step("write-practice-manuscript", "write", "Open the practice manuscript",
+                     "Explore the writing workflow with the generated demo. Include observed data in a real Results section.")
     if stages["know"]["status"] != "done":
         return _step("evidence", "know", "Open the evidence search",
                      "The search still has work to do. Check the terms, progress and any papers needing attention.")
@@ -171,6 +182,12 @@ def suggest(store, project, page="project"):
     overview = _overview_step(store, project)
     if page == "project":
         return overview
+    if page == "write":
+        if overview["stage"] == "write":
+            return _step("check-manuscript", None, "", "Review the draft from figures to references. Accept sections after checking their sources.")
+        if project.get("study_type") != study_types.CLINICAL and (project.get("experiment_design") or {}).get("versions"):
+            return _step("analyse-first", "analyse", "Open Analyse", "A saved analysis provides the figures and statistics for Write.")
+        return _step("return-to-project", "project", "Open the project", "Review the work still needed before drafting a manuscript.")
     if page == "ask":
         if project.get("confirmed_at"):
             return _step("open-know", "know", "Open the evidence review",

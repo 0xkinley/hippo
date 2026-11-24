@@ -41,9 +41,11 @@ def _folder(store, project):
     return lifecycle.project_dir(store, project["id"])
 
 
-def _kind(kind):
+def _kind(kind, *, practice=False):
     if kind not in DATA_KINDS:
         raise ValueError("Choose real measurements or synthetic practice data.")
+    if practice and kind != "synthetic":
+        raise ValueError("Use synthetic measurements in the practice project.")
     return kind
 
 
@@ -125,7 +127,8 @@ def inspect(store, project, payload):
     from . import lab_data
 
     version = _required_version(store, project, payload.get("fingerprint"))
-    preview = lab_data.inspect(version, _sources(payload), _kind(payload.get("data_kind")),
+    kind = _kind(payload.get("data_kind"), practice=project.get("demo") is True)
+    preview = lab_data.inspect(version, _sources(payload), kind,
                                kit_lookup=_kit_upload_lookup(store, project, version))
     return {key: value for key, value in preview.items() if key not in ("rows", "animals")}
 
@@ -148,7 +151,7 @@ def confirm(store, project, payload):
     from . import lab_data
 
     version = _required_version(store, project, payload.get("fingerprint"))
-    kind = _kind(payload.get("data_kind"))
+    kind = _kind(payload.get("data_kind"), practice=project.get("demo") is True)
     dataset = lab_data.confirm(version, _sources(payload), kind, payload.get("digest"), payload.get("acknowledged", []),
                                kit_lookup=_kit_upload_lookup(store, project, version))
     observed = _observed_time(payload.get("observed_at")) if kind == "real" else None
@@ -358,6 +361,7 @@ def run(store, project, payload):
 
     version = _required_version(store, project, payload.get("fingerprint"))
     _, data = _get(store, project, "datasets", "lab_datasets", payload.get("dataset_id"))
+    _kind(data["data_kind"], practice=project.get("demo") is True)
     if data["fingerprint"] != version["fingerprint"]:
         raise ValueError("These data belong to another locked design version.")
     result = lab_analysis.analyse(version["design"], data, study_type=project.get("study_type", study_types.DEFAULT),

@@ -23,8 +23,15 @@ function lcStages(p) {
   return p.study_flow.stages;
 }
 
+function hasWriteAnalysis(p) {
+  const lock = p.experiment_design?.versions?.at(-1);
+  return p.study_flow.analyse_available && !!lock &&
+    p.lab_runs?.some(run => run.fingerprint === lock.fingerprint && (run.data_kind === "real" || run.data_kind === "synthetic"));
+}
+
 function nextStage(p) {
   if (p.study_type === "clinical_retrospective" && p.stages.design?.status === "in progress") return "design";
+  if (p.demo && hasWriteAnalysis(p)) return p.stages.write?.status === "done" ? undefined : "write";
   const dataStarted = ["in progress", "done"].includes(p.stages.analyse?.status);
   return Object.keys(lcStages(p)).find(key => p.stages[key].status !== "done" &&
     (key !== "simulate" || p.study_flow.simulate && !dataStarted));
@@ -180,7 +187,7 @@ function journeyView(p, summary = {}) {
   const next = nextStage(p);
   const stages = lcStages(p);
   const clinical = p.study_type === "clinical_retrospective";
-  const comesLater = key => key === "analyse" && !p.study_flow.analyse_available || key === "write" || key === "design" && !p.study_flow.design_available ||
+  const comesLater = key => (key === "analyse" || key === "write") && !p.study_flow.analyse_available || key === "design" && !p.study_flow.design_available ||
     key === "simulate" && !p.study_flow.simulate;
   const progress = !next ? "All stages complete" : comesLater(next) ? "Next stage · " + stages[next].name + " (coming soon)" :
     "Current stage · " + stages[next].name;
@@ -191,7 +198,7 @@ function journeyView(p, summary = {}) {
     const coming = comesLater(key);
     const accessible = !coming && (key === "ask" || key === "know" && p.confirmed_at ||
       key === "design" && designReady ||
-      (key === "simulate" || key === "analyse") && design);
+      (key === "simulate" || key === "analyse") && design || key === "write" && hasWriteAnalysis(p));
     const current = key === next && !coming;
     const status = coming ? "Coming soon" : p.stages[key].status === "done" ? "Done" :
       current ? "Current step" : accessible ? "Ready" : "Up next";
@@ -217,9 +224,11 @@ function journeyView(p, summary = {}) {
   const pieces = p.pieces.length ? '<details class="lc-disclosure lc-project-pieces"><summary>Linked research</summary><ul class="recent">' +
     p.pieces.map(piece => pieceRow(piece, p)).join("") + '</ul></details>' : '';
   return lcHeader(p, p.question, "project", progress) +
+    (p.demo ? '<p class="lab-stamp" data-source="synthetic">SYNTHETIC · practice project</p>' : '') +
     '<section class="lc-level-map" data-evo-anchor aria-label="Project stages"><ol>' + cards + '</ol></section>' +
     (design || p.study_type === "clinical_retrospective" ? '<div data-run-kit></div>' : '') +
-    (receipts || plan ? '<section class="lc-project-receipts" aria-label="Project findings and design">' + receipts + plan + '</section>' : '') + pieces;
+    (receipts || plan ? '<section class="lc-project-receipts" aria-label="Project findings and design">' + receipts + plan + '</section>' : '') +
+    pieces + '<p><a class="quiet" href="#privacy/' + encodeURIComponent(p.id) + '">Project data controls</a></p>';
 }
 
 function askView(p, job) {
@@ -519,14 +528,18 @@ async function openLifecycle(id, stage) {
       }
     } else if (stage === "analyse" && p.study_flow.analyse_available) {
       await openLabStage(p, live);
-    } else if (stage === "analyse" || stage === "write") {
-      const message = stage === "analyse" ? "Analysis tools are coming soon." : "Manuscript drafting is coming soon.";
-      content.innerHTML = lcHeader(p, message, stage) + '<a class="primary" href="' + lcHref(p.id) + '">Return to your project</a>';
+    } else if (stage === "write") {
+      await openWriteStage(p, live);
+    } else if (stage === "analyse") {
+      content.innerHTML = lcHeader(p, "Analysis tools are coming soon.", stage) +
+        '<a class="primary" href="' + lcHref(p.id) + '">Return to your project</a>';
     } else {
       const findings = p.review_id ? await api(path + "/findings").catch(() => ({})) : {};
       if (live()) content.innerHTML = journeyView(p, findings);
     }
     if (live()) {
+      if (p.demo) content.querySelector(".lc-crumb")?.insertAdjacentHTML("beforeend",
+        '<a class="quiet" href="#tour">Back to the practice tour</a>');
       mountEvo(p, stage, live);
       if (content.querySelector("[data-run-kit]")) mountRunKit(p, live);
     }

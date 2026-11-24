@@ -6,6 +6,7 @@ import io
 import math
 import random
 import re
+import struct
 import textwrap
 from datetime import date, datetime, timedelta, timezone
 from xml.etree import ElementTree
@@ -332,7 +333,39 @@ def _clean_text(text):
     return re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]", "", str(text))
 
 
-def _docx(title, sections):
+def _document_image(paragraph, identifier, title, png):
+    namespaces = {
+        "w": _DOC_NS, "wp": "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing",
+        "a": "http://schemas.openxmlformats.org/drawingml/2006/main",
+        "pic": "http://schemas.openxmlformats.org/drawingml/2006/picture",
+    }
+
+    def child(parent, name, attrs=None):
+        prefix, tag = name.split(":")
+        return ElementTree.SubElement(parent, f"{{{namespaces[prefix]}}}{tag}", attrs or {})
+
+    width, height = struct.unpack(">II", png[16:24])
+    scale = min(6.5 * 914400 / width, 6 * 914400 / height)
+    size = {"cx": str(round(width * scale)), "cy": str(round(height * scale))}
+    inline = child(child(child(paragraph, "w:r"), "w:drawing"), "wp:inline")
+    child(inline, "wp:extent", size)
+    child(inline, "wp:docPr", {"id": str(identifier), "name": _clean_text(title), "descr": _clean_text(title)})
+    graphic = child(child(inline, "a:graphic"), "a:graphicData", {"uri": namespaces["pic"]})
+    picture = child(graphic, "pic:pic")
+    properties = child(picture, "pic:nvPicPr")
+    child(properties, "pic:cNvPr", {"id": "0", "name": _clean_text(title)})
+    child(properties, "pic:cNvPicPr")
+    fill = child(picture, "pic:blipFill")
+    child(fill, "a:blip", {f"{{{_WORD_REL.rstrip('/')}}}embed": f"rId{identifier}"})
+    child(child(fill, "a:stretch"), "a:fillRect")
+    shape = child(picture, "pic:spPr")
+    transform = child(shape, "a:xfrm")
+    child(transform, "a:off", {"x": "0", "y": "0"})
+    child(transform, "a:ext", size)
+    child(child(shape, "a:prstGeom", {"prst": "rect"}), "a:avLst")
+
+
+def _docx(title, sections, *, figures=(), manuscript=False):
     def w(tag):
         return f"{{{_DOC_NS}}}{tag}"
 
@@ -340,14 +373,31 @@ def _docx(title, sections):
     body = ElementTree.SubElement(document, w("body"))
     paragraphs = [(title, 40)]
     for heading, values in sections:
-        paragraphs.append((heading, 28))
+        if heading:
+            paragraphs.append((heading, 28))
+        if heading == "Figures":
+            for index, figure in enumerate(figures, 1):
+                paragraphs.append((None, (index, figure)))
+                paragraphs.extend((line, 0) for line in figure["legend"].splitlines() if line.strip())
         paragraphs.extend((value, 0) for value in values)
     for text, size in paragraphs:
         p = ElementTree.SubElement(body, w("p"))
-        if size:
+        if text is None:
+            index, figure = size
+            properties = ElementTree.SubElement(p, w("pPr"))
+            ElementTree.SubElement(properties, w("keepNext"))
+            ElementTree.SubElement(properties, w("jc"), {w("val"): "center"})
+            _document_image(p, index, figure["title"], figure["png"])
+            continue
+        if size or manuscript:
             props = ElementTree.SubElement(p, w("pPr"))
-            ElementTree.SubElement(props, w("keepNext"))
-            ElementTree.SubElement(props, w("outlineLvl"), {w("val"): "0" if size == 28 else "9"})
+            if size:
+                ElementTree.SubElement(props, w("keepNext"))
+            if manuscript:
+                ElementTree.SubElement(props, w("spacing"), {w("before"): "130" if size == 28 else "0",
+                                                             w("after"): "90", w("line"): "268", w("lineRule"): "auto"})
+            if size:
+                ElementTree.SubElement(props, w("outlineLvl"), {w("val"): "0" if size == 28 else "9"})
         run = ElementTree.SubElement(p, w("r"))
         if size:
             props = ElementTree.SubElement(run, w("rPr"))
@@ -359,16 +409,27 @@ def _docx(title, sections):
     margins = dict.fromkeys(("top", "bottom", "left", "right"), "1080")
     margins.update(header="360", footer="360", gutter="0")
     ElementTree.SubElement(section, w("pgMar"), {w(edge): offset for edge, offset in margins.items()})
+    extra_types = '<Default Extension="png" ContentType="image/png"/>' if figures else ''
     content = (
         f'<Types xmlns="{_PACK_CONTENT}"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
-        '<Default Extension="xml" ContentType="application/xml"/>'
+        f'<Default Extension="xml" ContentType="application/xml"/>{extra_types}'
         '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>'
         '</Types>'
     )
     links = (f'<Relationships xmlns="{_PACK_REL}"><Relationship Id="rId1" Type="{_WORD_REL}officeDocument" '
              'Target="word/document.xml"/></Relationships>')
+    assets = []
+    if figures:
+        image_links = []
+        for index, figure in enumerate(figures, 1):
+            path = f"media/figure-{index}.png"
+            assets.append((f"word/{path}", figure["png"]))
+            image_links.append(f'<Relationship Id="rId{index}" Type="{_WORD_REL}image" Target="{path}"/>')
+        assets.append(("word/_rels/document.xml.rels",
+                       f'<Relationships xmlns="{_PACK_REL}">{"".join(image_links)}</Relationships>'))
     return _archive([("[Content_Types].xml", content), ("_rels/.rels", links),
-                     ("word/document.xml", ElementTree.tostring(document, encoding="utf-8", xml_declaration=True))])
+                     ("word/document.xml", ElementTree.tostring(document, encoding="utf-8", xml_declaration=True)),
+                     *assets])
 
 
 def _pdf(title, sections):

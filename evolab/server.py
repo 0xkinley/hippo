@@ -8,12 +8,12 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from tempfile import NamedTemporaryFile
-from urllib.parse import unquote, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
-from . import lifecycle, study_types
+from . import hosting, lifecycle, request_jobs, study_types
 from .evolution import POLICIES
 from .research import create_project, run_project
-from .storage import file_lock, read_json, research_package, sha256
+from .storage import QuotaExceeded, file_lock, read_json, research_package, sha256
 
 UI = Path(__file__).parent / "ui"
 STATIC = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
@@ -29,20 +29,23 @@ STATIC = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascri
           "/evo.js": ("evo.js", "text/javascript"),
           "/lab.js": ("lab.js", "text/javascript"), "/lab.css": ("lab.css", "text/css"),
           "/run-kit.js": ("run-kit.js", "text/javascript"), "/run-kit.css": ("run-kit.css", "text/css"),
+          "/write.js": ("write.js", "text/javascript"), "/write.css": ("write.css", "text/css"),
+          "/demo-tour.js": ("demo-tour.js", "text/javascript"), "/privacy.js": ("privacy.js", "text/javascript"),
           "/lifecycle.js": ("lifecycle.js", "text/javascript"), "/lifecycle.css": ("lifecycle.css", "text/css")}
 
 
-def serve(store, port):
+def serve(store, port, *, hosting_options=None):
+    host = hosting.Hosting(store, port, **(hosting_options or {}))
     jobs = {}
     lock = threading.Lock()
 
-    def launch(project_id, task=None):
+    def launch(workspace, project_id, task=None):
+        key = workspace.root, project_id
         with lock:
-            if project_id in jobs and jobs[project_id].is_alive():
+            if key in jobs and jobs[key].is_alive():
                 return
-            job = threading.Thread(target=task or partial(run_project, store, project_id), daemon=True)
-            jobs[project_id] = job
-            job.start()
+            jobs[key] = hosting.start_worker(workspace, task or partial(run_project, workspace, project_id),
+                                             name="study-" + project_id)
 
     class Handler(BaseHTTPRequestHandler):
         def send(self, data, content_type, status=200, filename=None):
@@ -59,8 +62,17 @@ def serve(store, port):
         def json_response(self, data, status=200):
             self.send(json.dumps(data, allow_nan=False).encode(), "application/json; charset=utf-8", status)
 
+        def process(self, label, work, *, always=False):
+            if always or self.request_context.policy.access or self.headers.get("X-EvoLab-Async") == "1":
+                parts = unquote(urlsplit(self.path).path).strip("/").split("/")
+                owner = parts[2] if len(parts) > 3 and parts[:2] == ["api", "research-projects"] else None
+                job = request_jobs.start(self.store, label, work, research_project=owner)
+                self.json_response({"background_job": job}, HTTPStatus.ACCEPTED)
+            else:
+                self.json_response(work())
+
         def project_file(self, state, filename):
-            project = store.project_dir(state["id"])
+            project = self.store.project_dir(state["id"])
             if filename == "package.zip":
                 self.send(research_package(project), "application/zip", filename=f"evolab-{state['id']}.zip")
                 return
@@ -69,7 +81,7 @@ def serve(store, port):
 
                 if not (project / "publication" / "publication.json").exists():
                     raise FileNotFoundError(filename)
-                self.send(bundle(store, state["id"]), "application/zip", filename=f"evolab-{state['id']}-publication.zip")
+                self.send(bundle(self.store, state["id"]), "application/zip", filename=f"evolab-{state['id']}-publication.zip")
                 return
             supported = {
                 "report.md", "manifest.json", "verification.json", "workflow.json", "hypotheses.json",
@@ -85,19 +97,15 @@ def serve(store, port):
 
         def state_with_job(self, state):
             with lock:
-                job = jobs.get(state["id"])
+                job = jobs.get((self.store.root, state["id"]))
                 active = job is not None and job.is_alive()
             if state.get("kind") == "multisite" and state["status"] == "completed":
-                analysis = store.project_dir(state["id"]) / "delong.json"
+                analysis = self.store.project_dir(state["id"]) / "delong.json"
                 if analysis.is_file():
                     state = {**state, "delong": read_json(analysis)}
             return {**state, "job_active": active}
 
         def dispatch(self, method):
-            host = self.headers.get("Host", "")
-            if host not in ("localhost", "127.0.0.1", f"localhost:{port}", f"127.0.0.1:{port}"):
-                self.json_response({"error": "Use the local workspace address."}, HTTPStatus.FORBIDDEN)
-                return
             path = unquote(urlsplit(self.path).path)
             parts = path.strip("/").split("/")
             if method == "GET" and path in STATIC:
@@ -105,17 +113,29 @@ def serve(store, port):
                 content_type = f"{mime}; charset=utf-8" if mime.startswith("text/") else mime
                 self.send((UI / filename).read_bytes(), content_type)
                 return
+            if method == "GET" and len(parts) == 3 and parts[:2] == ["api", "jobs"]:
+                self.json_response(request_jobs.status(self.store, parts[2]))
+                return
+            if method == "GET" and path == "/api/privacy":
+                self.json_response(self.request_context.privacy())
+                return
+            if method == "POST" and path in {"/api/feedback", "/api/privacy/delete-project", "/api/privacy/delete-all"}:
+                operations = {"/api/feedback": self.request_context.feedback,
+                              "/api/privacy/delete-project": self.request_context.delete_project,
+                              "/api/privacy/delete-all": self.request_context.delete_all}
+                self.json_response(operations[path](self.read_payload()))
+                return
             if parts[:2] == ["api", "research-projects"]:
                 self.research_project(method, parts[2:])
                 return
             if path == "/api/projects":
                 if method == "GET":
-                    self.json_response([self.state_with_job(state) for state in store.list()])
+                    self.json_response([self.state_with_job(state) for state in self.store.list()])
                 else:
                     payload = self.read_payload()
                     parent = payload.get("research_project")
                     if parent:
-                        lifecycle.load(store, parent)
+                        lifecycle.load(self.store, parent)
                     state, task = self.create_study(payload)
                     if parent:
                         plan = state.get("plan") or {}
@@ -123,14 +143,14 @@ def serve(store, port):
                         pieces.extend(("dataset", row["dataset"]) for row in (plan.get("basket") or {}).get("sources", []))
                         if plan.get("dataset"):
                             pieces.append(("dataset", plan["dataset"]))
-                        lifecycle.add_pieces(store, parent, pieces)
-                    launch(state["id"], task)
+                        lifecycle.add_pieces(self.store, parent, pieces)
+                    launch(self.store, state["id"], task)
                     self.json_response(self.state_with_job(state), HTTPStatus.ACCEPTED)
                 return
             if path in ("/api/scientist", "/api/memory") and method == "GET":
                 from . import memory
 
-                self.json_response(memory.scientist(store) if path == "/api/scientist" else memory.findings(store))
+                self.json_response(memory.scientist(self.store) if path == "/api/scientist" else memory.findings(self.store))
                 return
             if len(parts) == 4 and parts[:3] == ["api", "research", "upload"] and method == "POST":
                 from . import tabular
@@ -139,35 +159,36 @@ def serve(store, port):
                 length = int(self.headers.get("Content-Length", "0"))
                 if not 1 <= length <= tabular.MAX_BYTES:
                     raise ValueError("Upload a CSV between 1 byte and 64 MiB.")
-                self.json_response(tabular.upload(store, parts[3], self.rfile.read(length)))
+                self.json_response(tabular.upload(self.store, parts[3], self.rfile.read(length)))
                 return
             if path == "/api/research/suggest" and method == "POST":
                 from . import datasources
 
                 payload = self.read_payload()
-                self.json_response(datasources.suggest(payload.get("question", ""), payload.get("use_ai", True) is True))
+                self.process("Finding datasets", partial(datasources.suggest, payload.get("question", ""),
+                                                        payload.get("use_ai", True) is True))
                 return
             if path == "/api/research/source-fit" and method == "POST":
                 from .source_fit import assess
 
                 data = self.read_payload()
-                self.json_response(assess(store, data.get("datasets"), str(data.get("question", "")), data.get("target")))
+                self.json_response(assess(self.store, data.get("datasets"), str(data.get("question", "")), data.get("target")))
                 return
             if len(parts) == 4 and parts[:3] == ["api", "research", "sources"] and method == "GET":
                 from .tabular import profile
 
-                self.json_response(profile(store, parts[3]))
+                self.json_response(profile(self.store, parts[3]))
                 return
             if path == "/api/research/fetch" and method == "POST":
                 from . import datasources
 
-                self.json_response(datasources.fetch(store, self.read_payload().get("openml_id")))
+                self.process("Downloading a public dataset", partial(datasources.fetch, self.store, self.read_payload().get("openml_id")))
                 return
             if path == "/api/research/sources" and method == "GET":
                 from . import tabular
 
                 sources = []
-                for file in sorted(tabular.data_dir(store).glob("*.json")):
+                for file in sorted(tabular.data_dir(self.store).glob("*.json")):
                     metadata = read_json(file)
                     sources.append({"dataset": file.stem, "name": (metadata.get("source") or {}).get("name") or metadata["filename"]})
                 self.json_response(sources)
@@ -175,7 +196,7 @@ def serve(store, port):
             if path == "/api/research/multisite" and method == "POST":
                 from . import multisite
 
-                self.json_response(multisite.protocol(store, self.read_payload()))
+                self.json_response(multisite.protocol(self.store, self.read_payload()))
                 return
             if path == "/api/research/planner" and method == "GET":
                 from . import ai_planner
@@ -185,23 +206,23 @@ def serve(store, port):
             if path == "/api/research/mapping" and method == "POST":
                 from . import harmonize
 
-                self.json_response(harmonize.inspect(store, self.read_payload()))
+                self.json_response(harmonize.inspect(self.store, self.read_payload()))
                 return
             if path == "/api/research/plan" and method == "POST":
                 from . import tabular
 
-                self.json_response(tabular.draft_plan(store, self.read_payload()))
+                self.process("Preparing the analysis plan", partial(tabular.draft_plan, self.store, self.read_payload()))
                 return
             if parts[:3] == ["api", "research", "review-plans"]:
                 from . import review_plan
 
                 if len(parts) == 3 and method == "GET":
                     chosen = {}
-                    for p in sorted((store.root / "review-plans").glob("*.json")):
+                    for p in sorted((self.store.root / "review-plans").glob("*.json")):
                         plan = read_json(p)
                         if plan.get("research_project"):
                             continue
-                        folder = store.root / "review-plans" / plan.get("protocol_id", p.stem)
+                        folder = self.store.root / "review-plans" / plan.get("protocol_id", p.stem)
                         rank = ((folder / "pubmed.json").is_file(), p.stat().st_mtime)
                         key = plan["question"].strip().casefold()
                         if key not in chosen or rank > chosen[key][0]:
@@ -214,63 +235,67 @@ def serve(store, port):
                     if method == "POST":
                         self.read_payload()
                         self.require_standalone_review(parts[3])
-                        self.json_response(pubmed_review.run(store, parts[3]))
+                        self.process("Searching PubMed", partial(pubmed_review.run, self.store, parts[3]))
                     else:
-                        self.json_response(pubmed_review.view(store, parts[3]))
+                        self.json_response(pubmed_review.view(self.store, parts[3]))
                     return
                 if len(parts) == 5 and parts[4] == "screen" and method == "POST":
                     from . import pubmed_review, screening
 
                     self.read_payload()
                     self.require_standalone_review(parts[3])
-                    screening.run(store, parts[3])
-                    self.json_response(pubmed_review.view(store, parts[3]))
+
+                    def screen():
+                        screening.run(self.store, parts[3])
+                        return pubmed_review.view(self.store, parts[3])
+
+                    self.process("Screening papers", screen)
                     return
                 if len(parts) == 5 and parts[4] == "trials" and method == "GET":
                     from . import trial_results
 
-                    self.json_response(trial_results.find_trials(store, parts[3]))
+                    self.json_response(trial_results.find_trials(self.store, parts[3]))
                     return
                 if len(parts) == 6 and parts[4] == "trial-results" and method == "POST":
                     from . import trial_results
 
                     self.read_payload()
-                    self.json_response(trial_results.import_for_review(store, parts[3], parts[5]))
+                    self.process("Reading posted trial results", partial(trial_results.import_for_review, self.store, parts[3], parts[5]))
                     return
                 if len(parts) == 3 and method == "POST":
                     payload = self.read_payload()
                     parent = payload.get("research_project")
                     if parent:
-                        lifecycle.load(store, parent)
-                    plan = review_plan.draft(store, payload, research_project=parent)
+                        lifecycle.load(self.store, parent)
+                    plan = review_plan.draft(self.store, payload, research_project=parent)
                     if parent:
                         pieces = [("review", plan["id"])]
                         pieces.extend(("dataset", pid) for pid in payload.get("datasets", []))
-                        lifecycle.add_pieces(store, parent, pieces)
+                        lifecycle.add_pieces(self.store, parent, pieces)
                     self.json_response(plan)
                     return
                 if len(parts) == 4 and method == "GET":
-                    self.json_response(review_plan.load(store, parts[3]))
+                    self.json_response(review_plan.load(self.store, parts[3]))
                     return
             if path == "/api/datasets" and method == "GET":
                 from .datasets import status
 
-                self.json_response(status(store.root))
+                self.json_response(status(self.store.root))
                 return
             if len(parts) == 4 and parts[:2] == ["api", "datasets"] and method == "POST":
                 self.attach_file(parts[2], parts[3])
                 return
             if path == "/api/workflows":
                 if method == "POST":
-                    registry = store.activate(self.read_payload().get("version", ""))
+                    registry = self.store.activate(self.read_payload().get("version", ""))
                 else:
-                    registry = store.registry()
+                    registry = self.store.registry()
                 self.json_response({
                     **{key: registry[key] for key in ("active", "versions", "history")}, "policies": POLICIES,
                 })
                 return
             if parts[:2] == ["api", "projects"] and len(parts) >= 3:
-                state = store.load(parts[2])
+                state = self.store.load(parts[2])
                 if len(parts) == 3 and method == "GET":
                     self.json_response(self.state_with_job(state))
                     return
@@ -278,19 +303,19 @@ def serve(store, port):
                     from .delong import run_saved
 
                     self.read_payload()
-                    self.json_response(run_saved(store, state))
+                    self.json_response(run_saved(self.store, state))
                     return
                 if parts[3:] == ["resume"] and method == "POST":
                     self.read_payload()
                     if state.get("kind") in ("icu", "icu-memory", "research", "multisite"):
                         raise ValueError("Start a new study to create a fresh run.")
-                    launch(state["id"])
+                    launch(self.store, state["id"])
                     self.json_response(self.state_with_job(state), HTTPStatus.ACCEPTED)
                     return
                 if parts[3:] == ["memory"] and method == "GET":
                     from . import memory
 
-                    self.json_response(memory.recall(store, state))
+                    self.json_response(memory.recall(self.store, state))
                     return
                 if parts[3:] == ["publication"]:
                     self.publication(state, method)
@@ -298,7 +323,10 @@ def serve(store, port):
                 if parts[3:] == ["zenodo"] and method == "POST":
                     from . import publish
 
-                    self.json_response(publish.zenodo_draft(store, state["id"], self.read_payload()))
+                    if self.request_context.policy.access:
+                        raise ValueError("Zenodo draft creation is available in a local workspace.")
+                    self.process("Preparing the Zenodo draft", partial(publish.zenodo_draft, self.store,
+                                                                      state["id"], self.read_payload()))
                     return
                 if len(parts) >= 5 and parts[3] == "artifacts" and method == "GET":
                     self.project_file(state, "/".join(parts[4:]))
@@ -308,46 +336,54 @@ def serve(store, port):
         def require_standalone_review(self, review_id):
             from . import review_plan
 
-            plan = review_plan.load(store, review_id)
-            if review_plan.managed_by_know(store, plan):
+            plan = review_plan.load(self.store, review_id)
+            if review_plan.managed_by_know(self.store, plan):
                 raise ValueError("Open this research project's Know stage to run or resume its saved search.")
 
         def research_project(self, method, parts):
             if len(parts) > 1 and parts[1] == "analyse":
                 self.lab_project(method, parts[0], parts[2:])
                 return
+            if len(parts) > 1 and parts[1] == "write":
+                self.write_project(method, parts[0], parts[2:])
+                return
             payload = self.read_payload() if method == "POST" else {}
             if not parts:
                 if method == "POST":
-                    project = lifecycle.create(store, payload.get("question"), payload.get("study_type", study_types.DEFAULT))
+                    project = lifecycle.create(self.store, payload.get("question"), payload.get("study_type", study_types.DEFAULT))
                     self.json_response(lifecycle.present(project), HTTPStatus.CREATED)
                 else:
-                    self.json_response([lifecycle.present(project) for project in lifecycle.projects(store)])
+                    self.json_response([lifecycle.present(project) for project in lifecycle.projects(self.store)])
                 return
             if parts == ["study-types"] and method == "GET":
                 self.json_response(study_types.onboarding())
                 return
+            if parts == ["demo"] and method == "POST":
+                from . import demo_tour
+
+                self.process("Preparing a synthetic practice project", partial(demo_tour.create, self.store))
+                return
             identifier, *action = parts
-            project = lifecycle.load(store, identifier)
-            folder = lifecycle.project_dir(store, identifier)
+            project = lifecycle.load(self.store, identifier)
+            folder = lifecycle.project_dir(self.store, identifier)
             if not action and method == "GET":
                 result = lifecycle.present(project)
             elif action[:1] == ["evo"] and len(action) <= 2 and method == "GET":
                 from . import project_agent
 
                 page = action[1] if len(action) == 2 else "project"
-                result = {"next": project_agent.suggest(store, project, page), "notebook": project_agent.notebook(store, project)}
+                result = {"next": project_agent.suggest(self.store, project, page), "notebook": project_agent.notebook(self.store, project)}
             elif action == ["evo", "approve"] and method == "POST":
                 from . import project_agent
 
-                result = project_agent.approve(store, project, payload)
+                result = project_agent.approve(self.store, project, payload)
             elif action[:1] == ["run-kit"]:
                 from . import run_kit
 
                 if method == "GET" and len(action) == 1:
-                    result = run_kit.state(store, project)
+                    result = run_kit.state(self.store, project)
                 elif method == "GET" and len(action) == 4 and action[1] == "download":
-                    raw, mime = run_kit.download(store, project, action[2], action[3])
+                    raw, mime = run_kit.download(self.store, project, action[2], action[3])
                     self.send(raw, mime, filename=action[3])
                     return
                 elif method == "POST" and len(action) == 2:
@@ -356,56 +392,57 @@ def serve(store, port):
                     operation = operations.get(action[1])
                     if operation is None:
                         raise FileNotFoundError(self.path)
-                    result = operation(store, project, payload)
+                    result = operation(self.store, project, payload)
                     if action[1] in {"start", "retry"}:
                         self.json_response(result, HTTPStatus.ACCEPTED)
                         return
                 else:
                     raise FileNotFoundError(self.path)
             elif len(action) == 2 and action[0] == "stage" and method == "POST":
-                result = lifecycle.present(lifecycle.update_stage(store, identifier, action[1], payload, manual=True))
+                result = lifecycle.present(lifecycle.update_stage(self.store, identifier, action[1], payload, manual=True))
             elif action == ["ask", "draft"] and method == "POST":
-                result = lifecycle.propose(store, identifier)
+                self.process("Drafting the research question", partial(lifecycle.propose, self.store, identifier))
+                return
             elif action == ["ask", "query"] and method == "POST":
                 result = {"query": lifecycle.build_query(payload.get("fields"), project)}
             elif action == ["ask", "confirm"] and method == "POST":
-                result = lifecycle.present(lifecycle.confirm(store, identifier, payload))
+                result = lifecycle.present(lifecycle.confirm(self.store, identifier, payload))
             elif action == ["ask", "rerun"] and method == "POST":
                 from . import know_job
 
-                self.json_response(know_job.start(store, identifier, rerun=payload), HTTPStatus.ACCEPTED)
+                self.json_response(know_job.start(self.store, identifier, rerun=payload), HTTPStatus.ACCEPTED)
                 return
             elif action == ["pieces"] and method == "POST":
-                result = lifecycle.present(lifecycle.add_piece(store, identifier, payload.get("kind"), payload.get("id")))
+                result = lifecycle.present(lifecycle.add_piece(self.store, identifier, payload.get("kind"), payload.get("id")))
             elif len(action) == 2 and action[0] == "screening" and method == "POST":
                 from . import know_job
 
-                result = know_job.set_inclusion(store, identifier, action[1], digest=payload.get("digest"),
+                result = know_job.set_inclusion(self.store, identifier, action[1], digest=payload.get("digest"),
                                                 include=payload.get("include"), note=payload.get("note", ""),
                                                 expected_review=payload.get("review_id"))
             elif action in (["know"], ["know", "start"], ["know", "stop"], ["resources"]):
                 from . import know_job
 
                 if action == ["know"] and method == "GET":
-                    result = know_job.status(store, identifier)
+                    result = know_job.status(self.store, identifier)
                 elif action == ["resources"] and method == "GET":
-                    result = know_job.resources(store, identifier)
+                    result = know_job.resources(self.store, identifier)
                 elif action == ["know", "start"] and method == "POST":
-                    self.json_response(know_job.start(store, identifier), HTTPStatus.ACCEPTED)
+                    self.json_response(know_job.start(self.store, identifier), HTTPStatus.ACCEPTED)
                     return
                 elif action == ["know", "stop"] and method == "POST":
-                    result = know_job.stop(store, identifier)
+                    result = know_job.stop(self.store, identifier)
                 else:
                     raise FileNotFoundError(self.path)
             elif action[:1] == ["design"] and project["study_type"] == study_types.CLINICAL:
                 from . import clinical_design, clinical_power
 
                 if method == "GET" and action == ["design"]:
-                    result = clinical_design.state(store, project)
+                    result = clinical_design.state(self.store, project)
                 elif method == "POST" and action in (["design", "save"], ["design", "lock"]):
-                    result = clinical_design.save(store, identifier, payload, locking=action[-1] == "lock")
+                    result = clinical_design.save(self.store, identifier, payload, locking=action[-1] == "lock")
                 elif method == "POST" and action == ["design", "power"]:
-                    result = clinical_power.estimate(payload, clinical_power.sources(store, project))
+                    result = clinical_power.estimate(payload, clinical_power.sources(self.store, project))
                 else:
                     raise FileNotFoundError(self.path)
             elif action and action[0] in {"design", "simulate"}:
@@ -417,22 +454,22 @@ def serve(store, port):
                 if action[0] == "simulate" and not config["simulate"]:
                     raise ValueError("Virtual mouse simulation is available for lab experiments.")
                 if method == "GET" and action == ["design"]:
-                    result = workflow.design_state(store, project)
+                    result = workflow.design_state(self.store, project)
                 elif method == "GET" and action == ["design", "job"]:
                     result = workflow.proposal_status(folder)
                 elif method == "POST" and action == ["design", "propose"]:
-                    self.json_response(workflow.start_proposal(store, project, payload), HTTPStatus.ACCEPTED)
+                    self.json_response(workflow.start_proposal(self.store, project, payload), HTTPStatus.ACCEPTED)
                     return
                 elif method == "POST" and action in (["design", "save"], ["design", "lock"]):
-                    result = workflow.save_design(store, project, payload, action[-1] == "lock")
+                    result = workflow.save_design(self.store, project, payload, action[-1] == "lock")
                 elif method == "POST" and action == ["design", "power"]:
-                    result = workflow.design_power(store, project, payload)
+                    result = workflow.design_power(self.store, project, payload)
                 elif method == "GET" and action == ["simulate"]:
-                    result = workflow.simulation_state(store, project)
+                    result = workflow.simulation_state(self.store, project)
                 elif action == ["simulate", "dose-response"] and method in ("GET", "POST"):
                     from . import dox_ef_model
 
-                    versions = experiment_design.state(store, identifier)["versions"]
+                    versions = experiment_design.state(self.store, identifier)["versions"]
                     if not versions or workflow.simulation_benchmark(versions[-1]) is None:
                         raise ValueError("Open a locked study that matches the scope of this published benchmark.")
                     summary = dox_ef_model.report()
@@ -442,10 +479,10 @@ def serve(store, port):
                         result = {**summary, "scenario": dox_ef_model.trajectory(
                             summary, 0, summary["schedules"][0]["original_dose"])}
                 elif method == "POST" and action == ["simulate", "measurement"]:
-                    _, rows = workflow.current_evidence(store, project)
+                    _, rows = workflow.current_evidence(self.store, project)
                     result = virtual_mouse.save_measurement(folder, rows, payload)
                 elif method == "POST" and action == ["simulate", "run"]:
-                    result = workflow.simulate(store, project, payload)
+                    result = workflow.simulate(self.store, project, payload)
                 elif method == "POST" and action == ["simulate", "what-if"]:
                     from . import project_agent
 
@@ -453,7 +490,7 @@ def serve(store, port):
                     if via not in ("simulator", "evo"):
                         raise ValueError("Choose a valid virtual mouse tool.")
                     run = project_agent.what_if if via == "evo" else workflow.preview_simulation
-                    result = run(store, project, payload)
+                    result = run(self.store, project, payload)
                 elif method == "GET" and len(action) == 3 and action[:2] == ["simulate", "cohort"]:
                     self.send(workflow.dataset(folder, action[2]), "text/csv; charset=utf-8",
                               filename=f"SIMULATED-virtual-mouse-{action[2]}.csv")
@@ -463,8 +500,8 @@ def serve(store, port):
             elif action in (["evidence"], ["findings"], ["gap"], ["gap", "phrase"], ["gap", "plan"]) or (len(action) == 2 and action[0] == "evidence"):
                 from . import evidence, know_job, opportunity_plan, screening
 
-                know_folder = lifecycle.evidence_dir(store, project)
-                accepted = know_job.included_sources(store, project)
+                know_folder = lifecycle.evidence_dir(self.store, project)
+                accepted = know_job.included_sources(self.store, project)
                 included = {row["pmid"]: row["digest"] for row in accepted}
                 exceptions = {row["pmid"]: {"by": row["by"], "reason": row["reason"],
                                              "original_status": row["original_decision"]["status"]}
@@ -474,7 +511,7 @@ def serve(store, port):
                 if (method == "GET" and len(action) == 1) or wording or checking:
                     rows = evidence.current_rows(know_folder, included)
                     if action[0] == "gap":
-                        sources = know_job.resources(store, identifier, project=project)
+                        sources = know_job.resources(self.store, identifier, project=project)
                         result = evidence.gap_map(rows, trials=sources["trials"], geo=sources["geo"], included_pmids=included)
                         if exceptions:
                             count = len(exceptions)
@@ -488,15 +525,16 @@ def serve(store, port):
                             gap = payload.get("gap")
                             if gap not in result["untested"]:
                                 raise ValueError("Choose an empty comparison from the current evidence map.")
-                            result = gap_wording.cached_phrase(know_folder, gap)
+                            self.process("Describing the evidence gap", partial(gap_wording.cached_phrase, know_folder, gap))
+                            return
                         else:
                             plans = opportunity_plan.attach(know_folder, result["matrix"])
                             if checking:
                                 with file_lock(folder / "project.lock", blocking=True):
-                                    if (lifecycle.load(store, identifier).get("review_id") != project["review_id"] or
+                                    if (lifecycle.load(self.store, identifier).get("review_id") != project["review_id"] or
                                             payload.get("review_id", project["review_id"]) != project["review_id"]):
                                         raise ValueError("This search is no longer active. Reopen Know to review the current evidence.")
-                                    if know_job.status(store, identifier)["status"] != "done":
+                                    if know_job.status(self.store, identifier)["status"] != "done":
                                         raise ValueError("Finish the evidence search to save a reading plan.")
                                     result = opportunity_plan.set_step(know_folder, plans, payload)
                     elif action == ["findings"]:
@@ -510,7 +548,7 @@ def serve(store, port):
                     if payload.get("digest", included[action[1]]) != included[action[1]]:
                         raise ValueError("This paper changed since you opened it. Reload its evidence before editing.")
                     with file_lock(folder / "project.lock", blocking=True):
-                        if (lifecycle.load(store, identifier).get("review_id") != project["review_id"] or
+                        if (lifecycle.load(self.store, identifier).get("review_id") != project["review_id"] or
                                 payload.get("review_id", project["review_id"]) != project["review_id"]):
                             raise ValueError("This search is no longer active. Reopen Know to edit its evidence.")
                         result = evidence.correct(know_folder, action[1], payload.get("fields"), expected_digest=included[action[1]])
@@ -526,9 +564,9 @@ def serve(store, port):
             from . import publish
 
             if method == "POST":
-                self.json_response(publish.build(store, state["id"], self.read_payload()))
+                self.json_response(publish.build(self.store, state["id"], self.read_payload()))
                 return
-            record = store.project_dir(state["id"]) / "publication" / "publication.json"
+            record = self.store.project_dir(state["id"]) / "publication" / "publication.json"
             self.json_response({
                 "reason": publish.eligibility(state), "patient_data": publish.involves_people(state),
                 "zenodo": {"configured": bool(os.environ.get("ZENODO_TOKEN")),
@@ -537,38 +575,36 @@ def serve(store, port):
             })
 
         def require_origin(self):
-            origin = self.headers.get("Origin")
-            if origin and origin != f"http://{self.headers['Host']}":
-                raise ValueError("Use a same-origin request for project changes.")
+            self.request_context.require_origin()
 
         def create_study(self, payload):
             kind = payload.get("study")
             if kind is None:
-                return create_project(store, payload), None
+                return create_project(self.store, payload), None
             if kind == "multisite":
                 from . import multisite
 
-                state = multisite.create(store, payload)
-                return state, partial(multisite.run, store, state["id"])
+                state = multisite.create(self.store, payload)
+                return state, partial(multisite.run, self.store, state["id"])
             if kind == "research":
                 from . import tabular
 
-                state = tabular.create(store, payload)
-                return state, partial(tabular.run, store, state["id"])
+                state = tabular.create(self.store, payload)
+                return state, partial(tabular.run, self.store, state["id"])
             from . import icu, icu_transfer
             from .datasets import DATASETS, status
 
-            if kind not in DATASETS or not status(store.root)[kind]["ready"]:
+            if kind not in DATASETS or not status(self.store.root)[kind]["ready"]:
                 raise ValueError("Attach all files required by the study first.")
-            inputs = store.root / DATASETS[kind]["directory"]
+            inputs = self.store.root / DATASETS[kind]["directory"]
             if kind == "eicu":
-                state = icu.create(store)
-                return state, partial(icu.run, store, inputs, state["id"])
+                state = icu.create(self.store)
+                return state, partial(icu.run, self.store, inputs, state["id"])
             source = payload.get("memory_project")
             if not isinstance(source, str):
                 raise ValueError("Choose an earlier ICU study to supply memory.")
-            state = icu_transfer.create(store, source)
-            return state, partial(icu_transfer.run, store, inputs, state["id"])
+            state = icu_transfer.create(self.store, source)
+            return state, partial(icu_transfer.run, self.store, inputs, state["id"])
 
         def attach_file(self, kind, name):
             from .datasets import DATASETS, MAX_FILE_BYTES, status
@@ -582,10 +618,10 @@ def serve(store, port):
             length = int(self.headers.get("Content-Length", "0"))
             if not 1 <= length <= MAX_FILE_BYTES:
                 raise ValueError("Each attachment must be between 1 byte and 64 MiB.")
-            folder = store.root / profile["directory"]
+            folder = self.store.root / profile["directory"]
             folder.mkdir(parents=True, exist_ok=True)
             destination = folder / name
-            with file_lock(folder / "attachments.lock", blocking=True):
+            with file_lock(folder / "attachments.lock", blocking=True), self.request_context.reserve_upload(destination, length):
                 with NamedTemporaryFile(dir=folder, delete=False) as temporary:
                     staged = Path(temporary.name)
                     try:
@@ -603,26 +639,26 @@ def serve(store, port):
                             staged.replace(destination)
                     finally:
                         staged.unlink(missing_ok=True)
-            self.json_response(status(store.root)[kind])
+            self.json_response(status(self.store.root)[kind])
 
         def lab_project(self, method, identifier, action):
             from . import lab_workflow, orthology
 
-            project = lifecycle.load(store, identifier)
+            project = lifecycle.load(self.store, identifier)
             if not study_types.for_project(project).get("analyse_available"):
                 raise ValueError("Lab analysis is available for lab experiments.")
             if method == "GET":
                 if not action:
-                    result = lab_workflow.state(store, project)
+                    result = lab_workflow.state(self.store, project)
                 elif len(action) == 2 and action[0] == "template":
-                    data = lab_workflow.template(store, project, action[1])
+                    data = lab_workflow.template(self.store, project, action[1])
                     self.send(data, "text/csv; charset=utf-8", filename=f"evolab-{action[1]}-template.csv")
                     return
                 elif len(action) == 2 and action[0] == "result":
-                    result = lab_workflow.result_view(store, project, action[1])
+                    result = lab_workflow.result_view(self.store, project, action[1])
                 elif len(action) == 4 and action[0] == "figure":
                     query = urlsplit(self.path).query
-                    data, kind = lab_workflow.figure(store, project, *action[1:], query)
+                    data, kind = lab_workflow.figure(self.store, project, *action[1:], query)
                     ext = "txt" if action[-1] == "legend" else action[-1]
                     mime = {"png": "image/png", "svg": "image/svg+xml", "pdf": "application/pdf", "txt": "text/plain; charset=utf-8"}[ext]
                     stamp = {"real": "", "synthetic": "SYNTHETIC-", "simulated": "SIMULATED-"}[kind]
@@ -635,16 +671,16 @@ def serve(store, port):
                 big = lab_workflow.MAX_REQUEST if action in (["inspect"], ["confirm"]) else None
                 payload = self.read_payload(max_bytes=big)
                 if action == ["inspect"]:
-                    result = lab_workflow.inspect(store, project, payload)
+                    result = lab_workflow.inspect(self.store, project, payload)
                 elif action == ["confirm"]:
-                    result = lab_workflow.confirm(store, project, payload)
+                    result = lab_workflow.confirm(self.store, project, payload)
                 elif action == ["run"]:
-                    result = lab_workflow.run(store, project, payload)
+                    result = lab_workflow.run(self.store, project, payload)
                 elif len(action) == 2 and action[0] == "calibrate":
-                    result = lab_workflow.calibrate(store, project, action[1])
+                    result = lab_workflow.calibrate(self.store, project, action[1])
                 elif action == ["orthology", "refresh"]:
                     try:
-                        result = orthology.refresh(store)
+                        result = orthology.refresh(self.store)
                     except OSError as error:
                         raise ValueError("The MGI report could not be refreshed. The saved copy is still available.") from error
                 else:
@@ -652,6 +688,48 @@ def serve(store, port):
             else:
                 raise FileNotFoundError(self.path)
             self.json_response(result)
+
+        def write_project(self, method, identifier, action):
+            from . import manuscript, paper_export
+
+            project = lifecycle.load(self.store, identifier)
+            if method == "GET" and not action:
+                self.json_response(manuscript.state(self.store, project))
+                return
+            if method == "GET" and len(action) == 2 and action[0] in {"export", "figures"}:
+                query = parse_qs(urlsplit(self.path).query, max_num_fields=3)
+                raw_revision = query.get("revision", [])
+                if len(raw_revision) > 1 or (raw_revision and not raw_revision[0].isdecimal()):
+                    raise ValueError("Reopen the manuscript before requesting this revision.")
+                revision = int(raw_revision[0]) if raw_revision else None
+                if action[0] == "figures":
+                    raw = paper_export.preview(self.store, project, action[1], revision)
+                    self.send(raw, "image/png")
+                else:
+                    raw, mime = paper_export.export(
+                        self.store, project, action[1], revision,
+                        acknowledge_originality=query.get("acknowledge_originality") == ["1"],
+                    )
+                    self.send(raw, mime, filename=f"manuscript.{action[1]}")
+                return
+            if method != "POST" or len(action) != 1:
+                raise FileNotFoundError(self.path)
+            payload = self.read_payload(max_bytes=256 * 1024)
+            operations = {"generate": manuscript.generate, "save": manuscript.save,
+                          "accept": manuscript.accept, "polish": manuscript.polish}
+            if action[0] == "package":
+                raw = paper_export.package(self.store, project, payload)
+                self.send(raw, "application/zip", filename="manuscript-publication.zip")
+            elif action[0] == "zenodo":
+                if self.request_context.policy.access:
+                    raise ValueError("Zenodo draft creation is available in a local workspace.")
+                self.process("Uploading the accepted manuscript to a private Zenodo draft",
+                             partial(paper_export.zenodo_draft, self.store, project, payload), always=True)
+            elif operation := operations.get(action[0]):
+                response = operation(self.store, project, payload)
+                self.json_response(response, HTTPStatus.ACCEPTED if action[0] == "polish" else HTTPStatus.OK)
+            else:
+                raise FileNotFoundError(self.path)
 
         def read_payload(self, *, max_bytes=None):
             if self.headers.get_content_type() != "application/json":
@@ -672,7 +750,14 @@ def serve(store, port):
 
         def handle_request(self, method):
             try:
-                self.dispatch(method)
+                with host.request(method, self.path, self.headers) as request_context:
+                    self.request_context = request_context
+                    self.store = request_context.store
+                    self.dispatch(method)
+            except hosting.RequestError as error:
+                self.json_response({"error": error.message}, error.status)
+            except QuotaExceeded as error:
+                self.json_response({"error": str(error)}, HTTPStatus.INSUFFICIENT_STORAGE)
             except FileNotFoundError:
                 self.json_response({"error": "Project or artifact unavailable."}, HTTPStatus.NOT_FOUND)
             except BlockingIOError:

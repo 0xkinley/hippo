@@ -49,8 +49,8 @@ async function mountEvo(project, stage, live) {
     error.textContent = "";
     try {
       const step = await api(lcPath(project.id, "/evo/approve"), {key: state.next.key, page});
-      if (live()) location.hash = lcHref(project.id, step.section ?
-        step.stage + "/" + encodeURIComponent(step.section) : step.stage);
+      if (live()) location.hash = lcHref(project.id, step.stage === "project" ? "" :
+        step.section ? step.stage + "/" + encodeURIComponent(step.section) : step.stage);
     } catch (problem) {
       if (live()) error.textContent = problem.message;
     } finally {

@@ -1,0 +1,58 @@
+import tempfile
+import threading
+import time
+import unittest
+
+from evolab import request_jobs
+from evolab.storage import Store, write_json
+
+
+class RequestJobTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.store = Store(temporary.name + "/first")
+        self.other = Store(temporary.name + "/second")
+
+    def finished(self, identifier):
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline:
+            result = request_jobs.status(self.store, identifier)
+            if result["status"] != "running":
+                return result
+            time.sleep(.01)
+        self.fail("The queued task did not finish.")
+
+    def test_background_job_returns_before_the_work_and_resolves_in_its_workspace_only(self):
+        release = threading.Event()
+
+        def work():
+            if not release.wait(4):
+                raise ValueError("test timed out")
+            return {"summary": "fixture"}
+
+        task = request_jobs.start(self.store, "Preparing draft", work)
+        try:
+            self.assertEqual(task["status"], "running")
+            self.assertEqual(request_jobs.status(self.store, task["id"])["status"], "running")
+            with self.assertRaises(FileNotFoundError):
+                request_jobs.status(self.other, task["id"])
+        finally:
+            release.set()
+        finished = self.finished(task["id"])
+        self.assertEqual(finished["status"], "done")
+        self.assertEqual(finished["result"], {"summary": "fixture"})
+
+    def test_validation_errors_and_interrupted_jobs_return_retryable_status(self):
+        def work():
+            raise ValueError("Change the input and retry.")
+
+        task = request_jobs.start(self.store, "Checking inputs", work)
+        failed = self.finished(task["id"])
+        self.assertEqual(failed["status"], "failed")
+        self.assertEqual(failed["error"], "Change the input and retry.")
+        identifier = "f" * 24
+        write_json(request_jobs._path(self.store, identifier), {"id": identifier, "status": "running"})
+        recovered = request_jobs.status(self.store, identifier)
+        self.assertEqual(recovered["status"], "failed")
+        self.assertIn("retry", recovered["error"])

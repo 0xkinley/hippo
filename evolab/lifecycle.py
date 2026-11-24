@@ -85,6 +85,8 @@ def update_stage(store, identifier, stage, payload, *, manual=False):
             raise ValueError("This stage is unavailable for your study type.")
         if manual and stage == "analyse":
             raise ValueError("Use Analyse to update the lab analysis stage.")
+        if manual and stage == "write":
+            raise ValueError("Review and accept the manuscript sections in Write.")
         if manual and stage == "design" and project["study_type"] == study_types.CLINICAL:
             raise ValueError("Use the chart-review protocol to update Design.")
         if manual and stage in ("design", "simulate"):

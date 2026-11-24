@@ -492,6 +492,8 @@ def _modify(store, identifier, payload, matrix, rows, *, locking, power_result, 
                     "summary": f"Review predictions and power for locked design version {entry['version']}."}
                 project["stages"]["analyse"] = {"status": "not started",
                     "summary": f"Bring in measurements for locked design version {entry['version']}."}
+                project["stages"]["write"] = {"status": "not started",
+                    "summary": f"Analyse measurements for locked design version {entry['version']} before drafting."}
             saved.update(draft=None, draft_reason="", notice="")
         else:
             saved.update(draft=design, draft_reason=reason if previous and changed else "", notice="")

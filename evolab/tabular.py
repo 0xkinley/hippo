@@ -22,7 +22,7 @@ import numpy as np
 
 from . import agent, ai_planner, harmonize, reviewer
 from .research import event
-from .storage import VIRTUAL_MOUSE_STAMP, read_json, sha256, utc_now, write_bytes, write_json
+from .storage import VIRTUAL_MOUSE_STAMP, read_json, reserve_write, sha256, utc_now, write_bytes, write_json
 from .tabular_models import auroc, score
 
 MISSING = {"", "na", "n/a", "nan", "null", "none", "?", "-", "missing"}
@@ -465,23 +465,31 @@ class Worker:
         remaining = self.deadline - time.time()
         if remaining <= 1:
             raise TimeoutError("The study's time limit was reached.")
-        with tempfile.NamedTemporaryFile(dir=self.folder, suffix=".npz", delete=False) as handle:
-            np.savez(handle, train_x=self.x[train_rows], train_y=self.y[train_rows], eval_x=self.x[eval_rows] if external_x is None else external_x,
-                     missing=self.missing, classes=self.classes)
-            path = handle.name
+        arrays = {"train_x": self.x[train_rows], "train_y": self.y[train_rows],
+                  "eval_x": self.x[eval_rows] if external_x is None else external_x,
+                  "missing": np.asarray(self.missing), "classes": self.classes}
+        # The five numeric arrays are stored without compression. Include room for ZIP and NPY headers.
+        size = sum(array.nbytes for array in arrays.values()) + 4096
+        path = None
         try:
+            with tempfile.NamedTemporaryFile(dir=self.folder, suffix=".npz", delete=False) as handle:
+                path = Path(handle.name)
+                with reserve_write(path, size):
+                    np.savez(handle, **arrays)
+                    handle.flush()
             environment = {"PATH": os.environ.get("PATH", ""), "OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1",
                            "MKL_NUM_THREADS": "1", "VECLIB_MAXIMUM_THREADS": "1"}
             command = [sys.executable, "-I", "-c",
                        f"import sys; sys.path.insert(0, {str(ROOT)!r}); from evolab.tabular_worker import main; main()"]
-            request = {"arrays": path, "config": config, "columns": self.columns,
+            request = {"arrays": str(path), "config": config, "columns": self.columns,
                        "feature_code": {key: self.feature_code[key] for key in config.get("features", [])}}
             result = subprocess.run(command, input=json.dumps(request) + "\n", capture_output=True,
                                     text=True, timeout=min(remaining, 300), env=environment, cwd=self.folder)
         except subprocess.TimeoutExpired:
             raise TimeoutError("An experiment ran past the study's time limit.") from None
         finally:
-            Path(path).unlink(missing_ok=True)
+            if path is not None:
+                path.unlink(missing_ok=True)
         if result.returncode:
             raise RuntimeError(result.stderr.strip().splitlines()[-1] if result.stderr.strip() else "The worker failed.")
         return np.array(json.loads(result.stdout)["scores"], dtype=float)

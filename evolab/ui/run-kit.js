@@ -127,7 +127,7 @@ function runKitStartForm() {
     '<input name="start_date" type="date"></label><details class="lc-disclosure"><summary>Randomisation seed</summary>' +
     '<label>Seed <small>Leave blank for Evo to choose and save one.</small>' +
     '<input name="seed" type="number" min="0" max="4294967295" step="1" inputmode="numeric"></label></details>' +
-    '<button type="submit" class="primary" data-kit-action="start">Get my experiment ready</button></form>';
+    '<button type="submit" class="secondary" data-kit-action="start">Get my experiment ready</button></form>';
 }
 
 function runKitStartPayload(form) {

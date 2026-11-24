@@ -1,0 +1,96 @@
+const assert = require("node:assert/strict");
+const {readFileSync} = require("node:fs");
+const path = require("node:path");
+const test = require("node:test");
+const vm = require("node:vm");
+
+const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, character =>
+  ({"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"})[character]);
+const ui = vm.createContext({
+  escapeHTML,
+  lcHref: (id, stage = "") => "#research/" + id + (stage ? "/" + stage : ""),
+  lcPanel: (heading, html) => "<section><h2>" + heading + "</h2>" + html + "</section>",
+  stageSticker: stage => "<i>" + stage + "</i>",
+});
+for (const file of ["write.js", "demo-tour.js", "privacy.js"]) {
+  vm.runInContext(readFileSync(path.join(__dirname, "../evolab/ui", file), "utf8"), ui);
+}
+
+const sections = ["figures","results","methods","introduction","discussion","abstract","references"];
+const project = {id:"123456789abc", study_type:"lab_animal", question:"A test study"};
+const runs = [{id:"measured", data_kind:"real", created:"2026-11-22T00:00:00Z"}];
+const draft = {
+  data_kind:"real", citation_style:"vancouver", revision:4, figures:[{id:"figure-1", title:"Figure 1 <preview>"}],
+  sections:sections.map(id => ({id, status:"draft", paragraphs:[{id:"p", by:"EvoLab template", text:"<source>"}]})),
+};
+
+test("Write orders the actual sections, preview, and revision-pinned downloads", () => {
+  const rendered = ui.writeView(project, {draft,runs}, "/demo/write", "figures", new Map());
+  assert.deepEqual([...rendered.matchAll(/data-write-section="([^"]+)"/g)].map(match => match[1]), sections);
+  assert.match(rendered, /aria-current="step">Figures/);
+  assert.match(rendered, /\/figures\/figure-1\?revision=4/);
+  assert.match(rendered, /Figure 1 &lt;preview&gt;/);
+  assert.match(rendered, /&lt;source&gt;/);
+  assert.match(rendered, /\/export\/docx\?revision=4/);
+  assert.match(rendered, /\/export\/md\?revision=4/);
+  assert.match(rendered, /Check the target journal/);
+  assert.doesNotMatch(rendered, /Create private Zenodo draft/);
+});
+
+test("a practice draft shows the synthetic label and protects generated Results and figures", () => {
+  const practice = {...draft, data_kind:"synthetic", sections:draft.sections.map(section =>
+    section.id === "results" ? {...section,read_only:true} : section)};
+  const view = ui.writeView(project, {draft:practice}, "/demo/write", "results", new Map());
+  assert.match(view, /SYNTHETIC · practice manuscript/);
+  assert.match(view, /name="text"[^>]+readonly/);
+  assert.doesNotMatch(view, /Save draft|Polish locally|Create private Zenodo draft|<img/);
+  assert.doesNotMatch(ui.writeView(project, {draft:practice}, "/demo/write", "figures", new Map()), /<img/);
+});
+
+test("outline, reference controls, publication eligibility, and originality receipts stay separate", () => {
+  const intro = {id:"introduction", mode:"outline", status:"draft", outline:["Explain the gap"],
+    warnings:[{message:"Check reused phrasing."}], paragraphs:[{id:"p", text:"[PMID 1]", by:"Written by you"}],
+    sources:[{pmid:"1", title:"Included paper"}]};
+  const review = ui.writeSection("/write", draft, intro);
+  assert.match(review, /Suggested outline.*Explain the gap/);
+  assert.match(review, /pubmed\.ncbi\.nlm\.nih\.gov\/1/);
+  assert.match(review, /name="acknowledge_originality"/);
+  assert.match(review, /Paragraph authorship and AI editing/);
+  assert.match(review, /Written by you/);
+  const exportDraft = {...draft, publication_ready:true, sections:[{...intro,status:"accepted"}]};
+  assert.match(ui.writeDownloads("/write", exportDraft), /data-write-export-ack/);
+  assert.match(ui.writeDownloads("/write", exportDraft), /name="confirm_release"/);
+  assert.doesNotMatch(ui.writeDownloads("/write", {...exportDraft, sections:[{
+    ...intro, status:"accepted", accepted_warnings:intro.warnings,
+  }]}), /data-write-export-ack/);
+});
+
+test("a stale manuscript has one route back to the current analysis", () => {
+  const view = ui.writeView(project, {draft:{...draft,current:false}}, "/write", "results", new Map());
+  assert.match(view, /Draft from an earlier study version/);
+  assert.match(view, /href="#research\/123456789abc\/analyse"/);
+  assert.doesNotMatch(view, /data-write-export|data-write-form/);
+});
+
+test("the guided tour links the same real demo project without simulating publication", () => {
+  const start = ui.demoTourView(project.id, 0), end = ui.demoTourView(project.id, 4);
+  assert.match(start, /Start with a question/);
+  assert.match(start, /href="#research\/123456789abc"/);
+  assert.match(end, /aria-current="step"[^>]*><i>write/);
+  assert.match(end, /href="#research\/123456789abc\/write"/);
+  assert.match(end, /leaves measured findings blank/);
+  assert.doesNotMatch(end, /Next step/);
+});
+
+test("feedback records the page and stage and account-wide deletion is a separate explicit confirmation", () => {
+  assert.equal(ui.feedbackLocation("#research/aabb/write").stage, "write");
+  assert.equal(ui.feedbackLocation("#home").page, "home");
+  const local = ui.privacyView({hosted:false, deletion_available:false}, project);
+  assert.match(local, /data-privacy-delete="project"/);
+  assert.match(local, /pattern="DELETE"/);
+  assert.doesNotMatch(local, /data-privacy-delete="all"/);
+  const hosted = ui.privacyView({hosted:true, storage_used:512, storage_limit:100000, deletion_available:true}, null);
+  assert.match(hosted, /Workspace storage used/);
+  assert.match(hosted, /data-privacy-delete="all"/);
+  assert.match(hosted, /pattern="DELETE ALL"/);
+});

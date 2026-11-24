@@ -1,6 +1,8 @@
 "use strict";
 
-const views = {home: "My projects", library: "Library", research: "Research project", review: "Research results", scientist: "The scientist", memory: "Memory", methods: "Methods guide", overview: "Overview", timeline: "Run timeline", experiments: "Experiments", workflow: "Workflow", evidence: "Evidence", publish: "Publish"};
+const views = {home: "My projects", library: "Library", research: "Research project", tour: "EvoLab tour",
+  privacy: "Privacy", review: "Research results", scientist: "The scientist", memory: "Memory", methods: "Methods guide",
+  overview: "Overview", timeline: "Run timeline", experiments: "Experiments", workflow: "Workflow", evidence: "Evidence", publish: "Publish"};
 const content = document.querySelector("#content");
 const projectsSelect = document.querySelector("#project-select");
 const form = document.querySelector("#project-form");
@@ -72,12 +74,42 @@ function noticeText(message) {
 async function api(path, payload) {
   const response = await fetch(path, payload === undefined ? {} : {
     method: "POST",
-    headers: {"Content-Type": "application/json"},
+    headers: {"Content-Type": "application/json", "X-EvoLab-Async": "1"},
     body: JSON.stringify(payload),
   });
   const data = await response.json();
   if (!response.ok) throw new Error(data.error || "The request failed.");
-  return data;
+  return data.background_job ? pollBackgroundJob(data.background_job) : data;
+}
+
+const backgroundJobs = new Map();
+
+function backgroundStatus() {
+  const status = document.querySelector("#background-status");
+  if (!status) return;
+  const text = backgroundJobs.size > 1 ? backgroundJobs.size + " tasks running…" :
+    backgroundJobs.values().next().value || "";
+  if (status.textContent !== text) status.textContent = text;
+}
+
+async function pollBackgroundJob(job) {
+  const id = job.id;
+  const path = "/api/jobs/" + encodeURIComponent(id);
+  backgroundJobs.set(id, job.label || "EvoLab is working…");
+  backgroundStatus();
+  try {
+    while (job.status !== "done" && job.status !== "failed") {
+      await new Promise(resolve => setTimeout(resolve, 450));
+      const response = await fetch(path);
+      job = await response.json();
+      if (!response.ok) throw new Error(job.error || "The background job could not be opened.");
+    }
+    if (job.status === "failed") throw new Error(job.error || "The background job could not finish.");
+    return job.result;
+  } finally {
+    backgroundJobs.delete(id);
+    backgroundStatus();
+  }
 }
 
 function artifact(path) {
@@ -756,7 +788,8 @@ function homeView() {
     '<ul class="shelf home-shelf" aria-label="Research projects">' + active.map(lifecycleFolder).join("") + '</ul>' :
     '<div class="panel home-empty"><h2>Start with a question.</h2><p>Use <b>New project</b> to put your first research question on the shelf.</p></div>';
   return '<header class="home-head"><h1 class="section-title">Pick up your <em>research.</em></h1>' +
-    '<p class="section-sub">Open a folder to review the evidence and see your next step.</p></header>' + shelf +
+    '<p class="section-sub">Open a folder to review the evidence and see your next step.</p>' +
+    '<a class="quiet tour-shortcut" href="#tour">Take the one-minute tour</a></header>' + shelf +
     '<div class="home-extras"><details class="panel home-archive" id="home-archive"' + (archiveOpen ? ' open' : '') +
     '><summary>Archive and demos</summary>' + previous +
     (projects.length ? '<ul class="shelf archive-shelf" aria-label="Archived studies">' + projects.map(folderCard).join("") + '</ul>' :
@@ -1246,7 +1279,7 @@ function render(force = false) {
   syncStudyURL();
   const shelfState = [currentPage, lifecycleProjects,
     projects.map(item => [item.id, item.status, item.job_active, item.verification?.status, item.review?.verdict, (item.trials || []).length])];
-  const signature = currentPage === "research" ? location.hash :
+  const signature = ["research", "tour", "privacy"].includes(currentPage) ? location.hash :
     currentPage === "home" ? JSON.stringify(shelfState) :
     currentPage === "library" ? JSON.stringify([currentPage, lifecycleProjects, savedReviews]) :
     JSON.stringify([project, registry?.active, currentPage, trial, availability, sortOrder, icuStep, scientistData, memoryData,
@@ -1258,7 +1291,7 @@ function render(force = false) {
         (currentPage === "review" && anchor.dataset.page === "library")) anchor.setAttribute("aria-current", "page");
     else anchor.removeAttribute("aria-current");
   });
-  document.querySelector(".studybar").hidden = ["home","library","methods","review","research"].includes(currentPage);
+  document.querySelector(".studybar").hidden = ["home","library","methods","review","research","tour","privacy"].includes(currentPage);
   document.querySelector(".studybar").classList.toggle("muted-bar", ["scientist", "memory"].includes(currentPage));
   if (currentPage === "home") { content.innerHTML = homeView(); return; }
   if (currentPage === "library") {
@@ -1267,6 +1300,8 @@ function render(force = false) {
     return;
   }
   if (currentPage === "research") { openLifecycle(trial, availability); return; }
+  if (currentPage === "tour") { openDemoTour(); return; }
+  if (currentPage === "privacy") { openPrivacy(trial); return; }
   if (currentPage === "review") { openReviewResults(trial); return; }
   if (currentPage === "methods") { renderMethods(trial, availability); return; }
   if (currentPage === "scientist" || currentPage === "memory") {
@@ -1340,7 +1375,7 @@ function select(id) {
 
 function projectURL(url, page, id) {
   const next = new URL(url);
-  if (["home", "research", "library", "methods", "review"].includes(page)) next.searchParams.delete("project");
+  if (["home", "research", "library", "methods", "review", "tour", "privacy"].includes(page)) next.searchParams.delete("project");
   else if (id) next.searchParams.set("project", id);
   return next;
 }
@@ -2252,6 +2287,7 @@ researchForm.addEventListener("submit", async event => {
 });
 
 document.querySelector("#new-research").addEventListener("click", openLifecycleIntake);
+mountSiteFeedback();
 
 const themeChoice = document.querySelector("#theme-choice");
 function applyTheme(choice) {

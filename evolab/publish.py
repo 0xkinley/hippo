@@ -12,6 +12,7 @@ import os
 import re
 import urllib.error
 import urllib.request
+from urllib.parse import urlsplit
 import zipfile
 from datetime import date
 
@@ -154,9 +155,9 @@ def manuscript(store, state, authors, manifest_hash, doi=None):
     return "\n".join(lines)
 
 
-def citation(state, authors, license_id, doi=None):
+def citation_document(title, authors, license_id, abstract, doi=None):
     def q(text):
-        return '"' + str(text).replace("\\", "\\\\").replace('"', '\\"') + '"'
+        return json.dumps(str(text), ensure_ascii=False)
 
     def cff_author(author):
         parts = author["name"].rsplit(" ", 1)
@@ -169,13 +170,17 @@ def citation(state, authors, license_id, doi=None):
 
     lines = [
         "cff-version: 1.2.0", 'message: "If you use this research, please cite it as below."', "type: dataset",
-        f"title: {q(state['title'])}", "authors:", *map(cff_author, authors),
+        f"title: {q(title)}", "authors:", *map(cff_author, authors),
         f"date-released: {date.today().isoformat()}", f"license: {LICENSES[license_id]}",
-        f"abstract: {q(study_summary(state))}", 'keywords: ["automated research", "reproducibility", "EvoLab"]',
+        f"abstract: {q(abstract)}", 'keywords: ["automated research", "reproducibility", "EvoLab"]',
     ]
     if doi:
         lines.append(f"doi: {doi}")
     return "\n".join(lines) + "\n"
+
+
+def citation(state, authors, license_id, doi=None):
+    return citation_document(state["title"], authors, license_id, study_summary(state), doi)
 
 
 def zenodo_metadata(state, authors, license_id):
@@ -229,12 +234,20 @@ def bundle(store, project_id):
         return buffer.getvalue()
 
 
+class _NoZenodoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, request, fp, code, msg, headers, newurl):
+        return None
+
+
 def zenodo_request(method, url, token, body=None, content_type="application/json"):
+    target = urlsplit(url)
+    if target.scheme != "https" or target.netloc not in {"zenodo.org", "sandbox.zenodo.org"}:
+        raise ValueError("Zenodo requests require an allowed HTTPS server.")
     request = urllib.request.Request(url, data=body, method=method, headers={
         "Authorization": f"Bearer {token}", "Content-Type": content_type, "User-Agent": "EvoLab",
     })
     try:
-        with urllib.request.urlopen(request, timeout=60) as response:
+        with urllib.request.build_opener(_NoZenodoRedirect()).open(request, timeout=60) as response:
             return json.loads(response.read() or b"{}")
     except urllib.error.HTTPError as error:
         detail = error.read().decode(errors="replace")[:300]

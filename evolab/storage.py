@@ -5,6 +5,8 @@ import hashlib
 import io
 import json
 import os
+import stat
+import threading
 import zipfile
 from contextlib import contextmanager
 from datetime import datetime, timezone
@@ -14,6 +16,46 @@ from uuid import uuid4
 
 
 VIRTUAL_MOUSE_STAMP = "SIMULATED – virtual mouse"
+_QUOTAS = {}
+_QUOTA_LOCK = threading.Lock()
+
+
+class QuotaExceeded(ValueError):
+    pass
+
+
+def register_quota(root, limit, mutex):
+    with _QUOTA_LOCK:
+        _QUOTAS[root] = (limit, mutex)
+
+
+def storage_used(root):
+    total = 0
+    for folder, _, filenames in os.walk(root, followlinks=False):
+        for name in filenames:
+            try:
+                info = (Path(folder) / name).lstat()
+            except FileNotFoundError:
+                continue
+            if stat.S_ISREG(info.st_mode):
+                total += info.st_size
+    return total
+
+
+@contextmanager
+def reserve_write(path, size):
+    target = path.resolve()
+    with _QUOTA_LOCK:
+        registration = next(((ancestor, *_QUOTAS[ancestor]) for ancestor in target.parents if ancestor in _QUOTAS), None)
+    if registration is None:
+        yield
+        return
+    root, limit, mutex = registration
+    with file_lock(mutex, blocking=True):
+        old_size = target.stat().st_size if target.is_file() else 0
+        if size > old_size and storage_used(root) - old_size + size > limit:
+            raise QuotaExceeded("Workspace storage is full. Delete unused projects or ask the pilot owner for more space.")
+        yield
 
 
 def utc_now():
@@ -25,15 +67,17 @@ def read_json(path):
 
 
 def write_bytes(path, data):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with NamedTemporaryFile(dir=path.parent, delete=False) as temporary:
-        temporary.write(data)
-        temporary.flush()
-        os.fsync(temporary.fileno())
-    try:
-        os.replace(temporary.name, path)
-    finally:
-        Path(temporary.name).unlink(missing_ok=True)
+    with reserve_write(path, len(data)):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with NamedTemporaryFile(dir=path.parent, delete=False) as temporary:
+            staged = Path(temporary.name)
+            try:
+                temporary.write(data)
+                temporary.flush()
+                os.fsync(temporary.fileno())
+                os.replace(staged, path)
+            finally:
+                staged.unlink(missing_ok=True)
 
 
 def write_json(path, data):
@@ -61,10 +105,11 @@ def research_package(project):
 
 
 @contextmanager
-def file_lock(path, blocking=False):
+def file_lock(path, blocking=False, *, shared=False):
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX | (0 if blocking else fcntl.LOCK_NB))
+        mode = fcntl.LOCK_SH if shared else fcntl.LOCK_EX
+        fcntl.flock(lock, mode | (0 if blocking else fcntl.LOCK_NB))
         yield
 
 

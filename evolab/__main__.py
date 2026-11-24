@@ -55,7 +55,8 @@ def audit(store, project_id, replay, inputs=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--root", type=Path, default=Path(os.environ.get("EVOLAB_HOME", ".evolab")))
+    parser.add_argument("--root", type=Path,
+                        default=Path(os.environ.get("EVOLAB_ROOT") or os.environ.get("EVOLAB_HOME", ".evolab")))
     commands = parser.add_subparsers(dest="command", required=True)
     run = commands.add_parser("run", help="Create and run a digits research project")
     run.add_argument("--title", default="Handwritten digit classification")
@@ -75,6 +76,7 @@ def main():
     resume.add_argument("project")
     serve = commands.add_parser("serve", help="Open the local HTTP dashboard")
     serve.add_argument("--port", type=int, default=8765, choices=range(1, 65536), metavar="PORT")
+    commands.add_parser("export-feedback", help="Export locally saved pilot feedback as JSON")
     icu = commands.add_parser("run-icu", help="Run the exploratory eICU demo study in Docker")
     icu.add_argument("--inputs", type=Path, required=True, help="Directory containing the verified eICU demo CSVs")
     commands.add_parser("list", help="List stored research projects")
@@ -142,6 +144,10 @@ def main():
         if args.command == "serve":
             from .server import serve as dashboard
             dashboard(store, args.port)
+        elif args.command == "export-feedback":
+            from .hosting import export_feedback
+
+            print(json.dumps(export_feedback(store.root), ensure_ascii=False, indent=2))
         elif args.command == "list":
             for state in store.list():
                 print(state["id"], state["status"], state["title"])
