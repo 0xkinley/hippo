@@ -35,13 +35,14 @@ def _count_value(text):
     return value if value <= MAX_TOTAL else None
 
 
-def _count_pairs(passage):
+def _count_pairs(passage, *, include_boundaries=False):
     """Accept explicit proportions only, including a consistent printed percentage."""
     pairs = set()
     for pattern in (_PATIENT_COUNT, _PERCENT_COUNT):
         for match in pattern.finditer(passage):
             events, total = (_count_value(match[field]) for field in ("events", "total"))
-            if events is None or total is None or not 0 < events < total:
+            if (events is None or total is None or not total or not 0 <= events <= total
+                    or (not include_boundaries and events in (0, total))):
                 continue
             percent = match.groupdict().get("percent")
             if percent is not None:
@@ -52,7 +53,7 @@ def _count_pairs(passage):
     return pairs
 
 
-def sources(store, project):
+def sources(store, project, *, include_boundaries=False):
     """Return public human abstracts from the currently accepted Know evidence."""
     accepted = {row["pmid"]: row["digest"] for row in know_job.included_sources(store, project)}
     folder = lifecycle.evidence_dir(store, project)
@@ -64,7 +65,7 @@ def sources(store, project):
         abstract = evidence._normal(paper["title"] + "\n" + paper["abstract"])
         quotes = [*paper["key_numbers"], *(item["quote"] for item in paper["findings"] if item["species"] == "human")]
         passages = list(dict.fromkeys(passage for passage in quotes if evidence._normal(passage) in abstract
-                                      and _count_pairs(passage)))
+                                      and _count_pairs(passage, include_boundaries=include_boundaries)))
         if passages:
             options.append({"pmid": paper["pmid"], "title": paper["title"], "digest": paper["digest"], "passages": passages})
     return options

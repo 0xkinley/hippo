@@ -172,7 +172,7 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual(flow["stages"]["simulate"]["name"], "Expected results")
         self.assertFalse(flow["simulate"])
         self.assertTrue(flow["design_available"])
-        self.assertFalse(flow["analyse_available"])
+        self.assertTrue(flow["analyse_available"])
         self.assertNotIn("species", flow["question_fields"])
         file = lifecycle.project_dir(self.store, project["id"]) / "project.json"
         self.assertEqual(read_json(file)["study_type"], "clinical_retrospective")
@@ -194,7 +194,7 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual(state["prefill"]["fields"]["exposure"], "exercise")
         self.assertEqual(self.request(base + "/evo/project")[1]["next"]["stage"], "design")
         self.assertEqual(self.request(base + "/evo/know")[1]["next"]["stage"], "design")
-        self.assertEqual(self.request(base + "/evo/design")[1]["next"]["stage"], "know")
+        self.assertEqual(self.request(base + "/evo/design")[1]["next"]["stage"], "simulate")
         self.assertEqual(self.request(base + "/stage/design", {"status": "done"})[0], 400)
 
         sample_size = {"method": "one_proportion", "rate_a": 0.5, "alpha": 0.05, "margin": 0.05,

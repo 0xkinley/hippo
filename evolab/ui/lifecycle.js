@@ -24,13 +24,21 @@ function lcStages(p) {
 }
 
 function hasWriteAnalysis(p) {
-  const lock = p.experiment_design?.versions?.at(-1);
+  const clinical = p.study_type === "clinical_retrospective";
+  const lock = (clinical ? p.clinical_design : p.experiment_design)?.versions?.at(-1);
+  const runs = clinical ? p.clinical_runs : p.lab_runs;
   return p.study_flow.analyse_available && !!lock &&
-    p.lab_runs?.some(run => run.fingerprint === lock.fingerprint && (run.data_kind === "real" || run.data_kind === "synthetic"));
+    runs?.some(run => run.fingerprint === lock.fingerprint && (run.data_kind === "real" || run.data_kind === "synthetic"));
 }
 
 function nextStage(p) {
-  if (p.study_type === "clinical_retrospective" && p.stages.design?.status === "in progress") return "design";
+  if (p.study_type === "clinical_retrospective" && p.confirmed_at) {
+    const lock = p.clinical_design?.versions?.at(-1);
+    if (p.clinical_design?.draft) return "design";
+    if (!lock) return p.stages.know.status === "done" || p.stages.design.status === "in progress" ? "design" : "know";
+    if (p.stages.write.status === "done" && p.stages.analyse.status === "done") return undefined;
+    return hasWriteAnalysis(p) ? "write" : "analyse";
+  }
   if (p.demo && hasWriteAnalysis(p)) return p.stages.write?.status === "done" ? undefined : "write";
   const dataStarted = ["in progress", "done"].includes(p.stages.analyse?.status);
   return Object.keys(lcStages(p)).find(key => p.stages[key].status !== "done" &&
@@ -188,7 +196,7 @@ function journeyView(p, summary = {}) {
   const stages = lcStages(p);
   const clinical = p.study_type === "clinical_retrospective";
   const comesLater = key => (key === "analyse" || key === "write") && !p.study_flow.analyse_available || key === "design" && !p.study_flow.design_available ||
-    key === "simulate" && !p.study_flow.simulate;
+    key === "simulate" && !clinical && !p.study_flow.simulate;
   const progress = !next ? "All stages complete" : comesLater(next) ? "Next stage · " + stages[next].name + " (coming soon)" :
     "Current stage · " + stages[next].name;
   const design = p.experiment_design?.versions?.at(-1)?.design;
@@ -198,7 +206,8 @@ function journeyView(p, summary = {}) {
     const coming = comesLater(key);
     const accessible = !coming && (key === "ask" || key === "know" && p.confirmed_at ||
       key === "design" && designReady ||
-      (key === "simulate" || key === "analyse") && design || key === "write" && hasWriteAnalysis(p));
+      key === "simulate" && (clinical ? p.confirmed_at : design) || key === "analyse" && (clinical ? chart : design) ||
+      key === "write" && hasWriteAnalysis(p));
     const current = key === next && !coming;
     const status = coming ? "Coming soon" : p.stages[key].status === "done" ? "Done" :
       current ? "Current step" : accessible ? "Ready" : "Up next";
@@ -226,7 +235,7 @@ function journeyView(p, summary = {}) {
   return lcHeader(p, p.question, "project", progress) +
     (p.demo ? '<p class="lab-stamp" data-source="synthetic">SYNTHETIC · practice project</p>' : '') +
     '<section class="lc-level-map" data-evo-anchor aria-label="Project stages"><ol>' + cards + '</ol></section>' +
-    (design || p.study_type === "clinical_retrospective" ? '<div data-run-kit></div>' : '') +
+    (design ? '<div data-run-kit></div>' : clinical && chart ? clinicalPreparation(p, chart) : '') +
     (receipts || plan ? '<section class="lc-project-receipts" aria-label="Project findings and design">' + receipts + plan + '</section>' : '') +
     pieces + '<p><a class="quiet" href="#privacy/' + encodeURIComponent(p.id) + '">Project data controls</a></p>';
 }
@@ -501,6 +510,8 @@ async function openLifecycle(id, stage) {
         (archived ? "Back to Ask" : "Back to the evidence map") + '</a><div id="lc-screening">' +
         screeningView(review, job, Boolean(archived)) + '</div>';
     }
+    else if (p.study_type === "clinical_retrospective" && stage === "simulate") await openClinicalExpected(p, live);
+    else if (p.study_type === "clinical_retrospective" && stage === "analyse") await openClinicalAnalyse(p, live, hash.split("/")[3]);
     else if ((stage === "design" && !p.study_flow.design_available) || (stage === "simulate" && !p.study_flow.simulate)) {
       content.innerHTML = lcHeader(p, "Start with the published evidence.", stage) + lcPanel("Study workflow",
         '<p>' + (stage === "design" ? 'Design is coming soon for this study type.' : 'Published-rate comparisons are coming soon.') + '</p>' +
@@ -513,7 +524,8 @@ async function openLifecycle(id, stage) {
     else if (stage === "simulate") await openSimulationStage(p, live, hash.split("/")[3] === "playback");
     else if (stage === 'know') {
       content.innerHTML = lcHeader(p, "Find out what the research says.", "know") + '<div id="lc-job">' + jobPanel(p, job) +
-        '</div><div id="lc-results"></div>';
+        '</div>' + (p.study_type === "clinical_retrospective" ? '<div data-clinical-know></div>' : '') + '<div id="lc-results"></div>';
+      if (p.study_type === "clinical_retrospective" && job.status === "idle") mountClinicalKnow(p, live);
       if (job.status !== "idle") {
         try {
           await loadMap(p, live);
@@ -529,7 +541,7 @@ async function openLifecycle(id, stage) {
     } else if (stage === "analyse" && p.study_flow.analyse_available) {
       await openLabStage(p, live);
     } else if (stage === "write") {
-      await openWriteStage(p, live);
+      await openWriteStage(p, live, hash.split("/")[3]);
     } else if (stage === "analyse") {
       content.innerHTML = lcHeader(p, "Analysis tools are coming soon.", stage) +
         '<a class="primary" href="' + lcHref(p.id) + '">Return to your project</a>';
@@ -953,6 +965,7 @@ async function loadMap(p, live) {
   if (caption) caption.textContent = lead.caption;
   currentMap = map;
   evidenceRows = rows;
+  if (p.study_type === "clinical_retrospective") mountClinicalKnow(p, live);
   const partial = knowJob?.status !== "done";
   host.innerHTML = '<div class="lc-report' + (knowNerdMode ? ' lc-nerd-mode' : '') + '"><div class="lc-report-nav" role="group" aria-label="Jump to a review section">' +
     '<span>On this page</span><button type="button" data-review-jump="lc-findings-heading">Findings</button>' +

@@ -21,6 +21,7 @@ STATIC = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascri
           "/methods.js": ("methods.js", "text/javascript"), "/review.js": ("review.js", "text/javascript"),
           "/design.js": ("design.js", "text/javascript"),
           "/clinical-design.js": ("clinical-design.js", "text/javascript"), "/clinical-design.css": ("clinical-design.css", "text/css"),
+          "/clinical.js": ("clinical.js", "text/javascript"), "/clinical.css": ("clinical.css", "text/css"),
           "/simulate.js": ("simulate.js", "text/javascript"),
           "/playback.js": ("playback.js", "text/javascript"),
           "/dox-ef.js": ("dox-ef.js", "text/javascript"), "/dox-ef.css": ("dox-ef.css", "text/css"),
@@ -344,6 +345,9 @@ def serve(store, port, *, hosting_options=None):
             if len(parts) > 1 and parts[1] == "analyse":
                 self.lab_project(method, parts[0], parts[2:])
                 return
+            if len(parts) > 1 and parts[1] == "clinical":
+                self.clinical_project(method, parts[0], parts[2:])
+                return
             if len(parts) > 1 and parts[1] == "write":
                 self.write_project(method, parts[0], parts[2:])
                 return
@@ -645,7 +649,7 @@ def serve(store, port, *, hosting_options=None):
             from . import lab_workflow, orthology
 
             project = lifecycle.load(self.store, identifier)
-            if not study_types.for_project(project).get("analyse_available"):
+            if project["study_type"] != study_types.DEFAULT:
                 raise ValueError("Lab analysis is available for lab experiments.")
             if method == "GET":
                 if not action:
@@ -685,6 +689,60 @@ def serve(store, port, *, hosting_options=None):
                         raise ValueError("The MGI report could not be refreshed. The saved copy is still available.") from error
                 else:
                     raise FileNotFoundError(self.path)
+            else:
+                raise FileNotFoundError(self.path)
+            self.json_response(result)
+
+        def clinical_project(self, method, identifier, action):
+            from . import clinical_data, clinical_rates, clinical_workflow
+
+            project = lifecycle.load(self.store, identifier)
+            if project["study_type"] != study_types.CLINICAL:
+                raise ValueError("Open a study from patient records to use the clinical workflow.")
+            if action == ["rates"] and method == "GET":
+                self.json_response(clinical_rates.state(self.store, project))
+                return
+            if action == ["rates", "match"] and method == "POST":
+                self.json_response(clinical_rates.save_match(self.store, identifier, self.read_payload()))
+                return
+            if self.request_context.policy.access:
+                if not action and method == "GET":
+                    self.json_response({"available": False, "reason": "Open your local workspace to collect or analyse patient records."})
+                    return
+                raise ValueError("Patient-record collection and analysis are available only in a local workspace.")
+            if method == "GET":
+                if not action:
+                    result = clinical_workflow.state(self.store, project)
+                elif len(action) == 2 and action[0] == "template":
+                    filename, mime, data = clinical_data.template(self.store, project, action[1])
+                    self.send(data, mime, filename=filename)
+                    return
+                elif len(action) == 2 and action[0] == "result":
+                    result = clinical_workflow.result_view(self.store, project, action[1])
+                elif len(action) == 3 and action[0] == "result" and action[2] == "statistics":
+                    result = clinical_workflow.result_view(self.store, project, action[1])
+                    stamp = "SYNTHETIC-" if result["data_kind"] == "synthetic" else ""
+                    data = (json.dumps(result, allow_nan=False, indent=2, ensure_ascii=False) + "\n").encode()
+                    self.send(data, "application/json; charset=utf-8", filename=f"{stamp}chart-review-statistics.json")
+                    return
+                elif len(action) == 4 and action[0] == "figure":
+                    data, kind = clinical_workflow.figure(self.store, project, *action[1:])
+                    ext = "txt" if action[-1] == "legend" else action[-1]
+                    mime = {"png": "image/png", "svg": "image/svg+xml", "pdf": "application/pdf", "txt": "text/plain; charset=utf-8"}[ext]
+                    stamp = "SYNTHETIC-" if kind == "synthetic" else ""
+                    inline = ext == "svg" and parse_qs(urlsplit(self.path).query).get("preview") == ["1"]
+                    self.send(data, mime, filename=None if inline else f"{stamp}evolab-{action[2]}.{ext}")
+                    return
+                else:
+                    raise FileNotFoundError(self.path)
+            elif method == "POST" and action in (["preview"], ["confirm"], ["run"]):
+                payload = self.read_payload(max_bytes=12 * 1024 * 1024 if action != ["run"] else None)
+                if action == ["preview"]:
+                    result = clinical_data.preview(self.store, project, payload)
+                elif action == ["confirm"]:
+                    result = clinical_data.confirm(self.store, identifier, payload)
+                else:
+                    result = clinical_workflow.run(self.store, project, payload)
             else:
                 raise FileNotFoundError(self.path)
             self.json_response(result)

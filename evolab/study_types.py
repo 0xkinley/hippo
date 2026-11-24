@@ -50,7 +50,7 @@ STUDY_TYPES = {
     },
     CLINICAL: {
         "name": "Study from patient records",
-        "description": "Review the literature and plan a retrospective chart review.",
+        "description": "Plan a retrospective chart review, collect records locally and analyse patient outcomes.",
         "available": True,
         "stages": {
             **_STAGES,
@@ -84,7 +84,7 @@ STUDY_TYPES = {
                            "causal_claim_from_observational_data", "incomplete_strobe"),
         "simulate": False,
         "design_available": True,
-        "analyse_available": False,
+        "analyse_available": True,
         "default_sensitive": True,
     },
     "survey_population": {

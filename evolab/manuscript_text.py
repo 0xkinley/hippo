@@ -103,21 +103,24 @@ def allowed_result_numbers(analysis):
 
 def check_result_numbers(text, analysis):
     """Every number in Results/Abstract must come from the saved analysis."""
-    plain = CITATION.sub("", text).replace("−", "-")
     probabilities = {_normal_number(variant) for item in analysis["outcomes"] for test in item.get("tests", [])
                      for field in ("p", "p_adjusted") if _number(value := test.get(field))
                      for variant in (value, _format(value))}
+    counts = {row["n"] for item in analysis["outcomes"]
+              for field in ("group_summaries", "analysis_summaries") for row in item.get(field, [])}
+    check_numbers(text, allowed_result_numbers(analysis), probabilities, counts)
+
+
+def check_numbers(text, allowed, probabilities, counts):
+    plain = CITATION.sub("", text).replace("−", "-")
     for raw, percentage in P_VALUE.findall(plain):
         value = _normal_number(raw)
         if percentage or not 0 <= value <= 1:
             raise ValueError("A p-value must be on the saved analysis scale between zero and one.")
         if value not in probabilities:
             raise ValueError("A p-value could not be traced to the saved analysis.")
-    counts = {row["n"] for item in analysis["outcomes"]
-              for field in ("group_summaries", "analysis_summaries") for row in item.get(field, [])}
     if any(_normal_number(raw) not in counts for raw in SAMPLE_SIZE.findall(plain)):
         raise ValueError("A sample size could not be traced to the saved analysis.")
-    allowed = allowed_result_numbers(analysis)
     if any(_normal_number(value) not in allowed for value in _numbers(plain)):
         raise ValueError("A number in this paragraph could not be traced to the saved analysis. Check the effect, interval, p-value, or sample size.")
 
@@ -152,10 +155,14 @@ def originality(paragraphs, saved_sources, project_text):
     source_tokens.extend((label, _word_list(text)) for label, text in project_text if text)
     for index, paragraph in enumerate(paragraphs, 1):
         tokens = _word_list(paragraph["text"])
+        matched = set()
         for label, source in source_tokens:
-            if _overlap(tokens, source):
+            if label not in matched and _overlap(tokens, source):
+                matched.add(label)
+                guidance = ("Check that the wording reflects the protocol you followed."
+                            if label == "the locked chart-review protocol" else "Rewrite in your own words and cite.")
                 checks.append({"paragraph": index, "source": label,
-                               "message": f"Paragraph {index} shares wording with {label}. Rewrite in your own words and cite."})
+                               "message": f"Paragraph {index} shares wording with {label}. {guidance}"})
     return checks
 
 

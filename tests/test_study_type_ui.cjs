@@ -11,6 +11,7 @@ const ui = vm.createContext({
   escapeHTML: value => String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll('"', "&quot;"),
 });
 vm.runInContext(readFileSync(path.join(__dirname, "../evolab/ui/lifecycle.js"), "utf8"), ui);
+vm.runInContext(readFileSync(path.join(__dirname, "../evolab/ui/clinical.js"), "utf8"), ui);
 
 test("only available study type cards can start a question", () => {
   const html = ui.studyTypeCards([
@@ -44,14 +45,15 @@ test("clinical Design is reachable from the project during evidence review", () 
   const p = {id:"test", question:"Clinical question", study_type:"clinical_retrospective", confirmed_at:"today", pieces:[],
     stages:{ask:{status:"done"}, know:{status:"needs attention"}, design:{status:"not started"},
       simulate:{status:"not started"}, analyse:{status:"not started"}, write:{status:"not started"}},
-    study_flow:{name:"Study from patient records", stages, design_available:true, simulate:false, analyse_available:false}};
+    study_flow:{name:"Study from patient records", stages, design_available:true, simulate:false, analyse_available:true}};
   const opened = ui.journeyView(p);
   assert.match(opened, /data-stage="design"><a href="#research\/test\/design"[\s\S]*?<small>Ready<\/small>/);
-  assert.match(opened, /Expected results<\/span><small>Coming soon/);
+  assert.match(opened, /data-stage="simulate"><a href="#research\/test\/simulate"/);
   const saved = ui.journeyView({...p, stages:{...p.stages, design:{status:"in progress"}}});
   assert.match(saved, /Current stage · Design/);
   const locked = ui.journeyView({...p, clinical_design:{versions:[{protocol:{outcome:"Primary outcome", outcome_window:"Visit window"}}]}});
   assert.match(locked, /Locked chart-review protocol[\s\S]*Primary outcome · Visit window[\s\S]*Review the protocol/);
+  assert.match(locked, /data-stage="analyse"[^>]*><a href="#research\/test\/analyse"/);
 });
 
 test("Ask previews a correction and offers a versioned rerun without changing the active search", () => {

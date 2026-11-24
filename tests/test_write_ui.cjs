@@ -72,6 +72,38 @@ test("a stale manuscript has one route back to the current analysis", () => {
   assert.doesNotMatch(view, /data-write-export|data-write-form/);
 });
 
+test("the chart-review writer leads to Analyse and uses the locked protocol and STROBE", () => {
+  const chart = {...project, study_type:"clinical_retrospective"};
+  const closed = ui.writeView(chart, {runs:[]}, "/write", "methods", new Map());
+  assert.match(closed, /Run a chart-review analysis first/);
+  assert.match(closed, /#research\/123456789abc\/analyse/);
+  const start = ui.writeView(chart, {runs}, "/write", "methods", new Map());
+  assert.match(start, /Observed chart-review data/);
+  const chartDraft = {...draft, study_type:chart.study_type, local_ai_available:false, remote_release_available:false,
+    publication_ready:true, strobe:[{item:"Participants", status:"planned"}]};
+  const methods = ui.writeView(chart, {draft:chartDraft}, "/write", "methods", new Map());
+  assert.match(methods, /#research\/123456789abc\/design[^>]*>locked chart-review protocol/);
+  assert.match(methods, /STROBE checklist.*Participants/);
+  assert.match(methods, /Local publication package/);
+  assert.doesNotMatch(methods, /name="housing"|Polish locally|Create private Zenodo draft/);
+  const discussion = {id:"discussion", outline:["Discuss confounding"], sections:[]};
+  const outline = ui.writeSection("/write", chartDraft, discussion);
+  assert.match(outline, /Discuss confounding/);
+  assert.doesNotMatch(outline, /Suggest outline locally/);
+});
+
+test("opening Write from a chart analysis selects that run without replacing a draft", () => {
+  const chart = {...project, study_type:"clinical_retrospective"};
+  const saved = [...runs, {id:"practice", data_kind:"synthetic"}];
+  const start = ui.writeView(chart, {runs:saved}, "/write", "methods", new Map(), "practice");
+  assert.match(start, /value="practice" selected>SYNTHETIC/);
+  const existing = {...draft, study_type:chart.study_type, run_id:"measured"};
+  const replacement = ui.writeView(chart, {runs:saved, draft:existing}, "/write", "methods", new Map(), "practice");
+  assert.match(replacement, /Your current draft uses another analysis/);
+  assert.match(replacement, /value="practice" selected>SYNTHETIC/);
+  assert.match(replacement, /data-write-form/);
+});
+
 test("the guided tour links the same real demo project without simulating publication", () => {
   const start = ui.demoTourView(project.id, 0), end = ui.demoTourView(project.id, 4);
   assert.match(start, /Start with a question/);

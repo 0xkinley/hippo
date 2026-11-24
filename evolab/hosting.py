@@ -141,7 +141,7 @@ def _upload(path):
     return (parts[:3] == ["api", "research", "upload"]
             or (parts[:2] == ["api", "datasets"] and len(parts) == 4)
             or (parts[:2] == ["api", "research-projects"] and parts[3:] in (
-                ["analyse", "inspect"], ["analyse", "confirm"])))
+                ["analyse", "inspect"], ["analyse", "confirm"], ["clinical", "preview"], ["clinical", "confirm"])))
 
 
 def _metered(path, method):

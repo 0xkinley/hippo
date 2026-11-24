@@ -10,22 +10,31 @@ def _step(key, stage, label, reason, **details):
 
 def _clinical_plan_step(project, page):
     plan = project.get("clinical_design", {})
-    search_finished = project["stages"]["know"]["status"] == "done"
-    if page in {"project", "know"}:
-        if plan.get("draft"):
-            return _step("continue-chart-design", "design", "Continue the chart-review protocol",
-                         "Review the saved draft and lock the protocol when the definitions are ready.")
-        if not plan.get("versions"):
-            return _step("chart-design", "design", "Open Design",
-                         "Define the chart-review groups and outcome. You can draft while the literature review continues.")
-        if search_finished and page == "project":
-            return _step("review-chart-design", "design", "Review the locked protocol",
-                         "Check the locked definitions, analysis plan and ethics status before collecting data.")
+    versions = plan.get("versions") or []
+    design = _step("chart-design", "design", "Open Design",
+                   "Define the chart-review groups and outcome. You can draft while the literature review continues.")
+    expected = _step("chart-rates", "simulate", "Review published rates",
+                     "Check the group, outcome and follow-up before linking a rate to your study.")
+    collection = _step("chart-collection", "analyse", "Open data collection",
+                       "Open the case form or download a spreadsheet for the locked protocol.")
+    if page == "design":
+        return collection if versions else expected
+    if not versions:
+        return (_step("continue-chart-design", "design", "Continue the chart-review protocol",
+                      "Review the saved draft and lock the protocol when the definitions are ready.")
+                if plan.get("draft") else design)
     if page == "know":
-        return _step("review-chart-question", "ask", "Review the study question",
-                     "The protocol is locked. Check how the review question and search terms match its scope.")
-    return _step("chart-evidence", "know", "Review the published evidence",
-                 "Check which papers support the planned comparison and any sample-size assumptions.")
+        return expected
+    if page == "simulate":
+        return collection
+    runs = [run for run in project.get("clinical_runs", []) if run["fingerprint"] == versions[-1]["fingerprint"]]
+    if runs and page != "write":
+        observed = any(run["data_kind"] == "real" for run in runs)
+        return _step("chart-manuscript", "write", "Draft the manuscript" if observed else "Open the practice manuscript",
+                     "Start with the saved analysis and check the reporting details in Write.")
+    if page == "analyse":
+        return expected
+    return collection
 
 
 def _overview_step(store, project):
@@ -197,6 +206,8 @@ def suggest(store, project, page="project"):
         return _know_step(store, project, overview)
     if page == "design":
         return _design_step(store, project, study_types.for_project(project), overview)
+    if project.get("study_type") == study_types.CLINICAL and project.get("confirmed_at"):
+        return _clinical_plan_step(project, page)
     if page == "simulate":
         workflow = study_types.for_project(project)
         if workflow.get("analyse_available") and (project.get("experiment_design") or {}).get("versions"):

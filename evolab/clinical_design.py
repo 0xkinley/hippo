@@ -2,7 +2,7 @@
 
 from datetime import date
 
-from . import clinical_power, experiment_design, lifecycle, study_types
+from . import clinical_power, clinical_schema, experiment_design, lifecycle, study_types
 from .storage import file_lock, utc_now, write_json
 
 
@@ -95,6 +95,13 @@ def state(store, project):
     return _present(project, _verified(project), clinical_power.sources(store, project))
 
 
+def locked_version(project):
+    versions = _verified(project)["versions"]
+    if not versions:
+        raise ValueError("Lock the chart-review protocol in Design before collecting records.")
+    return versions[-1]
+
+
 def _dated(value, label):
     try:
         parsed = date.fromisoformat(value)
@@ -149,14 +156,28 @@ def save(store, project_id, payload, *, locking=False):
         protocol = _protocol(payload.get("protocol"), locking)
         versions, draft = saved["versions"], saved["draft"]
         previous = versions[-1] if versions else None
+        current = draft or previous or {}
+        collection = clinical_schema.collection_fields(payload.get("collection_fields", current.get("collection_fields", [])))
+        analysis = clinical_schema.analysis_settings(payload.get("analysis_plan", current.get("analysis_plan", {})))
+        time_to_event = payload.get("time_to_event", current.get("time_to_event", False))
+        if type(time_to_event) is not bool:
+            raise ValueError("Set time-to-event analysis to yes or no.")
+        if time_to_event and analysis["sampling"] == "outcome_selected":
+            raise ValueError("Time-to-event analysis requires a cohort. Choose a cohort or clear time-to-event analysis.")
+        settings = {"collection_fields": collection, "analysis_plan": analysis, "time_to_event": time_to_event}
         inputs = payload.get("power_inputs")
+        if analysis["sampling"] == "outcome_selected" and inputs is not None:
+            raise ValueError("Remove the cohort sample-size estimate before saving an outcome-selected protocol.")
         sources = clinical_power.sources(store, project)
         if previous and protocol == previous["protocol"] and inputs == previous["power_inputs"]:
             power = previous["power"]
         else:
             power = clinical_power.estimate(inputs, sources) if inputs is not None else None
         inputs = power["inputs"] if power else None
-        changed = previous is None or protocol != previous["protocol"] or power != previous["power"]
+        changed = (previous is None or protocol != previous["protocol"] or power != previous["power"]
+                   or collection != previous.get("collection_fields", [])
+                   or analysis != clinical_schema.analysis_settings(previous.get("analysis_plan", {}))
+                   or time_to_event != previous.get("time_to_event", False))
         reason = lifecycle.text_field(payload.get("reason", (draft or {}).get("reason", "")), "Reason for amendment", 1000)
         if previous and changed and not reason:
             raise ValueError("Describe the reason for changing the locked protocol.")
@@ -167,8 +188,11 @@ def save(store, project_id, payload, *, locking=False):
                            "locked_at": utc_now(), "reason": reason if previous else "", "protocol": protocol,
                            "power": power, "power_inputs": inputs, "by": "Checked by researcher",
                            "review_id": project.get("review_id"), "question_fingerprint": question_fingerprint,
-                           "know_status": project["stages"]["know"]["status"]}
+                           "know_status": project["stages"]["know"]["status"], **settings}
                 versions.append({**version, "fingerprint": experiment_design._hash(version)})
+                if previous:
+                    for stage in ("analyse", "write"):
+                        project["stages"][stage] = {"status": "not started", "summary": "Use the current protocol version."}
             elif draft is None:
                 return _present(project, saved, sources)
             saved["draft"] = None
@@ -177,7 +201,7 @@ def save(store, project_id, payload, *, locking=False):
         else:
             saved["draft"] = {"protocol": protocol, "power": power, "power_inputs": inputs,
                               "reason": reason if previous and changed else "", "updated_at": utc_now(),
-                              "question_fingerprint": question_fingerprint}
+                              "question_fingerprint": question_fingerprint, **settings}
             project["stages"]["design"] = {"status": "in progress", "summary": "Chart-review protocol draft saved."}
         saved["revision"] += 1
         project["clinical_design"] = saved

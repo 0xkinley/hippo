@@ -160,9 +160,67 @@ function clinicalProtocolVersion(entry, open = false) {
       return value ? '<div><dt>' + label + '</dt><dd>' + escapeHTML(clinicalProtocolChoices[key]?.[value] || value) + '</dd></div>' : '';
     }).join("") + '</dl>').join("");
   return '<details class="lc-disclosure cd-version"' + (open ? ' open' : '') + '><summary>Version ' + entry.version + ' · Locked</summary>' +
-    (entry.reason ? '<p><strong>Amendment reason</strong> ' + escapeHTML(entry.reason) + '</p>' : '') + groups + clinicalPowerReceipt(entry.power) +
+    (entry.reason ? '<p><strong>Amendment reason</strong> ' + escapeHTML(entry.reason) + '</p>' : '') + groups +
+    '<h4>Case form and analysis settings</h4><p>' + escapeHTML(clinicalSampling[entry.analysis_plan?.sampling || "cohort"]) +
+    ' · ' + escapeHTML(clinicalComparisonTests[entry.analysis_plan?.comparison_test || "auto"]) +
+    (entry.time_to_event ? ' · Time-to-event analysis' : '') + '</p>' +
+    (entry.collection_fields?.length ? '<ul class="lc-list">' + entry.collection_fields.map(field =>
+      '<li>' + escapeHTML(field.label) + ' · ' + escapeHTML(clinicalFieldRoles[field.role]) + '</li>').join("") + '</ul>' : '') +
+    clinicalPowerReceipt(entry.power) +
     '<details class="lc-disclosure"><summary>Version record</summary><p>' + escapeHTML(entry.locked_at) + ' · ' +
     escapeHTML(entry.by) + '</p><p>Fingerprint <code>' + escapeHTML(entry.fingerprint) + '</code></p></details></details>';
+}
+
+const clinicalSampling = {cohort:"Cohort sampled by eligibility or exposure", outcome_selected:"Unmatched cases and controls sampled by outcome"};
+const clinicalComparisonTests = {auto:"Pearson chi-square or Fisher for sparse cells", fisher:"Fisher’s exact test", chi_square:"Pearson chi-square"};
+const clinicalFieldRoles = {confounder:"Confounder", baseline:"Paired baseline value", followup:"Paired follow-up value"};
+
+function clinicalSettingsSelect(name, label, choices, value) {
+  return '<label>' + label + '<select name="' + name + '">' + Object.entries(choices).map(([id, text]) =>
+    clinicalOption(id, text, value)).join("") + '</select></label>';
+}
+
+function clinicalCollectionField(field = {}) {
+  const input = (name, label, type = "text") => '<label>' + label + '<input name="' + name + '" type="' + type +
+    '" value="' + escapeHTML(field[name]) + '"' + (type === "number" ? ' step="any"' : ' maxlength="70"') +
+    (["key", "label"].includes(name) ? ' required' : '') + '></label>';
+  return '<fieldset class="cd-collection-field"><legend>Case form field</legend><div class="lc-fields">' +
+    input("key", "Column code (lowercase with underscores)") + input("label", "Field label") +
+    clinicalSettingsSelect("type", "Value format", {number:"Numeric", integer:"Whole number", binary:"Yes or no"}, field.type) +
+    clinicalSettingsSelect("role", "Analysis role", clinicalFieldRoles, field.role) + input("unit", "Unit") +
+    input("minimum", "Minimum allowed", "number") + input("maximum", "Maximum allowed", "number") +
+    input("pair", "Shared code for a paired measure") + '</div>' +
+    '<button type="button" class="quiet" data-cd-remove-field>Remove field</button></fieldset>';
+}
+
+function clinicalCollectionSettings(draft) {
+  const analysis = draft?.analysis_plan || {};
+  const check = (name, label, checked) => '<label class="chart-check"><input type="checkbox" name="' + name + '"' +
+    (checked ? ' checked' : '') + '> ' + label + '</label>';
+  return '<details class="lc-disclosure cd-power"><summary>Case form and analysis settings</summary>' +
+    '<p>The form always includes study group, primary outcome, age and dates. Add numeric or yes/no fields for planned confounders and paired measurements.</p>' +
+    '<div class="lc-fields">' + clinicalSettingsSelect("sampling", "How records are selected", clinicalSampling, analysis.sampling) +
+    clinicalSettingsSelect("comparison_test", "Event comparison", clinicalComparisonTests, analysis.comparison_test) +
+    clinicalSettingsSelect("paired_test", "Paired measurements", {paired_t:"Paired t-test", wilcoxon:"Wilcoxon signed-rank test"}, analysis.paired_test) +
+    '</div>' + check("adjust", "Fit logistic regression with the declared confounders", analysis.adjust !== false) +
+    check("adjust_age", "Include age as a confounder", analysis.adjust_age === true) +
+    check("time_to_event", "Collect event and follow-up dates for Kaplan–Meier analysis", draft?.time_to_event === true) +
+    '<div data-cd-fields>' + (draft?.collection_fields || []).map(clinicalCollectionField).join("") + '</div>' +
+    '<button type="button" class="secondary" data-cd-add-field>Add a case form field</button>' +
+    '<p class="cd-help">For paired data use the same code, format and unit on the baseline and follow-up fields.</p></details>';
+}
+
+function clinicalLockedSettings(form) {
+  const fields = new FormData(form);
+  const collection_fields = [...form.querySelectorAll(".cd-collection-field")].map(block => {
+    const get = key => block.querySelector('[name="' + key + '"]').value.trim();
+    const field = Object.fromEntries(["key", "label", "type", "role", "unit", "pair"].map(key => [key, get(key)]));
+    for (const key of ["minimum", "maximum"]) field[key] = get(key) === "" ? null : Number(get(key));
+    return field;
+  });
+  return {collection_fields, time_to_event:fields.has("time_to_event"), analysis_plan:{sampling:fields.get("sampling"),
+    comparison_test:fields.get("comparison_test"), paired_test:fields.get("paired_test"),
+    adjust:fields.has("adjust"), adjust_age:fields.has("adjust_age")}};
 }
 
 function clinicalProtocolEditor(state, values, amendment) {
@@ -172,7 +230,7 @@ function clinicalProtocolEditor(state, values, amendment) {
   return '<form id="clinical-protocol-form" novalidate>' + sections +
     (amendment ? '<fieldset class="cd-section"><legend>Amendment</legend><label>Reason for the change<textarea name="amendment_reason" required rows="2" maxlength="1000">' +
       escapeHTML(state.draft?.reason) + '</textarea></label></fieldset>' : '') +
-    clinicalPowerPanel(draft?.power, draft?.power_inputs, state.power_sources || []) + clinicalChecklist(state.checklist || []) +
+    clinicalCollectionSettings(draft) + clinicalPowerPanel(draft?.power, draft?.power_inputs, state.power_sources || []) + clinicalChecklist(state.checklist || []) +
     '<div class="cd-actions"><button type="submit" class="secondary">Save draft</button>' +
     '<button type="button" class="primary" data-cd-lock' + (state.can_lock ? '' : ' disabled') + '>Lock protocol</button></div>' +
     '</form><dialog class="cd-lock-dialog" aria-labelledby="cd-lock-heading"><div class="dialog-head">' +
@@ -284,7 +342,7 @@ async function openClinicalDesign(p, live) {
       'data-cd-amend>Start amendment</button></div>' : '') + history + (!editing ? clinicalChecklist(state.checklist || []) : '')) : '';
     host.innerHTML = status + (editing ? lcPanel(amendment ? "Amend your protocol" : "Chart-review protocol", note + prefill + ask + notice +
       '<p class="cd-help">Enter study-level definitions and approval details.</p>' + clinicalProtocolEditor(state, protocol, amendment)) :
-      lockedSummary) + locked;
+      lockedSummary) + locked + (!editing && latest ? clinicalPreparation(p, latest) : '');
     const form = host.querySelector("#clinical-protocol-form");
     if (form) clinicalLoadPowerSources(form, powerInputs, state.power_sources || []);
     if (message) host.querySelector("[data-cd-status]").focus();
@@ -300,6 +358,7 @@ async function openClinicalDesign(p, live) {
     if (busy) return;
     const form = host.querySelector("#clinical-protocol-form");
     const fields = new FormData(form);
+    const settings = clinicalLockedSettings(form);
     const protocol = Object.fromEntries(clinicalProtocolSections.flatMap(section => section.fields.map(([name]) => [name, fields.get(name) || ""])));
     const dialog = host.querySelector(".cd-lock-dialog");
     if (dialog.open) dialog.close();
@@ -311,7 +370,7 @@ async function openClinicalDesign(p, live) {
     form.inert = true;
     try {
       feedback("");
-      const saved = await api(base + (locking ? "/lock" : "/save"), {revision:state.revision, protocol,
+      const saved = await api(base + (locking ? "/lock" : "/save"), {revision:state.revision, protocol, ...settings,
         review_id:state.review_id, question_fingerprint:state.question_fingerprint,
         reason:fields.get("amendment_reason") || "", power_inputs:powerInputs});
       if (!live()) return;
@@ -337,7 +396,7 @@ async function openClinicalDesign(p, live) {
     save(false, event.submitter || event.target.querySelector('[type="submit"]'));
   });
   host.addEventListener("input", event => {
-    if (!event.target.closest(".cd-power")) return;
+    if (!event.target.closest(".cd-power:has([data-cd-estimate])")) return;
     if (!powerChanged) {
       host.querySelector("[data-cd-power-error]").textContent = "Calculate with these inputs to include them in the protocol.";
       const reset = host.querySelector("[data-cd-clear-power]");
@@ -357,7 +416,15 @@ async function openClinicalDesign(p, live) {
     const button = event.target.closest("button");
     if (!button || busy) return;
     const dialog = host.querySelector(".cd-lock-dialog");
-    if (button.hasAttribute("data-cd-save-know")) await save(false, button, true);
+    if (button.hasAttribute("data-cd-add-field")) {
+      const fields = host.querySelector("[data-cd-fields]");
+      if (fields.children.length >= 20) return feedback("A case form can have up to 20 additional fields.");
+      fields.insertAdjacentHTML("beforeend", clinicalCollectionField());
+      fields.lastElementChild.querySelector("input").focus();
+    } else if (button.hasAttribute("data-cd-remove-field")) {
+      button.closest(".cd-collection-field").remove();
+      host.querySelector("[data-cd-add-field]").focus();
+    } else if (button.hasAttribute("data-cd-save-know")) await save(false, button, true);
     else if (button.hasAttribute("data-cd-amend")) {
       amendment = true;
       render("Amendment opened. Give a reason before saving changes.");

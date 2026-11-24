@@ -50,15 +50,18 @@ function writeHistory(section) {
       writeParagraphList(item.paragraphs) + '</details></li>').join("") + '</ol></details>';
 }
 
-function writeChecklist(items) {
+function writeChecklist(items, label = "ARRIVE") {
   if (!items?.length) return "";
-  return '<details class="lc-disclosure write-receipts"><summary>ARRIVE checklist</summary><ul class="lc-list">' +
+  return '<details class="lc-disclosure write-receipts"><summary>' + label + ' checklist</summary><ul class="lc-list">' +
     items.map(({item, status, detail}) => '<li><strong>' + escapeHTML(item) + '</strong> · ' +
       escapeHTML(status) + (detail ? '<p>' + escapeHTML(detail) + '</p>' : '') + '</li>').join("") + '</ul></details>';
 }
 
 function writeFigures(base, draft) {
   if (draft.data_kind !== "real" || !draft.figures?.length) {
+    if (draft.study_type === "clinical_retrospective") {
+      return '<p>Manuscript figures require observed chart-review results. See practice figures in Analyse.</p>';
+    }
     return '<p>Figures require observed measurements. Practice and simulation can be explored in Analyse and Simulate.</p>';
   }
   return '<div class="write-figures">' + draft.figures.map(figure => {
@@ -75,17 +78,19 @@ function writeReferencesStyle(value) {
     '</select></label>';
 }
 
-function writeSection(base, draft, section, edit) {
+function writeSection(base, draft, section, edit, projectId) {
   const id = section.id;
   const accepted = section.status === "accepted";
+  const clinical = draft.study_type === "clinical_retrospective";
+  const localAI = draft.local_ai_available !== false;
   const details = {...draft.methods_details, ...edit?.methods};
   const label = section.read_only ? "Generated draft" : section.mode === "outline" ?
     "Write your draft from the outline" : "Edit the draft";
   const outline = section.outline?.length ? '<div class="write-outline"><h3>Suggested outline</h3><ul>' +
     section.outline.map(item => '<li>' + escapeHTML(item) + '</li>').join("") + '</ul>' +
     (section.outline_by ? '<p class="lc-by">' + escapeHTML(section.outline_by) + '</p>' : "") +
-    '<button class="quiet" type="button" data-write-action="outline">Suggest outline locally</button></div>' : "";
-  const methods = id === "methods" ? '<fieldset class="write-methods"><legend>Study details</legend><div class="lc-fields">' +
+    (localAI ? '<button class="quiet" type="button" data-write-action="outline">Suggest outline locally</button>' : "") + '</div>' : "";
+  const methods = id === "methods" && !clinical ? '<fieldset class="write-methods"><legend>Study details</legend><div class="lc-fields">' +
     Object.entries(writeMethodFields).map(([key, title]) => '<label>' + title + '<textarea name="' + key +
       '" rows="3" maxlength="1800">' + escapeHTML(details[key] || "") + '</textarea></label>').join("") + '</div></fieldset>' : "";
   const originality = section.warnings?.length ? '<label class="write-check"><input type="checkbox" name="acknowledge_originality"> ' +
@@ -94,6 +99,8 @@ function writeSection(base, draft, section, edit) {
     '<h2 id="write-section-title" tabindex="-1">' + escapeHTML(section.title || writeLabels[id]) + '</h2>' +
     (accepted ? '<p class="write-accepted">Accepted</p>' : "") + '</div></div><div class="panel-body">' +
     (id === "figures" ? writeFigures(base, draft) : "") + outline +
+    (id === "methods" && clinical && projectId ? '<p>This draft starts from the ' +
+      '<a href="' + escapeHTML(lcHref(projectId, "design")) + '">locked chart-review protocol</a>. Check it against how you collected and analysed the records.</p>' : "") +
     '<form data-write-form><label>' + label + '<textarea name="text" rows="10" spellcheck="true" maxlength="28000"' +
     (section.read_only ? ' readonly' : '') + '>' +
     escapeHTML(edit?.text ?? writeText(section)) + '</textarea></label>' + methods +
@@ -105,9 +112,9 @@ function writeSection(base, draft, section, edit) {
     '</div><p class="form-hint" data-write-edit-note></p></form>' +
     writeSources(section.read_only ? (section.sources || []).map(({pmid, url, ...other}) =>
       ({...other, url: url || (pmid ? "https://pubmed.ncbi.nlm.nih.gov/" + pmid + "/" : "")})) : section.sources) +
-    (id === "methods" ? writeChecklist(draft.arrive) : "") +
+    (id === "methods" ? (clinical ? writeChecklist(draft.strobe, "STROBE") : writeChecklist(draft.arrive)) : "") +
     '<details class="lc-disclosure write-receipts"><summary>Paragraph authorship and AI editing</summary>' +
-    writeParagraphList(section.paragraphs) + (!section.read_only && (section.paragraphs || []).some(item => item.text) ?
+    writeParagraphList(section.paragraphs) + (localAI && !section.read_only && (section.paragraphs || []).some(item => item.text) ?
       '<fieldset class="write-polish"><legend>Improve the wording of one saved paragraph</legend><label>Paragraph' +
       '<select name="paragraph_id" aria-label="Paragraph to polish">' + section.paragraphs.map(({id: pid, text}, index) =>
         '<option value="' + escapeHTML(pid) + '">' + escapeHTML((index + 1) + " · " + text.slice(0, 60)) +
@@ -115,18 +122,17 @@ function writeSection(base, draft, section, edit) {
       '</fieldset>' : "") + '</details>' + writeHistory(section) + '</div></section>';
 }
 
-function writeRunOptions(runs) {
-  return runs.map(run => {
-    const time = new Date(run.created || "");
-    const prefix = run.data_kind === "real" ? "Observed lab data" : "SYNTHETIC · practice data";
-    const label = prefix + (Number.isNaN(time.getTime()) ? "" : " · " + time.toLocaleString());
-    return '<option value="' + escapeHTML(run.id) + '">' + escapeHTML(label) + '</option>';
-  }).join("");
+function writeRunLabel(run, clinical) {
+  const time = new Date(run.created || "");
+  const prefix = run.data_kind === "real" ? (clinical ? "Observed chart-review data" : "Observed lab data") : "SYNTHETIC · practice data";
+  return prefix + (Number.isNaN(time.getTime()) ? "" : " · " + time.toLocaleString());
 }
 
-function writeGenerate(runs, replacement = false) {
+function writeGenerate(runs, replacement, clinical, runId) {
+  const options = runs.map(run => '<option value="' + escapeHTML(run.id) + '"' +
+    (run.id === runId ? ' selected' : '') + '>' + escapeHTML(writeRunLabel(run, clinical)) + '</option>').join("");
   return '<form data-write-generate><div class="lc-fields"><label>Saved analysis<select name="run_id">' +
-    writeRunOptions(runs) + '</select></label>' + writeReferencesStyle("vancouver") + '</div>' +
+    options + '</select></label>' + writeReferencesStyle("vancouver") + '</div>' +
     '<button class="primary" type="submit">' + (replacement ? "Start a new draft" : "Start a manuscript draft") + '</button></form>';
 }
 
@@ -141,15 +147,18 @@ function writeDownloads(base, draft) {
     '<a class="secondary" data-write-export href="' + escapeHTML(base + "/export/" + key + "?revision=" + draft.revision) +
     '" download>' + title + '</a>').join("");
   const warnings = writeOriginalityPending(draft);
+  const remote = draft.remote_release_available !== false;
   const publication = draft.publication_ready ? '<details class="lc-disclosure write-publication">' +
-    '<summary>Publication package and Zenodo</summary><form data-write-publication>' +
+    '<summary>' + (remote ? 'Publication package and Zenodo' : 'Local publication package') + '</summary><form data-write-publication>' +
     '<label>Author names, one per line<textarea name="authors" rows="3" maxlength="2000" required></textarea></label>' +
     '<label>License<select name="license"><option value="cc-by-4.0">CC BY 4.0</option><option value="cc0-1.0">CC0 1.0</option></select></label>' +
-    '<label class="write-check"><input type="checkbox" name="confirm_release"> I approve sending this package to a private Zenodo draft.</label>' +
+    (remote ? '<label class="write-check"><input type="checkbox" name="confirm_release"> I approve sending this package to a private Zenodo draft.</label>' : '') +
     '<div class="write-actions"><button class="secondary" type="submit" data-write-action="package">Prepare citation package</button>' +
-    '<button class="secondary" type="submit" data-write-action="zenodo">Create private Zenodo draft</button></div></form></details>' : "";
+    (remote ? '<button class="secondary" type="submit" data-write-action="zenodo">Create private Zenodo draft</button>' : '') +
+    '</div></form></details>' : "";
   return lcPanel("Manuscript downloads", '<p>' + (accepted ? "All sections have been accepted." :
     "Exports are marked as drafts until you accept every section.") + '</p>' +
+    (draft.publication_note ? '<p>' + escapeHTML(draft.publication_note) + '</p>' : '') +
     (warnings ? '<label class="write-check"><input type="checkbox" data-write-export-ack> I reviewed the originality notes before exporting.</label>' : '') +
     '<div class="write-actions">' + links + '</div>' +
     '<details class="lc-disclosure write-receipts"><summary>AI-use disclosure</summary><p>' + escapeHTML(draft.ai_disclosure ||
@@ -157,17 +166,18 @@ function writeDownloads(base, draft) {
     '<p class="form-hint" data-write-package-result></p>');
 }
 
-function writeView(project, state, base, selected, edits) {
+function writeView(project, state, base, selected, edits, requestedRun) {
   const draft = state.draft;
+  const clinical = project.study_type === "clinical_retrospective";
+  const chosen = state.runs?.find(run => run.id === requestedRun);
   if (!draft) {
-    return state.runs?.length ? lcPanel("Start with a saved analysis", writeGenerate(state.runs)) :
-      lcPanel(project.study_type === "clinical_retrospective" ? "Manuscripts are coming soon for chart reviews" : "Run an analysis first",
+    return state.runs?.length ? lcPanel("Start with a saved analysis", writeGenerate(state.runs, false, clinical, chosen?.id)) :
+      lcPanel(clinical ? "Run a chart-review analysis first" : "Run an analysis first",
         '<p>' + escapeHTML(state.reason || "Save a checked analysis to start writing.") + '</p>' +
-        '<a class="primary" href="' + lcHref(project.id, project.study_type === "clinical_retrospective" ? "" : "analyse") + '">' +
-        (project.study_type === "clinical_retrospective" ? "Return to project" : "Open Analyse") + '</a>');
+        '<a class="primary" href="' + lcHref(project.id, "analyse") + '">Open Analyse</a>');
   }
   if (draft.current === false) {
-    const next = state.runs?.length ? writeGenerate(state.runs, true) :
+    const next = state.runs?.length ? writeGenerate(state.runs, true, clinical, chosen?.id) :
       '<a class="primary" href="' + lcHref(project.id, "analyse") + '">Open Analyse</a>';
     return lcPanel("Draft from an earlier study version",
       '<p>The design or evidence changed. Start a manuscript from the current analysis.</p>' + next);
@@ -180,9 +190,13 @@ function writeView(project, state, base, selected, edits) {
     '</button></li>').join("") + '</ol></nav>';
   const practice = draft.data_kind !== "real" ?
     '<p class="lab-stamp" data-source="synthetic">SYNTHETIC · practice manuscript</p>' : "";
-  return practice + sectionNav + writeSection(base, draft, active, edits.get(active.id)) +
-    writeDownloads(base, draft) + (state.runs?.length ? '<details class="lc-disclosure write-receipts">' +
-      '<summary>Start a new draft</summary>' + writeGenerate(state.runs, true) + '</details>' : "");
+  const switchAnalysis = chosen && chosen.id !== draft.run_id;
+  const startNew = switchAnalysis ? lcPanel("Start a draft from the selected analysis",
+    '<p>Your current draft uses another analysis. Starting a new draft changes which draft is open.</p>' +
+    writeGenerate(state.runs, true, clinical, chosen.id)) : "";
+  return startNew + practice + sectionNav + writeSection(base, draft, active, edits.get(active.id), project.id) +
+    writeDownloads(base, draft) + (!switchAnalysis && state.runs?.length ? '<details class="lc-disclosure write-receipts">' +
+      '<summary>Start a new draft</summary>' + writeGenerate(state.runs, true, clinical) + '</details>' : "");
 }
 
 function writeEditorInput(form) {
@@ -211,7 +225,7 @@ async function writePublicationDownload(path, payload) {
   return {};
 }
 
-async function openWriteStage(project, live) {
+async function openWriteStage(project, live, requestedRun) {
   const base = lcPath(project.id, "/write");
   let state = await api(base);
   if (!live()) return;
@@ -228,7 +242,7 @@ async function openWriteStage(project, live) {
   const activeJob = () => ["queued", "running", "in progress"].includes(state.job?.status);
 
   function paint(focus = false) {
-    view.innerHTML = writeView(project, state, base, selected, edits);
+    view.innerHTML = writeView(project, state, base, selected, edits, requestedRun);
     const headline = content.querySelector(".lc-stage-hero h1");
     if (state.draft?.sections.every(item => item.status === "accepted")) {
       headline.textContent = "Your manuscript sections are accepted.";
@@ -277,6 +291,7 @@ async function openWriteStage(project, live) {
       if (path === "generate") {
         edits.clear();
         selected = next.draft?.sections?.[0]?.id || "figures";
+        requestedRun = next.draft?.run_id;
       } else if (clearEdit) edits.delete(selected);
       if (next.draft || next.runs) {
         state = next;

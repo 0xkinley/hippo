@@ -6,7 +6,7 @@ import os
 import re
 from urllib.parse import urlsplit
 
-from . import figures, lifecycle, manuscript, publish
+from . import figures, lifecycle, manuscript, publish, study_types
 from .run_kit_artifacts import _archive, _docx
 from .storage import file_lock, read_json, utc_now, write_json
 
@@ -20,7 +20,7 @@ def _assets(draft, analysis):
         return []
     assets = []
     for number, spec in enumerate(draft["figures"], 1):
-        raw = figures.render(analysis, spec["outcomes"], figure_number=number)
+        raw = _render(draft, analysis, spec, number)
         assets.append({**raw, "title": spec["title"], "legend": raw["legend"].decode()})
     return assets
 
@@ -30,7 +30,15 @@ def preview(store, project, identifier, revision):
     if draft["data_kind"] != "real" or analysis.get("data_kind") != "real":
         raise FileNotFoundError("Observed manuscript figure")
     number = next(index for index, row in enumerate(draft["figures"], 1) if row["id"] == spec["id"])
-    return figures.render(analysis, spec["outcomes"], figure_number=number)["png"]
+    return _render(draft, analysis, spec, number)["png"]
+
+
+def _render(draft, analysis, spec, number):
+    if draft.get("study_type") == study_types.CLINICAL:
+        from . import clinical_figures
+
+        return clinical_figures.render(analysis, spec["id"], figure_number=number)
+    return figures.render(analysis, spec["outcomes"], figure_number=number)
 
 
 def _sections(draft):
@@ -38,9 +46,10 @@ def _sections(draft):
             for section in draft["sections"]]
 
 
-def _arrive(draft):
-    return [f"{item['item']} — {item['status'].replace('_', ' ')}. {item.get('detail', '')}".rstrip()
-            for item in draft.get("arrive", [])]
+def _checklist(draft):
+    key = "strobe" if draft.get("study_type") == study_types.CLINICAL else "arrive"
+    return key, [f"{item['item']} — {item['status'].replace('_', ' ')}. {item.get('detail', '')}".rstrip()
+                 for item in draft.get(key, ())]
 
 
 def _status(draft):
@@ -59,21 +68,24 @@ def _markdown(draft, sections, assets):
             for number, asset in enumerate(assets, 1):
                 lines.extend((f"![Figure {number}](figures/figure-{number}.png)", asset["legend"].strip()))
         lines.extend(text)
-    lines.extend(("## AI-use disclosure", draft["ai_disclosure"], "## ARRIVE checklist", *_arrive(draft)))
+    key, checklist = _checklist(draft)
+    lines.extend(("## AI-use disclosure", draft["ai_disclosure"], f"## {key.upper()} checklist", *checklist))
     return "\n\n".join(lines) + "\n"
 
 
 def _word(draft, sections, assets):
+    key, checklist = _checklist(draft)
     return _docx(draft["title"], [("", [_status(draft)]), *sections,
-                                ("AI-use disclosure", [draft["ai_disclosure"]]), ("ARRIVE checklist", _arrive(draft))],
+                                ("AI-use disclosure", [draft["ai_disclosure"]]), (f"{key.upper()} checklist", checklist)],
                  figures=assets, manuscript=True)
 
 
 def _files(draft, analysis):
     sections, assets = _sections(draft), _assets(draft, analysis)
+    key, checklist = _checklist(draft)
     files = [("paper.md", _markdown(draft, sections, assets).encode()),
              ("paper.docx", _word(draft, sections, assets)),
-             ("arrive-checklist.md", ("# ARRIVE checklist\n\n" + "\n".join("- " + item for item in _arrive(draft)) + "\n").encode())]
+             (f"{key}-checklist.md", (f"# {key.upper()} checklist\n\n" + "\n".join("- " + item for item in checklist) + "\n").encode())]
     for number, asset in enumerate(assets, 1):
         for extension in ("png", "svg", "pdf"):
             files.append((f"figures/figure-{number}.{extension}", asset[extension]))
@@ -133,6 +145,8 @@ def _zenodo_link(value, base, prefix):
 
 def zenodo_draft(store, project, payload, *, env=None, send=None):
     """Only the explicitly reviewed aggregate files are uploaded to a private deposit."""
+    if lifecycle.load(store, project["id"]).get("study_type") == study_types.CLINICAL:
+        raise ValueError("Chart-review manuscripts can be downloaded for local author review.")
     if payload.get("confirm_release") is not True:
         raise ValueError("Confirm that you want to send the accepted manuscript package to Zenodo.")
     env, send = os.environ if env is None else env, send or publish.zenodo_request

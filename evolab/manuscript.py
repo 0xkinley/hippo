@@ -1,4 +1,4 @@
-"""Versioned, provenance-checked drafts based on saved lab analyses."""
+"""Versioned, provenance-checked drafts based on saved analyses."""
 
 from collections import defaultdict, deque
 from contextlib import ExitStack
@@ -10,7 +10,8 @@ import sys
 import threading
 from uuid import uuid4
 
-from . import ai_planner, design_workflow, evidence, experiment_design, lab_workflow, lifecycle, manuscript_text as text, orthology, study_types
+from . import (ai_planner, clinical_design, clinical_manuscript, design_workflow, evidence, experiment_design, lab_workflow,
+               lifecycle, manuscript_text as text, orthology, study_types)
 from .storage import file_lock, read_json, utc_now, write_json
 
 AUTHOR = "EvoLab template"
@@ -82,13 +83,14 @@ def _software():
 
 
 def _versions(store, project):
-    if project.get("study_type", study_types.DEFAULT) != study_types.DEFAULT:
-        return []
-    return experiment_design.state(store, project["id"])["versions"]
+    if project.get("study_type") == study_types.CLINICAL:
+        return clinical_design._verified(project)["versions"]
+    return experiment_design.state(store, project["id"])["versions"] if project.get("study_type") == study_types.DEFAULT else []
 
 
 def _runs(project, version):
-    choices = lab_workflow._catalogue(project, "lab_runs", version) if version else []
+    catalogue = "clinical_runs" if project.get("study_type") == study_types.CLINICAL else "lab_runs"
+    choices = lab_workflow._catalogue(project, catalogue, version) if version else []
     return sorted([choice for choice in choices if choice["data_kind"] in lab_workflow.DATA_KINDS],
                   key=lambda row: (row["data_kind"] == "real", row["created"]), reverse=True)
 
@@ -103,17 +105,26 @@ def state(store, project):
     if draft:
         draft["current"] = draft["fingerprint"] == version["fingerprint"] and draft["review_id"] == project.get("review_id")
     job = _job(folder)
-    reason = "" if choices else ("Manuscripts for this study type are coming soon."
-                                 if project.get("study_type", study_types.DEFAULT) != study_types.DEFAULT else
-                                 "Save an analysis from the locked design to start writing.")
-    return {"available": bool(choices), "reason": reason, "runs": [
+    clinical = project.get("study_type") == study_types.CLINICAL
+    reason = "" if choices else ("Save an aggregate analysis from the locked chart-review protocol to start writing."
+                                 if clinical else "Save an analysis from the locked design to start writing.")
+    return {"available": bool(choices), "reason": reason, "study_type": project.get("study_type", study_types.DEFAULT), "runs": [
         {key: row[key] for key in ("id", "data_kind", "created")} for row in choices],
-            "draft": draft, "housing": _housing(store),
+            "draft": draft, "housing": {} if clinical else _housing(store),
             "job": job if draft and job and job["draft_id"] == draft["id"] else None,
             "originality_note": text.ORIGINALITY_NOTE}
 
 
 def _analysis(store, project, choice):
+    if project.get("study_type") == study_types.CLINICAL:
+        from . import clinical_workflow
+
+        digest, result = clinical_workflow.manuscript_result(store, project, choice)
+        source = result.get("source", {})
+        if (result.get("data_kind") != choice["data_kind"] or source.get("data_kind") != choice["data_kind"] or
+                source.get("dataset_id") != choice["dataset_id"] or source.get("design_fingerprint") != choice["fingerprint"]):
+            raise ValueError("Choose a verified aggregate analysis from this project's locked chart-review protocol.")
+        return digest, {**result, "study_type": study_types.CLINICAL}
     path = lab_workflow._path(store, project, choice["data_kind"], "runs", choice["id"])
     raw = path.read_bytes()
     result = json.loads(raw)
@@ -137,7 +148,8 @@ def _note(kind, title, **metadata):
 def _section_sources(key, draft, section):
     notes = []
     if key in {"figures", "results", "methods", "abstract"}:
-        notes.append(_note("analysis", "Saved lab analysis", id=draft["run_id"]))
+        title = "Saved aggregate chart-review analysis" if draft.get("study_type") == study_types.CLINICAL else "Saved lab analysis"
+        notes.append(_note("analysis", title, id=draft["run_id"]))
     if key in {"methods", "introduction", "abstract"}:
         notes.append(_note("design", f"Locked design version {draft['version']}"))
     if key == "discussion":
@@ -191,7 +203,10 @@ def _disclosure(draft, accepted):
         model += " The authors used " + ", ".join(outlines) + " for the section outlines."
     review = (" A researcher explicitly accepted each section in this workspace." if accepted else
               " The authors still need to check the draft and approve its sections.")
-    draft["ai_disclosure"] = ("EvoLab generated draft text from the saved research records." + model + review +
+    provenance = ("EvoLab generated draft text from the locked chart-review protocol, included literature, and aggregate analyses. "
+                  "No AI model was used to compose or edit this manuscript." if draft.get("study_type") == study_types.CLINICAL else
+                  "EvoLab generated draft text from the saved research records.")
+    draft["ai_disclosure"] = (provenance + model + review +
                               " The authors are responsible for the manuscript. Check the journal's policy on AI disclosure.")
 
 
@@ -231,15 +246,21 @@ def _validate(key, value, records, analysis):
         if value != {"figures": text.PRACTICE_FIGURES, "results": text.PRACTICE_RESULTS, "abstract": text.PRACTICE_ABSTRACT}[key]:
             raise ValueError("Save and select an analysis of observed measurements before writing these sections.")
     if key in {"results", "abstract"}:
-        text.check_result_numbers(value, analysis)
+        if analysis.get("study_type") == study_types.CLINICAL:
+            clinical_manuscript.check_result_numbers(value, analysis)
+        else:
+            text.check_result_numbers(value, analysis)
         if text.SIMULATION_WORDS.search(value):
             raise ValueError("Discuss pre-experiment simulation in Methods or Discussion, separate from observed results.")
 
 
 def _project_text(version, rows):
-    design = version["design"]
-    source = [("the locked design", design.get("question", ""))]
-    source.extend(("the locked design", design.get(key, "")) for key in ("randomisation", "blinding", "exclusions", "humane_endpoints"))
+    if "protocol" in version:
+        source = [("the locked chart-review protocol", value) for value in version["protocol"].values()]
+    else:
+        design = version["design"]
+        source = [("the locked design", design.get("question", ""))]
+        source.extend(("the locked design", design.get(key, "")) for key in ("randomisation", "blinding", "exclusions", "humane_endpoints"))
     for row in rows:
         source.extend((f"the saved finding from PMID {row['pmid']}", finding.get("quote", ""))
                       for finding in row.get("findings", ()) if finding.get("quote"))
@@ -304,10 +325,11 @@ def generate(store, project, payload):
         project = lifecycle.load(store, identifier)
         versions = _versions(store, project)
         version = versions[-1] if versions else None
+        clinical = project.get("study_type") == study_types.CLINICAL
         run_id = payload.get("run_id")
         choice = next((row for row in _runs(project, version) if row["id"] == run_id), None)
         if not choice:
-            raise ValueError("Choose a saved analysis from the current locked lab design.")
+            raise ValueError("Choose a saved analysis from the current locked study.")
         previous = _current(folder)
         if previous:
             _require_revision(previous, payload.get("revision"))
@@ -317,25 +339,35 @@ def generate(store, project, payload):
         digest, result = _analysis(store, project, choice)
         records = text.sources(store, project)
         rows = _evidence_rows(store, project, records)
-        translation = orthology.translate(store, project, result) if records else None
+        translation = orthology.translate(store, project, result) if records and not clinical else None
         if translation:
             translation = {**translation, "outcomes": [
                 {**item, "evidence": [entry for entry in item["evidence"] if entry.get("id") in records]}
                 for item in translation["outcomes"]]}
-        details, software = _housing(store), _software()
-        paragraphs = text.draft_text(version, result, records, rows, translation, versions, software, details)
-        design = version["design"]
-        if RICH_LINK.search(design["title"]):
+        details, software = ({} if clinical else _housing(store)), _software()
+        if clinical:
+            paragraphs = clinical_manuscript.draft_text(version, result, records, rows, versions, software)
+            title, figures, outlines = project["question"], clinical_manuscript.figure_plan(result), clinical_manuscript.OUTLINES
+            review_verdict, publication_note = clinical_manuscript.publication_review(version, result)
+            reporting = {"reporting_checklist": "STROBE", "strobe": clinical_manuscript.checklist(version, result),
+                         "local_ai_available": False, "remote_release_available": False, "publication_note": publication_note}
+        else:
+            paragraphs = text.draft_text(version, result, records, rows, translation, versions, software, details)
+            title, figures, outlines = version["design"]["title"], text.figure_plan(result), OUTLINES
+            reporting = {"arrive": version["design"].get("arrive", [])}
+            review_verdict = result.get("reviewer", {}).get("verdict", "reject")
+        if RICH_LINK.search(title):
             raise ValueError("Use a plain-text title on the locked design before starting a manuscript.")
-        draft = {"id": uuid4().hex[:16], "revision": 1, "title": design["title"], "data_kind": result["data_kind"],
+        draft = {"id": uuid4().hex[:16], "revision": 1, "title": title, "data_kind": result["data_kind"],
+                 "study_type": project.get("study_type", study_types.DEFAULT), **reporting,
                  "version": version["version"], "fingerprint": version["fingerprint"], "run_id": run_id,
                  "review_id": project.get("review_id"), "citation_style": style, "analysis_digest": digest,
                  "evidence_digest": experiment_design._hash(rows),
                  "source_records": [{key: item[key] for key in ("pmid", "title", "digest")} for item in records.values()],
-                 "figures": text.figure_plan(result), "arrive": design.get("arrive", []), "methods_details": details,
-                 "software": software, "review_verdict": result["reviewer"]["verdict"], "created_at": utc_now(),
-                 "sections": [{"id": key, "title": title, "status": "draft", "mode": "outline" if key in OUTLINES else "draft",
-                               "outline": OUTLINES.get(key, ()), "paragraphs": [_paragraph(value) for value in paragraphs[key]],
+                 "figures": figures, "methods_details": details,
+                 "software": software, "review_verdict": review_verdict, "created_at": utc_now(),
+                 "sections": [{"id": key, "title": title, "status": "draft", "mode": "outline" if key in outlines else "draft",
+                               "outline": outlines.get(key, ()), "paragraphs": [_paragraph(value) for value in paragraphs[key]],
                                "sources": [], "warnings": [], "history": [],
                                "read_only": key == "references" or result["data_kind"] != "real" and key in {"figures", "results", "abstract"}}
                               for key, title in text.LAYOUT]}
@@ -391,8 +423,8 @@ def save(store, project, payload):
         values = _split(payload["text"]) if "text" in payload else list(original)
         updated_methods = None
         if "methods_details" in payload:
-            if key != "methods":
-                raise ValueError("Save reusable study details in Methods.")
+            if key != "methods" or project.get("study_type") == study_types.CLINICAL:
+                raise ValueError("Reusable lab details are available in laboratory Methods.")
             previous = draft["methods_details"]
             updated_methods = _methods_values(previous, payload["methods_details"])
             for field, value in updated_methods.items():
@@ -591,6 +623,8 @@ def polish(store, project, payload, *, send=None):
     try:
         with file_lock(folder.parent / "project.lock", blocking=True), file_lock(folder / "state.lock", blocking=True):
             project = lifecycle.load(store, project["id"])
+            if project.get("study_type") == study_types.CLINICAL:
+                raise ValueError("Edit chart-review drafts directly. They use templates and have no model calls.")
             draft = _current(folder)
             _require_revision(draft, payload.get("revision"))
             _pinned(store, project, draft)
