@@ -8,9 +8,10 @@ const runKitHelpers = {
 };
 const runKitStatuses = {
   queued:"Queued", running:"Running", stopping:"Stopping", done:"Done",
-  "needs approval":"Needs approval", failed:"Failed", stopped:"Stopped", planned:"Coming in Milestone 5",
+  "needs approval":"Needs approval", failed:"Failed", stopped:"Stopped", planned:"Coming soon",
 };
 const runKitTemplateNote = '<p>Keep the downloaded filename and group codes so Analyse can match the template to this run kit.</p>';
+const runKitRevealDelay = 300;
 
 function runKitActive(run) {
   return ["queued", "running", "stopping"].includes(run?.status);
@@ -28,9 +29,40 @@ function runKitDownloads(files, base) {
     escapeHTML(file.label || file.filename) + '</a></li>').join("") + '</ul>';
 }
 
+function runKitDownloadCards(steps, base, analyseHref) {
+  const buckets = {investigator:[], bench:[], ethics:[]};
+  const seen = new Set();
+  for (const step of steps) {
+    if (step.status !== "done") continue;
+    for (const file of step.outputs?.files || []) {
+      if (seen.has(file.filename)) continue;
+      seen.add(file.filename);
+      const forBench = !file.filename.startsWith("restricted-") &&
+        (step.id === "templates" || /^(?:assessment-|blinded-allocation\.csv$)/.test(file.filename));
+      const bucket = step.id === "ethics" ? "ethics" : forBench ? "bench" : "investigator";
+      buckets[bucket].push({...file, label:(file.label || file.filename).replace(/^Investigator only · /, "")});
+    }
+  }
+  if (!seen.size) return "";
+  const ethics = steps.find(step => step.id === "ethics");
+  const forBench = steps.some(step => step.id === "templates" && step.status === "done" && step.outputs?.files?.length);
+  const analyse = forBench && analyseHref ?
+    '<p><a href="' + escapeHTML(analyseHref) + '">Open Analyse</a> when your measurements are ready.</p>' : "";
+  const groups = [
+    ["investigator", "Investigator only", "", "No investigator files are ready."],
+    ["bench", "For the bench", (forBench ? runKitTemplateNote : "") + analyse, "No bench files are ready."],
+    ["ethics", "For ethics", "", ethics?.status === "needs approval" ?
+      "Open the ethics step to review the draft." : "The ethics draft is unavailable."],
+  ];
+  return lcPanel("Run kit", '<div class="kit-download-grid">' + groups.map(([key, title, notes, empty]) =>
+    '<section class="kit-download-card" data-kit-download-group="' + key + '"><h3>' + title + '</h3>' +
+    (buckets[key].length ? runKitDownloads(buckets[key], base) + notes : '<p>' + empty + '</p>') +
+    '</section>').join("") + '</div>');
+}
+
 function runKitStep(step, base, {stepOpen, mutable, startDate}) {
   const helper = runKitHelpers[step.id], output = step.outputs || {};
-  const status = step.placeholder ? "Coming in Milestone 5" : runKitStatuses[step.status] || step.status;
+  const status = step.placeholder ? "Coming soon" : runKitStatuses[step.status] || step.status;
   const stamp = output.data_kind === "SIMULATED – virtual mouse" ?
     '<span class="lab-stamp" data-source="simulated">' + escapeHTML(output.data_kind) + '</span>' : "";
   const summary = output.summary ? '<p>' + escapeHTML(output.summary) + '</p>' : "";
@@ -78,9 +110,16 @@ function runKitActivity(steps, base, options) {
     if (!groups.has(group)) groups.set(group, []);
     groups.get(group).push(step);
   }
-  return [...groups].map(([group, items]) => '<section class="kit-group"><h3>' +
+  const visible = step => !options.revealed || options.revealed.has(step.id);
+  return [...groups].map(([group, items]) => '<section class="kit-group"' + (items.some(visible) ? "" : " hidden") + '><h3>' +
     escapeHTML(runKitGroups[group] || group) + '</h3><ol>' + items.map(step =>
-      '<li>' + runKitStep(step, base, options) + '</li>').join("") + '</ol></section>').join("");
+      '<li data-kit-activity-step="' + escapeHTML(step.id) + '"' + (visible(step) ? "" : " hidden") + '>' +
+      runKitStep(step, base, options) + '</li>').join("") + '</ol></section>').join("");
+}
+
+function runKitStartedSteps(steps) {
+  return steps.filter(step => step.started || step.attempt > 0 || step.status !== "queued")
+    .sort((a, b) => (a.started || "").localeCompare(b.started || ""));
 }
 
 function runKitStartForm() {
@@ -96,11 +135,11 @@ function runKitStartPayload(form) {
   return {...(startDate ? {start_date:startDate} : {}), ...(seed !== "" ? {seed:Number(seed)} : {})};
 }
 
-function runKitView(state, base, {open = false, stepOpen = new Set(), analyseHref = ""} = {}) {
+function runKitView(state, base, {open = false, stepOpen = new Set(), analyseHref = "", revealed = null} = {}) {
   const run = state.run;
   if (state.study_type === "clinical_retrospective") {
     return lcPanel("Prepare your chart review",
-      '<p>The run kit will prepare these steps in Milestone 5.</p><details class="kit-activity"' +
+      '<p>Chart-review preparation is coming soon.</p><details class="kit-activity"' +
       (open ? ' open' : '') + '><summary>See the planned steps</summary>' +
       runKitActivity(state.steps || [], base, {stepOpen, mutable:false}) + '</details>');
   }
@@ -114,8 +153,6 @@ function runKitView(state, base, {open = false, stepOpen = new Set(), analyseHre
   const failed = steps.filter(step => step.status === "failed").length;
   const pending = steps.filter(step => step.status === "needs approval").length;
   const current = steps.filter(step => step.status === "running");
-  const files = [...new Map(steps.filter(step => step.status === "done")
-    .flatMap(step => step.outputs?.files || []).map(file => [file.filename, file])).values()];
   const summary = stale ? "This kit belongs to an earlier design version." :
     run.status === "stopping" ? "Stopping the run…" :
     current.length ? current.map(step => step.title).join(" · ") :
@@ -132,17 +169,13 @@ function runKitView(state, base, {open = false, stepOpen = new Set(), analyseHre
   ];
   const details = '<details class="kit-activity"' + (open ? ' open' : '') +
     '><summary>Activity feed <span>' + done + ' of ' + steps.length + ' done</span></summary>' +
-    runKitActivity(steps, downloads, {stepOpen, mutable:!active && !stale, startDate:run.start_date}) + '</details>';
+    runKitActivity(steps, downloads, {stepOpen, mutable:!active && !stale, startDate:run.start_date, revealed}) + '</details>';
   const header = '<div class="kit-controls"><p data-kit-progress>' +
     (active ? '<span class="kit-progress-spinner" aria-hidden="true"></span>' : "") +
     escapeHTML(summary) + '</p>' + controls + '</div>' +
     (run.status === "stopped" && run.message ? '<p>' + escapeHTML(run.message) + '</p>' : "") +
     (metadata.length ? '<p class="kit-metadata">' + escapeHTML(metadata.join(" · ")) + '</p>' : "");
-  const hasTemplates = steps.some(step => step.id === "templates" && step.status === "done" && step.outputs?.files?.length);
-  const analyse = hasTemplates && !stale && analyseHref ?
-    '<p><a href="' + escapeHTML(analyseHref) + '">Open Analyse</a> when your measurements are ready.</p>' : "";
-  const card = !active && files.length ? lcPanel("Run kit", (hasTemplates ? runKitTemplateNote : "") +
-    runKitDownloads(files, downloads) + analyse) : "";
+  const card = active ? "" : runKitDownloadCards(steps, downloads, stale ? "" : analyseHref);
   const rerun = stale && !active ? lcPanel("Prepare your current design", runKitStartForm()) :
     run.status === "done" ? '<details class="lc-disclosure" data-kit-rerun><summary>Prepare another kit</summary>' +
       '<p>Starting again makes a separate kit. The allocation holder can reuse the seed from the unblinding key.</p>' +
@@ -160,13 +193,48 @@ function mountRunKit(project, live) {
     '<div data-kit-view><p class="loading">Checking the run kit…</p></div>';
   const view = host.querySelector("[data-kit-view]");
   const error = host.querySelector('[role="alert"]');
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   let state, snapshot, timer, revision = 0, busy = false;
+  let revealed = null, revealTimer;
+
+  function scheduleReveal() {
+    if (revealTimer !== undefined || !revealed || !viewing()) return;
+    if (!runKitStartedSteps(state.run.steps).some(step => !revealed.has(step.id))) return;
+    revealTimer = setTimeout(() => {
+      revealTimer = undefined;
+      if (!viewing()) return;
+      const rows = [...view.querySelectorAll("[data-kit-activity-step][hidden]")];
+      if (reducedMotion.matches) {
+        for (const row of rows) {
+          row.hidden = false;
+          row.closest(".kit-group").hidden = false;
+        }
+        revealed = null;
+        return;
+      }
+      const next = runKitStartedSteps(state.run.steps).find(step => !revealed.has(step.id));
+      if (!next) return;
+      const row = rows.find(item => item.dataset.kitActivityStep === next.id);
+      if (row) {
+        row.hidden = false;
+        row.closest(".kit-group").hidden = false;
+      }
+      revealed.add(next.id);
+      scheduleReveal();
+    }, runKitRevealDelay);
+  }
 
   function paint(next, starting = false, focusAction = null) {
     const sameRun = state?.run?.id === next.run?.id;
     state = next;
     const key = JSON.stringify(next);
     if (key === snapshot && !starting) return;
+    if (!sameRun) {
+      clearTimeout(revealTimer);
+      revealTimer = undefined;
+      revealed = next.run && (starting || runKitActive(next.run)) && !reducedMotion.matches ?
+        new Set(starting ? [] : runKitStartedSteps(next.run.steps).map(step => step.id)) : null;
+    }
     const feed = view.querySelector(".kit-activity");
     const stepOpen = new Set(sameRun ? [...view.querySelectorAll("[data-kit-step][open]")].map(el => el.dataset.kitStep) : []);
     const active = document.activeElement;
@@ -175,8 +243,9 @@ function mountRunKit(project, live) {
     const focusedAction = focusAction || (view.contains(active) && active?.matches("button[data-kit-action]") ? active : null);
     const focusedHref = view.contains(active) && active?.matches("a") ? active.getAttribute("href") : null;
     const open = starting || (feed ? feed.open : next.run && next.run.status !== "done");
-    view.innerHTML = runKitView(next, base, {open, stepOpen, analyseHref});
+    view.innerHTML = runKitView(next, base, {open, stepOpen, analyseHref, revealed});
     snapshot = key;
+    scheduleReveal();
 
     if (starting) view.querySelector(".kit-activity > summary")?.focus({preventScroll:true});
     else if (focusedAction || focusedSummary || focusedHref) {

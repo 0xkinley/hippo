@@ -701,6 +701,41 @@ def _main_test(result):
     return chosen or next((t for t in tests if t["role"] == role), None)
 
 
+def qpcr_readout(outcome):
+    """Describe the displayed qPCR contrast on the expression scale without changing the test."""
+    if outcome.get("assay") != "qpcr":
+        return None
+
+    primary = next((test for test in outcome["tests"] if test.get("contrast") == "interaction"), None) or _main_test(outcome)
+    visit = outcome["assessment_time"]
+    context = primary.get("interaction_context") if primary else None
+    if context:
+        comparison = context["factor_a"]
+        factor = context["factor_b"]
+        contrasts = [(f"without {factor}", context["without"]), (f"with {factor}", context["with"])]
+    elif primary and _finite(primary.get("effect")):
+        comparison = primary["label"]
+        contrasts = [("", primary["effect"])]
+        if primary.get("longitudinal"):
+            visit = None
+    else:
+        groups = [row for row in outcome.get("analysis_summaries", []) if row["time_point"] == visit]
+        if not groups or not _finite(groups[0].get("mean")):
+            return None
+        reference = groups[0]
+        comparison = f"relative to {reference['group']}"
+        contrasts = [(f"in {row['group']}", row["mean"] - reference["mean"]) for row in groups[1:]
+                     if _finite(row.get("mean"))]
+
+    estimates = []
+    for label, contrast in contrasts:
+        fold = _exponential(-contrast * math.log(2)) if _finite(contrast) else None
+        if fold is None or fold <= 0:
+            return None
+        estimates.append({"label": label, "value": fold})
+    return {"comparison": comparison, "visit": visit, "estimates": estimates} if estimates else None
+
+
 def analyse(design, dataset, *, study_type="lab_animal", design_fingerprint=None):
     """Analyse one provenance class at a time and preserve the locked outcome and method order."""
     registry = study_types.get(study_type)

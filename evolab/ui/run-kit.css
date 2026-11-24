@@ -98,6 +98,18 @@ summary.kit-row::-webkit-details-marker { display:none; }
 .kit-downloads { gap:.35rem .85rem; }
 .kit-downloads a { overflow-wrap:anywhere; text-underline-offset:.15em; }
 .kit-downloads li { border:0; }
+.kit-download-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr)); gap:.8rem; }
+.kit-download-card {
+  min-width:0;
+  border:2px solid var(--ink);
+  border-radius:7px 16px 7px 7px;
+  background:var(--soft);
+  padding:.85rem;
+  overflow-wrap:anywhere;
+}
+.kit-download-card h3 { margin:0 0 .55rem; font-size:1rem; }
+.kit-download-card p { margin:.65rem 0 0; }
+.kit-download-card .kit-downloads { display:grid; gap:.35rem; }
 
 @keyframes kit-spin { to { transform:rotate(1turn); } }
 @media (prefers-reduced-motion:reduce) {

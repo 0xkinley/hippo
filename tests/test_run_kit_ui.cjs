@@ -74,6 +74,110 @@ test("finished outputs open securely and ethics approval releases only the draft
   assert.match(context.runKitView({available:true,run:{id:"run",status:"done",steps:approved}}, base), /ethics-draft\.pdf/);
 });
 
+test("the completed kit separates blinded bench files, investigator files and the gated ethics draft", () => {
+  const steps = [
+    step("randomise","Randomise animals","done", {outputs:{files:[
+      {filename:"blinded-allocation.csv"}, {filename:"restricted-allocation-key.csv", label:"Investigator only · Allocation key"},
+    ]}}),
+    step("schedule","Make the schedule","done", {outputs:{files:[
+      {filename:"assessment-calendar.ics"}, {filename:"restricted-procedure-calendar.ics"},
+    ]}}),
+    step("templates","Make the templates","done", {outputs:{files:[{filename:"run-kit-id-continuous.csv"}]}}),
+    step("virtual-mouse","Check expected ranges","done", {outputs:{files:[{filename:"SIMULATED-virtual-mouse-dry-run.json"}]}}),
+    step("ethics","Draft ethics application","needs approval", {outputs:{files:[{filename:"restricted-ethics-draft.docx"}]}}),
+  ];
+  const html = context.runKitView({available:true,run:{id:"run",status:"needs approval",steps}}, base, {analyseHref:"/#analyse"});
+  const card = (markup, key) => markup.match(new RegExp('data-kit-download-group="' + key + '">([\\s\\S]*?)</section>'))[1];
+  const investigator = card(html, "investigator"), bench = card(html, "bench");
+  assert.match(investigator, /<h3>Investigator only<\/h3>/);
+  assert.match(investigator, /restricted-allocation-key\.csv[^>]*>Allocation key/);
+  assert.match(investigator, /restricted-procedure-calendar\.ics/);
+  assert.match(investigator, /SIMULATED-virtual-mouse-dry-run\.json/);
+  assert.match(bench, /<h3>For the bench<\/h3>/);
+  assert.match(bench, /blinded-allocation\.csv/);
+  assert.match(bench, /assessment-calendar\.ics/);
+  assert.match(bench, /run-kit-id-continuous\.csv/);
+  assert.match(bench, /Open Analyse/);
+  assert.doesNotMatch(bench, /restricted-|SIMULATED/);
+  assert.match(card(html, "ethics"), /<h3>For ethics<\/h3>.*Open the ethics step/);
+  assert.doesNotMatch(html, /restricted-ethics-draft\.docx/);
+  steps.at(-1).status = "done";
+  const complete = context.runKitView({available:true,run:{id:"run",status:"done",steps}}, base);
+  assert.match(card(complete, "ethics"), /restricted-ethics-draft\.docx/);
+  assert.doesNotMatch(card(complete, "investigator") + card(complete, "bench"), /restricted-ethics-draft\.docx/);
+});
+
+test("staggered rows retain their actual receipts while unreached rows stay hidden", () => {
+  const started = "2026-12-14T10:22:09+00:00", finished = "2026-12-14T10:22:10+00:00";
+  const steps = [
+    step("stats","Check stats","queued", {group:"helpers"}),
+    step("schedule","Build the schedule","done", {started:finished,finished}),
+    step("lock","Read locked design","done", {started,finished}),
+  ];
+  assert.deepEqual(Array.from(context.runKitStartedSteps(steps), item => item.id), ["lock","schedule"]);
+  const state = {available:true,run:{id:"run",status:"running",steps}};
+  const html = context.runKitView(state, base, {revealed:new Set(["lock"])});
+  assert.match(html, /data-kit-activity-step="schedule" hidden/);
+  assert.match(html, /data-kit-activity-step="stats" hidden/);
+  assert.match(html, /data-kit-activity-step="lock"><details/);
+  assert.match(html, /Started <time datetime="2026-12-14T10:22:09\+00:00"/);
+  assert.match(html, /Finished <time datetime="2026-12-14T10:22:10\+00:00"/);
+  assert.doesNotMatch(context.runKitView(state, base), /data-kit-activity-step="[^"]+" hidden/);
+});
+
+test("polling reveals newly reported steps one at a time without replaying earlier rows", async () => {
+  const timers = new Map();
+  let timerId = 0, connected = true, rows = [];
+  const steps = [
+    step("lock","Read locked design","done"),
+    step("schedule","Build the schedule","queued"),
+    step("stats","Check stats","queued"),
+  ];
+  let response = {available:true,run:{id:"run",status:"running",steps}};
+  const group = {hidden:true};
+  const view = {
+    contains:() => false,
+    querySelector: () => null,
+    querySelectorAll: selector => selector === "[data-kit-activity-step][hidden]" ? rows.filter(row => row.hidden) : [],
+    set innerHTML(value) {
+      rows = Array.from(value.matchAll(/data-kit-activity-step="([^"]+)"( hidden)?/g), ([, id, hidden]) => ({
+        dataset:{kitActivityStep:id}, hidden:Boolean(hidden), closest:() => group,
+      }));
+    },
+  };
+  const host = {
+    isConnected:true, addEventListener:() => {},
+    querySelector:selector => selector === "[data-kit-view]" ? view : {},
+  };
+  const mounted = vm.createContext({
+    escapeHTML:context.escapeHTML, lcPanel:context.lcPanel,
+    content:{querySelector:() => host}, document:{activeElement:null}, window:{matchMedia:() => ({matches:false})},
+    lcPath:() => base, lcHref:() => "/#analyse", api:async () => response, refreshEvoNotebook:() => {},
+    setTimeout:(callback, delay) => { timers.set(++timerId, {callback,delay}); return timerId; },
+    clearTimeout:id => timers.delete(id),
+  });
+  vm.runInContext(readFileSync(path.join(__dirname, "../evolab/ui/run-kit.js"), "utf8"), mounted);
+  mounted.mountRunKit({id:"project"}, () => connected);
+  await new Promise(setImmediate);
+  const visible = () => rows.filter(row => !row.hidden).map(row => row.dataset.kitActivityStep);
+  assert.deepEqual(visible(), ["lock"]);
+  response = {available:true,run:{id:"run",status:"done",steps:steps.map(item => ({...item,status:"done"}))}};
+  function tick(delay) {
+    const [id, timer] = timers.entries().next().value;
+    assert.equal(timer.delay, delay);
+    timers.delete(id);
+    return timer.callback();
+  }
+  await tick(650);
+  assert.deepEqual(visible(), ["lock"]);
+  tick(300);
+  assert.deepEqual(visible(), ["lock","schedule"]);
+  connected = false;
+  tick(300);
+  assert.deepEqual(visible(), ["lock","schedule"]);
+  assert.equal(timers.size, 0);
+});
+
 test("stopped and failed runs offer explicit resume and retry actions", () => {
   const steps = [step("schedule","Make the calendar","failed", {error:"Missing a start date."}),
     step("stats","Re-check power","failed", {error:"Power assumptions changed."})];
@@ -99,7 +203,8 @@ test("clinical features are placeholders without lab actions or downloads", () =
   const steps = [step("protocol","Chart-review protocol","queued",{placeholder:true}),
     step("form","Case report form","queued",{placeholder:true})];
   const html = context.runKitView({available:false,study_type:"clinical_retrospective",steps},base);
-  assert.match(html, /Milestone 5/);
+  assert.match(html, /Coming soon/);
+  assert.doesNotMatch(html, /Milestone/i);
   assert.match(html, /Chart-review protocol/);
   assert.match(html, /Case report form/);
   assert.doesNotMatch(html, /data-kit-action|\bdownload\b/);

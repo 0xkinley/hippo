@@ -303,7 +303,8 @@ def _kit_comparison(store, project, analysis):
     from . import lab_data, run_kit
 
     identifier = analysis["run_kit_id"]
-    view = {"id": identifier, "data_kind": virtual_mouse.STAMP, "entries": []}
+    view = {"id": identifier, "data_kind": virtual_mouse.STAMP, "entries": [],
+            "unavailable_count": 0, "unavailable_reasons": []}
     kit = run_kit.template_record(store, project, identifier)
     versions = experiment_design.state(store, project["id"])["versions"]
     version = next((item for item in versions if item["fingerprint"] == analysis["fingerprint"]), None)
@@ -319,16 +320,21 @@ def _kit_comparison(store, project, analysis):
     design = version["design"]
     outcomes = {outcome["outcome"]: outcome for outcome in analysis["outcomes"]}
     arms = {arm["name"]: arm for arm in design["arms"][1:]}
-    for entry in dry_run["entries"]:
+    supported, unavailable_count, unavailable_reasons = run_kit.split_forecasts(run_kit.forecast_entries(dry_run, version))
+    view.update(unavailable_count=unavailable_count, unavailable_reasons=unavailable_reasons)
+    for entry in supported:
         outcome, arm = outcomes.get(entry["outcome"]), arms.get(entry["group"])
         if not outcome or not arm or entry["comparator"] != design["arms"][0]["name"]:
             continue
         query = entry.get("query") or {}
         matched = _matched_arm(outcome, design, query, arm) if not outcome.get("issues") else None
         row = {key: entry.get(key) for key in (
-            "group", "comparator", "outcome", "visit", "scale", "prediction_interval", "reason", "assumption", "case")}
+            "group", "comparator", "outcome", "visit", "scale", "prediction_interval", "reason", "assumption", "case",
+            "model_forecast", "forecast_note")}
         row["warnings"] = entry.get("warnings") or []
-        row["predicted"] = entry.get("effect") if row["prediction_interval"] else None
+        row["interval_effect"] = entry.get("effect") if row["prediction_interval"] else None
+        model = row["model_forecast"]
+        row["predicted"] = model["effect"] if model else row["interval_effect"]
         row["observed"] = None
         if matched and matched[0] == entry["visit"] and query.get("scale") == entry["scale"]:
             _, _, points = matched
@@ -342,7 +348,9 @@ def _kit_comparison(store, project, analysis):
                 if observed is not None:
                     row["observed"] = {"effect": observed[1], "control_n": len(points[0]), "group_n": len(points[1])}
         view["entries"].append(row)
-    return {**view, "reason": "The dry run has no saved ranges for the locked contrasts." if not view["entries"] else ""}
+    if not view["entries"] and not unavailable_count:
+        view["reason"] = "The dry run has no forecasts for the locked contrasts."
+    return view
 
 
 def run(store, project, payload):
@@ -382,10 +390,14 @@ def run(store, project, payload):
 
 
 def result_view(store, project, identifier):
-    from . import orthology
+    from . import lab_analysis, orthology
 
     _, result = _get(store, project, "runs", "lab_runs", identifier)
     public = {key: value for key, value in result.items() if key not in ("measurements", "checked")}
+    public["outcomes"] = [
+        {**outcome, "fold_change_readout": readout} if (readout := lab_analysis.qpcr_readout(outcome)) else outcome
+        for outcome in result["outcomes"]
+    ]
     public["comparisons"] = [{key: value for key, value in entry.items() if key != "measurement"}
                              for entry in result["comparisons"]]
     public["calibration"] = virtual_mouse.calibrated_context(store.root)

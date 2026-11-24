@@ -207,6 +207,9 @@ class LabAnalysisTests(unittest.TestCase):
         gene, protein = analyse(design, rows)["outcomes"]
         self.assertEqual(gene["analysis_unit"], "ΔCt")
         self.assertAlmostEqual(gene["tests"][0]["effect"], -2)
+        fold = lab_analysis.qpcr_readout(gene)
+        self.assertEqual(fold["comparison"], "Drug versus Vehicle")
+        self.assertAlmostEqual(fold["estimates"][0]["value"], 4)
         mouse = next(p for p in gene["plot_points"] if p["animal_id"] == "Drug-1")
         self.assertEqual(mouse["technical_replicates"], 2)
         self.assertAlmostEqual(mouse["value"], 4.0)
@@ -214,6 +217,23 @@ class LabAnalysisTests(unittest.TestCase):
         self.assertEqual(protein["analysis_unit"], "log ratio")
         self.assertAlmostEqual(protein["group_summaries"][0]["mean"], 1.0)
         self.assertIn("Holm", protein["tests"][0]["adjustment"])
+
+    def test_qpcr_fold_readout_tracks_both_strata_and_requires_an_observed_reference(self):
+        design = locked("factorial_2x2", outcomes={"Gene": "qpcr"})
+        rows = [
+            measured(group, i, (20 + mean + shift, 20), kind="qpcr", outcome="Gene")
+            for group, mean in zip(ARMS, [2, 1, 4, 5])
+            for i, shift in enumerate([-.2, 0, .2])
+        ]
+        gene = analyse(design, rows)["outcomes"][0]
+        readout = lab_analysis.qpcr_readout(gene)
+        self.assertEqual(readout["comparison"], "Drug")
+        self.assertEqual(readout["visit"], "Day 14")
+        self.assertEqual([row["label"] for row in readout["estimates"]], ["without Stress", "with Stress"])
+        for row, expected in zip(readout["estimates"], [2, .5], strict=True):
+            self.assertAlmostEqual(row["value"], expected)
+        no_control = analyse(design, [row for row in rows if row["group"] != ARMS[0]])["outcomes"][0]
+        self.assertIsNone(lab_analysis.qpcr_readout(no_control))
 
     def test_ambiguous_repeats_block_inference_and_outliers_are_retained(self):
         rows = [measured(group, i, value) for group, sample in zip(ARMS, ([1, 1.1, .9, 100], [1, 1, 1.2, 1.1]))

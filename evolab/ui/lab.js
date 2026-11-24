@@ -2,6 +2,8 @@
 
 const labKinds = {continuous:"Continuous measurements", qpcr:"qPCR Ct values", western:"Western blot densitometry"};
 const labSources = {real:"Observed lab data", synthetic:"SYNTHETIC – practice data", simulated:"SIMULATED – virtual mouse"};
+const labEffectScales = {percentage_points:"percentage points", percent_change:"percent change", log2_fold:"log₂ fold change"};
+const labDecimal = new Intl.NumberFormat("en", {minimumFractionDigits:1, maximumFractionDigits:1, useGrouping:false});
 
 function labKitKind(filename) {
   return /^run-kit-[0-9a-f]{16}-(continuous|qpcr|western)(?: \([1-9]\d*\))?\.(?:csv|xlsx)$/.exec(filename)?.[1] || "";
@@ -158,9 +160,31 @@ function labNumber(value) {
   return Number.isFinite(value) ? String(value) : "Unavailable";
 }
 
+function labEffect(value) {
+  if (!Number.isFinite(value)) return labNumber(value);
+  const decimal = labDecimal.format(value);
+  if (Math.abs(Number(decimal)) >= 100) return String(Number(value.toPrecision(3)));
+  return Number(decimal) === 0 ? "0.0" : decimal;
+}
+
+function labPValue(value, adjusted = false) {
+  if (!Number.isFinite(value)) return "";
+  const label = adjusted ? "Adjusted p" : "p";
+  return value < 0.001 ? label + " < 0.001" : label + " = " + value.toFixed(3).replace(/0$/, "");
+}
+
+function labInterval(value) {
+  return Array.isArray(value) && value.length === 2 && value.every(Number.isFinite);
+}
+
 function labStats(test, showReadout, effectUnit) {
   const ci = interval => Array.isArray(interval) && interval.length === 2 ? interval.map(labNumber).join(" to ") : "Unavailable";
   const effect = test.effect_size;
+  const context = test.interaction_context;
+  const unit = effectUnit ? ' ' + escapeHTML(effectUnit) : '';
+  const strata = context ? '<div><dt>Without ' + escapeHTML(context.factor_b) + '</dt><dd>' +
+    labNumber(context.without) + unit + '</dd></div><div><dt>With ' + escapeHTML(context.factor_b) + '</dt><dd>' +
+    labNumber(context.with) + unit + '</dd></div>' : '';
   const intervalLabel = test.interval_adjustment ? "95% " + test.interval_adjustment + " confidence interval" : "95% confidence interval";
   return '<li><strong>' + escapeHTML(test.label) + '</strong>' +
     (showReadout && test.text ? '<p>' + escapeHTML(test.text) + '</p>' : '') + '<p>' + escapeHTML(test.test) +
@@ -169,8 +193,8 @@ function labStats(test, showReadout, effectUnit) {
     (Number.isFinite(test.p_adjusted) ? '<div><dt>Adjusted p-value</dt><dd>' + labNumber(test.p_adjusted) + '</dd></div>' : '') +
     (Number.isFinite(test.statistic) ? '<div><dt>Test statistic</dt><dd>' + labNumber(test.statistic) + '</dd></div>' : '') +
     (Number.isFinite(test.effect) ? '<div><dt>Effect</dt><dd>' + labNumber(test.effect) +
-      (effectUnit ? ' ' + escapeHTML(effectUnit) : '') + '</dd></div><div><dt>' + escapeHTML(intervalLabel) +
-      '</dt><dd>' + ci(test.interval) + '</dd></div>' : '') +
+      unit + '</dd></div><div><dt>' + escapeHTML(intervalLabel) +
+      '</dt><dd>' + ci(test.interval) + '</dd></div>' : '') + strata +
     (effect ? '<div><dt>' + escapeHTML(effect.name) + '</dt><dd>' + labNumber(effect.value) +
       '</dd></div><div><dt>Effect size interval</dt><dd>' + ci(effect.interval) + '</dd></div>' : '') + '</dl>' +
     (test.adjustment ? '<p>' + escapeHTML(test.adjustment) + '</p>' : '') +
@@ -219,13 +243,55 @@ function labMethods(methods = {}) {
     (methods.longitudinal ? '<p>Trajectory test · ' + escapeHTML(methods.longitudinal.test) + '</p>' : '');
 }
 
+function labOutcomeReadout(outcome, test) {
+  const adjusted = Boolean(test?.adjustment) || Number.isFinite(test?.p_adjusted);
+  const p = adjusted ? test.p_adjusted : test?.p;
+  const pText = labPValue(p, adjusted);
+  const thresholdP = test?.adjustment ? test.p_adjusted : test?.p;
+  const inconclusive = Number.isFinite(thresholdP) && thresholdP >= outcome.methods?.alpha ?
+    " The result is inconclusive at the locked threshold." : "";
+  if (outcome.assay === "qpcr") {
+    const fold = outcome.fold_change_readout;
+    if (!fold?.estimates?.length) return "The available measurements could not estimate fold change.";
+    const estimates = fold.estimates.map(({value, label}) => {
+      const rounded = labEffect(value);
+      const direction = rounded === "1.0" && value !== 1 ? (value < 1 ? " (slightly lower)" : " (slightly higher)") : "";
+      const ratio = value < .05 ? "less than 0.1×" : rounded + "×" + direction;
+      return label ? ratio + " " + label : ratio;
+    });
+    const values = estimates.length > 1 ? estimates.slice(0, -1).join(", ") + " and " + estimates.at(-1) : estimates[0];
+    const comparison = fold.comparison.startsWith("relative to ") ? " " + fold.comparison : " for " + fold.comparison;
+    const visit = fold.visit ? " at " + fold.visit : "";
+    return "Estimated fold change" + comparison + visit + " was " + values + "." +
+      (pText ? " " + pText + "." : "") + inconclusive;
+  }
+  if (!test) return "Open the checks to review what the available measurements support.";
+  const context = test.interaction_context;
+  const unit = outcome.effect_unit ? " " + outcome.effect_unit : "";
+  let readout = test.label + ".";
+  if (context) {
+    const {factor_a, factor_b, without, with:withFactor} = context;
+    const visit = test.time_point ? "At " + test.time_point + ", " : "In these measurements, ";
+    const change = without * withFactor < 0 ? "changed direction" : "was " +
+      (Math.abs(withFactor) > Math.abs(without) ? "larger" : Math.abs(withFactor) < Math.abs(without) ? "smaller" : "the same size");
+    readout = visit + "the estimated effect of " + factor_a + " " + change + " with " + factor_b + ". " +
+      "The effect was " + labEffect(without) + unit + " without " + factor_b + " and " +
+      labEffect(withFactor) + unit + " with it.";
+  }
+  if (Number.isFinite(test.effect)) readout += " Estimated difference " + labEffect(test.effect) + unit + ".";
+  if (labInterval(test.interval)) {
+    const label = test.interval_adjustment ? test.interval_adjustment + " " : "";
+    readout += " " + (test.confidence_level ?? 95) + "% " + label + "confidence interval " +
+      test.interval.map(labEffect).join(" to ") + ".";
+  }
+  return readout + (pText ? " " + pText + "." :
+    " The locked test could not estimate " + (adjusted ? "an adjusted" : "a") + " p-value with these measurements.") + inconclusive;
+}
+
 function labOutcome(outcome) {
   const primary = outcome.tests.find(test => test.contrast === "interaction") ||
     outcome.tests.find(test => test.prespecified) || outcome.tests.find(test => test.role === "primary" || test.role === "secondary_outcome");
-  const readout = (typeof outcome.summary === "string" ? outcome.summary : null) || outcome.interpretation ||
-    primary?.text || primary?.message || (primary && Number.isFinite(primary.p) ?
-      primary.label + " · " + primary.test + " · p = " + labNumber(primary.p) :
-      "Open the checks to review what the available measurements support.");
+  const readout = labOutcomeReadout(outcome, primary);
   const issues = labNotes(outcome.issues), exclusions = labNotes(outcome.exclusions), methods = labMethods(outcome.methods);
   const flagged = outcome.assumptions?.influential_points?.length || 0;
   const cautions = [flagged ? flagged + (flagged === 1 ? " measurement flagged for review." : " measurements flagged for review.") : "",
@@ -269,6 +335,15 @@ function labFigurePanel(base, source, identifier, outcomes, kind) {
     '<span data-lab-figure-error class="form-error" role="alert"></span></div><div data-lab-figure-output></div></div>';
 }
 
+function labComparisonStats(values, unit) {
+  const rows = values.filter(([, value]) => Number.isFinite(value) || labInterval(value));
+  if (!rows.length) return "";
+  return '<details class="lc-disclosure"><summary>Show comparison statistics</summary><dl class="lab-stats">' +
+    rows.map(([label, value]) => '<div><dt>' + escapeHTML(label) + '</dt><dd>' +
+      (Array.isArray(value) ? value.map(labNumber).join(" to ") : labNumber(value)) +
+      (unit ? ' ' + escapeHTML(unit) : '') + '</dd></div>').join("") + '</dl></details>';
+}
+
 function labCompare(result, projectId) {
   const comparisons = result.comparisons || [];
   const withoutForecast = (result.outcomes || []).filter(outcome => !comparisons.some(item => item.outcome === outcome.outcome));
@@ -276,19 +351,24 @@ function labCompare(result, projectId) {
   const coverage = result.calibration?.checked ?
     '<p>' + result.calibration.covered + ' of ' + result.calibration.checked + ' previously checked effects fell inside their prediction intervals.</p>' : '';
   const positions = {inside:"Inside the forecast range", below:"Below the forecast range", above:"Above the forecast range"};
-  const scales = {percentage_points:"percentage points", percent_change:"percent change", log2_fold:"log₂ fold change"};
-  return lcPanel("Compare with the virtual mouse",
-    (comparisons.length ? '<ul class="lc-list">' + comparisons.map(item => '<li><strong>' + escapeHTML(item.outcome) + ' · ' +
+  const rows = comparisons.map(item => {
+    const unit = labEffectScales[item.scale] || item.scale;
+    return '<li><strong>' + escapeHTML(item.outcome) + ' · ' +
       escapeHTML(item.visit) + '</strong><p>' + escapeHTML(item.group) + ' versus ' + escapeHTML(item.control) +
       ' · ' + escapeHTML(positions[item.position] || "Forecast comparison") + '</p><p>' +
-      (result.data_kind === "synthetic" ? 'Synthetic effect ' : 'Observed effect ') + labNumber(item.effect) + ' ' +
-      escapeHTML(scales[item.scale] || item.scale) + ' · Predicted ' + labNumber(item.predicted) + ' (' +
-      item.interval.map(labNumber).join(" to ") + ')</p>' +
+      (result.data_kind === "synthetic" ? 'Synthetic effect ' : 'Observed effect ') + labEffect(item.effect) + ' ' +
+      escapeHTML(unit) + ' · Predicted ' + labEffect(item.predicted) + ' (' +
+      item.interval.map(labEffect).join(" to ") + ')</p>' +
       (item.effect_basis ? '<p>' + escapeHTML(item.effect_basis) + '</p>' : '') +
       (item.position === "inside" ? '<p>This effect agrees with the size and uncertainty of the saved forecast.</p>' :
         '<p>This effect ' + (item.position === "below" ? "falls below" : "exceeds") +
         ' the saved prediction interval. Review the treatment, measurements and forecast assumptions.</p>') +
-      (item.calibration_note ? '<small>' + escapeHTML(item.calibration_note) + '</small>' : '') + '</li>').join("") + '</ul>' :
+      (item.calibration_note ? '<small>' + escapeHTML(item.calibration_note) + '</small>' : '') +
+      labComparisonStats([["Measured effect", item.effect], ["Forecast effect", item.predicted],
+        ["Prediction interval", item.interval]], unit) + '</li>';
+  }).join("");
+  return lcPanel("Compare with the virtual mouse",
+    (rows ? '<ul class="lc-list">' + rows + '</ul>' :
       '<p>Save a supported forecast for the checked groups, outcome and visit to compare with these measurements.</p>' +
       (projectId ? '<a class="secondary" href="' + lcHref(projectId, "simulate") + '">Open Simulate</a>' : '')) +
     (comparisons.length && withoutForecast.length ? '<p>No matching interval forecast for ' +
@@ -306,27 +386,52 @@ function labLink(url, title) {
 function labRunKitComparison(result) {
   const kit = result.run_kit_comparison;
   if (!kit) return "";
-  const scales = {percentage_points:"percentage points", percent_change:"percent change", log2_fold:"log₂ fold change"};
-  const effect = value => Number.isFinite(value) ? String(Number(value.toPrecision(4))) : labNumber(value);
-  const rows = kit.entries.map(entry => {
-    const unit = escapeHTML(scales[entry.scale] || entry.scale || "");
-    const observed = entry.observed ? '<p><strong>' + effect(entry.observed.effect) + ' ' + unit +
+  const supported = entry => labInterval(entry.prediction_interval) || Number.isFinite(entry.model_forecast?.effect);
+  const entries = kit.entries || [];
+  const missing = entries.filter(entry => !supported(entry));
+  const count = kit.unavailable_count ?? missing.length;
+  const reasons = kit.unavailable_reasons || missing.map(entry => entry.reason);
+  const why = [...new Set(reasons.filter(Boolean).map(reason => reason.replace(/[.!?]$/, "")))].join(" · ") ||
+    "the saved evidence does not support these settings";
+  const unavailable = count ? '<p>No prediction available for ' + count +
+    (count === 1 ? ' comparison (' : ' comparisons (') + escapeHTML(why) + ')</p>' : '';
+  const rows = entries.filter(supported).map(entry => {
+    const scale = labEffectScales[entry.scale] || entry.scale || "";
+    const unit = escapeHTML(scale);
+    const observed = entry.observed ? '<p><strong>' + labEffect(entry.observed.effect) + ' ' + unit +
       '</strong></p><small>' + labNumber(entry.observed.group_n) + ' in ' + escapeHTML(entry.group) +
       ' · ' + labNumber(entry.observed.control_n) + ' in ' + escapeHTML(entry.comparator) + '</small>' :
       '<p>' + escapeHTML(entry.observed_note || "No comparable measurements for this visit.") + '</p>';
+    const model = entry.model_forecast, check = model?.validation;
+    const hasModel = Number.isFinite(model?.effect);
+    const fitted = hasModel ? '<p><strong>' + labEffect(model.effect) + ' ' + unit + '</strong><br>Fitted point forecast</p>' +
+      (Number.isInteger(model.training_studies) ? '<p>Point estimate from ' + model.training_studies +
+        (model.training_studies === 1 ? ' training study.</p>' : ' training studies.</p>') : '') +
+      (Number.isFinite(check?.mae) ? '<p>Held-out mean absolute error was <strong>' + labEffect(check.mae) +
+        ' EF points</strong>' + (Number.isFinite(check.null_mae) ? ' versus ' + labEffect(check.null_mae) +
+          ' assuming no effect' : '') + (Number.isInteger(check.visits) && Number.isInteger(check.studies) ?
+          ' across ' + check.visits + ' visits in ' + check.studies + (check.studies === 1 ? ' external study' : ' external studies') : '') +
+        '.</p>' : '') + '<p>Prediction interval unavailable for the fitted model.</p>' +
+      (entry.forecast_note ? '<p><small>' + escapeHTML(entry.forecast_note) + '</small></p>' : '') : '';
+    const intervalEffect = entry.interval_effect ?? (hasModel ? undefined : entry.predicted);
     const intervalLabel = entry.case === "additive" ? "Conditional 95% prediction interval" : "95% prediction interval";
-    const expected = Array.isArray(entry.prediction_interval) ? '<p><strong>' +
-      entry.prediction_interval.map(effect).join(' to ') + ' ' + unit + '</strong><br>' + intervalLabel + '</p>' +
-      (Number.isFinite(entry.predicted) ? '<p>Estimated effect ' + effect(entry.predicted) + ' ' + unit + '</p>' : '') +
+    const interval = labInterval(entry.prediction_interval) ? '<p><strong>' +
+      entry.prediction_interval.map(labEffect).join(' to ') + ' ' + unit + '</strong><br>' +
+      (hasModel ? 'Pooled evidence · ' : '') + intervalLabel + '</p>' +
+      (Number.isFinite(intervalEffect) ? '<p>Estimated effect ' + labEffect(intervalEffect) + ' ' + unit + '</p>' : '') +
       [entry.assumption, ...(entry.warnings || [])].filter(Boolean).map(note => '<p><small>' + escapeHTML(note) + '</small></p>').join("") :
-      '<p>' + escapeHTML(entry.reason || "No supported range for this group and visit.") + '</p>';
+      '';
+    const stats = labComparisonStats([["Measured effect", entry.observed?.effect],
+      ["Fitted forecast", model?.effect], ["Held-out mean absolute error", check?.mae], ["No-effect mean absolute error", check?.null_mae],
+      ["Pooled effect", intervalEffect], ["Pooled prediction interval", entry.prediction_interval]], scale);
     return '<li><strong>' + escapeHTML(entry.outcome) + ' · ' + escapeHTML(entry.visit) + '</strong><p>' +
       escapeHTML(entry.group) + ' versus ' + escapeHTML(entry.comparator) + '</p><div class="lab-fields"><div>' +
-      labStamp(result.data_kind) + observed + '</div><div>' + labStamp("simulated") + expected + '</div></div></li>';
+      labStamp(result.data_kind) + observed + '</div><div>' + labStamp("simulated") + fitted + interval +
+      '</div></div>' + stats + '</li>';
   }).join("");
   const timing = kit.timing_note ? '<p>' + escapeHTML(kit.timing_note) + '</p>' : '';
-  return lcPanel("Compare with the run kit dry run", timing + (rows ? '<ul class="lc-list">' + rows + '</ul>' :
-    '<p>' + escapeHTML(kit.reason) + '</p>'));
+  return lcPanel("Compare with the run kit dry run", timing + (rows ? '<ul class="lc-list">' + rows + '</ul>' : '') +
+    (unavailable || (!rows && kit.reason ? '<p>' + escapeHTML(kit.reason) + '</p>' : '')));
 }
 
 function labTranslation(translation) {

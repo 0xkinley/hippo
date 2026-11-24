@@ -50,19 +50,58 @@ test("the SVG preview is inline and exports preserve ordered panels and annotati
 });
 
 test("results keep the interaction first and retain exact statistics and explicit exclusions", () => {
-  const outcome = {outcome:"EF", assay:"continuous", assessment_time:"Day 28", group_summaries:[],
+  const outcome = {outcome:"EF", assay:"continuous", effect_unit:"percentage points", assessment_time:"Day 28", group_summaries:[],
     tests:[{label:"Drug main effect", test:"ANOVA", role:"primary", text:"Result for drug alone.", p:.0123456789},
       {label:"Drug × stress", test:"ANOVA", role:"secondary_outcome", contrast:"interaction",
-        text:"The estimated effect was larger with stress.", p:.00087654321, p_adjusted:.00175308642}],
+        interaction_context:{factor_a:"Drug",factor_b:"stress",without:-4.512345,with:-9.123456},
+        effect:-4.611111, interval:[-7.01234,-2.20987], p:.00087654321, p_adjusted:.00175308642}],
     exclusions:[{animal_id:"M03", time_point:"Day 28", exclude_reason:"Poor echo signal"}],
     assumptions:{normality:{test:"Shapiro–Wilk", p:.3, n:12, note:"Small samples give weak checks."},
       influential_points:[{animal_id:"M02", group:"Control", time_point:"Day 28", value:30, leave_one_out_mean_change:3}]}};
   const html = ctx.labOutcome(outcome);
-  assert.ok(html.indexOf(outcome.tests[1].text) < html.indexOf(outcome.tests[0].text));
+  assert.ok(html.indexOf("estimated effect of Drug was larger with stress") < html.indexOf(outcome.tests[0].text));
+  const [headline, details] = html.split('<summary>Show statistics and checks</summary>');
+  assert.match(headline, /-4\.5 percentage points without stress and -9\.1 percentage points with it/);
+  assert.match(headline, /Estimated difference -4\.6 percentage points/);
+  assert.match(headline, /95% confidence interval -7\.0 to -2\.2/);
+  assert.match(headline, /Adjusted p = 0\.002/);
+  assert.doesNotMatch(headline, /0\.00175308642|-4\.611111|-4\.512345/);
+  assert.match(details, /-4\.611111/);
+  assert.match(details, /-4\.512345/);
   assert.match(html, /0\.00175308642/);
   assert.match(html, /M03 · Poor echo signal · Day 28/);
   assert.match(html, /Small samples give weak checks/);
   assert.match(html, /Mean shift if left out 3/);
+});
+
+test("effect and p-value headlines stay concise without changing source precision", () => {
+  assert.equal(ctx.labEffect(2), "2.0");
+  assert.equal(ctx.labEffect(-20.149), "-20.1");
+  assert.equal(ctx.labEffect(1234.56), "1230");
+  assert.equal(ctx.labEffect(99.95), "100");
+  assert.equal(ctx.labPValue(.074), "p = 0.074");
+  assert.equal(ctx.labPValue(.04), "p = 0.04");
+  assert.equal(ctx.labPValue(.001), "p = 0.001");
+  assert.equal(ctx.labPValue(.0009999), "p < 0.001");
+  assert.doesNotMatch(ctx.labOutcomeReadout({methods:{alpha:.05}}, {
+    label:"Adjusted comparison", p:.21, adjustment:"Holm",
+  }), /inconclusive|p = 0\.21/i);
+});
+
+test("qPCR leads with fold change and keeps exact ΔCt inference in statistics", () => {
+  const outcome = {outcome:"Nppa", assay:"qpcr", effect_unit:"ΔCt", group_summaries:[],
+    fold_change_readout:{comparison:"Drug",visit:"Day 28",estimates:[
+      {value:1.756,label:"without stress"},{value:.521,label:"with stress"},
+    ]},
+    tests:[{label:"Drug × stress", test:"ANOVA", role:"secondary_outcome", contrast:"interaction",
+      effect:1.7523456, p:.0002013528, p_adjusted:.000554321}]};
+  const [headline, details] = ctx.labOutcome(outcome).split('<summary>Show statistics and checks</summary>');
+  assert.match(headline, /Estimated fold change for Drug at Day 28 was 1\.8× without stress and 0\.5× with stress/);
+  assert.match(headline, /Adjusted p &lt; 0\.001/);
+  assert.doesNotMatch(headline, /ΔCt|0\.000554321/);
+  assert.match(details, /1\.7523456 ΔCt/);
+  assert.match(details, /0\.000554321/);
+  assert.doesNotMatch(ctx.labOutcome({...outcome,fold_change_readout:null}).split("<details")[0], /ΔCt/);
 });
 
 test("synthetic comparison remains labeled and cannot expose calibration controls", () => {
@@ -81,17 +120,43 @@ test("recognises saved-kit file names and keeps practice and comparison labels s
   const html = ctx.labRunKitComparison({data_kind:"real", run_kit_comparison:{id,
     timing_note:"Timing is unrecorded. This comparison is descriptive.", entries:[
     {outcome:"Ejection fraction", visit:"Day 28", group:"Treated", comparator:"Vehicle",
-      scale:"percentage_points", observed:{effect:-4, group_n:7, control_n:8}, prediction_interval:[-9,-1],
+      scale:"percentage_points", observed:{effect:-4.023, group_n:7, control_n:8}, prediction_interval:[-9.023,-1.012],
       case:"additive", warnings:["An unmeasured interaction could move the effect outside this range."]},
     {outcome:"Ejection fraction", visit:"Day 7", group:"Treated", comparator:"Vehicle",
-      reason:"No support at Day 7.", observed_note:"A recorded sex is required.", prediction_interval:null},
+      reason:"No support at Day 7.", prediction_interval:null},
   ]}});
-  assert.match(html, /Observed lab data.*?-4 percentage points/);
-  assert.match(html, /SIMULATED – virtual mouse.*?-9 to -1 percentage points/);
+  assert.match(html, /Observed lab data.*?-4\.0 percentage points/);
+  assert.match(html, /SIMULATED – virtual mouse.*?-9\.0 to -1\.0 percentage points/);
   assert.match(html, /Conditional 95% prediction interval/);
   assert.match(html, /An unmeasured interaction/);
-  assert.match(html, /No support at Day 7/);
+  assert.match(html, /No prediction available for 1 comparison \(No support at Day 7\)/);
+  assert.doesNotMatch(html, /Ejection fraction · Day 7/);
   assert.match(html, /This comparison is descriptive/);
-  assert.match(html, /A recorded sex is required/);
+  assert.match(html, /Show comparison statistics.*?-4\.023 percentage points/);
   assert.doesNotMatch(html, /data-lab-action="calibrate"/);
+});
+
+test("kit point forecasts show held-out error without looking like intervals", () => {
+  const entry = {outcome:"Ejection fraction",visit:"Day 28",group:"Drug",comparator:"Vehicle",
+    scale:"percentage_points", observed_note:"A recorded sex is required.", prediction_interval:null,
+    forecast_note:"This forecast was generated later.",
+    model_forecast:{effect:-7.58301,training_studies:3,validation:{mae:8.7654321,null_mae:6.321,visits:5,studies:1}}};
+  const result = {data_kind:"real",run_kit_comparison:{entries:[entry],unavailable_count:3,
+    unavailable_reasons:["Study settings differ.", "Study settings differ."]}};
+  const point = ctx.labRunKitComparison(result);
+  assert.match(point, /-7\.6 percentage points<\/strong><br>Fitted point forecast/);
+  assert.match(point, /Point estimate from 3 training studies/);
+  assert.match(point, /Held-out mean absolute error was <strong>8\.8 EF points<\/strong> versus 6\.3 assuming no effect across 5 visits in 1 external study/);
+  assert.match(point, /Show comparison statistics.*?8\.7654321 percentage points/);
+  assert.match(point, /This forecast was generated later/);
+  assert.match(point, /A recorded sex is required/);
+  assert.match(point, /No prediction available for 3 comparisons \(Study settings differ\)/);
+  assert.match(point, /Prediction interval unavailable for the fitted model/);
+  assert.doesNotMatch(point, /95% prediction interval/);
+  const both = ctx.labRunKitComparison({...result,run_kit_comparison:{entries:[
+    {...entry,prediction_interval:[-12,-3],interval_effect:-6.42},
+  ]}});
+  assert.match(both, /-7\.6 percentage points<\/strong><br>Fitted point forecast/);
+  assert.match(both, /Pooled evidence · 95% prediction interval/);
+  assert.match(both, /Estimated effect -6\.4 percentage points/);
 });

@@ -10,8 +10,8 @@ from unittest.mock import patch
 
 import openpyxl
 
-from evolab import design_workflow, lab_data, lab_workflow, run_kit_artifacts, virtual_mouse
-from evolab.storage import Store, read_json
+from evolab import design_workflow, dox_ef_model, experiment_design, lab_data, lab_workflow, lifecycle, run_kit_artifacts, virtual_mouse
+from evolab.storage import Store, read_json, write_json
 from lab_demo import OUTCOME, VISITS, prepare
 from test_lab_data import codes, lock
 
@@ -168,12 +168,12 @@ class RunKitIntakeTests(unittest.TestCase):
         observed_record = read_json(folder / "lab" / "real" / "runs" / (result["id"] + ".json"))
         self.assertEqual(observed_record["run_kit_id"], KIT)
         self.assertNotIn("run_kit_comparison", observed_record)
-        measured, unsupported = saved["entries"]
+        measured, = saved["entries"]
         self.assertEqual(measured["prediction_interval"], [-9., -1.])
         self.assertEqual(measured["observed"]["group_n"], 8)
         self.assertLess(measured["observed"]["effect"], -3.)
-        self.assertIsNone(unsupported["predicted"])
-        self.assertIsNotNone(unsupported["observed"])
+        self.assertEqual(saved["unavailable_count"], 1)
+        self.assertEqual(saved["unavailable_reasons"], ["Outside the supported visit range"])
         self.assertEqual(result["comparisons"], [])
         with self.assertRaisesRegex(ValueError, "No eligible real measurements"):
             lab_workflow.calibrate(store, project, result["id"])
@@ -192,3 +192,75 @@ class RunKitIntakeTests(unittest.TestCase):
             mismatch.update(sex="male", value=None)
             view = lab_workflow._kit_comparison(store, project, changed)
             self.assertEqual(view["entries"][0]["observed"]["group_n"], 7)
+
+    def test_fitted_forecast_matches_the_locked_workflow_and_keeps_its_provenance(self):
+        from evolab import run_kit
+
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        store = Store(directory.name)
+        project, version = prepare(store)
+        design = version["design"]
+        design["time_points"] = ["Day 35"]
+        treated = design["arms"][1]
+        treated.update(dose_mg_kg=4, cumulative_dose_mg_kg=20, route="i.p.", schedule="Days 0, 7, 14, 21, and 28")
+        design["analysis_plan"] = experiment_design._analysis(design)
+        del version["fingerprint"]
+        version["fingerprint"] = experiment_design._hash(version)
+        folder = lifecycle.project_dir(store, project["id"])
+        write_json(folder / "project.json", project)
+        output, files = run_kit._dry_run(store, project, version, lambda: False)
+        dry_run = output["dry_run"]
+        supported, count, _ = run_kit.split_forecasts(dry_run["entries"])
+        forecast, = supported
+        report = dox_ef_model.report()
+        expected = dox_ef_model.prediction(report["model"], 35, [(day, 4) for day in (0, 7, 14, 21, 28)])
+        fitted = forecast["model_forecast"]
+        self.assertEqual(count, 8)
+        self.assertEqual(forecast["effect"], expected["contrast"])
+        self.assertEqual(fitted["validation"]["mae"], report["validation"]["mae"])
+        self.assertIsNone(forecast["prediction_interval"])
+        self.assertIn("3 training studies", output["findings"][0])
+        self.assertIn("Held-out mean absolute error", output["findings"][0])
+        self.assertIn("No prediction available for 8 comparisons", output["findings"][1])
+        self.assertIn(str(fitted["effect"]).encode(), next(iter(files.values())))
+
+        record = {"fingerprint": version["fingerprint"], "dry_run": {**dry_run, "finished": "2025-01-02T00:00:00+00:00"}}
+        points = [{"group": group, "time_point": "Day 35", "sex": "male", "value": value}
+                  for group, values in (("Saline", (65, 63)), (treated["name"], (58, 56))) for value in values]
+        analysis = {"run_kit_id": KIT, "fingerprint": version["fingerprint"], "data_kind": "real",
+                    "observed_at": "2025-01-03T00:00:00+00:00",
+                    "outcomes": [{"outcome": OUTCOME, "plot_unit": "%", "plot_points": points}]}
+        with patch.object(run_kit, "template_record", return_value=record):
+            comparison = lab_workflow._kit_comparison(store, project, analysis)
+        row, = comparison["entries"]
+        self.assertEqual(row["predicted"], fitted["effect"])
+        self.assertEqual(row["observed"]["effect"], -7)
+        self.assertIsNone(row["forecast_note"])
+        self.assertIsNone(row["prediction_interval"])
+
+        legacy = deepcopy(record)
+        old_forecast = next(item for item in legacy["dry_run"]["entries"] if item["status"] == "fitted")
+        del old_forecast["model_forecast"]
+        old_forecast.update(status="too little evidence", effect=None, reason="No comparable published effects.")
+        with patch.object(run_kit, "template_record", return_value=legacy):
+            view = lab_workflow._kit_comparison(store, project, analysis)
+        self.assertIn("descriptive", view["entries"][0]["forecast_note"])
+        self.assertEqual(view["entries"][0]["predicted"], fitted["effect"])
+        self.assertNotIn("model_forecast", old_forecast)
+        self.assertIsNone(old_forecast["effect"])
+
+        combined = {**old_forecast, "effect": -5., "status": "predicted", "prediction_interval": [-9., -1.]}
+        combined = run_kit.forecast_entries({"entries": [combined]}, version)[0]
+        self.assertEqual(combined["effect"], -5.)
+        self.assertEqual(combined["model_forecast"], fitted)
+        self.assertEqual(combined["prediction_interval"], [-9., -1.])
+
+        outside = deepcopy(version)
+        outside["design"]["time_points"] = ["Day 80"]
+        outside["design"]["analysis_plan"] = experiment_design._analysis(outside["design"])
+        output, _ = run_kit._dry_run(store, project, outside, lambda: False)
+        supported, count, reasons = run_kit.split_forecasts(output["dry_run"]["entries"])
+        self.assertFalse(supported)
+        self.assertEqual(count, 9)
+        self.assertTrue(any("joint support" in reason for reason in reasons))

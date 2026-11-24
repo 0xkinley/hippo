@@ -44,7 +44,8 @@ class RunKitTests(unittest.TestCase):
         self.assertIn("preview", steps["ethics"]["outputs"])
         self.assertEqual(steps["stats"]["outputs"]["verdict"], "Review needed")
         self.assertEqual(steps["ethics-check"]["outputs"]["verdict"], "Review needed")
-        self.assertIn("No supported ranges", steps["virtual-mouse"]["outputs"]["verdict"])
+        self.assertTrue(steps["virtual-mouse"]["outputs"]["summary"].startswith("No prediction available for 9 comparisons"))
+        self.assertFalse(steps["virtual-mouse"]["outputs"]["findings"])
         self.assertNotIn("dry_run", steps["virtual-mouse"]["outputs"])
         self.assertEqual(steps["virtual-mouse"]["outputs"]["data_kind"], VIRTUAL_MOUSE_STAMP)
         self.assertNotIn("seed", result)
@@ -192,7 +193,7 @@ class RunKitTests(unittest.TestCase):
         state = run_kit.state(self.store, clinical)
         self.assertEqual(len(state["steps"]), 6)
         self.assertTrue(all(step["placeholder"] for step in state["steps"]))
-        with self.assertRaisesRegex(ValueError, "Milestone 5"):
+        with self.assertRaisesRegex(ValueError, "coming soon"):
             run_kit.start(self.store, clinical, {})
         self.assertFalse(run_kit._folder(self.store, clinical).exists())
 

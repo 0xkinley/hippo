@@ -88,8 +88,13 @@ def _view(project, version, run=None):
     if run:
         public = {key: value for key, value in run.items() if key not in ("seed", "steps")}
         public["current"] = bool(version and run["fingerprint"] == version["fingerprint"])
-        public["steps"] = [{**step, "outputs": {key: value for key, value in step["outputs"].items() if key != "dry_run"}}
-                           for step in run["steps"]]
+        public["steps"] = []
+        for step in run["steps"]:
+            outputs = {key: value for key, value in step["outputs"].items() if key != "dry_run"}
+            if dry_run := step["outputs"].get("dry_run"):
+                entries = forecast_entries(dry_run, version if public["current"] else None)
+                outputs.update(_forecast_findings(entries))
+            public["steps"].append({**step, "outputs": outputs})
     return {"available": version is not None, "study_type": project["study_type"],
             "design_version": version["version"] if version else None, "steps": [],
             "run": public}
@@ -148,7 +153,7 @@ def _start_date(value):
 
 def _current_version(store, project):
     if project["study_type"] != study_types.DEFAULT:
-        raise ValueError("Clinical run-kit steps are planned for Milestone 5.")
+        raise ValueError("Clinical run kits are coming soon.")
     version = _version(store, project)
     if not version:
         raise ValueError("Lock your lab design before preparing a run kit.")
@@ -353,6 +358,115 @@ def _ethics_check(version):
             "findings": [*outstanding, *options]}, {}
 
 
+def _kit_visit(design, plan):
+    visits = design["time_points"]
+    return plan["assessment_time"] if plan["assessment_time"] in visits else (visits[-1] if visits else "")
+
+
+def _with_model(entry, design, arm, query):
+    from . import design_workflow, virtual_mouse
+
+    if query["day"] is None:
+        return {**entry, "model_forecast": None}
+    try:
+        fitted, reason, _ = design_workflow._fitted_ef(design, arm, query)
+    except (OSError, ValueError):
+        fitted, reason = None, "The fitted EF model could not be verified."
+    if not fitted:
+        return {**entry, "model_forecast": None, "model_note": reason}
+    try:
+        context = virtual_mouse._context(query)
+    except ValueError as error:
+        return {**entry, "model_forecast": None, "model_note": str(error)}
+    row = {**entry, "model_forecast": fitted, "query": context, "scale": context["scale"]}
+    if not row.get("prediction_interval"):
+        row.update(status="fitted", effect=fitted["effect"], reason="Supported point forecast from the fitted EF model.")
+    return row
+
+
+def forecast_entries(dry_run, version):
+    """Present existing forecasts and add descriptive model estimates to older kits."""
+    from . import design_workflow, virtual_mouse
+
+    entries = dry_run["entries"]
+    if not version:
+        return entries
+    design = version["design"]
+    visits = {plan["outcome"]: _kit_visit(design, plan) for plan in design["analysis_plan"]}
+    arms = {arm["name"]: arm for arm in design["arms"][1:]}
+    rows = []
+    for row in entries:
+        arm = arms.get(row["group"])
+        if ("model_forecast" not in row and arm and row["comparator"] == design["arms"][0]["name"]
+                and visits.get(row["outcome"]) == row["visit"]):
+            query = design_workflow._arm_query(design, arm, row["outcome"], virtual_mouse._day(row["visit"]),
+                                               arm["cumulative_dose_mg_kg"], arm["coexposure"])
+            row = _with_model(row, design, arm, query)
+            if row["model_forecast"]:
+                row["forecast_note"] = "Model estimate generated for this view after the original dry run. This model comparison is descriptive."
+        rows.append(row)
+    return rows
+
+
+def split_forecasts(entries):
+    supported, missing = [], []
+    for entry in entries:
+        if entry.get("status") == "reference":
+            continue
+        if entry.get("model_forecast") or entry.get("prediction_interval"):
+            supported.append(entry)
+        else:
+            missing.append((entry.get("model_note") or entry.get("reason") or "No comparable forecast evidence.").rstrip("."))
+    return supported, len(missing), list(dict.fromkeys(missing))
+
+
+def _display_effect(value):
+    shown = f"{value:.1f}"
+    if abs(float(shown)) >= 100:
+        return f"{float(f'{value:.3g}'):.0f}"
+    return shown if float(shown) else "0.0"
+
+
+def _forecast_findings(entries):
+    supported, unavailable_count, unavailable_reasons = split_forecasts(entries)
+    scales = {"percentage_points": "percentage points", "percent_change": "% change", "log2_fold": "log₂ fold change"}
+    findings = []
+    for item in supported:
+        label = f"{item['outcome']} · {item['visit']} · {item['group']} vs {item['comparator']}"
+        units = scales.get(item["scale"], item.get("unit") or "")
+        notes = []
+        model = item.get("model_forecast")
+        if model:
+            check = model["validation"]
+            notes.append(f"Fitted EF point forecast {_display_effect(model['effect'])} {units} "
+                         f"from {model['training_studies']} training studies. Held-out mean absolute error "
+                         f"{_display_effect(check['mae'])} {units} across {check['visits']} visits "
+                         f"in {check['studies']} {'study' if check['studies'] == 1 else 'studies'} "
+                         f"({_display_effect(check['null_mae'])} for a no-effect forecast). "
+                         "The fitted model assumes a persistent drug effect. A prediction interval is unavailable.")
+            if item.get("forecast_note"):
+                notes.append(item["forecast_note"])
+        interval = item.get("prediction_interval")
+        if interval and all(math.isfinite(value) for value in interval):
+            lo, hi = interval
+            conditional = "conditional " if item.get("case") == "additive" else ""
+            prefix = "Separate evidence-based " if model else ""
+            count = len(item.get("studies") or [])
+            notes.append(f"{prefix}{conditional}95% prediction interval {_display_effect(lo)} to {_display_effect(hi)} "
+                         f"{units} · {count} contributing {'publication' if count == 1 else 'publications'}.")
+            notes.extend(filter(None, (item.get("assumption"), *(item.get("warnings") or []))))
+        findings.append(f"{label} · {' '.join(notes)}")
+    if unavailable_count:
+        noun = "comparison" if unavailable_count == 1 else "comparisons"
+        reason = " · ".join(unavailable_reasons)
+        unavailable = f"No prediction available for {unavailable_count} {noun} ({reason})"
+        if not supported:
+            return {"summary": unavailable, "verdict": "", "findings": []}
+        findings.append(unavailable)
+    return {"summary": f"Found supported forecasts for {len(supported)} locked comparisons.",
+            "verdict": "Forecasts available" if supported else "No supported forecasts", "findings": findings}
+
+
 def _dry_run(store, project, version, stopped):
     from . import design_workflow, virtual_mouse
 
@@ -363,8 +477,7 @@ def _dry_run(store, project, version, stopped):
     entries = []
     for plan in design["analysis_plan"]:
         outcome = plan["outcome"]
-        visits = design["time_points"]
-        visit = plan["assessment_time"] if plan["assessment_time"] in visits else (visits[-1] if visits else "")
+        visit = _kit_visit(design, plan)
         day = virtual_mouse._day(visit)
         comparator = design["arms"][0]["name"]
         entries.append({"group": comparator, "comparator": comparator, "outcome": outcome, "visit": visit, "day": day,
@@ -378,34 +491,15 @@ def _dry_run(store, project, version, stopped):
                 prediction = {"status": "missing inputs", "reason": "The locked visit needs an explicit day or week."}
             else:
                 prediction = virtual_mouse.predict(records, query, calibration)
-            entries.append({"group": arm["name"], "comparator": comparator, "outcome": outcome, "visit": visit, "day": day,
-                            "query": prediction.get("query") or query,
-                            **{key: prediction.get(key) for key in ("status", "reason", "effect", "prediction_interval",
-                               "scale", "unit", "case", "assumption", "studies", "warnings", "records")}})
-    supported = sum(item["status"] == "predicted" and item["prediction_interval"] is not None for item in entries)
-    scales = {"percentage_points": "percentage points", "percent_change": "% change", "log2_fold": "log₂ fold change"}
-    findings = []
-    for item in entries:
-        label = f"{item['outcome']} · {item['visit'] or 'Visit needs review'} · {item['group']}"
-        interval = item.get("prediction_interval")
-        if interval and all(math.isfinite(value) for value in interval):
-            lo, hi = interval
-            conditional = "conditional " if item["case"] == "additive" else ""
-            text = f"{conditional}95% prediction interval {lo:+.3g} to {hi:+.3g} {scales.get(item['scale'], item.get('unit') or '')}"
-            count = len(item["studies"] or [])
-            text += f" · {count} contributing {'publication' if count == 1 else 'publications'}"
-            if item["assumption"]:
-                text += f". {item['assumption']}"
-            if item["warnings"]:
-                text += " " + " ".join(item["warnings"])
-        else:
-            text = item["reason"]
-        findings.append(f"{label} · {text}")
+            entry = {"group": arm["name"], "comparator": comparator, "outcome": outcome, "visit": visit, "day": day,
+                     "query": prediction.get("query") or query,
+                     **{key: prediction.get(key) for key in ("status", "reason", "effect", "prediction_interval",
+                        "scale", "unit", "case", "assumption", "studies", "warnings", "records")}}
+            entries.append(_with_model(entry, design, arm, query))
     report = {"data_kind": VIRTUAL_MOUSE_STAMP, "design_fingerprint": version["fingerprint"],
               "prepared_at": utc_now(), "entries": entries}
     name = "SIMULATED-virtual-mouse-dry-run.json"
-    return {"summary": f"Found {supported} supported interval forecasts for locked comparisons.",
-            "verdict": "Ranges available" if supported else "No supported ranges", "findings": findings,
+    return {**_forecast_findings(entries),
             "data_kind": VIRTUAL_MOUSE_STAMP, "dry_run": report}, {
         name: (json.dumps(report, indent=2, ensure_ascii=False, allow_nan=False) + "\n").encode(),
     }

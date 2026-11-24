@@ -196,6 +196,12 @@ class LabWorkflowTests(unittest.TestCase):
         self.assertIn("mixed", trajectory["test"].lower())
         self.assertGreater(trajectory["p_adjusted"], 0)
         self.assertEqual(qpcr["analysis_unit"], "ΔCt")
+        fold = qpcr["fold_change_readout"]
+        context = next(test["interaction_context"] for test in qpcr["tests"] if test["contrast"] == "interaction")
+        self.assertAlmostEqual(fold["estimates"][0]["value"], 2 ** -context["without"])
+        self.assertAlmostEqual(fold["estimates"][1]["value"], 2 ** -context["with"])
+        stored = read_json(self.folder / "lab" / "synthetic" / "runs" / (result["id"] + ".json"))
+        self.assertNotIn("fold_change_readout", stored["outcomes"][1])
         self.assertEqual(western["analysis_unit"], "log ratio")
         self.assertEqual([card["summary_statistic"], qpcr["summary_statistic"], western["summary_statistic"]],
                          ["median_iqr", "median_iqr", "mean_sd"])
