@@ -3,6 +3,10 @@
 const labKinds = {continuous:"Continuous measurements", qpcr:"qPCR Ct values", western:"Western blot densitometry"};
 const labSources = {real:"Observed lab data", synthetic:"SYNTHETIC – practice data", simulated:"SIMULATED – virtual mouse"};
 
+function labKitKind(filename) {
+  return /^run-kit-[0-9a-f]{16}-(continuous|qpcr|western)(?: \([1-9]\d*\))?\.(?:csv|xlsx)$/.exec(filename)?.[1] || "";
+}
+
 function labChoice(value, label, selected) {
   return '<option value="' + escapeHTML(value) + '"' + (value === selected ? " selected" : "") + '>' +
     escapeHTML(label) + '</option>';
@@ -64,6 +68,11 @@ function labMappedFile(file, draft, schema, index) {
     '<input maxlength="80" data-lab-source="' + index + '" data-lab-unit="' + escapeHTML(name) + '" value="' +
     escapeHTML(mapping.units[name] || "") + '" placeholder="' + escapeHTML(item.unit || "Enter if missing from the file") +
     '"></label>').join("");
+  if (file.run_kit_id) {
+    return '<p>Matched to the locked run-kit template.</p>' +
+      (units ? '<details><summary>Supply units missing from the file</summary><div class="lab-fields">' + units +
+        '</div></details>' : '');
+  }
   const names = {group:"Group", time_point:"Time point", outcome:"Outcome"};
   const aliases = Object.entries(labelSets).map(([field, values]) =>
     '<div class="lab-alias"><strong>' + names[field] + ' labels</strong>' +
@@ -92,6 +101,7 @@ function labIssues(preview, acknowledged, dirty) {
   const blocked = dirty || errors.length || warnings.some(item => !acknowledged.has(item.id));
   return '<div class="lab-review" data-lab-reviewed><h3 tabindex="-1">Review this upload</h3><p>' + preview.row_count +
     (errors.length ? ' measurements read in this preview.</p>' : ' measurements ready for review.</p>') +
+    (preview.run_kit_id && !errors.length ? '<p>These measurements will be linked to the run kit.</p>' : '') +
     (errors.length ? '<div class="lab-issues lab-errors"><h4>Fix before saving</h4><ul>' +
       errors.map(item => '<li>' + issue(item) + '</li>').join("") + '</ul></div>' : '') +
     (warnings.length ? '<div class="lab-issues"><h4>Review and acknowledge</h4><ul>' +
@@ -134,7 +144,8 @@ function labSaved(state) {
   if (!state.datasets.length && !state.runs.length) return "";
   const datasets = state.datasets.slice().reverse().map(item => '<li><div>' + labStamp(item.data_kind) +
     '<strong>' + escapeHTML(item.files.join(", ")) + '</strong><small>' + item.row_count + ' measurements · ' +
-    escapeHTML(labDate(item.created)) + '</small></div>' + labButton("run", "Run locked analysis", item.id, "primary") + '</li>').join("");
+    escapeHTML(labDate(item.created)) + (item.run_kit_id ? ' · Run-kit template' : '') + '</small></div>' +
+    labButton("run", "Run locked analysis", item.id, "primary") + '</li>').join("");
   const runs = state.runs.slice().reverse().map(item => '<li><div>' + labStamp(item.data_kind) +
     '<strong>Saved analysis</strong><small>' + escapeHTML(labDate(item.created)) + '</small></div>' +
     labButton("result", "View results", item.id) + '</li>').join("");
@@ -292,6 +303,32 @@ function labLink(url, title) {
     escapeHTML(title);
 }
 
+function labRunKitComparison(result) {
+  const kit = result.run_kit_comparison;
+  if (!kit) return "";
+  const scales = {percentage_points:"percentage points", percent_change:"percent change", log2_fold:"log₂ fold change"};
+  const effect = value => Number.isFinite(value) ? String(Number(value.toPrecision(4))) : labNumber(value);
+  const rows = kit.entries.map(entry => {
+    const unit = escapeHTML(scales[entry.scale] || entry.scale || "");
+    const observed = entry.observed ? '<p><strong>' + effect(entry.observed.effect) + ' ' + unit +
+      '</strong></p><small>' + labNumber(entry.observed.group_n) + ' in ' + escapeHTML(entry.group) +
+      ' · ' + labNumber(entry.observed.control_n) + ' in ' + escapeHTML(entry.comparator) + '</small>' :
+      '<p>' + escapeHTML(entry.observed_note || "No comparable measurements for this visit.") + '</p>';
+    const intervalLabel = entry.case === "additive" ? "Conditional 95% prediction interval" : "95% prediction interval";
+    const expected = Array.isArray(entry.prediction_interval) ? '<p><strong>' +
+      entry.prediction_interval.map(effect).join(' to ') + ' ' + unit + '</strong><br>' + intervalLabel + '</p>' +
+      (Number.isFinite(entry.predicted) ? '<p>Estimated effect ' + effect(entry.predicted) + ' ' + unit + '</p>' : '') +
+      [entry.assumption, ...(entry.warnings || [])].filter(Boolean).map(note => '<p><small>' + escapeHTML(note) + '</small></p>').join("") :
+      '<p>' + escapeHTML(entry.reason || "No supported range for this group and visit.") + '</p>';
+    return '<li><strong>' + escapeHTML(entry.outcome) + ' · ' + escapeHTML(entry.visit) + '</strong><p>' +
+      escapeHTML(entry.group) + ' versus ' + escapeHTML(entry.comparator) + '</p><div class="lab-fields"><div>' +
+      labStamp(result.data_kind) + observed + '</div><div>' + labStamp("simulated") + expected + '</div></div></li>';
+  }).join("");
+  const timing = kit.timing_note ? '<p>' + escapeHTML(kit.timing_note) + '</p>' : '';
+  return lcPanel("Compare with the run kit dry run", timing + (rows ? '<ul class="lc-list">' + rows + '</ul>' :
+    '<p>' + escapeHTML(kit.reason) + '</p>'));
+}
+
 function labTranslation(translation) {
   if (!translation) return "";
   const meta = translation.metadata || {};
@@ -321,6 +358,7 @@ function labResult(base, result, projectId) {
     const visits = new Set((outcome.plot_points || []).filter(point => Number.isFinite(point.value)).map(point => point.time_point));
     return visits.has(outcome.assessment_time) || (outcome.assay === "continuous" && visits.size > 1);
   }).map(outcome => outcome.outcome);
+  const sealedForecasts = result.run_kit_comparison && !result.comparisons?.length ? "" : labCompare(result, projectId);
   return '<section data-lab-result tabindex="-1">' +
     lcPanel("Results from the locked plan", labStamp(result.data_kind) +
       (names.length ? '<div class="lab-tools">' + labButton("figure-section", "Build a figure") + '</div>' : '') +
@@ -329,7 +367,7 @@ function labResult(base, result, projectId) {
         '<p>' + escapeHTML([verdicts[result.reviewer.verdict], result.reviewer.by].filter(Boolean).join(" · ")) + '</p>' + review + '</details>' : '')) +
     (names.length ? '<div data-lab-figure-section tabindex="-1">' +
       lcPanel("Build and export a figure", labFigurePanel(base, "lab", result.id, names, result.data_kind)) + '</div>' : '') +
-    labCompare(result, projectId) + labTranslation(result.translation) + '</section>';
+    labRunKitComparison(result) + sealedForecasts + labTranslation(result.translation) + '</section>';
 }
 
 async function openLabStage(p, live) {
@@ -486,11 +524,13 @@ async function openLabStage(p, live) {
         }
         const choices = Object.keys(state.version.fields);
         const added = await Promise.all(files.map(async file => ({filename:file.name, size:file.size,
-          kind:choices.length === 1 ? choices[0] : "", data:await labEncode(file), mapping:null, labels:[]})));
+          kind:labKitKind(file.name) || (choices.length === 1 ? choices[0] : ""),
+          data:await labEncode(file), mapping:null, labels:[]})));
         if (!live()) return;
         drafts.push(...added);
         preview = null;
-        status.textContent = "Set the measurement type for each file and inspect the upload.";
+        status.textContent = drafts.some(file => !file.kind) ?
+          "Set the measurement type for each file and inspect the upload." : "Inspect the files to check your upload.";
         markDirty(true);
       });
     } else if (field.matches("[data-lab-data-kind]")) {

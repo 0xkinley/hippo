@@ -31,7 +31,7 @@ def prepare(store, n=8, *, summary_statistics=None):
               "title": "Synthetic cardiac assay analysis", "question": QUESTION, "species": "mouse",
               "strain": "C57BL/6N", "sex": "male", "age": "Adult", "primary_outcome": OUTCOME,
               "reference_control": "Gapdh for qPCR and total protein for western blot",
-              "randomisation": "Sample identifiers assigned by the synthetic fixture",
+              "randomisation": "Use a computer-generated allocation sequence before exposure.",
               "blinding": "Synthetic demonstration only", "exclusions": "Document unusable acquisitions",
               "humane_endpoints": "Synthetic demonstration only", "experimental_unit": "Animal",
               "layout": "factorial_2x2", "factorial_contrast": "interaction", "strategy": "factorial",

@@ -218,6 +218,7 @@ function journeyView(p, summary = {}) {
     p.pieces.map(piece => pieceRow(piece, p)).join("") + '</ul></details>' : '';
   return lcHeader(p, p.question, "project", progress) +
     '<section class="lc-level-map" data-evo-anchor aria-label="Project stages"><ol>' + cards + '</ol></section>' +
+    (design || p.study_type === "clinical_retrospective" ? '<div data-run-kit></div>' : '') +
     (receipts || plan ? '<section class="lc-project-receipts" aria-label="Project findings and design">' + receipts + plan + '</section>' : '') + pieces;
 }
 
@@ -525,7 +526,10 @@ async function openLifecycle(id, stage) {
       const findings = p.review_id ? await api(path + "/findings").catch(() => ({})) : {};
       if (live()) content.innerHTML = journeyView(p, findings);
     }
-    if (live()) mountEvo(p, stage, live);
+    if (live()) {
+      mountEvo(p, stage, live);
+      if (content.querySelector("[data-run-kit]")) mountRunKit(p, live);
+    }
   } catch (error) {
     if (live()) content.innerHTML = '<p class="form-error" role="alert">' + escapeHTML(error.message) + '</p><a href="#home">Back to my research</a>';
   }

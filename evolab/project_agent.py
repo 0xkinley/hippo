@@ -206,13 +206,19 @@ def notebook(store, project):
     return list(reversed(_entries(_notebook_path(store, project))[-20:]))
 
 
-def _record(store, project, action, tool, result, *, data_kind=None):
+def _record(store, project, action, tool, result, *, data_kind=None, entry_id=None):
     path = _notebook_path(store, project)
     entry = {"at": utc_now(), "action": action, "tool": tool, "result": result, "by": "EvoLab"}
     if data_kind:
         entry["data_kind"] = data_kind
     with file_lock(path.with_suffix(".lock"), blocking=True):
-        write_json(path, [*_entries(path), entry])
+        entries = _entries(path)
+        if entry_id:
+            saved = next((item for item in reversed(entries) if item.get("id") == entry_id), None)
+            if saved:
+                return saved
+            entry["id"] = entry_id
+        write_json(path, [*entries, entry])
     return entry
 
 

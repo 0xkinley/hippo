@@ -15,6 +15,7 @@ from .storage import VIRTUAL_MOUSE_STAMP
 
 KINDS = ("continuous", "qpcr", "western")
 DATA_KINDS = ("real", "synthetic")
+KIT_FILE = re.compile(r"run-kit-([0-9a-f]{16})-(continuous|qpcr|western)(?: \([1-9]\d*\))?\.(?:csv|xlsx)")
 MAX_BYTES = 8 * 1024 * 1024
 MAX_FILES = 12
 MAX_ROWS = 100_000
@@ -113,7 +114,12 @@ def _template_header(key, fields):
     return key
 
 
-def templates(version):
+def _template_columns(fields, kind):
+    return [(field["key"], _template_header(field["key"], fields))
+            for field in fields if field["key"] != "unit" or kind != "continuous"]
+
+
+def templates(version, *, roster=None):
     """Create separate, value-free CSV templates for the locked measurements."""
     schema = describe(version)
     output = {}
@@ -121,22 +127,24 @@ def templates(version):
     for kind, fields in schema["fields"].items():
         stream = io.StringIO(newline="")
         writer = csv.writer(stream)
-        keys = [field["key"] for field in fields if field["key"] != "unit" or kind != "continuous"]
-        writer.writerow([_spreadsheet_text(_template_header(key, fields)) for key in keys])
+        columns = _template_columns(fields, kind)
+        writer.writerow([_spreadsheet_text(header) for _, header in columns])
         outcomes = {name: meta for name, meta in schema["outcomes"].items() if meta["kind"] == kind}
         visits = [(day, "") for day in schema["time_points"]] if kind == "continuous" else [
             (day, name) for name, meta in outcomes.items() for day in meta["time_points"]]
-        if n * len(schema["groups"]) * len(visits) * len(keys) <= 100_000:
-            for index, group in enumerate(schema["groups"], 1):
-                for number in range(1, n + 1):
-                    for day, name in visits:
-                        row = {"animal_id": f"G{index:02d}-A{number:03d}" if schema["n_per_group"] else "",
-                               "group": group, "time_point": day, "outcome": name}
-                        if kind == "continuous":
-                            row.update({f"unit:{outcome}": meta["unit"] for outcome, meta in outcomes.items()})
-                        else:
-                            row["unit"] = outcomes[name]["unit"]
-                        writer.writerow([_spreadsheet_text(row.get(key, "")) for key in keys])
+        count = n * len(schema["groups"]) if roster is None else len(roster)
+        if count * len(visits) * len(columns) <= 100_000:
+            animals = roster if roster is not None else (
+                (f"G{index:02d}-A{number:03d}" if schema["n_per_group"] else "", group)
+                for index, group in enumerate(schema["groups"], 1) for number in range(1, n + 1))
+            for animal, group in animals:
+                for day, name in visits:
+                    row = {"animal_id": animal, "group": group, "time_point": day, "outcome": name}
+                    if kind == "continuous":
+                        row.update({f"unit:{outcome}": meta["unit"] for outcome, meta in outcomes.items()})
+                    else:
+                        row["unit"] = outcomes[name]["unit"]
+                    writer.writerow([_spreadsheet_text(row.get(key, "")) for key, _ in columns])
         output[kind] = stream.getvalue().encode("utf-8")
     return output
 
@@ -234,7 +242,8 @@ def _suggest(fields, header):
 
 def _mapping(payload, schema, kind, header):
     fields = schema["fields"][kind]
-    suggested = _suggest(fields, header)
+    template_columns = dict(_template_columns(fields, kind))
+    suggested = template_columns if header == list(template_columns.values()) else _suggest(fields, header)
     if payload is None:
         return {"columns": suggested, "labels": {}, "units": {}}
     if not isinstance(payload, dict) or set(payload) - {"columns", "labels", "units"}:
@@ -349,7 +358,7 @@ def _measurement(identity, kind, outcome, cells, mapping, schema, issue):
             "replicate": cells.get("replicate", "")}
 
 
-def _source_rows(source, header, table, schema, data_kind, issues, measurements, registry):
+def _source_rows(source, header, table, schema, data_kind, issues, measurements, registry, kit=None):
     kind, mapping, filename = source["kind"], source["mapping"], source["filename"]
     names = [name for name, meta in schema["outcomes"].items() if meta["kind"] == kind]
     positions = {field: header.index(column) for field, column in mapping["columns"].items()}
@@ -371,7 +380,11 @@ def _source_rows(source, header, table, schema, data_kind, issues, measurements,
         if any(VIRTUAL_MOUSE_STAMP.casefold() in value.casefold() for value in row):
             issue("error", "virtual_input", "Virtual-mouse data belong in Simulate. Upload measured or explicitly synthetic lab data here.")
         animal = cells.get("animal_id", "")
-        group = _category(cells.get("group", ""), schema["groups"], mapping["labels"].get("group", {}))
+        group_label = cells.get("group", "")
+        if kit and kit["slots"] and kit["slots"].get(animal) != group_label:
+            issue("error", "kit_assignment", "The animal ID and blinded group code must match the row assigned in the run kit.")
+            continue
+        group = _category(group_label, schema["groups"], kit["groups"] if kit else mapping["labels"].get("group", {}))
         time = _category(cells.get("time_point", ""), schema["time_points"], mapping["labels"].get("time_point", {}))
         if animal.casefold() in MISSING:
             issue("error", "missing_animal_id", "Every measurement row needs an animal ID.")
@@ -410,7 +423,7 @@ def _source_rows(source, header, table, schema, data_kind, issues, measurements,
                 issue("warning", "missing_measurement", f"Some planned {outcome} values are missing. Supply them or acknowledge the missing measurements.")
 
 
-def _check_study(schema, rows, registry, issues):
+def _check_study(schema, rows, registry, issues, *, group_labels):
     groups = Counter(animal["group"] for animal in registry.values())
     expected_sex = sex_label(schema["sex"])
     if expected_sex and any(sex_label(sex) not in (None, expected_sex) for animal in registry.values() for sex in animal["sex"]):
@@ -418,10 +431,11 @@ def _check_study(schema, rows, registry, issues):
                "Check the source data and document the deviation if it is correct.")
     for group in schema["groups"]:
         count = groups[group]
+        label = group_labels.get(group, group)
         if not count:
-            _issue(issues, "warning", "missing_group", f"No animal IDs were supplied for the locked group {group}.")
+            _issue(issues, "warning", "missing_group", f"No animal IDs were supplied for the locked group {label}.")
         elif schema["n_per_group"] and count < schema["n_per_group"]:
-            _issue(issues, "warning", "below_planned", f"{group} has {count} animal IDs; the locked plan specifies {schema['n_per_group']}.")
+            _issue(issues, "warning", "below_planned", f"{label} has {count} animal IDs; the locked plan specifies {schema['n_per_group']}.")
     if len({groups[group] for group in schema["groups"]}) > 1:
         _issue(issues, "warning", "unbalanced_groups", "The uploaded groups have different numbers of animals.")
     by_outcome = defaultdict(list)
@@ -459,7 +473,25 @@ def _check_study(schema, rows, registry, issues):
                 _issue(issues, "warning", "missing_reference", f"Some {outcome} rows lack a reference name.")
 
 
-def inspect(version, sources, data_kind):
+def _kit_file(schema, match, file, kit_lookup, issues):
+    identifier, declared_kind = match.groups()
+    kit = kit_lookup(identifier) if kit_lookup else None
+    expected = dict(_template_columns(schema["fields"][file["kind"]], file["kind"]))
+    filename = f"run-kit-{identifier}-{declared_kind}" + PurePosixPath(file["filename"]).suffix
+    if not kit or kit["fingerprint"] != schema["fingerprint"] or filename not in kit["templates"]:
+        message = "This run-kit file does not match a saved kit for the current locked design. Download the current template."
+    elif file["kind"] != declared_kind or file["columns"] != list(expected.values()):
+        message = "Keep the measurement type and column headers from the run-kit template."
+    elif file["mapping"]["columns"] != expected or file["mapping"]["labels"]:
+        message = "Use the run-kit template's original column and group mappings."
+    else:
+        file["run_kit_id"] = identifier
+        return kit
+    _issue(issues, "error", "kit_template", message, file["filename"])
+    return None
+
+
+def inspect(version, sources, data_kind, *, kit_lookup=None):
     """Return a complete, replayable preview without touching storage."""
     if data_kind not in DATA_KINDS:
         raise ValueError("Choose whether the measurements are real or synthetic.")
@@ -470,13 +502,16 @@ def inspect(version, sources, data_kind):
     if sum(len(source["data"]) for source in sources) > MAX_BYTES:
         raise ValueError("Upload at most 8 MiB of lab files per dataset.")
     schema = describe(version)
-    files, rows, issues, registry = [], [], {}, {}
+    files, rows, issues, registry, blind_labels = [], [], {}, {}, {}
     for source in sources:
         raw_name = source.get("filename")
         if not isinstance(raw_name, str) or not raw_name.strip() or len(raw_name) > 200:
             raise ValueError("Give each uploaded file a name of 1 to 200 characters.")
         filename = PurePosixPath(raw_name.replace("\\", "/")).name
         kind, data, sheet = source.get("kind"), source["data"], source.get("sheet")
+        kit_match = KIT_FILE.fullmatch(filename)
+        if kit_match and kind in (None, ""):
+            kind = kit_match[2]
         if not isinstance(kind, str) or kind not in schema["fields"]:
             raise ValueError("Choose a measurement type present in the locked design.")
         if sheet is not None and not isinstance(sheet, str):
@@ -499,23 +534,34 @@ def inspect(version, sources, data_kind):
         mapping = _mapping(source.get("mapping"), schema, kind, header)
         file = {"filename": filename, "kind": kind, "sha256": hashlib.sha256(data).hexdigest(), "sheet": selected,
                 "sheets": sheets, "columns": header, "mapping": mapping}
-        _source_rows(file, header, table, schema, data_kind, issues, rows, registry)
+        kit = _kit_file(schema, kit_match, file, kit_lookup, issues) if kit_match else None
+        if kit:
+            blind_labels.update({group: code for code, group in kit["groups"].items()})
+        if kit or not kit_match:
+            _source_rows(file, header, table, schema, data_kind, issues, rows, registry, kit)
         files.append(file)
+    kit_ids = {file.get("run_kit_id") for file in files}
+    if len(kit_ids) > 1:
+        _issue(issues, "error", "mixed_run_kit",
+               "Upload measurements from one run kit at a time. Keep other measurement files in a separate upload.")
     if not rows:
         _issue(issues, "error", "no_measurements", "Supply at least one complete, numeric measurement from the locked design.")
     else:
-        _check_study(schema, rows, registry, issues)
+        _check_study(schema, rows, registry, issues, group_labels=blind_labels)
     digest = experiment_design._hash({"fingerprint": version["fingerprint"], "data_kind": data_kind, "files": files})
     animals = {animal: {"group": meta["group"], **{key: sorted(meta[key]) for key in ("sex", "block", "time_points")}}
                for animal, meta in registry.items()}
-    return {"fingerprint": version["fingerprint"], "data_kind": data_kind, "digest": digest, "files": files,
-            "row_count": len(rows), "rows": rows, "animals": animals,
-            "issues": sorted(issues.values(), key=lambda item: item["severity"] != "error")}
+    result = {"fingerprint": version["fingerprint"], "data_kind": data_kind, "digest": digest, "files": files,
+              "row_count": len(rows), "rows": rows, "animals": animals,
+              "issues": sorted(issues.values(), key=lambda item: item["severity"] != "error")}
+    if len(kit_ids) == 1 and None not in kit_ids:
+        result["run_kit_id"] = kit_ids.pop()
+    return result
 
 
-def confirm(version, sources, data_kind, digest, acknowledged):
+def confirm(version, sources, data_kind, digest, acknowledged, *, kit_lookup=None):
     """Recheck the exact inputs of the preview before allowing a save."""
-    dataset = inspect(version, sources, data_kind)
+    dataset = inspect(version, sources, data_kind, kit_lookup=kit_lookup)
     if dataset["digest"] != digest:
         raise ValueError("The design, file or mapping changed. Preview and review the upload again.")
     if any(issue["severity"] == "error" for issue in dataset["issues"]):

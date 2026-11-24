@@ -28,6 +28,7 @@ STATIC = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascri
           "/power.js": ("power.js", "text/javascript"), "/measurements.js": ("measurements.js", "text/javascript"),
           "/evo.js": ("evo.js", "text/javascript"),
           "/lab.js": ("lab.js", "text/javascript"), "/lab.css": ("lab.css", "text/css"),
+          "/run-kit.js": ("run-kit.js", "text/javascript"), "/run-kit.css": ("run-kit.css", "text/css"),
           "/lifecycle.js": ("lifecycle.js", "text/javascript"), "/lifecycle.css": ("lifecycle.css", "text/css")}
 
 
@@ -340,6 +341,27 @@ def serve(store, port):
                 from . import project_agent
 
                 result = project_agent.approve(store, project, payload)
+            elif action[:1] == ["run-kit"]:
+                from . import run_kit
+
+                if method == "GET" and len(action) == 1:
+                    result = run_kit.state(store, project)
+                elif method == "GET" and len(action) == 4 and action[1] == "download":
+                    raw, mime = run_kit.download(store, project, action[2], action[3])
+                    self.send(raw, mime, filename=action[3])
+                    return
+                elif method == "POST" and len(action) == 2:
+                    operations = {"start": run_kit.start, "stop": run_kit.stop,
+                                  "retry": run_kit.retry, "approve": run_kit.approve}
+                    operation = operations.get(action[1])
+                    if operation is None:
+                        raise FileNotFoundError(self.path)
+                    result = operation(store, project, payload)
+                    if action[1] in {"start", "retry"}:
+                        self.json_response(result, HTTPStatus.ACCEPTED)
+                        return
+                else:
+                    raise FileNotFoundError(self.path)
             elif len(action) == 2 and action[0] == "stage" and method == "POST":
                 result = lifecycle.present(lifecycle.update_stage(store, identifier, action[1], payload, manual=True))
             elif action == ["ask", "draft"] and method == "POST":

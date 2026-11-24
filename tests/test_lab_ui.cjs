@@ -73,3 +73,25 @@ test("synthetic comparison remains labeled and cannot expose calibration control
   assert.match(html, /Inside the forecast range/);
   assert.doesNotMatch(html, /data-lab-action="calibrate"/);
 });
+
+test("recognises saved-kit file names and keeps practice and comparison labels separate", () => {
+  const id = "a".repeat(16);
+  assert.equal(ctx.labKitKind("run-kit-" + id + "-qpcr (1).xlsx"), "qpcr");
+  assert.equal(ctx.labKitKind("evolab-qpcr-template.csv"), "");
+  const html = ctx.labRunKitComparison({data_kind:"real", run_kit_comparison:{id,
+    timing_note:"Timing is unrecorded. This comparison is descriptive.", entries:[
+    {outcome:"Ejection fraction", visit:"Day 28", group:"Treated", comparator:"Vehicle",
+      scale:"percentage_points", observed:{effect:-4, group_n:7, control_n:8}, prediction_interval:[-9,-1],
+      case:"additive", warnings:["An unmeasured interaction could move the effect outside this range."]},
+    {outcome:"Ejection fraction", visit:"Day 7", group:"Treated", comparator:"Vehicle",
+      reason:"No support at Day 7.", observed_note:"A recorded sex is required.", prediction_interval:null},
+  ]}});
+  assert.match(html, /Observed lab data.*?-4 percentage points/);
+  assert.match(html, /SIMULATED – virtual mouse.*?-9 to -1 percentage points/);
+  assert.match(html, /Conditional 95% prediction interval/);
+  assert.match(html, /An unmeasured interaction/);
+  assert.match(html, /No support at Day 7/);
+  assert.match(html, /This comparison is descriptive/);
+  assert.match(html, /A recorded sex is required/);
+  assert.doesNotMatch(html, /data-lab-action="calibrate"/);
+});
