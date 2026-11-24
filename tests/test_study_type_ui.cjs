@@ -13,6 +13,40 @@ const ui = vm.createContext({
 vm.runInContext(readFileSync(path.join(__dirname, "../evolab/ui/lifecycle.js"), "utf8"), ui);
 vm.runInContext(readFileSync(path.join(__dirname, "../evolab/ui/clinical.js"), "utf8"), ui);
 
+test("clinical results format ratios, Table 1 and complete missingness without rounding saved statistics", () => {
+  const ratio = {estimate:1.58333333, interval:[1.029, 2.43421]};
+  const group = {events:38, total:100, rate:.38, interval:[.29, .48]};
+  const byGroup = value => ({exposed:value, comparison:value});
+  const item = {n:100, median:52.5, q1:40.25, q3:71.25};
+  const result = {id:"analysis", data_kind:"real", data_label:"Observed data", outcome:"Transfer", outcome_window:"Day 7",
+    group_labels:byGroup("Study group"), incidence:byGroup(group),
+    comparison:{test:{p:.032, method:"Pearson chi-square"}, risk_ratio:ratio,
+      odds_ratio:{estimate:1.9, interval:[.99, null], unbounded:{upper:true}},
+      adjusted:{estimate:1.8, interval:[1, 3.5], n:100, confounders:[{label:"Age"}]}},
+    table1:[{key:"age", label:"Age at index", type:"integer", unit:"years", groups:byGroup(item)},
+      {key:"measure", label:"Measure", type:"number", groups:byGroup({n:100, median:2, q1:1.23, q3:4.56})},
+      {key:"binary", label:"Other condition", type:"binary", groups:byGroup({n:100, positive:50, proportion:.5})}],
+    missingness:[{key:"age", label:"Age at index", groups:byGroup({missing:0,total:100})}],
+    missing_data_plan:"Report by group", flow:{reason:"Flow from import"}, paired:[], figures:[],
+    literature:{records:[], caveats:[], sentence:"No related rates"}, caveats:[]};
+  const render = () => ui.chartResults({id:"test"}, result);
+  const html = render();
+  assert.match(html, /Risk ratio<\/strong> 1\.58 \(95% CI 1\.03 to 2\.43\)/);
+  assert.match(html, /Odds ratio<\/strong> 1\.90 \(95% CI 0\.99 to ∞\)/);
+  assert.match(html, /Adjusted odds ratio<\/strong> 1\.80 \(95% CI 1\.00 to 3\.50\)/);
+  assert.match(html, /38\.0%/);
+  assert.match(html, /Age at index \(years\)<small>median \(IQR\)<\/small>/);
+  assert.match(html, /53 \(40 to 71\) · n=100/);
+  assert.match(html, /2\.0 \(1\.2 to 4\.6\) · n=100/);
+  assert.doesNotMatch(html, /Other condition<small>median/);
+  assert.match(html, /<p>No missing values in any field<\/p>/);
+  assert.doesNotMatch(html, /<table[^>]*>[\s\S]*?<th role="columnheader" scope="col">Field<\/th>/);
+  assert.match(html, /&quot;estimate&quot;: 1\.58333333/);
+  result.missingness[0].groups.comparison = {missing:1,total:100};
+  assert.match(render(), /<span>1 of 100<\/span>/);
+  assert.doesNotMatch(render(), /No missing values in any field/);
+});
+
 test("only available study type cards can start a question", () => {
   const html = ui.studyTypeCards([
     {id:"lab_animal", name:"Lab experiment", description:"Explore a lab question", available:true},

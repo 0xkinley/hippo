@@ -156,14 +156,14 @@ function writeDownloads(base, draft) {
     '<div class="write-actions"><button class="secondary" type="submit" data-write-action="package">Prepare citation package</button>' +
     (remote ? '<button class="secondary" type="submit" data-write-action="zenodo">Create private Zenodo draft</button>' : '') +
     '</div></form></details>' : "";
-  return lcPanel("Manuscript downloads", '<p>' + (accepted ? "All sections have been accepted." :
+  return '<div data-write-downloads>' + lcPanel("Manuscript downloads", '<p>' + (accepted ? "All sections have been accepted." :
     "Exports are marked as drafts until you accept every section.") + '</p>' +
     (draft.publication_note ? '<p>' + escapeHTML(draft.publication_note) + '</p>' : '') +
     (warnings ? '<label class="write-check"><input type="checkbox" data-write-export-ack> I reviewed the originality notes before exporting.</label>' : '') +
     '<div class="write-actions">' + links + '</div>' +
     '<details class="lc-disclosure write-receipts"><summary>AI-use disclosure</summary><p>' + escapeHTML(draft.ai_disclosure ||
       "Review the AI-use statement before submission.") + '</p><p>Check the target journal’s AI disclosure policy.</p></details>' + publication +
-    '<p class="form-hint" data-write-package-result></p>');
+    '<p class="form-hint" data-write-package-result></p>') + '</div>';
 }
 
 function writeView(project, state, base, selected, edits, requestedRun) {
@@ -223,6 +223,18 @@ async function writePublicationDownload(path, payload) {
     setTimeout(() => URL.revokeObjectURL(href), 1000);
   }
   return {};
+}
+
+function openWriteTarget(target) {
+  const host = content.querySelector(".write-page");
+  if (!host) return;
+  if (target === "start") host.querySelector("[data-write-generate] [name=run_id]")?.focus();
+  else if (target === "downloads") {
+    const heading = host.querySelector("[data-write-downloads] h2");
+    if (!heading) return;
+    heading.tabIndex = -1;
+    heading.focus();
+  } else [...host.querySelectorAll("[data-write-section]")].find(tab => tab.dataset.writeSection === target)?.click();
 }
 
 async function openWriteStage(project, live, requestedRun) {
@@ -297,7 +309,7 @@ async function openWriteStage(project, live, requestedRun) {
         state = next;
         status.textContent = success;
         paint(path === "generate" || path === "accept");
-        void refreshEvoNotebook(project, viewing);
+        void mountEvo(project, "write", viewing);
       } else {
         status.textContent = success;
         const message = view.querySelector("[data-write-package-result]");

@@ -5,7 +5,7 @@ import time
 import unittest
 from unittest.mock import patch
 
-from evolab import lab_workflow, lifecycle, manuscript, manuscript_text
+from evolab import lab_workflow, lifecycle, manuscript, manuscript_text, project_agent
 from evolab.storage import Store, read_json, write_json
 from lab_demo import GROUPS, OUTCOME, files, prepare
 
@@ -39,6 +39,21 @@ class ManuscriptTests(unittest.TestCase):
 
     def edit(self, state, key, **options):
         return manuscript.save(self.store, self.project, {"revision": state["draft"]["revision"], "section": key, **options})
+
+    def test_evo_write_guidance_follows_the_first_unaccepted_section(self):
+        def guidance():
+            return project_agent.suggest(self.store, lifecycle.load(self.store, self.project["id"]), "write")
+
+        self.assertEqual(guidance()["stage"], "analyse")
+        analysis = self.saved_analysis(self.store, self.project, self.version, "synthetic")
+        self.assertEqual((guidance()["stage"], guidance()["section"]), ("write", "start"))
+        state = manuscript.generate(self.store, self.project, {"run_id": analysis["id"]})
+        for key, title in manuscript_text.LAYOUT:
+            step = guidance()
+            self.assertEqual((step["stage"], step["section"], step["label"]), ("write", key, f"Review {title}"))
+            state = manuscript.accept(self.store, self.project, {"section": key, "revision": state["draft"]["revision"],
+                                                                 "acknowledge_originality": True})
+        self.assertEqual((guidance()["stage"], guidance()["section"]), ("write", "downloads"))
 
     def test_observed_draft_pins_analysis_and_accepts_versions_individually(self):
         draft = self.start()

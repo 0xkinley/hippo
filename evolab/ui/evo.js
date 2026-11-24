@@ -1,5 +1,7 @@
 "use strict";
 
+let evoLoad = 0;
+
 function evoNotebook(entries) {
   if (!entries.length) return '<p>Approved actions and virtual lab checks will appear here.</p>';
   return '<ol class="evo-notebook">' + entries.map(entry =>
@@ -23,7 +25,8 @@ function evoView(next, notes, stage) {
 
 async function mountEvo(project, stage, live) {
   const header = content.querySelector(".lc-header");
-  if (!header) return;
+  if (!header || !live()) return;
+  const token = ++evoLoad;
   const page = stage || "project";
   let state;
   try {
@@ -31,7 +34,7 @@ async function mountEvo(project, stage, live) {
   } catch {
     return;
   }
-  if (!live() || !header.isConnected) return;
+  if (token !== evoLoad || !live() || !header.isConnected) return;
   const current = content.querySelector(".evo-card");
   const suggestion = JSON.stringify(state.next);
   if (current?.dataset.suggestion === suggestion) return;
@@ -49,7 +52,13 @@ async function mountEvo(project, stage, live) {
     error.textContent = "";
     try {
       const step = await api(lcPath(project.id, "/evo/approve"), {key: state.next.key, page});
-      if (live()) location.hash = lcHref(project.id, step.stage === "project" ? "" :
+      if (!live()) return;
+      if (page === "write" && step.stage === "write") {
+        openWriteTarget(step.section);
+        await refreshEvoNotebook(project, live);
+        return;
+      }
+      location.hash = lcHref(project.id, step.stage === "project" ? "" :
         step.section ? step.stage + "/" + encodeURIComponent(step.section) : step.stage);
     } catch (problem) {
       if (live()) error.textContent = problem.message;

@@ -21,7 +21,13 @@ function chartNumber(value) {
   if (!Number.isFinite(value)) return "—";
   if (value !== 0 && Math.abs(value) < .05) return value < 0 ? ">−0.1" : "<0.1";
   const rounded = Number(value.toPrecision(3));
-  return rounded.toLocaleString(undefined, {maximumFractionDigits:1});
+  return rounded.toLocaleString(undefined, {minimumFractionDigits:1, maximumFractionDigits:1});
+}
+
+function chartRatio(value) {
+  if (!Number.isFinite(value)) return "—";
+  if (value > 0 && value < .005) return "<0.01";
+  return value.toFixed(2);
 }
 
 function chartP(value) {
@@ -190,8 +196,8 @@ function chartResults(p, result) {
   const groups = chartGroups.map(key => escapeHTML(result.group_labels[key]));
   const comparison = result.comparison;
   const effect = (label, value) => value?.estimate != null || value?.unbounded?.estimate ? '<li><strong>' + label + '</strong> ' +
-    escapeHTML(value.unbounded?.estimate ? '∞' : chartNumber(value.estimate)) + ' (95% CI ' +
-    escapeHTML(chartInterval(value.interval, chartNumber, value.unbounded)) + ')</li>' : '';
+    escapeHTML(value.unbounded?.estimate ? '∞' : chartRatio(value.estimate)) + ' (95% CI ' +
+    escapeHTML(chartInterval(value.interval, chartRatio, value.unbounded)) + ')</li>' : '';
   const rates = chartGroups.map((key, i) => {
     const item = result.incidence[key];
     return [groups[i], item.events + ' of ' + item.total, escapeHTML(chartRate(item.rate)), escapeHTML(chartInterval(item.interval, chartRate))];
@@ -202,16 +208,24 @@ function chartResults(p, result) {
     (comparison.adjusted.reason ? '<p>' + escapeHTML(comparison.adjusted.reason) + '</p>' :
       '<p>Adjusted for ' + escapeHTML(comparison.adjusted.confounders.map(item => item.label).join(', ')) +
       ' · ' + comparison.adjusted.n + ' complete records.</p>');
-  const t1 = result.table1.map(item => [escapeHTML(item.label + (item.unit ? ' (' + item.unit + ')' : '')),
-    ...chartGroups.map(key => { const v = item.groups[key];
+  const t1 = result.table1.map(item => {
+    const continuous = item.type !== "binary";
+    const show = item.key === "age" ? value => Math.round(value).toLocaleString() : chartNumber;
+    const label = escapeHTML(item.label + (item.unit ? ' (' + item.unit + ')' : ''));
+    return [label + (continuous ? '<small>median (IQR)</small>' : ''), ...chartGroups.map(key => {
+      const v = item.groups[key];
       if (!v.n) return "—";
-      return item.type === "binary" ? v.positive + ' of ' + v.n + ' (' + escapeHTML(chartRate(v.proportion)) + ')' :
-        escapeHTML(chartNumber(v.median) + ' (' + chartNumber(v.q1) + ' to ' + chartNumber(v.q3) + ')') + ' · n=' + v.n +
+      if (!continuous) return v.positive + ' of ' + v.n + ' (' + escapeHTML(chartRate(v.proportion)) + ')';
+      return escapeHTML(show(v.median) + ' (' + show(v.q1) + ' to ' + show(v.q3) + ')') + ' · n=' + v.n +
         (v.age_90_plus ? ' · ' + v.age_90_plus + ' aged 90+' : '');
-    })]);
-  const missing = result.missingness.map(item => [escapeHTML(item.label), ...chartGroups.map(key => {
-    const value = item.groups[key]; return value.missing + ' of ' + value.total;
-  })]);
+    })];
+  });
+  const hasMissing = result.missingness.some(item => chartGroups.some(key => item.groups[key].missing > 0));
+  const missing = hasMissing ? '<p>' + escapeHTML(result.missing_data_plan) + '</p>' +
+    chartTable(["Field", ...chartGroups.map(key => result.group_labels[key])],
+      result.missingness.map(item => [escapeHTML(item.label), ...chartGroups.map(key => {
+        const value = item.groups[key]; return value.missing + ' of ' + value.total;
+      })])) + '<p>' + escapeHTML(result.flow.reason) + '</p>' : '<p>No missing values in any field</p>';
   const pairs = result.paired.map(item => [escapeHTML(item.followup_label + ' vs ' + item.baseline_label), escapeHTML(result.group_labels[item.group]),
     String(item.n), escapeHTML(chartNumber(item.estimate)), escapeHTML(chartP(item.p_adjusted) || item.reason)]);
   const figures = result.figures.map(item => {
@@ -234,15 +248,13 @@ function chartResults(p, result) {
     chartTable(["Group", "Event count", "Observed event proportion", "95% Wilson CI"], rates) +
     '<p>Interpret group proportions in light of follow-up. Use the event-free curve when follow-up varies and time-to-event was planned.</p>' + stats +
     '<p><a class="primary" href="' + lcHref(p.id, "write/" + result.id) + '">' + (result.data_kind === "synthetic" ? 'Open practice manuscript' : 'Open Write') + '</a></p>') +
-    lcPanel("Table 1 · Patient characteristics", '<p>Continuous fields show median and the middle 50% of measurements.</p>' +
-      chartTable(["Characteristic", ...chartGroups.map(key => result.group_labels[key])], t1)) +
+    lcPanel("Table 1 · Patient characteristics", chartTable(["Characteristic", ...chartGroups.map(key => result.group_labels[key])], t1)) +
     lcPanel("Compare with published rates", '<p>' + escapeHTML(result.literature.sentence) + '</p>' +
       chartTable(["Publication", "Matched group", "Count", "Published rate", "Agreement"], sources) +
       '<ul class="lc-list">' + result.literature.caveats.map(line => '<li>' + escapeHTML(line) + '</li>').join("") + '</ul>' +
       '<a href="' + lcHref(p.id, "simulate") + '">Check or link published rates</a>') +
     (pairs.length ? lcPanel("Paired measurements", chartTable(["Measure", "Group", "Pairs", "Change", "Holm-adjusted p"], pairs)) : '') +
-    lcPanel("Missing data", '<p>' + escapeHTML(result.missing_data_plan) + '</p>' +
-      chartTable(["Field", ...chartGroups.map(key => result.group_labels[key])], missing) + '<p>' + escapeHTML(result.flow.reason) + '</p>') +
+    lcPanel("Missing data", missing) +
     lcPanel("Figures", '<div class="chart-figures">' + figures + '</div>') +
     '<details class="panel lc-panel chart-exact"><summary>Show statistics</summary><p>' + result.caveats.map(escapeHTML).join(' ') +
     '</p><a class="secondary" href="' + chartBase(p) + '/result/' + result.id + '/statistics">Download statistics</a>' +

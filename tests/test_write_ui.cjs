@@ -8,11 +8,12 @@ const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, character =>
   ({"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"})[character]);
 const ui = vm.createContext({
   escapeHTML,
+  lcPath: (id, suffix) => "/project/" + id + suffix,
   lcHref: (id, stage = "") => "#research/" + id + (stage ? "/" + stage : ""),
   lcPanel: (heading, html) => "<section><h2>" + heading + "</h2>" + html + "</section>",
   stageSticker: stage => "<i>" + stage + "</i>",
 });
-for (const file of ["write.js", "demo-tour.js", "privacy.js"]) {
+for (const file of ["write.js", "evo.js", "demo-tour.js", "privacy.js"]) {
   vm.runInContext(readFileSync(path.join(__dirname, "../evolab/ui", file), "utf8"), ui);
 }
 
@@ -102,6 +103,39 @@ test("opening Write from a chart analysis selects that run without replacing a d
   assert.match(replacement, /Your current draft uses another analysis/);
   assert.match(replacement, /value="practice" selected>SYNTHETIC/);
   assert.match(replacement, /data-write-form/);
+});
+
+test("Evo selects a manuscript section or focuses an action within the current editor", () => {
+  const calls = [];
+  const tabs = sections.map(id => ({dataset:{writeSection:id}, click:() => calls.push(id)}));
+  const downloads = {focus:() => calls.push("Manuscript downloads")};
+  const host = {
+    querySelector: selector => selector === "[data-write-downloads] h2" ? downloads : {focus:() => calls.push(selector)},
+    querySelectorAll: () => tabs,
+  };
+  ui.content = {querySelector: selector => selector === ".write-page" ? host : null};
+  ui.openWriteTarget("results");
+  ui.openWriteTarget("start");
+  ui.openWriteTarget("downloads");
+  ui.openWriteTarget("missing");
+  assert.deepEqual(calls, ["results", "[data-write-generate] [name=run_id]", "Manuscript downloads"]);
+  assert.equal(downloads.tabIndex, -1);
+});
+
+test("an older Evo response cannot replace the guidance after a section is accepted", async () => {
+  const responses = [];
+  ui.api = () => new Promise(resolve => responses.push(resolve));
+  const card = {dataset:{}, querySelector:() => null};
+  const header = {isConnected:true};
+  ui.content = {querySelector: selector => selector === ".lc-header" ? header : card};
+  const initial = ui.mountEvo(project, "write", () => true);
+  const refreshed = ui.mountEvo(project, "write", () => true);
+  const guidance = section => ({next:{stage:"write", key:section, section}, notebook:[]});
+  responses[1](guidance("results"));
+  await refreshed;
+  responses[0](guidance("figures"));
+  await initial;
+  assert.equal(JSON.parse(card.dataset.suggestion).section, "results");
 });
 
 test("the guided tour links the same real demo project without simulating publication", () => {

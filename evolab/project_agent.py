@@ -183,20 +183,36 @@ def _design_step(store, project, workflow, overview):
                  "Use the reviewed comparisons to justify the groups, measurements and timing.")
 
 
+def _write_step(store, project):
+    from . import manuscript
+
+    state = manuscript.state(store, project)
+    if state["available"]:
+        draft = state["draft"]
+        if not draft or not draft["current"]:
+            return _step("start-manuscript", "write", "Start a manuscript draft",
+                         "Choose a saved analysis to start drafting from its figures and results.", section="start")
+        section = next((item for item in draft["sections"] if item["status"] != "accepted"), None)
+        if section:
+            return _step("review-manuscript:" + section["id"], "write", f"Review {section['title']}",
+                         f"{section['title']} is the next section to review and accept.", section=section["id"])
+        return _step("manuscript-downloads", "write", "Open manuscript downloads",
+                     "All sections are accepted. Review the available downloads.", section="downloads")
+    if (project.get("experiment_design") or {}).get("versions") or (project.get("clinical_design") or {}).get("versions"):
+        return _step("analyse-first", "analyse", "Open Analyse", "A saved analysis provides the figures and statistics for Write.")
+    return _step("return-to-project", "project", "Open the project", "Review the work still needed before drafting a manuscript.")
+
+
 def suggest(store, project, page="project"):
     if page not in ("project", *lifecycle.STAGES, "screening"):
         raise ValueError("Choose a valid Evo page.")
     if page == "screening":
         page = "know"
+    if page == "write":
+        return _write_step(store, project)
     overview = _overview_step(store, project)
     if page == "project":
         return overview
-    if page == "write":
-        if overview["stage"] == "write":
-            return _step("check-manuscript", None, "", "Review the draft from figures to references. Accept sections after checking their sources.")
-        if project.get("study_type") != study_types.CLINICAL and (project.get("experiment_design") or {}).get("versions"):
-            return _step("analyse-first", "analyse", "Open Analyse", "A saved analysis provides the figures and statistics for Write.")
-        return _step("return-to-project", "project", "Open the project", "Review the work still needed before drafting a manuscript.")
     if page == "ask":
         if project.get("confirmed_at"):
             return _step("open-know", "know", "Open the evidence review",
