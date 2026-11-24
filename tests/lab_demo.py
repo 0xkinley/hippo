@@ -19,7 +19,7 @@ FACTORS = ((0, 0), (1, 0), (0, 1), (1, 1))
 QUESTION = "Synthetic practice project. How do doxorubicin and stress affect cardiac outcomes in mice?"
 
 
-def prepare(store, n=8):
+def prepare(store, n=8, *, summary_statistics=None):
     """Create a locked synthetic demo only in the provided fixture workspace."""
     project = lifecycle.create(store, QUESTION)
     arms = []
@@ -41,6 +41,8 @@ def prepare(store, n=8):
               "pmids": [], "source_records": [], "by": "Synthetic integration fixture",
               "original_by": "Synthetic integration fixture", "candidate_id": "synthetic-cardio", "plan_id": "synthetic-cardio",
               "gap": {"endpoint": OUTCOME, "reason": "Synthetic demonstration only", "plan_id": "synthetic-cardio"}}
+    if summary_statistics:
+        design["summary_statistics"] = summary_statistics
     version = {"version": 1, "parent": None, "locked_at": utc_now(), "reason": "",
                "design": experiment_design._annotate(design)}
     version["fingerprint"] = experiment_design._hash(version)

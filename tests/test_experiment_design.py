@@ -134,6 +134,23 @@ class ExperimentDesignTests(unittest.TestCase):
         self.assertIn("reference", result["arrive"][5]["detail"])
         self.assertEqual(result["source_records"][0]["pmid"], "101")
 
+    def test_figure_summary_is_locked_per_outcome(self):
+        initial = self.propose()
+        original = self.write(design.lock, initial, initial["draft"])
+        v1 = original["versions"][0]
+        outcome = v1["design"]["primary_outcome"]
+        for summaries in ({"Other": "median_iqr"}, {outcome: "mode"}):
+            with self.assertRaisesRegex(ValueError, "supported figure summary"):
+                self.write(design.save, original, {**v1["design"], "summary_statistics": summaries})
+        unchanged = self.write(design.lock, original, {**v1["design"], "summary_statistics": {outcome: "mean_sd"}})
+        self.assertEqual(unchanged["versions"], [v1])
+        edited = {**v1["design"], "summary_statistics": {outcome: "median_iqr"}}
+        with self.assertRaisesRegex(ValueError, "why the design changed"):
+            self.write(design.lock, unchanged, edited)
+        amended = self.write(design.lock, unchanged, edited, reason="Prespecify median with quartiles")
+        self.assertEqual(amended["versions"][0], v1)
+        self.assertEqual(amended["versions"][1]["design"]["analysis_plan"][0]["summary_statistic"], "median_iqr")
+
     def test_explicitly_clear_a_previous_power_calculation(self):
         initial = self.propose()
         result = {"n_per_group": 8, "source": "Planning assumption"}

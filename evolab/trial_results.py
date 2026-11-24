@@ -36,6 +36,20 @@ def snapshot_name(nct):
     return f"{nct}.json"
 
 
+def _arm_protocols(protocol):
+    by_label = {}
+    for arm in (protocol.get("armsInterventionsModule") or {}).get("armGroups", []) or []:
+        label = " ".join((arm.get("label") or "").casefold().split())
+        interventions = arm.get("interventionNames", [])
+        if label:
+            # A repeated label cannot reliably identify the results arm.
+            valid = isinstance(interventions, list) and all(isinstance(name, str) and name.strip()
+                                                            for name in interventions)
+            by_label[label] = ({"type": arm.get("type"), "interventions": interventions}
+                               if valid and label not in by_label else None)
+    return by_label
+
+
 def comparison(snapshot):
     """Turn a stored registry record into a table: one row per posted outcome, one column per arm."""
     try:
@@ -50,17 +64,25 @@ def comparison(snapshot):
             for _, title in groups:
                 if title not in arms:
                     arms.append(title)
-            counts = {c["groupId"]: c["value"] for d in outcome.get("denoms", [])
-                      if d["units"].casefold() == "participants" for c in d["counts"]}
+            participant_counts = [(c["groupId"], c["value"]) for d in outcome.get("denoms", [])
+                                  if d["units"].casefold() == "participants" for c in d["counts"]]
+            counts = dict(participant_counts)
             by_title = {title: identifier for identifier, title in groups}
+            labels = {" ".join(title.casefold().split()) for _, title in groups}
+            identifiers = {identifier for identifier, _ in groups}
             for group in outcome.get("classes", []):
                 for category in group["categories"]:
                     measurements = {m["groupId"]: m for m in category["measurements"]}
+                    distinct_arms = (len(labels) == len(groups) == len(identifiers)
+                                     and len(measurements) == len(category["measurements"])
+                                     and measurements.keys() <= identifiers
+                                     and len(counts) == len(participant_counts) and counts.keys() <= identifiers)
                     rows.append({"title": outcome["title"], "category": " · ".join(filter(None, (
                         group.get("title"), category.get("title")))), "type": outcome["type"],
                         "time": outcome["timeFrame"], "stat": outcome.get("paramType", ""),
-                        "unit": outcome.get("unitOfMeasure", ""), "spread": outcome.get("dispersionType"), "groups": {
-                            title: dict(measurements.get(identifier, {}), participants=counts.get(identifier))
+                        "unit": outcome.get("unitOfMeasure", ""), "spread": outcome.get("dispersionType"),
+                        "distinct_arms": distinct_arms, "groups": {
+                            title: dict(measurements.get(identifier, {}), groupId=identifier, participants=counts.get(identifier))
                             for title, identifier in by_title.items()}})
         if not rows or not any(v.get("value") is not None for r in rows for v in r["groups"].values()):
             raise ValueError("The registry has no posted group results for this trial.")
@@ -68,10 +90,12 @@ def comparison(snapshot):
             row["values"] = [row["groups"].get(arm, {}) for arm in arms]
             del row["groups"]
         nct = ident["nctId"]
+        design = (protocol.get("designModule") or {}).get("designInfo") or {}
         return {"id": nct, "title": ident["briefTitle"], "arms": arms, "rows": rows,
                 "url": f"https://clinicaltrials.gov/study/{nct}?tab=results",
                 "posted": protocol["statusModule"].get("resultsFirstPostDateStruct", {}).get("date", ""),
-                "imported": snapshot["imported"]}
+                "imported": snapshot["imported"], "arm_protocols": _arm_protocols(protocol),
+                "intervention_model": design.get("interventionModel")}
     except (TypeError, KeyError, AttributeError) as error:
         raise ValueError("The registry record lacks the expected trial groups or outcome fields.") from error
 

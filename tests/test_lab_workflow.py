@@ -21,7 +21,7 @@ class LabWorkflowTests(unittest.TestCase):
         workspace = tempfile.TemporaryDirectory()
         self.addCleanup(workspace.cleanup)
         self.store = Store(workspace.name)
-        self.project, self.version = prepare(self.store)
+        self.project, self.version = prepare(self.store, summary_statistics={OUTCOME: "median_iqr", PCR: "median_iqr"})
         self.folder = lifecycle.project_dir(self.store, self.project["id"])
         self.fingerprint = self.version["fingerprint"]
         self.route = f"/api/research-projects/{self.project['id']}"
@@ -143,6 +143,7 @@ class LabWorkflowTests(unittest.TestCase):
             self.assertEqual(status, 200, raw[:300])
             self.assertIn("SIMULATED-evolab-figure.txt", headers)
             self.assertIn(virtual_mouse.STAMP.encode(), raw)
+            self.assertIn(b"median with interquartile range", raw)
             self.assertTrue(all(f"{group} (n = 4)".encode() in raw for group in GROUPS))
             project = lifecycle.load(self.store, self.project["id"])
             self.assertFalse(project.get("lab_datasets"))
@@ -196,6 +197,8 @@ class LabWorkflowTests(unittest.TestCase):
         self.assertGreater(trajectory["p_adjusted"], 0)
         self.assertEqual(qpcr["analysis_unit"], "ΔCt")
         self.assertEqual(western["analysis_unit"], "log ratio")
+        self.assertEqual([card["summary_statistic"], qpcr["summary_statistic"], western["summary_statistic"]],
+                         ["median_iqr", "median_iqr", "mean_sd"])
         self.assertEqual(len(qpcr["plot_points"]), 32)
         self.assertEqual(len(western["plot_points"]), 32)
         self.assertTrue(all(point["value"] > 0 for assay in (qpcr, western) for point in assay["plot_points"]))
@@ -223,6 +226,8 @@ class LabWorkflowTests(unittest.TestCase):
                     self.assertIn(OUTCOME.encode(), raw)
                     self.assertIn(PCR.encode(), raw)
                     self.assertNotIn(BLOT.encode(), raw)
+                    self.assertEqual(raw.count(b"median with interquartile range"), 2)
+                    self.assertIn(b"Bars show the group median", raw)
                 if extension == "png":
                     with Image.open(io.BytesIO(raw)) as image:
                         self.assertAlmostEqual(image.info["dpi"][0], 300, places=1)

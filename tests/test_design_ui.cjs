@@ -126,9 +126,18 @@ test("all four checkpoints share one editable draft and preserve its evidence an
   assert.match(html, /Proposal author/);
   assert.match(html, /Researcher/);
   assert.match(form, /ARRIVE Essential 10/);
+  assert.match(form, /Recall score figure summary<select data-summary-statistic="Recall score"/);
   assert.match(form, /Results/);
   assert.match(form, /value="save"/);
   assert.match(form, /value="lock"/);
+});
+
+test("figure settings preserve a selected median and show it on the analysis plan", () => {
+  const html = ctx.designOutcomeSettings(["RNA <gene>", "Fraction"], {"RNA <gene>":"qpcr"}, {"RNA <gene>":"median_iqr"});
+  assert.match(html, /data-summary-statistic="RNA &lt;gene>">.*?value="median_iqr" selected/);
+  assert.match(html, /data-summary-statistic="Fraction"><option value="mean_sd">/);
+  assert.match(ctx.designAnalysis({analysis_plan:[{outcome:"RNA",summary_statistic:"median_iqr"}]}),
+    /Figure summary · Median and interquartile range/);
 });
 
 test("jumping between checkpoints updates focus, next step and lock availability", () => {

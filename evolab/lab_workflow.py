@@ -333,6 +333,8 @@ def calibrate(store, project, identifier):
 
 
 def _virtual_result(store, project, identifier):
+    from . import lab_analysis
+
     version = _version(store, project)
     if not version:
         raise FileNotFoundError("Simulation")
@@ -341,7 +343,9 @@ def _virtual_result(store, project, identifier):
         raise FileNotFoundError("Simulation")
     rows = csv.DictReader(io.StringIO(design_workflow.dataset(_folder(store, project), identifier).decode()))
     endpoint = run["endpoint"]
-    groups = [arm["name"] for arm in version["design"]["arms"]]
+    design = version["design"]
+    groups = [arm["name"] for arm in design["arms"]]
+    plan = next((row for row in design["analysis_plan"] if row["outcome"] == endpoint), {})
     visit = f"Day {run['day']:g}"
     cohort_groups = [run["control"], *sorted(run["predictions"])]
     animals = {f"SIM-{index}-{animal}": group for index, group in enumerate(cohort_groups, 1)
@@ -353,17 +357,13 @@ def _virtual_result(store, project, identifier):
         group = animals.get(animal)
         if group and row.get("data_kind") == virtual_mouse.STAMP and row.get("group") == design_workflow._csv_cell(group):
             points.append({"animal_id": animal, "group": group, "time_point": visit, "value": float(row[column])})
-    summaries = []
-    for group in groups:
-        values = [row["value"] for row in points if row["group"] == group]
-        if values:
-            summaries.append({"group": group, "time_point": visit, "n": len(values), "mean": statistics.mean(values),
-                              "sd": statistics.stdev(values) if len(values) > 1 else None})
+    summaries = [row for row in lab_analysis._summaries(points, groups, [visit], "value") if row["n"]]
     scale = next(iter(run["predictions"].values())).get("scale")
     unit = "%" if scale == "percentage_points" else next(iter(run["predictions"].values())).get("unit") or ""
     return {"data_kind": "simulated", "data_label": virtual_mouse.STAMP, "groups": groups, "time_points": [visit],
             "outcomes": [{"outcome": endpoint, "assay": "continuous", "assessment_time": visit, "plot_unit": unit,
-                          "analysis_unit": unit, "plot_points": points, "group_summaries": summaries, "tests": []}]}
+                          "analysis_unit": unit, "plot_points": points, "group_summaries": summaries, "tests": [],
+                          "summary_statistic": plan.get("summary_statistic", "mean_sd")}]}
 
 
 def figure(store, project, source, identifier, format, query):

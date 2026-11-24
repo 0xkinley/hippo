@@ -9,6 +9,7 @@ import numpy as np
 from scipy import optimize, special, stats
 
 from . import delong, reviewer, study_types
+from .experiment_design import FIGURE_SUMMARIES
 from .storage import VIRTUAL_MOUSE_STAMP
 
 DATA_LABELS = {
@@ -60,6 +61,8 @@ def _plan(design, allowed):
             raise ValueError(f"The locked method is unavailable for {row['outcome']} and this design.")
         if row.get("role") != ("secondary" if index else "primary") or row.get("alpha") != design["alpha"]:
             raise ValueError("The locked analysis plan's primary outcome or threshold changed.")
+        if row.get("summary_statistic", "mean_sd") not in FIGURE_SUMMARIES:
+            raise ValueError(f"The locked figure summary is unavailable for {row['outcome']}.")
         if method == "linear_mixed_model" and len(visits) < 2:
             raise ValueError("Lock at least two assessment visits before analysing repeated measurements.")
         if method != "linear_mixed_model" and (not visits or row.get("assessment_time") not in visits):
@@ -645,7 +648,7 @@ def _outcome(plan, method, design, groups, rows):
         methods["longitudinal"] = plan["longitudinal"]
     return {"outcome": outcome, "role": plan["role"], "assay": assay, "assessment_time": assessment,
             "plot_unit": plot_unit, "analysis_unit": analysis_unit, "effect_unit": effect_unit,
-            "plot_points": points, "summary_statistic": "mean_sd",
+            "plot_points": points, "summary_statistic": plan.get("summary_statistic", "mean_sd"),
             "group_summaries": _summaries(points, groups, visits, "value"),
             "analysis_summaries": _summaries(points, groups, visits, "analysis_value"),
             "tests": tests, "assumptions": assumptions, "exclusions": exclusions, "issues": problems, "methods": methods}

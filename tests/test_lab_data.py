@@ -120,6 +120,50 @@ class LabDataTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Fix the measurement errors"):
             lab_data.confirm(lock(), files, "real", preview["digest"], [])
 
+    def test_transformed_or_wrong_assay_units_block_confirmation(self):
+        for kind, outcome, unit, expected in (
+            ("qpcr", "Gene A", "fold change", "raw target and reference Ct"),
+            ("qpcr", "Gene A", "ΔΔCₜ", "raw target and reference Ct"),
+            ("qpcr", "Gene A", "%", "raw target and reference Ct"),
+            ("western", "Protein B", "Ct", "separate target and loading-control band intensities"),
+            ("western", "Protein B", "target/reference ratio", "separate target and loading-control band intensities"),
+        ):
+            with self.subTest(kind=kind, unit=unit):
+                origin = source("animal_id,group,time_point,outcome,target,reference,reference_name,unit\n"
+                                f"M1,Vehicle,Day 21,{outcome},24,18,Ref,{unit}\n", kind=kind)
+                preview = lab_data.inspect(lock(), [origin], "real")
+                error = next(issue for issue in preview["issues"] if issue["code"] == "unexpected_unit")
+                self.assertEqual((error["severity"], error["file"], error["sample_rows"]), ("error", "lab.csv", [2]))
+                self.assertIn(expected, error["message"])
+                warnings = [issue["id"] for issue in preview["issues"] if issue["severity"] == "warning"]
+                with self.assertRaisesRegex(ValueError, "Fix the measurement errors"):
+                    lab_data.confirm(lock(), [origin], "real", preview["digest"], warnings)
+
+    def test_assay_unit_aliases_are_preserved_and_unknown_labels_need_acknowledgement(self):
+        for kind, outcome, unit, warning in (
+            ("qpcr", "Gene A", "Cq (cycles)", None),
+            ("qpcr", "Gene A", "Cₜ", None),
+            ("western", "Protein B", "Integrated density (a.u.)", None),
+            ("western", "Protein B", "Scanner output", "unrecognized_assay_unit"),
+            ("qpcr", "Gene A", "", "missing_unit"),
+        ):
+            with self.subTest(kind=kind, unit=unit):
+                origin = source("animal_id,group,time_point,outcome,target,reference,reference_name\n"
+                                f"M1,Vehicle,Day 21,{outcome},24,18,Ref\n", kind=kind,
+                                mapping={"units": {outcome: unit}})
+                preview = lab_data.inspect(lock(), [origin], "synthetic")
+                self.assertFalse(codes(preview, "error"))
+                self.assertEqual(codes(preview, "warning") & {"unrecognized_assay_unit", "missing_unit"},
+                                 {warning} if warning else set())
+                warnings = [issue["id"] for issue in preview["issues"] if issue["severity"] == "warning"]
+                if warning:
+                    other_warnings = [issue["id"] for issue in preview["issues"]
+                                      if issue["severity"] == "warning" and issue["code"] != warning]
+                    with self.assertRaisesRegex(ValueError, "Acknowledge"):
+                        lab_data.confirm(lock(), [origin], "synthetic", preview["digest"], other_warnings)
+                saved = lab_data.confirm(lock(), [origin], "synthetic", preview["digest"], warnings)["rows"][0]
+                self.assertEqual((saved["unit"], saved["target"], saved["reference"]), (unit, 24, 18))
+
     def test_virtual_and_contradictory_provenance_cannot_be_saved(self):
         files = [source(f"animal_id,group,time_point,Ejection fraction,data_kind\nM1,Vehicle,Baseline,42,{VIRTUAL_MOUSE_STAMP}\n")]
         for kind in ("real", "synthetic"):

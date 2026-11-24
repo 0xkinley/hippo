@@ -19,6 +19,7 @@ TEXT_FIELDS = ("title", "question", "species", "strain", "sex", "age", "primary_
 ARM_TEXT = ("name", "intervention", "coexposure", "route", "schedule", "stressor_protocol")
 ARM_DOSE = ("dose_mg_kg", "cumulative_dose_mg_kg")
 ASSAYS = {"continuous", "qpcr", "western"}
+FIGURE_SUMMARIES = ("mean_sd", "median_iqr")
 
 
 def _hash(data):
@@ -144,7 +145,15 @@ def _validate(raw, gap, refs):
         raise ValueError("Link each assay to one of the design outcomes.")
     if any(not isinstance(kind, str) or kind not in ASSAYS for kind in assays.values()):
         raise ValueError("Select a supported measurement method.")
-    design["assays"] = {outcome: assays.get(outcome, "continuous") for outcome in [design["primary_outcome"], *names]}
+    outcomes = [design["primary_outcome"], *names]
+    design["assays"] = {outcome: assays.get(outcome, "continuous") for outcome in outcomes}
+    summaries = raw.get("summary_statistics", {})
+    if (not isinstance(summaries, dict) or not summaries.keys() <= set(outcomes)
+            or any(value not in FIGURE_SUMMARIES for value in summaries.values())):
+        raise ValueError("Choose a supported figure summary for each planned outcome.")
+    custom_summaries = {outcome: value for outcome, value in summaries.items() if value != "mean_sd"}
+    if custom_summaries:
+        design["summary_statistics"] = custom_summaries
     design["time_points"] = _strings(raw.get("time_points", []), "time points")
     design["pmids"] = _strings(raw.get("pmids", []), "related paper identifiers", len(refs))
     if not design["pmids"] or not set(design["pmids"]) <= refs.keys():
@@ -316,6 +325,7 @@ def _analysis(design):
         row = {"outcome": outcome, "role": "secondary" if pos else "primary", "comparison": comparison,
                "assessment_time": analysis_time,
                "method_id": method_id, "test": test, "alpha": design["alpha"],
+               "summary_statistic": design.get("summary_statistics", {}).get(outcome, "mean_sd"),
                "multiplicity": "Holm across secondary outcomes" if pos else "Single primary contrast"}
         assay = design["assays"][outcome]
         if assay == "continuous" and layout != "repeated" and len(design["time_points"]) > 1:
@@ -427,6 +437,7 @@ def _same_protocol(previous, current):
                 if row.get("longitudinal")}
     return (previous is not None and _power_basis(previous) == _power_basis(current)
             and trajectories(previous) == trajectories(current)
+            and previous.get("summary_statistics", {}) == current.get("summary_statistics", {})
             and all(previous.get(key) == current.get(key) for key in fields))
 
 

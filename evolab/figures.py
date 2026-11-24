@@ -90,7 +90,7 @@ def _time_positions(visits):
 def _plot_panel(ax, outcome, groups, all_times, letter, annotate):
     data, visits, longitudinal, summaries = _panel_data(outcome, all_times, groups)
     median = outcome.get("summary_statistic") == "median_iqr"
-    bars = outcome["assay"] == "qpcr" and not median
+    bars = outcome["assay"] == "qpcr"
     offset = min(.12, .55 / len(groups)) if longitudinal else 0
     ticks = _time_positions(visits) if longitudinal else list(range(len(groups)))
     for index, group in enumerate(groups):
@@ -144,8 +144,9 @@ def _annotate_panel(ax, outcome, visits):
 
 def _panel_legend(outcome, groups, visits, summaries, letter, median, longitudinal, bars):
     intervals = "median with interquartile range" if median else "mean ± SD"
+    centre = "median" if median else "mean"
     marks = ("Lines connect group summaries at adjacent visits." if longitudinal else
-             "Bars show the group mean." if bars else "")
+             f"Bars show the group {centre}." if bars else "")
     lines = [f"{letter}. {outcome['outcome']}.",
              f"Each dot represents one animal at the indicated visit. Group summaries show {intervals}.",
              marks]

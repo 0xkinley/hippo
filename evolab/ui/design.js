@@ -54,6 +54,7 @@ function designAnalysis(d) {
       '<p>' + escapeHTML(row.comparison) + ' · ' + escapeHTML(row.assessment_time || "") + '</p><p>' + escapeHTML(row.test) + ' · α ' + escapeHTML(row.alpha) +
       ' · ' + escapeHTML(row.multiplicity) + '</p>' + (row.follow_up ? '<p>' + escapeHTML(row.follow_up) + '</p>' : '') +
       (row.transformation ? '<p>' + escapeHTML(row.transformation) + '</p>' : '') +
+      '<p>Figure summary · ' + (row.summary_statistic === "median_iqr" ? "Median and interquartile range" : "Mean ± SD") + '</p>' +
       (row.longitudinal ? '<p><b>Secondary trajectory</b> · ' + escapeHTML(row.longitudinal.test) +
         ' · ' + escapeHTML(row.longitudinal.multiplicity) + '</p>' : '') +
       '</li>').join("") + '</ul></details>';
@@ -105,10 +106,18 @@ function designText(key, labelText, value, maxLength) {
     escapeHTML(value ?? "") + '</textarea></label>';
 }
 
-function designAssays(outcomes, methods) {
-  return [...new Set(outcomes.filter(Boolean))].map(name => '<label>' + escapeHTML(name) + '<select data-assay="' +
-    escapeHTML(name) + '">' + [["continuous","Continuous measurement"],["qpcr","qPCR"],["western","Western blot"]].map(([value,label]) =>
-      '<option value="' + value + '"' + (methods[name] === value ? ' selected' : '') + '>' + label + '</option>').join("") + '</select></label>').join("");
+function designOutcomeSettings(outcomes, methods, summaries) {
+  const assayOptions = [["continuous","Continuous measurement"],["qpcr","qPCR"],["western","Western blot"]];
+  const summaryOptions = [["mean_sd","Mean ± SD"],["median_iqr","Median and interquartile range"]];
+  const options = (choices, current) => choices.map(([value,label]) =>
+    '<option value="' + value + '"' + (current === value ? ' selected' : '') + '>' + label + '</option>').join("");
+  return [...new Set(outcomes.filter(Boolean))].map(outcome => {
+    const name = escapeHTML(outcome);
+    return '<label>' + name + ' measurement method<select data-assay="' + name + '">' +
+      options(assayOptions,methods[outcome]) + '</select></label><label>' + name +
+      ' figure summary<select data-summary-statistic="' + name + '">' +
+      options(summaryOptions,summaries[outcome]) + '</select></label>';
+  }).join("");
 }
 
 function designArmFields(arm, i) {
@@ -168,8 +177,8 @@ function designOutcomes(d) {
     designInput("alpha","Significance level (alpha)",d.alpha,"number") + '</div>' +
     designText("secondary_outcomes","Secondary outcomes, one per line",d.secondary_outcomes.join("\n")) +
     designText("time_points","Assessment times in order, one per line",d.time_points.join("\n")) +
-    '<details class="lc-disclosure"><summary>Measurement methods and assay controls</summary><div class="lc-fields" data-design-assays>' +
-    designAssays([d.primary_outcome,...d.secondary_outcomes], d.assays || {}) + '</div>' +
+    '<details class="lc-disclosure"><summary>Measurement methods, controls and figure summaries</summary><div class="lc-fields" data-outcome-settings>' +
+    designOutcomeSettings([d.primary_outcome,...d.secondary_outcomes],d.assays || {},d.summary_statistics || {}) + '</div>' +
     designInput("reference_control","Reference gene or loading control, if applicable",d.reference_control) + '</details>';
 }
 
@@ -244,6 +253,10 @@ function readStudyDesign(form, base) {
   }
   data.pmids = [...form.querySelectorAll('[name="design_pmid"]:checked')].map(el => el.value);
   data.assays = Object.fromEntries([...form.querySelectorAll("[data-assay]")].map(el => [el.dataset.assay,el.value]));
+  const outcomes = [data.primary_outcome,...data.secondary_outcomes];
+  data.summary_statistics = Object.fromEntries([...form.querySelectorAll("[data-summary-statistic]")]
+    .filter(el => el.value !== "mean_sd" && outcomes.includes(el.dataset.summaryStatistic))
+    .map(el => [el.dataset.summaryStatistic,el.value]));
   data.arms = [...form.querySelectorAll("[data-design-arm]")].map(group => {
     const arm = {};
     for (const input of group.querySelectorAll("input,select")) {
@@ -450,7 +463,8 @@ async function openDesignStage(p, live, requestedPlan) {
     if (["primary_outcome","secondary_outcomes"].includes(event.target.name)) {
       const form = event.target.form;
       const d = readStudyDesign(form,editing);
-      form.querySelector("[data-design-assays]").innerHTML = designAssays([d.primary_outcome,...d.secondary_outcomes],d.assays);
+      form.querySelector("[data-outcome-settings]").innerHTML = designOutcomeSettings([d.primary_outcome,...d.secondary_outcomes],
+        d.assays,d.summary_statistics);
     }
   });
   host.addEventListener("click", async event => {

@@ -4,6 +4,7 @@ import csv
 import gzip
 import hashlib
 import io
+import math
 import re
 from pathlib import Path
 
@@ -13,6 +14,7 @@ from .storage import file_lock, read_json, utc_now, write_json
 DATA = Path(__file__).parent / "data"
 SOURCE = "https://www.informatics.jax.org/downloads/reports/HOM_ProteinCoding.rpt"
 LICENSE = "https://creativecommons.org/licenses/by/4.0/"
+PRACTICE_DIRECTION = "Practice data cannot establish directional consistency with human studies."
 
 
 def _pairs(raw):
@@ -89,16 +91,21 @@ def _matches(endpoint, terms):
     return (virtual_mouse._endpoint(endpoint) in terms or _mentions(endpoint, terms))
 
 
+def _arm_exposures(arm):
+    return {virtual_mouse._norm(part) for part in (arm["intervention"], arm["coexposure"]) if part}
+
+
 def _mouse_comparisons(outcome, design):
     visit = outcome["assessment_time"]
     if visit not in design["time_points"]:
         visit = design["time_points"][-1] if design["time_points"] else None
     means = {row["group"]: row["mean"] for row in outcome["group_summaries"]
-             if row["time_point"] == visit and row["mean"] is not None}
-    control = design["arms"][0]["name"]
+             if row["time_point"] == visit and row["mean"] is not None and math.isfinite(row["mean"])}
+    reference = design["arms"][0]
+    control = reference["name"]
     if control not in means:
         return []
-    return [{"terms": [virtual_mouse._norm(part) for part in (arm["intervention"], arm["coexposure"]) if part],
+    return [{"terms": _arm_exposures(arm), "control_terms": _arm_exposures(reference),
              "control": virtual_mouse._norm(control), "direction": "increase" if means[arm["name"]] > means[control] else
              "decrease" if means[arm["name"]] < means[control] else "equal"}
             for arm in design["arms"][1:] if arm["name"] in means]
@@ -116,31 +123,126 @@ def _consistency(finding, mouse):
     return "Same observed direction." if matching[0]["direction"] == direction else "Opposite observed direction."
 
 
-def _human_papers(rows, terms, mouse, *, observed):
+def _human_papers(rows, terms, endpoint, mouse, *, observed):
     result = []
     for paper in rows:
         for finding in paper.get("findings", []):
             if finding.get("species") != "human" or not _matches(finding["endpoint"], terms):
                 continue
+            if not observed:
+                consistency = PRACTICE_DIRECTION
+            elif virtual_mouse._endpoint(finding["endpoint"]) == endpoint:
+                consistency = _consistency(finding, mouse)
+            else:
+                consistency = "Direction needs a comparable group and outcome."
             result.append({"kind": "Paper", "id": paper["pmid"], "title": paper["title"], "by": paper["by"],
                            "url": f"https://pubmed.ncbi.nlm.nih.gov/{paper['pmid']}/",
-                           "direction": finding["direction"], "consistency": _consistency(finding, mouse) if observed else
-                           "Practice data cannot establish directional consistency with human studies."})
+                           "direction": finding["direction"], "consistency": consistency})
     return result
 
 
-def _matching_metadata(resources, saved_trials, terms):
+def _trial_units(unit):
+    unit = virtual_mouse._norm(unit)
+    return "%" if unit in {"pct", "percent", "percentage"} else unit
+
+
+def _trial_value(measure):
+    value = str(measure.get("value", ""))
+    count = str(measure.get("participants", ""))
+    if not count.isdecimal() or int(count) < 1 or not re.fullmatch(
+        r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?", value
+    ):
+        return None
+    mean = float(value)
+    return mean if math.isfinite(mean) else None
+
+
+def _trial_exposures(arm):
+    # Registry labels often prefix the intervention name with its indexed type.
+    prefix = r"^(?:drug|biological|device|dietary supplement|procedure|behavioral|radiation|other):\s*"
+    return {re.sub(prefix, "", virtual_mouse._norm(value)) for value in arm["interventions"]}
+
+
+def _trial_contrast(trial, row, comparison):
+    exposures = set(comparison["terms"])
+    if not exposures or comparison["direction"] == "equal":
+        return None
+    arms = {"treated": [], "control": []}
+    for label, measure in zip(trial["arms"], row["values"]):
+        name = virtual_mouse._norm(label)
+        protocol = trial.get("arm_protocols", {}).get(name)
+        if not protocol or not measure.get("groupId"):
+            continue
+        terms = _trial_exposures(protocol)
+        arm = (label, measure)
+        if terms == exposures and protocol["type"] in {"EXPERIMENTAL", "ACTIVE_COMPARATOR"}:
+            arms["treated"].append(arm)
+        if name == comparison["control"]:
+            expected = set(comparison["control_terms"])
+            is_comparator = protocol["type"] in {"ACTIVE_COMPARATOR", "PLACEBO_COMPARATOR", "SHAM_COMPARATOR"}
+            if (is_comparator and terms == (expected or {name})) or (
+                not terms and not expected and protocol["type"] == "NO_INTERVENTION"
+            ):
+                arms["control"].append(arm)
+    if len(arms["treated"]) != 1 or len(arms["control"]) != 1:
+        return None
+    (treated_label, treated), = arms["treated"]
+    (control_label, control), = arms["control"]
+    treated_mean, control_mean = _trial_value(treated), _trial_value(control)
+    if (treated["groupId"] == control["groupId"] or treated_mean is None
+            or control_mean is None or treated_mean == control_mean):
+        return None
+    if (_trial_units(row["unit"]) == "%" and virtual_mouse._scale(row["title"]) == "percentage_points"
+            and not (0 <= treated_mean <= 100 and 0 <= control_mean <= 100)):
+        return None
+    direction = "increase" if treated_mean > control_mean else "decrease"
+    agreement = "Same" if direction == comparison["direction"] else "Opposite"
+    return {"direction": direction, "consistency": f"{agreement} direction in the reported group means.",
+            "by": (f"{row['title']} at {row['time']} · {treated_label} {treated['value']} "
+                   f"versus {control_label} {control['value']} {row['unit']}")}
+
+
+def _trial_direction(trial, rows, endpoint, outcome, mouse):
+    # Titles can match for discovery without identifying the same assessed quantity.
+    day = virtual_mouse._day(outcome["assessment_time"])
+    unit = _trial_units(outcome.get("plot_unit"))
+    if not day or not unit or trial.get("intervention_model") != "PARALLEL":
+        return None
+    aligned = [row for row in rows if virtual_mouse._endpoint(row["title"]) == endpoint
+               and virtual_mouse._day(row["time"]) == day]
+    if len(aligned) != 1:
+        return None
+    row = aligned[0]
+    if (row.get("category") or not row.get("distinct_arms") or virtual_mouse._norm(row["stat"]) != "mean"
+            or _trial_units(row["unit"]) != unit):
+        return None
+    matches = [contrast for comparison in mouse if (contrast := _trial_contrast(trial, row, comparison))]
+    return matches[0] if len(matches) == 1 else None
+
+
+def _supporting_resources(resources, saved_trials, terms, endpoint, outcome, mouse, *, observed):
     result = []
     for item in resources["geo"]:
         organism = item.get("organism", "")
         if _mentions(" ".join(organism) if isinstance(organism, list) else organism, ("homo sapiens", "human")) and _mentions(item["title"], terms):
             result.append({**{key: item[key] for key in ("id", "title", "url")}, "kind": "GEO dataset",
                            "consistency": "Dataset metadata matches. Check the measured results for direction."})
-    outcomes = {item["id"]: [row["title"] for row in item.get("rows", [])] for item in saved_trials}
-    for item in resources["trials"]:
-        fields = [item["title"], *item.get("conditions", []), *outcomes.get(item["id"], [])]
-        if any(_matches(field, terms) for field in fields):
-            result.append({**{key: item[key] for key in ("id", "title", "url")}, "kind": "Registered trial",
+    trials = {item["id"]: item for item in resources["trials"]}
+    for item in saved_trials:
+        trials[item["id"]] = {**trials.get(item["id"], {}), **item}
+    for item in trials.values():
+        rows = [row for row in item.get("rows", []) if _matches(row["title"], terms)]
+        if not rows and not any(_matches(field, terms) for field in [item["title"], *item.get("conditions", [])]):
+            continue
+        trial = {key: item[key] for key in ("id", "title", "url")}
+        if rows:
+            direction = _trial_direction(item, rows, endpoint, outcome, mouse) if observed else None
+            result.append({**trial, "kind": "Posted trial result", **(direction or {
+                "consistency": "Direction needs a comparable outcome, visit, and groups." if observed else
+                PRACTICE_DIRECTION,
+            })})
+        else:
+            result.append({**trial, "kind": "Registered trial",
                            "consistency": "Trial metadata matches. Check the comparison and result for direction."})
     return result
 
@@ -159,11 +261,15 @@ def translate(store, project, analysis):
     for outcome in analysis["outcomes"]:
         endpoint = outcome["outcome"]
         pair = _ortholog(endpoint, pairs) if outcome["assay"] in ("qpcr", "western") else None
-        terms = {virtual_mouse._endpoint(endpoint)}
+        endpoint = virtual_mouse._endpoint(endpoint)
+        terms = {endpoint}
         if pair:
-            terms.add(pair["human"].casefold())
+            symbol = pair["human"].casefold()
+            endpoint = symbol + endpoint[len(pair["mouse"]):]
+            terms.update((symbol, endpoint))
         observed = analysis["data_kind"] == "real"
-        matches = _human_papers(papers, terms, _mouse_comparisons(outcome, version["design"]) if observed else [], observed=observed)
-        matches += _matching_metadata(resources, trials, terms)
-        result.append({"outcome": endpoint, "ortholog": pair, "evidence": matches})
+        mouse = _mouse_comparisons(outcome, version["design"]) if observed and not outcome.get("issues") else []
+        matches = _human_papers(papers, terms, endpoint, mouse, observed=observed)
+        matches += _supporting_resources(resources, trials, terms, endpoint, outcome, mouse, observed=observed)
+        result.append({"outcome": outcome["outcome"], "ortholog": pair, "evidence": matches})
     return {"metadata": metadata, "outcomes": result}

@@ -77,7 +77,7 @@ class LabFiguresTests(unittest.TestCase):
         legend = files["legend"].decode()
         self.assertIn("SYNTHETIC – practice data", legend)
         self.assertIn("median with interquartile range", legend)
-        self.assertNotIn("Bars show the group mean", legend)
+        self.assertIn("Bars show the group median", legend)
         self.assertNotIn("Adjusted p", files["svg"].decode())
         self.assertIn("SYNTHETIC – practice data", files["svg"].decode())
 

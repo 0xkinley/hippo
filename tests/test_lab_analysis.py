@@ -234,9 +234,11 @@ class LabAnalysisTests(unittest.TestCase):
     def test_legacy_method_is_read_without_changing_protocol(self):
         design = locked()
         del design["analysis_plan"][0]["method_id"]
+        del design["analysis_plan"][0]["summary_statistic"]
         source_hash = experiment_design._hash(design)
         result = analyse(design, [])
         self.assertEqual(result["outcomes"][0]["status"], "unavailable")
+        self.assertEqual(result["outcomes"][0]["summary_statistic"], "mean_sd")
         self.assertEqual(experiment_design._hash(design), source_hash)
         data = [measured("Vehicle", 0, 2, data_kind="simulated")]
         with self.assertRaisesRegex(ValueError, "analysed separately"):

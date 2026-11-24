@@ -7,6 +7,7 @@ import math
 import re
 from collections import Counter, defaultdict
 from pathlib import PurePosixPath
+from unicodedata import normalize
 from zipfile import BadZipFile, ZipFile
 
 from . import experiment_design, harmonize, virtual_mouse
@@ -34,6 +35,12 @@ ALIASES = {"animal_id": ("animal", "animal id", "subject id", "mouse id"),
            "outcome": ("measurement", "target name", "endpoint"),
            "reference_name": ("reference gene", "loading control", "control name"),
            "exclude_reason": ("exclusion reason",), "replicate": ("technical replicate", "well")}
+CT_UNIT = re.compile(r"(?:raw )?(?:ct|cq|cp|top|cycles?|cycle (?:threshold|count|number)|threshold cycle|"
+                     r"quantification cycle|crossing point|take[ -]?off point)(?: values?| cycles?)?")
+TRANSFORMED_UNIT = re.compile(r"\b(?:ratios?|fold|log2?|normalized|normalised|of control|"
+                              r"relative (?:expression|quantity|abundance)|(?:dd?|delta *(?:delta *)?)(?:ct|cq|cp))\b|[δ∆]")
+DENSITOMETRY_UNIT = re.compile(r"\b(?:densitometry|density|intensity|arbitrary units?|"
+                               r"band volume|au|a u|counts?|rfu|rlu|od|intden|rawintden)\b")
 
 
 def describe(version):
@@ -287,6 +294,29 @@ def _numeric(raw, field, issue):
     return None
 
 
+def _check_assay_unit(kind, outcome, declared, issue):
+    if not declared:
+        return
+    unit = re.sub(r"[\s_.()]+", " ", normalize("NFKC", declared).casefold()).strip()
+    ct = CT_UNIT.fullmatch(unit)
+    transformed = TRANSFORMED_UNIT.search(unit)
+    if kind == "qpcr":
+        if ct:
+            return
+        measurement = "raw target and reference Ct or Cq readings"
+        incompatible = transformed or DENSITOMETRY_UNIT.search(unit) or "%" in unit or unit in {"percent", "percentage"}
+    else:
+        measurement = "separate target and loading-control band intensities on the same scale"
+        incompatible = ct or transformed
+        if not incompatible and DENSITOMETRY_UNIT.search(unit):
+            return
+    if incompatible:
+        issue("error", "unexpected_unit", f"{outcome} requires {measurement}. The file or mapping says {declared!r}. "
+              "Select the raw columns and confirm their units.")
+    else:
+        issue("warning", "unrecognized_assay_unit", f"Check that {declared!r} means {measurement} for {outcome}.")
+
+
 def _measurement(identity, kind, outcome, cells, mapping, schema, issue):
     declared_unit = mapping["units"].get(outcome, "")
     cell_unit = cells.get("unit:" + outcome) or cells.get("unit", "")
@@ -310,6 +340,7 @@ def _measurement(identity, kind, outcome, cells, mapping, schema, issue):
         if target is not None or reference is not None:
             issue("error", "incomplete_assay", f"Supply both raw measurements for {outcome} on the same row.")
         return None
+    _check_assay_unit(kind, outcome, declared_unit, issue)
     if kind == "qpcr" and not (0 <= target <= 100 and 0 <= reference <= 100):
         issue("error", "invalid_ct", f"Enter raw Ct readings from 0 to 100 for {outcome}.")
     if kind == "western" and (target <= 0 or reference <= 0):

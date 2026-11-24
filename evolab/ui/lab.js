@@ -219,9 +219,12 @@ function labOutcome(outcome) {
   const flagged = outcome.assumptions?.influential_points?.length || 0;
   const cautions = [flagged ? flagged + (flagged === 1 ? " measurement flagged for review." : " measurements flagged for review.") : "",
     outcome.assumptions?.reference_gene?.warning || ""].filter(Boolean);
+  const showQuartiles = outcome.summary_statistic === "median_iqr";
   const summaries = outcome.group_summaries.map(row =>
     '<li><strong>' + escapeHTML(row.group) + '</strong> · ' + escapeHTML(row.time_point) + '<p>n = ' + labNumber(row.n) +
-    ' · Mean ' + labNumber(row.mean) + ' · SD ' + labNumber(row.sd) + '</p></li>').join("");
+    ' · Mean ' + labNumber(row.mean) + ' · SD ' + labNumber(row.sd) +
+    (showQuartiles ? ' · Median ' + labNumber(row.median) + ' · IQR ' + labNumber(row.q1) + '–' + labNumber(row.q3) : '') +
+    '</p></li>').join("");
   return '<article class="lab-outcome"><h3>' + escapeHTML(outcome.outcome) + '</h3><p>' + escapeHTML(readout) + '</p>' +
     (issues ? '<div class="lab-issues"><h4>Measurement issues</h4>' + issues + '</div>' : '') +
     (cautions.length ? '<p class="lab-brief-check">' + escapeHTML(cautions.join(" ")) + '</p>' : '') +
