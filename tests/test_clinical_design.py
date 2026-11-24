@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from evolab import clinical_design, clinical_power, lifecycle
+from evolab import clinical_design, clinical_power, clinical_schema, experiment_design, lifecycle
 from evolab.storage import Store, read_json, write_json
 
 
@@ -62,11 +62,13 @@ class ClinicalDesignTests(unittest.TestCase):
         self.assertTrue(overview["can_lock"])
         self.assertEqual(overview["review_id"], self.project["review_id"])
         self.assertEqual(overview["prefill"]["fields"]["outcome"], self.fields["outcomes"])
+        labels = {"exposed_label": self.fields["exposure"], "comparison_label": self.fields["comparison"]}
+        self.assertEqual({key: overview["prefill"]["fields"][key] for key in labels}, labels)
         self.assertEqual(overview["prefill"]["by"], "Confirmed Ask fields")
         self.assertEqual(overview["know_status"], "needs attention")
         saved = self.save(PROTOCOL, 1, locking=True)
         version = saved["versions"][0]
-        self.assertEqual(version["protocol"], PROTOCOL)
+        self.assertEqual(version["protocol"], {**PROTOCOL, **labels})
         self.assertEqual(version["know_status"], "needs attention")
         self.assertEqual(version["review_id"], self.project["review_id"])
         self.assertEqual(version["by"], "Checked by researcher")
@@ -76,6 +78,36 @@ class ClinicalDesignTests(unittest.TestCase):
         self.assertEqual(stages["know"]["status"], "needs attention")
         self.assertEqual(stages["analyse"]["status"], "not started")
         self.assertTrue(any(item["item"] == "Study size" and item["status"] == "missing" for item in saved["checklist"]))
+
+    def test_short_group_labels_are_distinct_and_locked_with_scientific_definitions(self):
+        self.confirm_question()
+        for edit, message in (({"exposed_label": "Very " * 10}, "between 0 and 40"),
+                              ({"exposed_label": "High marker", "comparison_label": " HIGH  marker "}, "different short label"),
+                              ({"exposed_label": "comparison"}, "only its own group"),
+                              ({"comparison_label": "exposed"}, "only its own group")):
+            with self.subTest(edit=edit), self.assertRaisesRegex(ValueError, message):
+                self.save({**PROTOCOL, **edit}, 0, locking=True)
+        labels = {"exposed_label": "High marker", "comparison_label": "Normal marker"}
+        version = self.save({**PROTOCOL, **labels}, 0, locking=True)["versions"][0]
+        schema = clinical_schema.describe(version)
+        self.assertEqual(schema["group_labels"], {"exposed": "High marker", "comparison": "Normal marker"})
+        self.assertEqual(schema["group_definitions"], {"exposed": PROTOCOL["exposure"], "comparison": PROTOCOL["comparison"]})
+        self.assertEqual(self.save(PROTOCOL, 1, locking=True)["versions"], [version])
+
+    def test_legacy_locked_protocol_without_labels_can_be_reopened_without_amendment(self):
+        self.confirm_question()
+        self.save(PROTOCOL, 0, locking=True)
+        project_path = self.folder / "project.json"
+        saved = read_json(project_path)
+        version = saved["clinical_design"]["versions"][0]
+        version["protocol"] = PROTOCOL.copy()
+        del version["fingerprint"]
+        version["fingerprint"] = experiment_design._hash(version)
+        write_json(project_path, saved)
+        reopened = self.save(PROTOCOL, 1, locking=True)
+        self.assertEqual(reopened["versions"], [version])
+        self.assertEqual(clinical_schema.describe(version)["group_labels"],
+                         {"exposed": PROTOCOL["exposure"], "comparison": PROTOCOL["comparison"]})
 
     def test_incomplete_or_contradictory_fields_are_rejected_before_lock(self):
         self.confirm_question()

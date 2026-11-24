@@ -30,8 +30,14 @@ def _run_path(store, project, identifier):
 
 def state(store, project):
     collection = clinical_data.state(store, project)
-    return {**collection, "runs": [run for run in project.get("clinical_runs", [])
-                                   if run["fingerprint"] == collection.get("fingerprint")]}
+    datasets = {entry["id"]: entry for entry in collection["datasets"]}
+    runs = []
+    for run in reversed(project.get("clinical_runs", [])):
+        if run["fingerprint"] == collection.get("fingerprint"):
+            source = datasets.get(run["dataset_id"], {})
+            runs.append({**run, **{key: source.get(key) for key in ("filename", "source", "row_count")}})
+    runs.sort(key=lambda run: run["created"], reverse=True)
+    return {**collection, "runs": runs}
 
 
 def manuscript_result(store, project, run):

@@ -13,6 +13,15 @@ const ui = vm.createContext({
 vm.runInContext(readFileSync(path.join(__dirname, "../evolab/ui/lifecycle.js"), "utf8"), ui);
 vm.runInContext(readFileSync(path.join(__dirname, "../evolab/ui/clinical.js"), "utf8"), ui);
 
+test("clinical saved-item labels include the filename, count, and local time", () => {
+  const created = "2026-11-24T10:25:00+00:00";
+  const clock = new Date(created).toLocaleString(undefined, {dateStyle:"medium", timeStyle:"short"});
+  assert.equal(ui.chartDatasetName({filename:"chart pull.csv", row_count:9, created, data_kind:"real"}),
+    `chart pull.csv · 9 rows · ${clock} · Observed`);
+  assert.equal(ui.chartDatasetName({row_count:1, created, data_kind:"real", source:"file"}),
+    `Imported chart file · 1 row · ${clock} · Observed`);
+});
+
 test("clinical results format ratios, Table 1 and complete missingness without rounding saved statistics", () => {
   const ratio = {estimate:1.58333333, interval:[1.029, 2.43421]};
   const group = {events:38, total:100, rate:.38, interval:[.29, .48]};

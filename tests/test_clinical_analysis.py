@@ -49,6 +49,15 @@ def _analyse(rows, *, settings=None, survival=True, literature=(), study_kind="s
 
 
 class ClinicalAnalysisTests(unittest.TestCase):
+    def test_unavailable_comparisons_explain_the_reason_and_requirement(self):
+        comparison = clinical_analysis._comparison({"exposed": {"events": 1, "total": 2},
+                                                    "comparison": {"events": 0, "total": 0}}, "auto", True)
+        self.assertIsNone(comparison["test"]["p"])
+        self.assertIn("no evaluable outcomes; record outcomes in both groups", comparison["reason"])
+        one_pair = clinical_analysis._paired_test([1], [2], "paired_t")
+        self.assertIsNone(one_pair["p"])
+        self.assertEqual(one_pair["reason"], "Only 1 complete pair; at least 2 needed.")
+
     def test_real_form_schema_yields_aggregate_table_and_missingness(self):
         result = _analyse(_rows())
         self.assertEqual(result["flow"]["submitted"], 200)

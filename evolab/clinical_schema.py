@@ -123,13 +123,21 @@ def header_key(value):
     return re.sub(r"[^a-z0-9]+", "", value.lower())
 
 
+def group_labels(protocol):
+    return {"exposed": protocol.get("exposed_label") or protocol["exposure"],
+            "comparison": protocol.get("comparison_label") or protocol["comparison"]}
+
+
 def describe(version):
     protocol = version["protocol"]
+    labels = group_labels(protocol)
+    definitions = {"exposed": protocol["exposure"], "comparison": protocol["comparison"]}
     plan = analysis_settings(version.get("analysis_plan", {}))
     time_to_event = version.get("time_to_event", False)
     fields = [dict(field) for field in BASE_FIELDS]
     next(field for field in fields if field["key"] == "group")["description"] = (
-        f"Exposed group — {protocol['exposure']} Comparison group — {protocol['comparison']}")
+        f"Exposed group ({labels['exposed']}) — {definitions['exposed']} "
+        f"Comparison group ({labels['comparison']}) — {definitions['comparison']}")
     next(field for field in fields if field["key"] == "outcome_event")["description"] = (
         f"Use 1 for yes or 0 for no. Outcome — {protocol['outcome']} Window — {protocol['outcome_window']}")
     if plan["adjust_age"]:
@@ -145,7 +153,7 @@ def describe(version):
     for field in version.get("collection_fields", []):
         fields.append({**field, "min": field["minimum"], "max": field["maximum"], "required": False,
                        "description": "Leave blank if the chart does not report the measurement."})
-    return {"fields": fields, "group_labels": {"exposed": protocol["exposure"], "comparison": protocol["comparison"]},
+    return {"fields": fields, "group_labels": labels, "group_definitions": definitions,
             "outcome": protocol["outcome"], "outcome_window": protocol["outcome_window"],
             "study_period": {"start": protocol["study_start"], "end": protocol["study_end"]},
             "protocol_version": version["version"], "protocol_fingerprint": version["fingerprint"],

@@ -14,6 +14,7 @@ from collections import Counter
 from datetime import date, timedelta
 
 from . import clinical_design, clinical_schema, experiment_design, lab_data, lifecycle
+from .spreadsheet import csv_cell, literal_cell
 from .storage import file_lock, read_json, utc_now, write_json
 
 
@@ -25,6 +26,21 @@ MAX_PATIENTS = 25_000
 PARSER_VERSION = 1
 _PREVIEW_KEY = secrets.token_bytes(32)
 _BINARY = {"0": 0, "no": 0, "false": 0, "1": 1, "yes": 1, "true": 1}
+_AGE_LABEL = r"\b(?:age|aged|ages)\b\s*(?:at\s+index\s*)?(?:range\s*|is\s+)?(?:\(years\)\s*)?:?\s*"
+_AGE_VALUE = r"[0-9]{1,3}(?![0-9]|\.[0-9])"
+_AGE_BAND = rf"(?:{_AGE_VALUE}\s*[-–—]\s*{_AGE_VALUE}|{_AGE_VALUE}\s+to\s+{_AGE_VALUE}|between\s+{_AGE_VALUE}\s+and\s+{_AGE_VALUE})"
+_YEAR_AGE = r"(?!\s*[-(]?\s*(?:mo|mos|months?|wk|wks|weeks?|d|days?|hr|hrs|hours?)\b)"
+_AGE_BAND_PATTERN = re.compile(
+    rf"(?:{_AGE_LABEL}(?:of\s+)?(?P<prefixed>{_AGE_BAND}){_YEAR_AGE}"
+    rf"|\b(?P<suffixed>{_AGE_BAND})\s+years?\s+(?:old|of\s+age)\b"
+    rf"|\b(?:adults|patients|participants)\s+(?P<participants>{_AGE_BAND})\s+years?\b"
+    r"(?!\s+(?:after|before|since|following|of\s+follow-up)\b))", re.IGNORECASE,
+)
+_AGE_BOUNDS = re.compile(
+    rf"{_AGE_LABEL}(?P<lower>>=|≥|>)\s*(?P<first>{_AGE_VALUE})(?:\s+years?)?\s+and\s+"
+    rf"(?:{_AGE_LABEL})?(?P<upper><=|≤|<)\s*(?P<last>{_AGE_VALUE}){_YEAR_AGE}",
+    re.IGNORECASE,
+)
 
 
 def _directory(store, project):
@@ -32,9 +48,11 @@ def _directory(store, project):
 
 
 def _metadata(dataset):
-    return {key: dataset[key] for key in (
+    result = {key: dataset[key] for key in (
         "id", "fingerprint", "protocol_version", "data_kind", "row_count", "source", "created", "parent_id", "stamp", "flow",
     )}
+    result["filename"] = dataset.get("filename")
+    return result
 
 
 def _verified_dataset(path, dataset_id):
@@ -73,7 +91,7 @@ def state(store, project):
         metadata = _metadata(_verified_dataset(path, path.stem))
         metadata["current"] = metadata["fingerprint"] == version["fingerprint"]
         datasets.append(metadata)
-    datasets.sort(key=lambda item: (item["current"], item["created"], item["row_count"], item["id"]), reverse=True)
+    datasets.sort(key=lambda item: (item["created"], item["id"]), reverse=True)
     return {"available": True, "reason": "", "fingerprint": version["fingerprint"], "protocol_version": version["version"],
             "schema": clinical_schema.describe(version), "datasets": datasets}
 
@@ -90,7 +108,7 @@ def _csv(rows):
     stream = io.StringIO(newline="")
     writer = csv.writer(stream)
     for row in rows:
-        writer.writerow(lab_data._spreadsheet_text(cell) for cell in row)
+        writer.writerow(csv_cell(cell) for cell in row)
     return stream.getvalue().encode("utf-8")
 
 
@@ -106,11 +124,11 @@ def _workbook(columns, codebook):
     guide = book.create_sheet("Codebook")
     for row in codebook:
         guide.append(row)
-        for cell in guide[guide.max_row]:
-            if isinstance(cell.value, str):
-                cell.data_type = "s"
     for sheet in (records, guide):
         sheet.freeze_panes = "A2"
+        for row in sheet.iter_rows():
+            for cell in row:
+                literal_cell(cell)
         for cell in sheet[1]:
             cell.font = Font(bold=True, color="FFFFFF")
             cell.fill = PatternFill("solid", fgColor="252733")
@@ -291,12 +309,13 @@ def _field_value(value, field, schema):
             raise ValueError("Use only letters, numbers, hyphens or underscores in the temporary study code.")
         return value.casefold()
     if kind == "select":
-        value = str(value).casefold()
+        value = " ".join(str(value).split()).casefold()
         if value in field["options"]:
             return value
-        matches = [key for key, label in schema["group_labels"].items() if value == label.casefold()]
+        matches = {key for choices in (schema["group_labels"], schema.get("group_definitions", {}))
+                   for key, label in choices.items() if value == " ".join(label.split()).casefold()}
         if len(matches) == 1:
-            return matches[0]
+            return matches.pop()
         raise ValueError("Choose exposed or comparison as defined in the locked protocol.")
     if kind == "binary":
         if type(value) is float and value in (0.0, 1.0):
@@ -311,11 +330,31 @@ def _field_value(value, field, schema):
     return _number(value, field)
 
 
-def _date_order(values, schema, issue):
+def _inclusion_age_range(criteria):
+    """Read explicit, unambiguous ranges in whole years from eligibility text."""
+    ranges = set()
+    for statement in re.split(r"[;\n]+|(?<=[.!?])\s+", criteria):
+        bands = list(_AGE_BAND_PATTERN.finditer(statement))
+        bounds = list(_AGE_BOUNDS.finditer(statement))
+        if (bands or bounds) and re.search(r"\b(?:or|except|unless|exclude[ds]?|not)\b", statement, re.IGNORECASE):
+            return None
+        for match in bands:
+            band = match.group("prefixed") or match.group("suffixed") or match.group("participants")
+            first, last = map(int, re.findall(r"[0-9]+", band))
+            ranges.add((first, last))
+        for match in bounds:
+            ranges.add((int(match["first"]) + (match["lower"] == ">"), int(match["last"]) - (match["upper"] == "<")))
+    if len(ranges) == 1:
+        first, last = ranges.pop()
+        if 0 <= first <= last <= 125:
+            return first, last
+    return None
+
+
+def _date_order(values, study_start, study_end, time_to_event, issue):
     index, followup, event = (values[key] for key in ("index_date", "followup_date", "event_date"))
     if index:
-        period = schema["study_period"]
-        if not date.fromisoformat(period["start"]) <= index <= date.fromisoformat(period["end"]):
+        if not study_start <= index <= study_end:
             issue("index_date", "study_period", "The index date falls outside the locked study period.")
         if followup and followup < index:
             issue("followup_date", "date_order", "Follow-up must be on or after the index date.")
@@ -325,7 +364,7 @@ def _date_order(values, schema, issue):
         issue("event_date", "date_order", "The event must be on or before the last follow-up.")
     if event and values["outcome_event"] != 1:
         issue("event_date", "event_status", "Clear the event date or correct the primary outcome status.")
-    if schema["time_to_event"] and values["outcome_event"] == 1 and not event:
+    if time_to_event and values["outcome_event"] == 1 and not event:
         issue("event_date", "missing", "Time-to-event analysis needs an event date for each observed event.")
 
 
@@ -339,9 +378,13 @@ def _normalized(values):
     return result
 
 
-def _validate(records, schema, prior):
+def _validate(records, schema, prior, protocol):
     lookup = _lookup(schema)
-    issues, codes, dropped, missing, rows = [], {}, set(), Counter(), []
+    study_start = date.fromisoformat(protocol["study_start"])
+    study_end = date.fromisoformat(protocol["study_end"])
+    today = date.today()
+    age_range = _inclusion_age_range(protocol["inclusion"])
+    issues, codes, dropped, missing, rows = {"error": [], "warning": []}, {}, set(), Counter(), []
     duplicates, counts = 0, Counter()
     seen = {tuple(sorted(row.items())) for row in prior}
     for number, record in records:
@@ -349,8 +392,8 @@ def _validate(records, schema, prior):
 
         def issue(field, code, message, severity="error"):
             counts[severity] += 1
-            if len(issues) < MAX_ISSUES:
-                issues.append({"row": number, "field": field, "code": code, "message": message, "severity": severity})
+            if len(issues[severity]) < MAX_ISSUES:
+                issues[severity].append({"row": number, "field": field, "code": code, "message": message, "severity": severity})
 
         mapped, values = {}, {}
         for key, value in record.items():
@@ -376,7 +419,19 @@ def _validate(records, schema, prior):
                 values[key] = _field_value(value, field, schema)
             except ValueError as error:
                 issue(key, "invalid", str(error))
-        _date_order(values, schema, issue)
+        _date_order(values, study_start, study_end, schema["time_to_event"], issue)
+        for key in ("index_date", "followup_date", "event_date"):
+            parsed = values[key]
+            if not parsed:
+                continue
+            if parsed > today:
+                issue(key, "future_date", "This date is after today. Check the day, month and year.", "warning")
+            if parsed > study_end:
+                issue(key, "after_study_end", "This date is after the locked study end. Check the date and follow-up window.", "warning")
+        age = values["age"]
+        if age_range and age is not None:
+            if age > age_range[1] or (age < age_range[0] and mapped.get("age") != "90+"):
+                issue("age", "age_eligibility", "Age at index falls outside the protocol’s inclusion range. Check the age and eligibility.", "warning")
         if code := values["record_code"]:
             first = codes.setdefault(code, number)
             if first != number:
@@ -391,7 +446,7 @@ def _validate(records, schema, prior):
             issue(None, "possible_duplicate", "This row matches another row after de-identification. Check that they are different people.", "warning")
         seen.add(signature)
         rows.append(row)
-    return rows, issues, counts, len(dropped), dict(missing), duplicates
+    return rows, (issues["error"] + issues["warning"])[:MAX_ISSUES], counts, len(dropped), dict(missing), duplicates
 
 
 def _prepare(store, project, payload):
@@ -412,14 +467,20 @@ def _prepare(store, project, payload):
         prior = parent["rows"]
     if len(raw) + len(prior) > MAX_PATIENTS:
         raise ValueError(f"Use at most {MAX_PATIENTS:,} chart records per dataset.")
-    rows, issues, counts, dropped, missing, duplicates = _validate(raw, schema, prior)
+    rows, issues, counts, dropped, missing, duplicates = _validate(raw, schema, prior, version["protocol"])
     notices = [f"EvoLab will discard {dropped} column{'s' if dropped != 1 else ''} outside the locked form."] if dropped else []
     chosen = {"project": project["id"], "fingerprint": version["fingerprint"], "data_kind": kind,
               "source": source, "flow": {"submitted": len(raw) + len(prior), "included": len(rows) + len(prior),
                                           "excluded": len(raw) - len(rows), "duplicates": duplicates},
               "parent_id": parent_id, "rows": [*prior, *rows], "parser_version": PARSER_VERSION}
+    if source == "file":
+        filename = lifecycle.text_field(payload.get("display_filename", ""), "Saved filename", 160)
+        if any(mark in filename for mark in ("/", "\\")):
+            raise ValueError("Enter a filename without a folder path.")
+        if filename:
+            chosen["filename"] = filename
     # The token is transient and keyed. It binds the exact input and parent without persisting a digest of identifiers.
-    preview_hash = experiment_design._hash({**chosen, "raw": raw, "file": payload.get("data"), "filename": payload.get("filename")})
+    preview_hash = experiment_design._hash({**chosen, "raw": raw, "file": payload.get("data"), "upload_filename": payload.get("filename")})
     token = hmac.new(_PREVIEW_KEY, preview_hash.encode(), hashlib.sha256).hexdigest()
     review = {"fingerprint": version["fingerprint"], "data_kind": kind, "row_count": len(rows),
               "total_row_count": len(rows) + len(prior), "issues": issues,
@@ -448,7 +509,9 @@ def confirm(store, project_id, payload):
         if not review["can_save"]:
             raise ValueError("Fix the listed validation errors before saving.")
         if review["warnings_require_ack"] and payload.get("acknowledge_warnings") is not True:
-            raise ValueError("Check the possible duplicate rows and confirm that they are different people.")
+            if review["warning_count"] == snapshot["flow"]["duplicates"]:
+                raise ValueError("Check the possible duplicate rows and confirm that they are different people.")
+            raise ValueError("Review and acknowledge the validation warnings before saving.")
         identifier = experiment_design._hash(snapshot)[:24]
         path = _directory(store, project) / f"{identifier}.json"
         if path.exists():

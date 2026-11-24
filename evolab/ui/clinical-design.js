@@ -8,6 +8,8 @@ const clinicalProtocolSections = [
     ["study_end", "Study end date", "", "date"],
   ]},
   {title:"Exposure, comparison and outcome", fields:[
+    ["exposed_label", "Exposure group label", "A short name for tables, figures and Write.", "text", 40],
+    ["comparison_label", "Comparison group label", "A short name for the reference group.", "text", 40],
     ["exposure", "Exposure definition", "Define how the exposure will be identified in the records."],
     ["comparison", "Comparison group", "Define the reference group and its index date, or state that you are describing one cohort."],
     ["outcome", "Primary outcome definition", "State the measure, units, and threshold where applicable."],
@@ -38,7 +40,7 @@ function clinicalOption(value, label, selected) {
     escapeHTML(label) + '</option>';
 }
 
-function clinicalField([key, label, help, kind], values) {
+function clinicalField([key, label, help, kind, limit = 1200], values) {
   const value = values[key] || "";
   const name = ' name="' + key + '"' + (clinicalRequiredFields.has(key) ? ' required' : '');
   let field;
@@ -46,7 +48,7 @@ function clinicalField([key, label, help, kind], values) {
     field = '<select' + name + '>' + clinicalOption("", "Choose a status", value) +
       Object.entries(clinicalProtocolChoices[key]).map(([id, text]) => clinicalOption(id, text, value)).join("") + '</select>';
   } else if (kind) {
-    field = '<input type="' + kind + '"' + name + (kind === "text" ? ' maxlength="1200"' : '') +
+    field = '<input type="' + kind + '"' + name + (kind === "text" ? ' maxlength="' + limit + '"' : '') +
       ' value="' + escapeHTML(value) + '">';
   } else {
     field = '<textarea' + name + ' rows="3" maxlength="1200">' + escapeHTML(value) + '</textarea>';
@@ -321,7 +323,7 @@ async function openClinicalDesign(p, live) {
     const latest = state.versions.at(-1);
     const editing = !latest || amendment;
     const draft = state.draft || (amendment ? latest : null);
-    const protocol = draft?.protocol || state.prefill?.fields || {};
+    const protocol = latest ? draft?.protocol || {} : {...state.prefill?.fields, ...draft?.protocol};
     power = draft?.power || null;
     powerInputs = draft?.power_inputs || null;
     powerChanged = false;

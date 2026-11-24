@@ -1,6 +1,7 @@
 "use strict";
 
 const labKinds = {continuous:"Continuous measurements", qpcr:"qPCR Ct values", western:"Western blot densitometry"};
+const assayFiles = {continuous:"continuous measurement", qpcr:"qPCR", western:"western blot"};
 const labSources = {real:"Observed lab data", synthetic:"SYNTHETIC – practice data", simulated:"SIMULATED – virtual mouse"};
 const labEffectScales = {percentage_points:"percentage points", percent_change:"percent change", log2_fold:"log₂ fold change"};
 const labDecimal = new Intl.NumberFormat("en", {minimumFractionDigits:1, maximumFractionDigits:1, useGrouping:false});
@@ -144,16 +145,23 @@ function labDate(value) {
 
 function labSaved(state) {
   if (!state.datasets.length && !state.runs.length) return "";
-  const datasets = state.datasets.slice().reverse().map(item => '<li><div>' + labStamp(item.data_kind) +
-    '<strong>' + escapeHTML(item.files.join(", ")) + '</strong><small>' + item.row_count + ' measurements · ' +
-    escapeHTML(labDate(item.created)) + (item.run_kit_id ? ' · Run-kit template' : '') + '</small></div>' +
+  const describe = item => {
+    const rows = Number.isInteger(item.row_count) ? item.row_count + (item.row_count === 1 ? ' row' : ' rows') : 'Row count unavailable';
+    return '<div>' + labStamp(item.data_kind) + '<strong>' + escapeHTML(item.files?.join(", ") || "File name unavailable") +
+      '</strong><small>' + escapeHTML([rows, labDate(item.created), item.run_kit_id && 'Run-kit template'].filter(Boolean).join(' · ')) + '</small></div>';
+  };
+  const datasets = state.datasets.map(item => '<li>' + describe(item) +
     labButton("run", "Run locked analysis", item.id, "primary") + '</li>').join("");
-  const runs = state.runs.slice().reverse().map(item => '<li><div>' + labStamp(item.data_kind) +
-    '<strong>Saved analysis</strong><small>' + escapeHTML(labDate(item.created)) + '</small></div>' +
+  const runs = state.runs.map(item => '<li>' + describe(item) +
     labButton("result", "View results", item.id) + '</li>').join("");
   return lcPanel("Saved measurements and analyses",
     (datasets ? '<h3>Confirmed measurements</h3><ul class="lab-saved">' + datasets + '</ul>' : '') +
     (runs ? '<h3>Previous analyses</h3><ul class="lab-saved">' + runs + '</ul>' : ''));
+}
+
+function labAddSaved(items, item) {
+  return items.some(saved => saved.id === item.id) ? items :
+    [item, ...items].sort((a, b) => b.created.localeCompare(a.created));
 }
 
 function labNumber(value) {
@@ -244,15 +252,18 @@ function labMethods(methods = {}) {
 }
 
 function labOutcomeReadout(outcome, test) {
+  if (outcome.assay_uploaded === false) return "No " + (assayFiles[outcome.assay] || "measurement") + " file uploaded";
   const adjusted = Boolean(test?.adjustment) || Number.isFinite(test?.p_adjusted);
   const p = adjusted ? test.p_adjusted : test?.p;
   const pText = labPValue(p, adjusted);
   const thresholdP = test?.adjustment ? test.p_adjusted : test?.p;
   const inconclusive = Number.isFinite(thresholdP) && thresholdP >= outcome.methods?.alpha ?
     " The result is inconclusive at the locked threshold." : "";
+  const reason = outcome.unavailable_reason || test?.unavailable_reason;
+  const missingP = reason || "The locked test could not estimate a p-value. Check group coverage and measurement variation.";
   if (outcome.assay === "qpcr") {
     const fold = outcome.fold_change_readout;
-    if (!fold?.estimates?.length) return "The available measurements could not estimate fold change.";
+    if (!fold?.estimates?.length) return reason || "Fold change could not be estimated. Check the target and reference Ct values.";
     const estimates = fold.estimates.map(({value, label}) => {
       const rounded = labEffect(value);
       const direction = rounded === "1.0" && value !== 1 ? (value < 1 ? " (slightly lower)" : " (slightly higher)") : "";
@@ -263,9 +274,9 @@ function labOutcomeReadout(outcome, test) {
     const comparison = fold.comparison.startsWith("relative to ") ? " " + fold.comparison : " for " + fold.comparison;
     const visit = fold.visit ? " at " + fold.visit : "";
     return "Estimated fold change" + comparison + visit + " was " + values + "." +
-      (pText ? " " + pText + "." : "") + inconclusive;
+      (pText ? " " + pText + "." : " " + missingP) + inconclusive;
   }
-  if (!test) return "Open the checks to review what the available measurements support.";
+  if (!test || (!pText && !Number.isFinite(test.effect) && !test.interaction_context)) return missingP;
   const context = test.interaction_context;
   const unit = outcome.effect_unit ? " " + outcome.effect_unit : "";
   let readout = test.label + ".";
@@ -284,15 +295,17 @@ function labOutcomeReadout(outcome, test) {
     readout += " " + (test.confidence_level ?? 95) + "% " + label + "confidence interval " +
       test.interval.map(labEffect).join(" to ") + ".";
   }
-  return readout + (pText ? " " + pText + "." :
-    " The locked test could not estimate " + (adjusted ? "an adjusted" : "a") + " p-value with these measurements.") + inconclusive;
+  return readout + (pText ? " " + pText + "." : " " + missingP) + inconclusive;
 }
 
 function labOutcome(outcome) {
   const primary = outcome.tests.find(test => test.contrast === "interaction") ||
     outcome.tests.find(test => test.prespecified) || outcome.tests.find(test => test.role === "primary" || test.role === "secondary_outcome");
   const readout = labOutcomeReadout(outcome, primary);
-  const issues = labNotes(outcome.issues), exclusions = labNotes(outcome.exclusions), methods = labMethods(outcome.methods);
+  const lead = '<article class="lab-outcome"><h3>' + escapeHTML(outcome.outcome) + '</h3><p>' + escapeHTML(readout) + '</p>';
+  if (outcome.assay_uploaded === false) return lead + '</article>';
+  const issues = labNotes(outcome.issues?.filter(issue => issue !== outcome.unavailable_reason));
+  const exclusions = labNotes(outcome.exclusions), methods = labMethods(outcome.methods);
   const flagged = outcome.assumptions?.influential_points?.length || 0;
   const cautions = [flagged ? flagged + (flagged === 1 ? " measurement flagged for review." : " measurements flagged for review.") : "",
     outcome.assumptions?.reference_gene?.warning || ""].filter(Boolean);
@@ -302,7 +315,7 @@ function labOutcome(outcome) {
     ' · Mean ' + labNumber(row.mean) + ' · SD ' + labNumber(row.sd) +
     (showQuartiles ? ' · Median ' + labNumber(row.median) + ' · IQR ' + labNumber(row.q1) + '–' + labNumber(row.q3) : '') +
     '</p></li>').join("");
-  return '<article class="lab-outcome"><h3>' + escapeHTML(outcome.outcome) + '</h3><p>' + escapeHTML(readout) + '</p>' +
+  return lead +
     (issues ? '<div class="lab-issues"><h4>Measurement issues</h4>' + issues + '</div>' : '') +
     (cautions.length ? '<p class="lab-brief-check">' + escapeHTML(cautions.join(" ")) + '</p>' : '') +
     '<details class="lc-disclosure"><summary>Show statistics and checks</summary>' +
@@ -586,7 +599,7 @@ async function openLabStage(p, live) {
     drafts.length = 0;
     preview = null;
     dirty = false;
-    state.datasets = [...state.datasets.filter(item => item.id !== saved.id), saved];
+    state.datasets = labAddSaved(state.datasets, saved);
     status.textContent = "Measurements confirmed. Choose the saved dataset to run its locked analysis.";
     paint();
     host.querySelector('[data-lab-action="run"][value="' + saved.id + '"]')?.focus();
@@ -714,7 +727,11 @@ async function openLabStage(p, live) {
           await api(base + "/result/" + encodeURIComponent(button.value));
         if (!live()) return;
         result = loaded;
-        state.runs = [...state.runs.filter(item => item.id !== result.id), result];
+        if (action === "run") {
+          const dataset = state.datasets.find(item => item.id === loaded.dataset_id);
+          state.runs = labAddSaved(state.runs, {id:loaded.id, data_kind:loaded.data_kind, created:loaded.created,
+            run_kit_id:loaded.run_kit_id, files:dataset?.files, row_count:dataset?.row_count});
+        }
         status.textContent = "Results are ready.";
         paint();
         host.querySelector("[data-lab-result]")?.focus();

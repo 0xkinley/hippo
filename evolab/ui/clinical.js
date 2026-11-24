@@ -52,12 +52,21 @@ function chartTable(headers, rows) {
         '</span><span>' + cell + '</span></td>').join("") + '</tr>').join("") + '</tbody></table></div>';
 }
 
+function chartProtocolGroup(protocol, group) {
+  return protocol.group_labels?.[group] || protocol[group === "exposed" ? "exposure" : "comparison"];
+}
+
 function chartMatchForm(row, match, protocol) {
   if (!protocol) return '';
+  const descriptions = chartGroups.map(group => {
+    const definition = protocol[group === "exposed" ? "exposure" : "comparison"];
+    const label = chartProtocolGroup(protocol, group);
+    return label === definition ? '' : '<p><strong>' + escapeHTML(label) + '</strong> · ' + escapeHTML(definition) + '</p>';
+  }).join("");
   return '<details class="lc-disclosure"><summary>' + (match?.verified_match ? 'Edit comparison match' : 'Link to a comparison') +
     '</summary><form class="chart-match" data-rate="' + escapeHTML(row.id) + '"><label>Group in your protocol<select name="group" required>' +
-    clinicalOption("", "Choose a group", match?.group) + clinicalOption("exposed", protocol.exposure, match?.group) +
-    clinicalOption("comparison", protocol.comparison, match?.group) + '</select></label>' +
+    clinicalOption("", "Choose a group", match?.group) + chartGroups.map(group =>
+      clinicalOption(group, chartProtocolGroup(protocol, group), match?.group)).join("") + '</select></label>' + descriptions +
     '<p>Your outcome is <strong>' + escapeHTML(protocol.outcome) + '</strong> · ' + escapeHTML(protocol.outcome_window) + '</p>' +
     [["population", "Published population", match?.verified_match ? match.population : ""],
       ["outcome", "Published outcome", match?.verified_match ? match.outcome : row.outcome],
@@ -77,7 +86,7 @@ function chartRatesView(state) {
     const source = '<a href="' + escapeHTML(row.url) + '" target="_blank" rel="noopener noreferrer">' + escapeHTML(row.title) + '</a>' +
       '<small>' + escapeHTML(row.pmid ? 'PMID ' + row.pmid : row.nct_id) + ' · ' + escapeHTML(row.by) + '</small>' +
       '<details class="lc-disclosure"><summary>Reported count</summary><p>' + escapeHTML(row.passage) + '</p></details>';
-    const label = match?.verified_match ? 'Checked for ' + state.protocol[match.group === "exposed" ? "exposure" : "comparison"] :
+    const label = match?.verified_match ? 'Checked for ' + chartProtocolGroup(state.protocol, match.group) :
       match ? "Used for sample-size planning" : "Group and outcome need checking";
     return [source, row.events + ' of ' + row.total + '<br><strong>' + escapeHTML(chartRate(row.rate)) + '</strong>', escapeHTML(label)];
   });
@@ -150,7 +159,9 @@ function chartCaseField(field, schema) {
 function chartDatasetName(data) {
   const stamp = data.data_kind === "synthetic" ? "SYNTHETIC" : "Observed";
   const created = new Date(data.created).toLocaleString(undefined, {dateStyle:"medium", timeStyle:"short"});
-  return stamp + " · " + data.row_count + " records · " + created;
+  const source = data.filename || ({file:"Imported chart file", form:"Case form entry", demo:"Generated practice records"}[data.source] || "Chart records");
+  const count = Number.isInteger(data.row_count) ? data.row_count + (data.row_count === 1 ? " row" : " rows") : "Row count unavailable";
+  return [source, count, created, stamp].join(" · ");
 }
 
 function chartKind() {
@@ -167,7 +178,9 @@ function chartCollection(p, state) {
     escapeHTML(state.schema.outcome_window) + '</p><p>EvoLab checks records locally. It keeps the fields in the locked form, stores days from index, and groups ages 90 and over.</p>' +
     chartLinks(p, [["csv", "CSV template"], ["xlsx", "Excel template"], ["codebook", "Codebook"], ["forms", "Google Forms layout"]]) +
     '<details class="lc-disclosure" open><summary>Import a spreadsheet</summary><form data-chart-input="file" class="chart-form">' +
-    '<div class="lc-fields">' + chartKind() + chartParent() + '<label>CSV or Excel file<input name="file" type="file" accept=".csv,.xlsx" required></label></div>' +
+    '<div class="lc-fields">' + chartKind() + chartParent() + '<label>CSV or Excel file<input name="file" type="file" accept=".csv,.xlsx" required></label>' +
+    '<label>Saved filename <small class="cd-help">Optional study-level filename for the saved list. Omit patient identifiers.</small>' +
+    '<input name="display_filename" maxlength="160" placeholder="chart-pull.csv" autocomplete="off"></label></div>' +
     '<button type="submit" class="primary">Check file before saving</button></form></details>' +
     '<details class="lc-disclosure"><summary>Enter one record</summary><form data-chart-input="record" class="chart-form" autocomplete="off">' +
     '<div class="lc-fields">' + chartKind() + chartParent() + state.schema.fields.map(field => chartCaseField(field, state.schema)).join("") +
@@ -188,7 +201,7 @@ function chartPreview(review) {
     (issues ? '<ul class="lc-list chart-fixes">' + issues + '</ul>' : '') +
     (review.issue_count > review.issues.length ? '<p>Showing the first ' + review.issues.length + ' issues.</p>' : '') +
     (review.can_save ? '<form data-chart-confirm>' + (review.warnings_require_ack ?
-      '<label class="chart-check"><input name="acknowledge_warnings" type="checkbox" required> I reviewed the possible duplicates and confirmed these are different people.</label>' : '') +
+      '<label class="chart-check"><input name="acknowledge_warnings" type="checkbox" required> I reviewed the warnings and confirmed the records are correct.</label>' : '') +
       '<button type="submit" class="primary">Save de-identified records</button></form>' : '<p>Fix these issues, then check the corrected records again.</p>') + '</section>';
 }
 
@@ -286,8 +299,8 @@ async function openClinicalAnalyse(p, live, selectedRun) {
       '<label>Saved dataset<select name="dataset_id">' + current.map(item => clinicalOption(item.id, chartDatasetName(item))).join("") + '</select></label>' +
       '<button type="submit" class="primary">Run analysis</button></form>' : '<p>Validate and save a dataset to run the analysis.</p>') +
       (state.runs.length ? '<details class="panel chart-saved"><summary>Saved analyses</summary><ul class="lc-list">' +
-        [...state.runs].reverse().map(run => '<li><a href="' + lcHref(p.id, 'analyse/' + run.id) + '">' +
-          (run.data_kind === 'synthetic' ? 'SYNTHETIC' : 'Observed') + ' · ' + escapeHTML(new Date(run.created).toLocaleString()) + '</a></li>').join("") + '</ul></details>' : '');
+        state.runs.map(run => '<li><a href="' + lcHref(p.id, 'analyse/' + run.id) + '">' +
+          escapeHTML(chartDatasetName(run)) + '</a></li>').join("") + '</ul></details>' : '');
     for (const form of host.querySelectorAll("[data-chart-input]")) {
       const select = form.elements.append_to;
       const choice = select.value;
@@ -369,6 +382,7 @@ async function openClinicalAnalyse(p, live, selectedRun) {
         const file = fields.get("file");
         if (!file?.size || file.size > 8 * 1024 * 1024) throw new Error("Choose a CSV or Excel file up to 8 MB.");
         payload.filename = "chart-records." + (file.name.toLowerCase().endsWith(".xlsx") ? "xlsx" : "csv");
+        payload.display_filename = fields.get("display_filename");
         payload.data = await labEncode(file);
       } else payload.records = [Object.fromEntries(state.schema.fields.map(field => [field.key, fields.get(field.key)]))];
       await check(payload, revision);
@@ -391,7 +405,7 @@ async function openClinicalAnalyse(p, live, selectedRun) {
     });
   });
   refresh();
-  const latest = selectedRun || state.runs.at(-1)?.id;
+  const latest = selectedRun || state.runs[0]?.id;
   if (latest) {
     const result = await api(base + "/result/" + encodeURIComponent(latest));
     if (live()) showResult(result);

@@ -98,7 +98,7 @@ def _points(rows, assay, control):
         point = {k: row.get(k, "") for k in ("animal_id", "group", "time_point", "sex", "cage", "block", "unit")}
         if assay in ("qpcr", "western"):
             if not all(_finite(r.get(k)) for r in members for k in ("target", "reference")):
-                problems.append(f"{animal} at {visit} is missing a usable target or reference measurement.")
+                problems.append(f"{animal} at {visit} is missing a usable target or reference measurement. Check both values.")
                 continue
             target, reference = (float(np.mean([r[k] for r in members])) for k in ("target", "reference"))
             if assay == "western" and (target <= 0 or reference <= 0):
@@ -110,7 +110,7 @@ def _points(rows, assay, control):
         elif _finite(row.get("value")):
             point["analysis_value"] = point["value"] = float(row["value"])
         else:
-            problems.append(f"{animal} at {visit} has no finite measurement.")
+            problems.append(f"{animal} at {visit} has no finite measurement. Check the uploaded value.")
             continue
         points.append(point)
 
@@ -174,13 +174,24 @@ def _interval(estimate, se, distribution):
     return [float(estimate - width), float(estimate + width)]
 
 
+def _minimum_animals(counts):
+    fewest = min(counts)
+    if fewest == 0:
+        return "A planned group has no usable animals at this visit. Include at least 2 per group."
+    if all(count == 1 for count in counts):
+        return "Only 1 animal per group. At least 2 needed."
+    return "A planned group has only 1 usable animal at this visit. Include at least 2 per group."
+
+
 def _welch(a, b, label, role, **details):
-    if min(len(a), len(b)) < 2:
-        return _test(label, "Welch t-test", role=role, **details)
+    counts = [len(a), len(b)]
+    if min(counts) < 2:
+        return _test(label, "Welch t-test", role=role, unavailable_reason=_minimum_animals(counts), **details)
     effect = a.mean() - b.mean()
     va, vb = a.var(ddof=1) / len(a), b.var(ddof=1) / len(b)
     if va + vb <= 0:
-        return _test(label, "Welch t-test", effect=effect, role=role, **details)
+        return _test(label, "Welch t-test", effect=effect, role=role,
+                     unavailable_reason="Neither group has variation. Check the measurements for repeats or rounding.", **details)
     df = (va + vb)**2 / (va**2 / (len(a) - 1) + vb**2 / (len(b) - 1))
     se = math.sqrt(va + vb)
     t = effect / se
@@ -231,8 +242,13 @@ def _two_groups(samples, groups, role):
         return [primary]
     # Small samples with ties use exact enumeration when feasible and a fixed permutation sample otherwise.
     pooled = np.concatenate([a, b])
-    method = stats.PermutationMethod(n_resamples=9999, batch=64, rng=np.random.default_rng(11)) if (
-        min(len(a), len(b)) <= 8 and len(np.unique(pooled)) != len(pooled)) else "auto"
+    fewest = min(len(a), len(b))
+    ties = len(np.unique(pooled)) != len(pooled)
+    if ties and fewest < 2:
+        reason = "Tied measurements need at least 2 animals per group for the permutation check. Include another usable animal."
+        return [primary, _test(label, "Mann–Whitney U", role="sensitivity", unavailable_reason=reason, **comparison)]
+    method = (stats.PermutationMethod(n_resamples=9999, batch=64, rng=np.random.default_rng(11))
+              if ties and fewest <= 8 else "auto")
     rank = stats.mannwhitneyu(a, b, alternative="two-sided", method=method)
 
     def rank_effect(samples):
@@ -248,12 +264,14 @@ def _two_groups(samples, groups, role):
 
 def _one_way(samples, groups, role, equal_var):
     method = "Ordinary one-way ANOVA" if equal_var else "Welch one-way ANOVA"
-    main = _test("Overall group comparison", method, role=role)
-    if min(map(len, samples)) < 2:
-        return [main]
+    counts = list(map(len, samples))
+    if min(counts) < 2:
+        return [_test("Overall group comparison", method, role=role, unavailable_reason=_minimum_animals(counts))]
     variances = [sample.var(ddof=1) for sample in samples]
     if not any(variances) or (not equal_var and not all(variances)):
-        return [main]
+        reason = ("None of the groups has variation. Check the measurements for repeats or rounding." if not any(variances)
+                  else "Welch ANOVA needs variation in every group. Check the measurements for repeats or rounding.")
+        return [_test("Overall group comparison", method, role=role, unavailable_reason=reason)]
     test = stats.f_oneway(*samples, equal_var=equal_var)
 
     def eta2(arrays):
@@ -332,17 +350,20 @@ def _factorial(samples, arms, role, choice):
     }
     contrasts = [(title, weights, role if key == choice else "secondary_outcome", key)
                  for key, (title, weights) in planned.items() if key in ("interaction", choice)]
-    unavailable = [_test(title, method, role=test_role, contrast=key, prespecified=key == choice)
-                   for title, _, test_role, key in contrasts]
-    if min(map(len, samples)) < 2:
-        return unavailable
+    def unavailable(reason):
+        return [_test(title, method, role=test_role, contrast=key, prespecified=key == choice, unavailable_reason=reason)
+                for title, _, test_role, key in contrasts]
+
+    counts = list(map(len, samples))
+    if min(counts) < 2:
+        return unavailable(_minimum_animals(counts))
     samples = [samples[i] for i in order]
     n = np.asarray([len(s) for s in samples])
     df = int(n.sum() - 4)
     means = np.asarray([s.mean() for s in samples])
     mse = sum(float((len(s) - 1) * s.var(ddof=1)) for s in samples) / df
     if mse <= 0:
-        return unavailable
+        return unavailable("None of the groups has variation. Check the measurements for repeats or rounding.")
 
     def contrast(title, weights, test_role, **details):
         estimate = float(np.dot(weights, means))
@@ -378,21 +399,29 @@ def _blocked(points, groups, role):
     label = f"Block-adjusted {groups[1]} versus {groups[0]}"
     method = "Linear model with treatment and replication block"
     details = {"group": groups[1], "control": groups[0]}
+
+    def unavailable(reason, effect=None):
+        return [_test(label, method, role=role, effect=effect, unavailable_reason=reason, **details)]
+
     blocks = sorted({p["block"] for p in points})
-    if not blocks or "" in blocks or len(blocks) < 2:
-        return [_test(label, method, role=role, **details)]
+    if "" in blocks:
+        return unavailable("Some animals have no block label. Enter the replication block for each animal.")
+    if len(blocks) < 2:
+        return unavailable("Fewer than 2 replication blocks have usable data. Include animals from at least 2 blocks.")
     response = np.asarray([p["analysis_value"] for p in points])
     predictors = np.asarray([[1, int(p["group"] == groups[1]),
                               *(int(p["block"] == block) for block in blocks[1:])] for p in points])
     fit, _, rank, _ = np.linalg.lstsq(predictors, response, rcond=None)
     df = len(response) - rank
-    if rank < predictors.shape[1] or df <= 0:
-        return [_test(label, method, role=role, **details)]
+    if rank < predictors.shape[1]:
+        return unavailable("Group and block effects cannot be separated. Check the assignments and include both groups.")
+    if df <= 0:
+        return unavailable("Too few animals for the group and block model. Include more usable records within blocks.")
     residual = response - predictors @ fit
     variance = float(np.dot(residual, residual) / df)
     se = math.sqrt(variance * np.linalg.inv(predictors.T @ predictors)[1, 1])
     if not se or np.max(np.abs(residual)) <= 10 * np.finfo(float).eps * np.max(np.abs(response)):
-        return [_test(label, method, effect=fit[1], role=role, **details)]
+        return unavailable("No variation remains after accounting for the blocks. Check measurements for repeats or rounding.", fit[1])
     t = fit[1] / se
     return [_test(label, method, t, 2 * stats.t.sf(abs(t), df), effect=fit[1],
                   interval=_interval(fit[1], se, stats.t(df)), role=role, df=int(df), **details)]
@@ -403,7 +432,10 @@ def _mixed(points, groups, visits, role, *, trajectory):
 
     method = "Linear mixed model with an animal random intercept"
     label = "Group-by-visit interaction" if trajectory else "Group differences in first-to-final change"
-    unavailable = [_test(label, method, role=role, longitudinal=True)]
+
+    def unavailable(reason):
+        return [_test(label, method, role=role, longitudinal=True, unavailable_reason=reason)], reason
+
     cells = [(group, visit) for group in groups for visit in visits]
     cell_index = {cell: index for index, cell in enumerate(cells)}
     ia = defaultdict(set)
@@ -411,9 +443,12 @@ def _mixed(points, groups, visits, role, *, trajectory):
     for point in points:
         ia[point["animal_id"]].add(point["time_point"])
         count[point["group"], point["time_point"]] += 1
-    if (len(visits) < 2 or sum(len(v) > 1 for v in ia.values()) < 2
-            or any(count[cell] < 2 for cell in cells)):
-        return unavailable, "The locked mixed model needs repeated animals and adequate data from every planned group and visit."
+    if len(visits) < 2:
+        return unavailable("Fewer than 2 visits were planned. Review the visits in the locked design.")
+    if any(count[cell] < 2 for cell in cells):
+        return unavailable("A planned group and visit has fewer than 2 usable animals. Include at least 2 in every group at each visit.")
+    if sum(len(v) > 1 for v in ia.values()) < 2:
+        return unavailable("Fewer than 2 animals have repeated measurements. Match their animal IDs across visits.")
     n_cells = len(cells)
     matrix = np.zeros((len(points), n_cells))
     for index, point in enumerate(points):
@@ -432,13 +467,13 @@ def _mixed(points, groups, visits, role, *, trajectory):
         failed = any("not positive definite" in message or "failed to converge" in message
                      or "optimization failed" in message for message in diagnostics)
         if failed or not fit.converged or not (np.isfinite(params).all() and np.isfinite(covariance).all()):
-            return unavailable, "The locked mixed model did not converge reliably."
+            return unavailable("The locked mixed model did not converge reliably. Check for missing visits and repeated values.")
         np.linalg.cholesky(covariance)
         random_variance = float(np.asarray(fit.cov_re)[0, 0])
         if not _finite(random_variance) or random_variance < 0 or not _finite(fit.scale) or fit.scale <= 0:
-            return unavailable, "The locked mixed model could not estimate reliable animal and measurement variances."
+            return unavailable("Animal or measurement variation could not be estimated. Check the repeated measurements and units.")
     except (ValueError, ArithmeticError, np.linalg.LinAlgError):
-        return unavailable, "The locked mixed model could not estimate the planned effects."
+        return unavailable("The locked mixed model could not fit the planned effects. Check animal IDs, visits and measurement variation.")
 
     def weights(group, visit, *, change=False):
         result = np.zeros(n_cells)
@@ -452,7 +487,8 @@ def _mixed(points, groups, visits, role, *, trajectory):
         variance = row @ covariance @ row
         estimate = float(row @ params)
         if not _finite(variance) or variance <= 0:
-            return _test(title, method, role=test_role, effect=estimate, longitudinal=True, **details)
+            return _test(title, method, role=test_role, effect=estimate, longitudinal=True,
+                         unavailable_reason="The model could not estimate contrast uncertainty. Check visit coverage and variation.", **details)
         se = math.sqrt(variance)
         z = estimate / se
         return _test(title, method, z, 2 * stats.norm.sf(abs(z)), role=test_role, effect=estimate,
@@ -468,10 +504,10 @@ def _mixed(points, groups, visits, role, *, trajectory):
         uncertainty = contrasts @ covariance @ contrasts.T
         try:
             if np.any(np.linalg.eigvalsh(uncertainty) <= 0):
-                return unavailable, "The locked mixed model has unstable uncertainty for its planned contrasts."
+                return unavailable("The planned contrasts have unstable uncertainty. Check visit coverage and variation.")
             wald = float(delta @ np.linalg.solve(uncertainty, delta))
         except np.linalg.LinAlgError:
-            return unavailable, "The locked mixed model has unstable uncertainty for its planned contrasts."
+            return unavailable("The planned contrasts have unstable uncertainty. Check visit coverage and variation.")
         top = _test(label, method, wald, stats.chi2.sf(wald, len(delta)), role=role,
                     df=len(delta), longitudinal=True)
     visits_tests = [compare(f"{group} versus {groups[0]} at {visit}", weights(group, visit), "secondary",
@@ -533,9 +569,12 @@ def _assumptions(points):
 def _reference_check(points, groups, alpha):
     samples = [np.asarray([p["reference"] for p in points if p["group"] == group]) for group in groups]
     means = {name: float(sample.mean()) for name, sample in zip(groups, samples, strict=True) if len(sample)}
-    if min(map(len, samples)) < 2 or not all(sample.var(ddof=1) > 0 for sample in samples):
+    if min(map(len, samples)) < 2:
         return {"p": None, "group_means": means,
-                "warning": "The reference Ct comparison had insufficient variation or measurements. Inspect the group means before using this reference."}
+                "warning": "The reference Ct check needs at least 2 usable animals in each group. Check the Ct records."}
+    if not all(sample.var(ddof=1) > 0 for sample in samples):
+        return {"p": None, "group_means": means,
+                "warning": "The reference Ct check needs variation in each group. Check the Ct values for repeats or rounding."}
     if len(groups) == 2:
         check = stats.ttest_ind(*samples, equal_var=False)
     else:
@@ -590,17 +629,18 @@ def _text_result(test, unit, alpha):
     elif "p" in numbers:
         summary += f"p = {numbers['p']}."
     else:
-        summary += "The locked test could not estimate a p-value with these measurements."
+        summary += test.get("unavailable_reason", "The locked test could not estimate a p-value. Check the measured values and rerun.")
     p = test.get("p_adjusted") if test.get("adjustment") else test.get("p")
     if p is not None and p >= alpha and test["role"] in ("primary", "secondary_outcome"):
         summary += " The result is inconclusive at the locked threshold."
     return summary
 
 
-def _outcome(plan, method, design, groups, rows):
+def _outcome(plan, method, design, groups, rows, uploaded):
     outcome = plan["outcome"]
     role = "primary" if plan["role"] == "primary" else "secondary_outcome"
     assay = design.get("assays", {}).get(outcome, "continuous")
+    assay_uploaded = assay in uploaded if uploaded is not None else None
     visits = design["time_points"]
     assessment = visits[-1] if method == "linear_mixed_model" else plan["assessment_time"]
     points, exclusions, problems = _points(rows, assay, groups[0])
@@ -615,7 +655,7 @@ def _outcome(plan, method, design, groups, rows):
     selected = [p for p in points if p["time_point"] == assessment]
     assumptions = _assumptions(points if method == "linear_mixed_model" else selected)
     tests = []
-    if not problems:
+    if assay_uploaded is not False and not problems:
         samples = _groups(selected, groups)
         if method == "welch_t":
             tests = _two_groups(samples, groups, role)
@@ -634,7 +674,7 @@ def _outcome(plan, method, design, groups, rows):
             trajectory, assumptions["mixed_model"] = _mixed(points, groups, visits, "secondary_outcome", trajectory=True)
             assumptions["mixed_model"] += " The normality check shown here applies to the primary assessment visit."
             tests.extend(trajectory)
-        if assay == "qpcr":
+        if assay == "qpcr" and selected:
             assumptions["reference_gene"] = _reference_check(selected, groups, plan["alpha"])
     methods = {"locked_test": plan["test"], "comparison": plan["comparison"], "assessment_time": plan["assessment_time"],
                "alpha": plan["alpha"], "multiplicity": plan["multiplicity"]}
@@ -646,7 +686,7 @@ def _outcome(plan, method, design, groups, rows):
                                      "Analyse the natural log of target divided by loading control. Plot the animal ratio divided by the arithmetic control mean ratio.")
     if plan.get("longitudinal"):
         methods["longitudinal"] = plan["longitudinal"]
-    return {"outcome": outcome, "role": plan["role"], "assay": assay, "assessment_time": assessment,
+    return {"outcome": outcome, "role": plan["role"], "assay": assay, "assay_uploaded": assay_uploaded, "assessment_time": assessment,
             "plot_unit": plot_unit, "analysis_unit": analysis_unit, "effect_unit": effect_unit,
             "plot_points": points, "summary_statistic": plan.get("summary_statistic", "mean_sd"),
             "group_summaries": _summaries(points, groups, visits, "value"),
@@ -701,9 +741,40 @@ def _main_test(result):
     return chosen or next((t for t in tests if t["role"] == role), None)
 
 
+def outcome_unavailable_reason(outcome):
+    if outcome.get("assay_uploaded") is False or outcome.get("status") != "unavailable":
+        return ""
+    if outcome.get("issues"):
+        return outcome["issues"][0]
+    if not outcome.get("plot_points"):
+        if outcome.get("exclusions"):
+            return "Every available measurement was excluded. Review the recorded exclusions."
+        return "No usable measurements for this outcome. Include rows mapped to the locked outcome."
+    primary = _main_test(outcome)
+    if primary and (reason := primary.get("unavailable_reason")):
+        return reason
+    # Old saved runs carry group counts and method names even when the failed guard was not recorded.
+    if primary and primary["test"] in {"Welch t-test", "Ordinary one-way ANOVA", "Welch one-way ANOVA", "Two-way ANOVA"}:
+        counts = [row["n"] for row in outcome["analysis_summaries"] if row["time_point"] == outcome["assessment_time"]]
+        if counts and min(counts) < 2:
+            return _minimum_animals(counts)
+        if outcome.get("assumptions", {}).get("zero_variance_cell"):
+            return "The locked test could not estimate variation. Check the measurements for repeats or rounding."
+    if note := outcome.get("assumptions", {}).get("mixed_model"):
+        return f"{note.rstrip('.')}. Review the repeated measurements and planned visits."
+    return "The locked test could not estimate a p-value. Check group coverage and measurement variation."
+
+
+def uploaded_assays(dataset):
+    files = dataset.get("files")
+    if files and all(isinstance(file, dict) and file.get("kind") for file in files):
+        return {file["kind"] for file in files}
+    return None
+
+
 def qpcr_readout(outcome):
     """Describe the displayed qPCR contrast on the expression scale without changing the test."""
-    if outcome.get("assay") != "qpcr":
+    if outcome.get("assay") != "qpcr" or outcome.get("assay_uploaded") is False:
         return None
 
     primary = next((test for test in outcome["tests"] if test.get("contrast") == "interaction"), None) or _main_test(outcome)
@@ -761,7 +832,8 @@ def analyse(design, dataset, *, study_type="lab_animal", design_fingerprint=None
         rows[row["outcome"]].append(row)
     if any(len(value) != 1 for value in assignments.values()):
         raise ValueError("An animal is assigned to multiple groups. Check the identifiers before analysis.")
-    outcomes = [_outcome(p, method, design, groups, rows[p["outcome"]]) for p, method in plan]
+    uploaded = uploaded_assays(dataset)
+    outcomes = [_outcome(p, method, design, groups, rows[p["outcome"]], uploaded) for p, method in plan]
     secondary = [t for outcome in outcomes for t in outcome["tests"] if t["role"] == "secondary_outcome"]
     # Missing prespecified secondary analyses still count toward the family size.
     planned = sum(p["role"] == "secondary" for p, _ in plan) + sum(bool(p.get("longitudinal")) for p, _ in plan)
@@ -782,6 +854,8 @@ def analyse(design, dataset, *, study_type="lab_animal", design_fingerprint=None
             test["text"] = _text_result(test, result["effect_unit"], p["alpha"])
         primary = _main_test(result)
         result["status"] = "analysed" if primary and primary["p"] is not None else "unavailable"
+        if reason := outcome_unavailable_reason(result):
+            result["unavailable_reason"] = reason
     findings = _findings(outcomes, design, dataset, registry["reviewer_rules"])
     return {"data_kind": data_kind, "data_label": DATA_LABELS[data_kind], "groups": groups,
             "time_points": design["time_points"], "design_fingerprint": design_fingerprint, "outcomes": outcomes,

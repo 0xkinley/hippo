@@ -117,7 +117,9 @@ def _comparison(incidence, rule, cohort):
     if cohort and min(observed.sum(axis=1)) > 0 and observed[:, 0].sum() > 0:
         result["risk_ratio"] = _risk_ratio(observed)
     if min(observed.sum(axis=1)) == 0 or min(observed.sum(axis=0)) == 0:
-        result["reason"] = "Both groups, an event and a non-event are needed for the between-group analysis."
+        result["reason"] = ("One or both groups have no evaluable outcomes; record outcomes in both groups."
+                            if min(observed.sum(axis=1)) == 0 else
+                            "All evaluable records have the same outcome; the comparison needs events and non-events.")
         return result
     expected = stats.contingency.expected_freq(observed)
     result["test"]["expected"] = expected.tolist()
@@ -126,7 +128,7 @@ def _comparison(incidence, rule, cohort):
         test = stats.fisher_exact(observed, alternative="two-sided")
         result["test"].update(method="Fisher’s exact test", statistic=None, p=float(test.pvalue))
     elif sparse:
-        result["test"]["reason"] = "The locked Pearson chi-square test requires observed and expected counts of at least five."
+        result["test"]["reason"] = "Some cells are sparse; the locked Pearson test needs at least 5 observed and 5 expected per cell."
     else:
         test = stats.chi2_contingency(observed, correction=False)
         result["test"].update(method="Pearson chi-square test", statistic=float(test.statistic), p=float(test.pvalue))
@@ -176,8 +178,11 @@ def _adjusted(rows, confounders, plan):
     result = {"method": "Complete-case logistic regression", "confounders": [
         {"key": item["key"], "label": item["label"]} for item in confounders
     ], "estimate": None, "checks": []}
-    if not plan.get("adjust", True) or not confounders:
-        result["reason"] = "No adjustment was locked with structured confounder fields."
+    if not plan.get("adjust", True):
+        result["reason"] = "The locked plan specifies an unadjusted analysis."
+        return result
+    if not confounders:
+        result["reason"] = "No confounders were locked; specify confounders in Design before collecting new data."
         return result
     keys = [item["key"] for item in confounders]
     complete = [row for row in rows if row.get("outcome_event") is not None and all(row.get(key) is not None for key in keys)]
@@ -188,7 +193,7 @@ def _adjusted(rows, confounders, plan):
     result["checks"].append(_check("Events and non-events in both groups", overlap,
                                    "Checked on the records with every planned adjustment variable."))
     if not overlap:
-        result["reason"] = "The complete records need events and non-events in both groups."
+        result["reason"] = "One or both groups lack events or non-events among complete records; add records with the outcome and all locked confounders."
         return result
     outcomes = np.array([row["outcome_event"] for row in complete], dtype=float)
     columns = np.array([[row["group"] == "exposed", *(row[key] for key in keys)] for row in complete], dtype=float)
@@ -200,13 +205,13 @@ def _adjusted(rows, confounders, plan):
     rank = np.linalg.matrix_rank(design) == design.shape[1]
     result["checks"].append(_check("Full-rank design", rank, "Checks for constant or exactly redundant fields."))
     if not rank:
-        result["reason"] = "Locked adjustment fields are constant or redundant in the complete records."
+        result["reason"] = "Locked confounders are constant or redundant in the complete records; check the source fields for variation and duplicates."
         return result
     separation_clear = _has_no_separation(design, outcomes)
     result["checks"].append(_check("No complete or quasi-complete separation", separation_clear,
                                    "Checks whether some linear combination of the locked predictors perfectly orders outcomes."))
     if not separation_clear:
-        result["reason"] = "Separation or an inconclusive separation check prevents a reliable unpenalized odds-ratio estimate."
+        result["reason"] = "Separation or an inconclusive check prevents adjustment; the model needs better overlap between event and non-event records."
         return result
     ample_events = min(events, len(complete) - events) >= 10 * (design.shape[1] - 1)
     result["checks"].append(_check("Events per predictor", ample_events,
@@ -218,7 +223,7 @@ def _adjusted(rows, confounders, plan):
     result["checks"].append(_check("Model convergence", fitted is not None,
                                    "Requires a converged fit and finite coefficient intervals."))
     if fitted is None:
-        result["reason"] = "The locked adjustment model did not converge with finite confidence intervals."
+        result["reason"] = "The locked model did not converge with finite intervals; check the complete-case counts and locked confounder values."
         return result
 
     continuous = [i + 2 for i, field in enumerate(confounders)
@@ -232,14 +237,15 @@ def _adjusted(rows, confounders, plan):
                                           "Likelihood-ratio screen for added quadratic terms. This screen does not establish linearity."),
                                  "p": p_curvature})
         if not passed:
-            result["reason"] = ("The curvature screen is inconclusive." if p_curvature is None
-                                else "The curvature screen flags the locked linear model. Review the protocol before interpreting adjustment.")
+            result["reason"] = ("The curvature screen was inconclusive; check the range of the locked continuous confounders."
+                                if p_curvature is None else
+                                "The curvature screen flagged the locked linear model; review the model assumptions before interpreting adjustment.")
             return result
     try:
         estimate = math.exp(fitted.params[1])
         interval = [math.exp(bound) for bound in fitted.conf_int(alpha=ALPHA)[1]]
     except OverflowError:
-        result["reason"] = "The adjusted odds-ratio interval is too wide to estimate reliably."
+        result["reason"] = "The adjusted interval is too wide to estimate reliably; check the complete-case group counts and confounder overlap."
         return result
     result.update(estimate=estimate, interval=interval, p=float(fitted.pvalues[1]), confidence_level=95)
     return result
@@ -249,21 +255,22 @@ def _paired_test(before, after, method):
     name = "Wilcoxon signed-rank test" if method == "wilcoxon" else "Paired t-test"
     result = {"method": name, "p": None, "estimate": None, "interval": None, "n": len(before)}
     if len(before) < 2:
-        result["reason"] = "At least two complete pairs are needed."
+        found = "Only 1 complete pair" if len(before) == 1 else "No complete pairs"
+        result["reason"] = f"{found}; at least 2 needed."
         return result
     change = np.asarray(after) - np.asarray(before)
     if method == "wilcoxon":
         result.update(estimate=float(np.median(change)), effect="Median within-patient change")
         result["caveat"] = "The signed-rank test assumes a symmetric distribution of within-patient changes."
         if not change.any():
-            result["reason"] = "All recorded changes are zero."
+            result["reason"] = "All recorded changes are zero; the signed-rank test needs at least one nonzero change."
             return result
         test = stats.wilcoxon(change)
     else:
         result.update(estimate=float(change.mean()), effect="Mean within-patient change")
         result["caveat"] = "The paired t-test assumes approximately normal changes for small groups."
         if np.ptp(change) == 0:
-            result["reason"] = "The recorded changes have no variation."
+            result["reason"] = "All recorded changes are identical; the paired t-test needs variation between complete pairs."
             return result
         with warnings.catch_warnings():
             warnings.filterwarnings("ignore", message="Precision loss occurred", category=RuntimeWarning)

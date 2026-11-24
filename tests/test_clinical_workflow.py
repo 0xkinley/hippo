@@ -8,7 +8,7 @@ from datetime import date, timedelta
 from unittest.mock import patch
 from zipfile import ZipFile
 
-from evolab import lifecycle, server
+from evolab import clinical_data, clinical_workflow, lifecycle, server
 from evolab.storage import Store, read_json, write_json
 from test_clinical_design import PROTOCOL
 import test_lifecycle
@@ -78,6 +78,33 @@ class ClinicalWorkflowHTTPTests(unittest.TestCase):
 
     def run_payload(self, dataset):
         return {"fingerprint": dataset["fingerprint"], "dataset_id": dataset["id"]}
+
+    def test_saved_lists_show_newest_name_row_count_and_time_without_using_private_source_name(self):
+        version = self.lock()
+        first = {"group": "exposed", "outcome_event": 1, "index_date": "2022-04-16"}
+        second = {"group": "comparison", "outcome_event": 0, "index_date": "2022-04-16"}
+        all_runs = []
+        for index, (rows, display) in enumerate([([first, second], "Baseline chart pull.csv"), ([first], "")], 1):
+            stamp = f"2026-01-0{index}T01:02:03+00:00"
+            payload = {**self.csv_payload(version, rows, data_kind="real"), "filename": "private-file-name.csv",
+                       "display_filename": display}
+            preview = self.preview(payload)
+            self.result(self.route + "/clinical/confirm", {**payload, "display_filename": "changed.csv",
+                        "preview_token": preview["preview_token"]}, expected=400)
+            with (patch.object(clinical_data, "utc_now", return_value=stamp),
+                  patch.object(clinical_workflow, "utc_now", return_value=stamp)):
+                saved = self.save(payload, preview)
+                all_runs.append(self.result(self.route + "/clinical/run", self.run_payload(saved))["id"])
+            persisted = (self.folder / "clinical-data" / f"{saved['id']}.json").read_text()
+            self.assertNotIn("private-file-name", persisted)
+
+        lists = self.result(self.route + "/clinical")
+        expected = [(None, 1, "2026-01-02T01:02:03+00:00"),
+                    ("Baseline chart pull.csv", 2, "2026-01-01T01:02:03+00:00")]
+        for key in ("datasets", "runs"):
+            self.assertEqual([(item["filename"], item["row_count"], item["created"]) for item in lists[key]], expected)
+        self.assertEqual([run["id"] for run in lists["runs"]], all_runs[::-1])
+        self.assertNotIn("private-file-name", json.dumps(lists))
 
     def test_two_hundred_synthetic_csv_records_reach_labelled_figures_and_a_practice_draft(self):
         version = self.lock()

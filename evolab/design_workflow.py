@@ -7,6 +7,7 @@ import threading
 from uuid import uuid4
 
 from . import dox_ef_model, evidence, experiment_design, know_job, lifecycle, opportunity_plan, study_types, virtual_mouse
+from .spreadsheet import csv_cell as _csv_cell
 from .storage import file_lock, read_json, utc_now, write_bytes, write_json
 
 
@@ -334,12 +335,6 @@ def _int(value, name, low, high):
 def _number(value, name, high):
     if type(value) not in (int, float) or not 0 <= value <= high:
         raise ValueError(f"Enter a finite nonnegative {name}, at most {high}.")
-    return value
-
-
-def _csv_cell(value):
-    if isinstance(value, str) and value.startswith(("=", "+", "-", "@", "\t", "\r", "\n")):
-        return "'" + value
     return value
 
 

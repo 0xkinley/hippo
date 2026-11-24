@@ -11,6 +11,7 @@ from unicodedata import normalize
 from zipfile import BadZipFile, ZipFile
 
 from . import experiment_design, harmonize, virtual_mouse
+from .spreadsheet import csv_cell as _spreadsheet_text
 from .storage import VIRTUAL_MOUSE_STAMP
 
 KINDS = ("continuous", "qpcr", "western")
@@ -94,13 +95,6 @@ def _field_label(key, kind):
     if key in ("target", "reference") and kind == "western":
         return key.title() + " densitometry"
     return NAMES[key]
-
-
-def _spreadsheet_text(value):
-    # Guard application-generated downloads opened directly in a spreadsheet.
-    if isinstance(value, str) and (value.startswith(("\t", "\r", "\n")) or value.lstrip().startswith(("=", "+", "-", "@"))):
-        return "'" + value
-    return value
 
 
 def _template_header(key, fields):

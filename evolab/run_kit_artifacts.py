@@ -13,6 +13,7 @@ from xml.etree import ElementTree
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from . import lab_data, virtual_mouse
+from .spreadsheet import csv_cell, literal_cell
 
 _DOC_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 _WORD_REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/"
@@ -79,7 +80,7 @@ def _csv(rows):
     stream = io.StringIO(newline="")
     writer = csv.writer(stream)
     for row in rows:
-        writer.writerow(lab_data._spreadsheet_text(cell) for cell in row)
+        writer.writerow(csv_cell(cell) for cell in row)
     return stream.getvalue().encode("utf-8")
 
 
@@ -102,9 +103,7 @@ def _sheet(title, rows, *, formulas=None, notes=()):
     for index, row in enumerate(rows, 1):
         sheet.append(row)
         for cell in sheet[index]:
-            if isinstance(cell.value, str):
-                # The exact CSV header and labels must round-trip through Excel as literal text.
-                cell.data_type = "s"
+            literal_cell(cell)
     for position, formula in (formulas or {}).items():
         sheet[position] = formula
     for cell in sheet[1]:
@@ -118,7 +117,9 @@ def _sheet(title, rows, *, formulas=None, notes=()):
         guide = book.create_sheet("Instructions")
         guide.column_dimensions["A"].width = 92
         for index, text in enumerate(notes, 1):
-            guide.cell(index, 1, text).alignment = Alignment(wrap_text=True, vertical="center")
+            cell = guide.cell(index, 1, text)
+            literal_cell(cell)
+            cell.alignment = Alignment(wrap_text=True, vertical="center")
             guide.row_dimensions[index].height = max(24, 16 * len(textwrap.wrap(text, 84)))
     stream = io.BytesIO()
     book.properties.creator = "EvoLab"

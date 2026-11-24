@@ -9,6 +9,7 @@ const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, character =>
 })[character]);
 const ctx = vm.createContext({escapeHTML, citationChips: ids => ids.map(id => `PMID ${id}`).join(", ")});
 vm.runInContext(fs.readFileSync(path.join(__dirname, "../evolab/ui/clinical-design.js"), "utf8"), ctx);
+vm.runInContext(fs.readFileSync(path.join(__dirname, "../evolab/ui/clinical.js"), "utf8"), ctx);
 
 function readInputs(values, sources = []) {
   const fields = Object.fromEntries(Object.entries(values).map(([name, value]) => [name, {value}]));
@@ -48,11 +49,27 @@ test("planning receipts keep citation details and show when normal approximation
 
 test("protocol editor offers draft and explicit lock confirmation with revision rationale", () => {
   const editor = ctx.clinicalProtocolEditor({draft:{reason:"Update the review dates"}, can_lock:true, checklist:[],
-    versions:[{protocol:{}}], power_sources:[]}, {inclusion:"Adults in <named unit>"}, true);
+    versions:[{protocol:{}}], power_sources:[]}, {inclusion:"Adults in <named unit>", exposed_label:"High marker",
+      comparison_label:"Normal marker"}, true);
   assert.match(editor, /Adults in &lt;named unit&gt;/);
+  assert.match(editor, /name="exposed_label" maxlength="40" value="High marker"/);
+  assert.match(editor, /name="comparison_label" maxlength="40" value="Normal marker"/);
   assert.match(editor, /name="amendment_reason" required[^>]*>Update the review dates/);
   assert.match(editor, /Save draft/);
   assert.match(editor, /data-cd-lock>Lock protocol/);
   assert.match(editor, /read-only planning record with the ethics and consent status you entered/);
   assert.match(editor, /data-cd-confirm-lock>Confirm protocol lock/);
+});
+
+test("Expected results uses short matching labels and keeps the group definitions visible", () => {
+  const protocol = {exposure:"Admission marker above the recorded reference range.",
+    comparison:"Admission marker within the recorded reference range.", outcome:"Transfer", outcome_window:"Seven days",
+    group_labels:{exposed:"High marker", comparison:"Normal marker"}};
+  const rate = {id:"rate", events:3, total:10, rate:0.3, pmid:"1001", title:"Related publication"};
+  const match = {id:"rate", group:"exposed", verified_match:true};
+  const options = ctx.chartMatchForm(rate, match, protocol);
+  assert.match(options, /<option value="exposed" selected>High marker<\/option>/);
+  assert.match(options, /<option value="comparison">Normal marker<\/option>/);
+  assert.match(options, /<strong>High marker<\/strong> · Admission marker above the recorded reference range\./);
+  assert.match(ctx.chartRatesView({rates:[rate], matches:[match], protocol}), /Checked for High marker/);
 });

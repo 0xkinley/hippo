@@ -21,12 +21,15 @@ def methods(version, previous_versions, software, analysis):
     outcome_selected = version.get("analysis_plan", {}).get("sampling") == "outcome_selected"
     sampling = "Records were selected by outcome." if outcome_selected else "The protocol defines a retrospective cohort."
     quantitative = [f"{field['label']} ({field['unit'] or field['type']})" for field in version.get("collection_fields", ())]
+    exposure = f"Exposure ({protocol['exposed_label']})" if protocol.get("exposed_label") else "Exposure"
+    comparison_group = (f"Comparison group ({protocol['comparison_label']})"
+                        if protocol.get("comparison_label") else "Comparison group")
     methods_report = [
         "Study design. This is a retrospective review of patient records. " + sampling,
         f"Setting and dates. The locked study period was {protocol['study_start']} to {protocol['study_end']}. "
         "Add the study site or sites and the source of eligible records before submission.",
         "Participants. " + _fields(protocol, (("inclusion", "Eligibility"), ("exclusion", "Reasons for exclusion"))),
-        "Variables. " + _fields(protocol, (("exposure", "Exposure"), ("comparison", "Comparison group"),
+        "Variables. " + _fields(protocol, (("exposure", exposure), ("comparison", comparison_group),
                                           ("outcome", "Primary outcome"), ("confounders", "Potential confounders"))),
         "Data sources and measurement. " + _fields(protocol, (("outcome_window", "Outcome assessment window"),)) +
         " Document how chart abstraction and outcome definitions were checked.",

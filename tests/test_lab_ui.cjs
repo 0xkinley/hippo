@@ -10,6 +10,14 @@ const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, character =>
 const ctx = vm.createContext({escapeHTML, URLSearchParams, lcPanel:(name, html) => `<h2>${name}</h2>${html}`});
 vm.runInContext(fs.readFileSync(path.join(__dirname, "../evolab/ui/lab.js"), "utf8"), ctx);
 
+test("newly saved lab items stay newest-first and reopening an item keeps its metadata", () => {
+  const earlier = {id:"one", created:"2026-11-24T07:00:00Z", row_count:12, files:["measurements.csv"]};
+  const later = {id:"two", created:"2026-11-24T07:01:00Z", row_count:18, files:["expanded.csv"]};
+  const fresh = ctx.labAddSaved([earlier], later);
+  assert.equal(Array.from(fresh, item => item.id).join(","), "two,one");
+  assert.equal(ctx.labAddSaved(fresh, {id:"one", created:earlier.created})[1], earlier);
+});
+
 test("mapped uploads keep explicit worksheet, columns, units and distinct raw aliases", () => {
   const mapping = {columns:{animal_id:"Subject ID", group:"Study arm"}, units:{EF:"%"}};
   const labFile = {filename:"observations.xlsx", data:"dGVzdA==", kind:"continuous", sheet:"Echo 1", mapping,
@@ -102,6 +110,34 @@ test("qPCR leads with fold change and keeps exact ΔCt inference in statistics",
   assert.match(details, /1\.7523456 ΔCt/);
   assert.match(details, /0\.000554321/);
   assert.doesNotMatch(ctx.labOutcome({...outcome,fold_change_readout:null}).split("<details")[0], /ΔCt/);
+});
+
+test("missing assay files show only the upload message, and failed tests give the concrete next check", () => {
+  const reference = {reference_gene:{warning:"Reference Ct unavailable"}};
+  const outcome = {outcome:"Gene", assay:"qpcr", assay_uploaded:false, tests:[], group_summaries:[], assumptions:reference};
+  const absent = ctx.labOutcome(outcome);
+  assert.match(absent, /<p>No qPCR file uploaded<\/p>/);
+  assert.doesNotMatch(absent, /reference Ct|estimate|checks/i);
+  assert.match(ctx.labOutcome({...outcome, assay:"western"}), /<p>No western blot file uploaded<\/p>/);
+  const reason = "Only 1 animal per group. At least 2 needed.";
+  const unavailable = {...outcome, assay_uploaded:true, unavailable_reason:reason, assumptions:{},
+    tests:[{label:"Drug versus Control", test:"Welch t-test", p:null, role:"primary", unavailable_reason:reason}]};
+  assert.match(ctx.labOutcome(unavailable), /<p>Only 1 animal per group\. At least 2 needed\.<\/p>/);
+  assert.doesNotMatch(ctx.labOutcome(unavailable), /file uploaded|could not estimate/i);
+});
+
+test("saved measurements and analyses identify uploaded files, row counts and timestamps", () => {
+  const newer = {id:"new", data_kind:"real", files:["<new>.csv", "results.xlsx"], row_count:23, created:"2025-02-02T08:00:00Z"};
+  const older = {id:"old", data_kind:"real", files:["old.csv"], row_count:1, created:"2025-02-01T08:00:00Z"};
+  const date = ctx.labDate(newer.created).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const html = ctx.labSaved({datasets:[newer, older], runs:[newer, older, {id:"legacy", data_kind:"real", created:older.created}]});
+  const [datasets, runs] = html.split("Previous analyses");
+  for (const list of [datasets, runs]) {
+    assert.match(list, new RegExp("&lt;new&gt;\\.csv, results\\.xlsx</strong><small>23 rows · " + date));
+    assert.match(list, /old\.csv<\/strong><small>1 row/);
+    assert(list.indexOf("results.xlsx") < list.indexOf("old.csv"));
+  }
+  assert.match(runs, /File name unavailable<\/strong><small>Row count unavailable/);
 });
 
 test("synthetic comparison remains labeled and cannot expose calibration controls", () => {

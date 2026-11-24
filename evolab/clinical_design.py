@@ -6,6 +6,8 @@ from . import clinical_power, clinical_schema, experiment_design, lifecycle, stu
 from .storage import file_lock, utc_now, write_json
 
 
+GROUP_LABEL_LIMIT = 40
+GROUP_LABEL_FIELDS = {"exposed_label": "Exposure group label", "comparison_label": "Comparison group label"}
 FIELDS = {
     "inclusion": "Inclusion criteria",
     "exclusion": "Exclusion criteria",
@@ -13,6 +15,7 @@ FIELDS = {
     "study_end": "Study end",
     "exposure": "Exposure definition",
     "comparison": "Comparison group",
+    **GROUP_LABEL_FIELDS,
     "outcome": "Primary outcome definition",
     "outcome_window": "Outcome measurement window",
     "confounders": "Confounders",
@@ -24,7 +27,7 @@ FIELDS = {
     "consent_status": "Consent status",
     "consent_waiver": "Consent waiver reference or details",
 }
-CORE_FIELDS = tuple(name for name in FIELDS if name not in {"secondary_analyses", "ethics_approval", "consent_waiver"})
+CORE_FIELDS = tuple(name for name in FIELDS if name not in {"secondary_analyses", "ethics_approval", "consent_waiver", *GROUP_LABEL_FIELDS})
 ETHICS = ("", "pending", "approved", "exempt")
 CONSENT = ("", "pending", "waived", "required", "not_applicable")
 PREFILL_FIELDS = {"inclusion": "population", "exposure": "exposure", "comparison": "comparison",
@@ -69,8 +72,21 @@ def _checklist(protocol, power):
 
 def _prefill(project):
     question = project.get("question_structured") or {}
-    fields = {name: question[key] for name, key in PREFILL_FIELDS.items() if question.get(key)} if project.get("confirmed_at") else {}
+    if not project.get("confirmed_at"):
+        return {"fields": {}, "by": ""}
+    fields = {name: question[key] for name, key in PREFILL_FIELDS.items() if question.get(key)}
+    fields.update(_initial_group_labels(question))
     return {"fields": fields, "by": "Confirmed Ask fields" if fields else ""}
+
+
+def _initial_group_labels(question):
+    fallback = {"exposed_label": "Exposed", "comparison_label": "Comparison"}
+    exposed, comparison = (" ".join(question.get(field, "").split()) for field in ("exposure", "comparison"))
+    if not exposed or len(exposed) > GROUP_LABEL_LIMIT or exposed.casefold() == "comparison":
+        exposed = fallback["exposed_label"]
+    if not comparison or len(comparison) > GROUP_LABEL_LIMIT or comparison.casefold() == "exposed":
+        comparison = fallback["comparison_label"]
+    return fallback if exposed.casefold() == comparison.casefold() else {"exposed_label": exposed, "comparison_label": comparison}
 
 
 def _question_fingerprint(project):
@@ -112,11 +128,16 @@ def _dated(value, label):
     return parsed
 
 
-def _protocol(raw, locking):
+def _protocol(raw, locking, label_defaults):
     if not isinstance(raw, dict) or set(raw) - FIELDS.keys():
         raise ValueError("Provide the chart-review protocol fields.")
     protocol = {}
     for key, label in FIELDS.items():
+        if key in GROUP_LABEL_FIELDS:
+            value = lifecycle.text_field(raw.get(key, ""), label, GROUP_LABEL_LIMIT) or label_defaults.get(key, "")
+            if value:
+                protocol[key] = value
+            continue
         value = raw.get(key, "")
         lifecycle.text_field(value, label, 1200)
         protocol[key] = value.strip().replace("\r\n", "\n").replace("\r", "\n")
@@ -136,6 +157,15 @@ def _protocol(raw, locking):
             missing.append(FIELDS["consent_waiver"])
         if missing:
             raise ValueError("Complete these fields before locking: " + ", ".join(missing) + ".")
+    if set(GROUP_LABEL_FIELDS) & protocol.keys():
+        exposed, comparison = (" ".join(label.split()).casefold() for label in clinical_schema.group_labels(protocol).values())
+        if exposed and exposed == comparison:
+            raise ValueError("Enter a different short label for each study group.")
+        for key, forbidden, other_group in (("exposed_label", "comparison", "comparison"),
+                                            ("comparison_label", "exposed", "exposure")):
+            value = protocol.get(key, "").casefold()
+            if value and value in (forbidden, " ".join(protocol[other_group].split()).casefold()):
+                raise ValueError(f"Choose a {GROUP_LABEL_FIELDS[key].lower()} that identifies only its own group.")
     return protocol
 
 
@@ -153,10 +183,13 @@ def save(store, project_id, payload, *, locking=False):
             raise ValueError("The confirmed question or evidence search changed. Reopen Design before saving.")
         if locking and not project.get("confirmed_at"):
             raise ValueError("Confirm the research question in Ask before locking the protocol.")
-        protocol = _protocol(payload.get("protocol"), locking)
         versions, draft = saved["versions"], saved["draft"]
         previous = versions[-1] if versions else None
         current = draft or previous or {}
+        label_defaults = (_initial_group_labels(project.get("question_structured") or {})
+                          if not previous and project.get("confirmed_at") else {})
+        label_defaults.update({key: value for key, value in current.get("protocol", {}).items() if key in GROUP_LABEL_FIELDS})
+        protocol = _protocol(payload.get("protocol"), locking, label_defaults)
         collection = clinical_schema.collection_fields(payload.get("collection_fields", current.get("collection_fields", [])))
         analysis = clinical_schema.analysis_settings(payload.get("analysis_plan", current.get("analysis_plan", {})))
         time_to_event = payload.get("time_to_event", current.get("time_to_event", False))

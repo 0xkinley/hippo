@@ -4,7 +4,7 @@ import io
 import json
 import tempfile
 import unittest
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from unittest.mock import patch
 
 from openpyxl import load_workbook
@@ -101,6 +101,59 @@ class ClinicalDataTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Fix the listed"):
             self.save(request)
         self.assertFalse(self.data_folder.exists())
+
+    def test_csv_import_warns_about_future_and_after_study_end_dates(self):
+        today = date.today()
+        day = lambda offset: (today + timedelta(days=offset)).isoformat()
+        self.lock(protocol={**PROTOCOL, "study_start": day(-30), "study_end": day(-1)})
+        row = {**ROW, "index_date": day(-2), "event_date": day(0), "followup_date": day(1)}
+        stream = io.StringIO(newline="")
+        writer = csv.DictWriter(stream, fieldnames=row)
+        writer.writeheader()
+        writer.writerow(row)
+        request = self.payload(filename="review.csv", data=base64.b64encode(stream.getvalue().encode()).decode())
+        validation = self.preview(request)
+        self.assertTrue(validation["can_save"])
+        self.assertTrue(validation["warnings_require_ack"])
+        self.assertEqual({(item["field"], item["code"], item["severity"]) for item in validation["issues"]}, {
+            ("event_date", "after_study_end", "warning"), ("followup_date", "future_date", "warning"),
+            ("followup_date", "after_study_end", "warning"),
+        })
+        with self.assertRaisesRegex(ValueError, "acknowledge the validation warnings"):
+            self.save(request)
+        saved = self.load(self.save(request, acknowledge_warnings=True)["id"])
+        self.assertEqual((saved["rows"][0]["event_days"], saved["rows"][0]["followup_days"]), (2, 3))
+
+        review = self.preview(self.payload(records=[{**row, "index_date": day(1), "event_date": day(2), "followup_date": day(3)}]))
+        self.assertFalse(review["can_save"])
+        self.assertIn(("index_date", "study_period", "error"), {
+            (item["field"], item["code"], item["severity"]) for item in review["issues"]
+        })
+        self.assertEqual({item["field"] for item in review["issues"] if item["code"] == "future_date"},
+                         {"index_date", "followup_date", "event_date"})
+
+    def test_age_warnings_use_protocol_criteria_before_top_coding(self):
+        self.lock(protocol={**PROTOCOL, "inclusion": "Adults aged 18–95 years. Require consent or a waiver."})
+        rows = [{**ROW, "record_code": f"case-{age}", "age": age} for age in (18, 95, 16, 97)]
+        review = self.preview(self.payload(records=rows))
+        self.assertTrue(review["can_save"])
+        self.assertEqual({item["row"] for item in review["issues"] if item["code"] == "age_eligibility"}, {3, 4})
+        self.lock(protocol={**PROTOCOL, "inclusion": "Age > 18 and < 65 years."}, reason="Narrow the eligibility range.")
+        for age, warning in ((18, True), (19, False), (64, False), (65, True), ("90+", True)):
+            with self.subTest(age=age):
+                validation = self.preview(self.payload(records=[{**ROW, "age": age}]))
+                self.assertEqual(any(item["code"] == "age_eligibility" for item in validation["issues"]), warning)
+        self.lock(protocol={**PROTOCOL, "inclusion": "Adults between 95 and 100 years old."}, reason="Check top coded ages.")
+        validation = self.preview(self.payload(records=[{**ROW, "age": "90+"}]))
+        self.assertFalse(any(item["code"] == "age_eligibility" for item in validation["issues"]))
+
+    def test_ambiguous_or_non_year_constraints_do_not_guess_age_range(self):
+        for criteria in ("Adults admitted within 18–65 days.", "Children aged 6–24 months.", "Age 18.5–65 years.",
+                         "Children aged 6–24 (months).", "Children aged 6–24 mo.", "Patients 2 to 3 years after diagnosis.",
+                         "Patients aged 18–65 or aged 75–80.", "Adults aged 30–65. An additional subgroup was 70–80 years old."):
+            with self.subTest(criteria=criteria):
+                self.assertIsNone(clinical_data._inclusion_age_range(criteria))
+        self.assertEqual(clinical_data._inclusion_age_range("Adults 18–65 years."), (18, 65))
 
     def test_preview_binds_exact_payload_and_lock(self):
         self.lock()

@@ -11,7 +11,7 @@ from urllib.parse import urlencode
 
 from PIL import Image
 
-from evolab import design_workflow, experiment_design, lab_analysis, lab_data, lifecycle, server, virtual_mouse
+from evolab import design_workflow, experiment_design, lab_analysis, lab_data, lab_workflow, lifecycle, server, virtual_mouse
 from evolab.storage import Store, file_lock, read_json, write_json
 from lab_demo import BLOT, GROUPS, OUTCOME, PCR, VISITS, files, freeze, prepare
 
@@ -152,6 +152,38 @@ class LabWorkflowTests(unittest.TestCase):
             evidence.return_value = (self.folder, papers[:1])
             self.assertIsNone(self.request("/analyse")[1]["virtual"])
             self.assertEqual(self.request(route + "/svg")[0], 404)
+
+    def test_saved_lists_order_by_time_and_include_source_details_for_existing_runs(self):
+        sources = [entry for entry in files() if entry["kind"] == "continuous"]
+        newer_time, older_time = "2025-02-02T08:00:00+00:00", "2025-02-01T10:00:00+00:00"
+        with patch.object(lab_workflow, "utc_now", return_value=newer_time):
+            newer = self.confirmed("synthetic", sources=sources)
+            new_run = self.run_analysis(newer)
+        renamed = [{**entry, "filename": "older.csv"} for entry in sources]
+        with patch.object(lab_workflow, "utc_now", return_value=older_time):
+            older = self.confirmed("synthetic", sources=renamed)
+            old_run = self.run_analysis(older)
+        status, board = self.request("/analyse")
+        self.assertEqual(status, 200)
+        self.assertEqual([data["id"] for data in board["datasets"]], [newer["id"], older["id"]])
+        self.assertEqual([run["id"] for run in board["runs"]], [new_run["id"], old_run["id"]])
+        self.assertEqual([(run["files"], run["row_count"], run["created"]) for run in board["runs"]],
+                         [(item["files"], item["row_count"], item["created"]) for item in (newer, older)])
+
+    def test_legacy_saved_analysis_reads_missing_assays_from_source_file_provenance(self):
+        sources = [entry for entry in files() if entry["kind"] == "continuous"]
+        dataset = self.confirmed("synthetic", sources=sources)
+        result = self.run_analysis(dataset)
+        self.assertEqual([item["assay_uploaded"] for item in result["outcomes"]], [True, False, False])
+        path = self.folder / "lab" / "synthetic" / "runs" / (result["id"] + ".json")
+        saved = read_json(path)
+        for outcome in saved["outcomes"]:
+            outcome.pop("assay_uploaded", None)
+        write_json(path, saved)
+        status, reopened = self.request("/analyse/result/" + result["id"])
+        self.assertEqual(status, 200)
+        self.assertEqual([item["assay_uploaded"] for item in reopened["outcomes"]], [True, False, False])
+        self.assertEqual(read_json(path), saved)
 
     def test_synthetic_upload_validation_analysis_translation_and_exports(self):
         status, state = self.request("/analyse")

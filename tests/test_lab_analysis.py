@@ -47,6 +47,32 @@ def analyse(design, rows, kind="real"):
 
 
 class LabAnalysisTests(unittest.TestCase):
+    def test_unavailable_locked_tests_explain_sample_count_and_variance(self):
+        for layout, groups in (("two_group", ARMS[:2]), ("one_way", ARMS[:3]), ("factorial_2x2", ARMS)):
+            with self.subTest(layout=layout):
+                rows = [measured(group, 1, 10) for group in groups]
+                outcome = analyse(locked(layout), rows)["outcomes"][0]
+                self.assertEqual(outcome["status"], "unavailable")
+                self.assertEqual(outcome["unavailable_reason"], "Only 1 animal per group. At least 2 needed.")
+                self.assertIn(outcome["unavailable_reason"], outcome["tests"][0]["text"])
+                if layout == "two_group":
+                    self.assertIsNone(outcome["tests"][1]["p"])
+                    self.assertIn("Tied measurements need at least 2 animals per group", outcome["tests"][1]["text"])
+                repeated_values = rows + [measured(group, 2, 10) for group in groups]
+                outcome = analyse(locked(layout), repeated_values)["outcomes"][0]
+                self.assertIn("variation. Check the measurements for repeats or rounding.", outcome["unavailable_reason"])
+
+    def test_assay_presence_uses_file_kinds_even_when_no_rows_match_an_outcome(self):
+        design = locked(outcomes={"EF": "continuous", "Gene": "qpcr", "Protein": "western"})
+        rows = [measured(group, i, value) for group in ARMS[:2] for i, value in enumerate([9, 10])]
+        data = {"data_kind": "synthetic", "rows": rows, "files": [{"kind": "continuous"}, {"kind": "qpcr"}]}
+        _, gene, protein = lab_analysis.analyse(design, data)["outcomes"]
+        self.assertTrue(gene["assay_uploaded"])
+        self.assertIn("Include rows mapped", gene["unavailable_reason"])
+        self.assertFalse(protein["assay_uploaded"])
+        self.assertNotIn("unavailable_reason", protein)
+        self.assertEqual(protein["tests"], [])
+
     def test_welch_and_exact_tied_permutation_match_reference(self):
         rows = [measured(group, i, value) for group, sample in zip(ARMS, ([1, 2, 2, 4, 4], [4, 7, 8, 9, 10]))
                 for i, value in enumerate(sample)]

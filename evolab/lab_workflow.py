@@ -67,11 +67,20 @@ def state(store, project):
         return {"version": None, "datasets": [], "runs": [], "virtual": None}
     simulation = design_workflow.simulation_state(store, project).get("last_run")
     available = simulation and simulation.get("cohort_count") and not simulation.get("sources_changed")
+    def newest_first(catalogue):
+        return sorted(reversed(_catalogue(project, catalogue, version)), key=lambda item: item["created"], reverse=True)
+
+    datasets = newest_first("lab_datasets")
+    by_id = {item["id"]: item for item in datasets}
+    runs = []
+    for item in newest_first("lab_runs"):
+        dataset = by_id.get(item.get("dataset_id"), {})
+        runs.append({**item, "files": dataset.get("files", []), "row_count": dataset.get("row_count")})
     return {
         "version": {"version": version["version"], "fingerprint": version["fingerprint"],
                     "title": version["design"]["title"], "fields": lab_data.describe(version)},
-        "datasets": _catalogue(project, "lab_datasets", version),
-        "runs": _catalogue(project, "lab_runs", version),
+        "datasets": datasets,
+        "runs": runs,
         "virtual": {"id": simulation["id"], "outcome": simulation["endpoint"]} if available else None,
     }
 
@@ -398,10 +407,24 @@ def result_view(store, project, identifier):
 
     _, result = _get(store, project, "runs", "lab_runs", identifier)
     public = {key: value for key, value in result.items() if key not in ("measurements", "checked")}
-    public["outcomes"] = [
-        {**outcome, "fold_change_readout": readout} if (readout := lab_analysis.qpcr_readout(outcome)) else outcome
-        for outcome in result["outcomes"]
-    ]
+    uploaded = None
+    if any("assay_uploaded" not in outcome for outcome in result["outcomes"]):
+        try:
+            _, dataset = _get(store, project, "datasets", "lab_datasets", result.get("dataset_id"))
+        except FileNotFoundError:
+            pass  # The run is still readable even if its source files are unavailable.
+        else:
+            uploaded = lab_analysis.uploaded_assays(dataset)
+    public["outcomes"] = []
+    for outcome in result["outcomes"]:
+        view = dict(outcome)
+        if uploaded is not None and "assay_uploaded" not in outcome:
+            view["assay_uploaded"] = outcome["assay"] in uploaded
+        if "unavailable_reason" not in outcome and (reason := lab_analysis.outcome_unavailable_reason(view)):
+            view["unavailable_reason"] = reason
+        if readout := lab_analysis.qpcr_readout(view):
+            view["fold_change_readout"] = readout
+        public["outcomes"].append(view)
     public["comparisons"] = [{key: value for key, value in entry.items() if key != "measurement"}
                              for entry in result["comparisons"]]
     public["calibration"] = virtual_mouse.calibrated_context(store.root)

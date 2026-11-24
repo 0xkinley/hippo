@@ -1,6 +1,6 @@
 """Local published event counts and researcher-checked comparison matches."""
 
-from . import clinical_design, clinical_power, experiment_design, lifecycle, study_types, trial_results
+from . import clinical_design, clinical_power, clinical_schema, experiment_design, lifecycle, study_types, trial_results
 from .storage import file_lock, utc_now, write_json
 
 
@@ -67,9 +67,13 @@ def _matches(project, locked, rates):
 def state(store, project):
     locked = _locked(project)
     rates = catalog(store, project)
+    protocol = None
+    if locked:
+        fields = locked["protocol"]
+        protocol = {key: fields[key] for key in ("exposure", "comparison", "outcome", "outcome_window")}
+        protocol["group_labels"] = clinical_schema.group_labels(fields)
     return {"rates": rates, "matches": _matches(project, locked, rates),
-            "fingerprint": locked["fingerprint"] if locked else None,
-            "protocol": {field: locked["protocol"][field] for field in ("exposure", "comparison", "outcome", "outcome_window")} if locked else None}
+            "fingerprint": locked["fingerprint"] if locked else None, "protocol": protocol}
 
 
 def save_match(store, identifier, payload):
