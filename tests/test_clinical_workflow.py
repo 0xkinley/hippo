@@ -24,7 +24,7 @@ class ClinicalWorkflowHTTPTests(unittest.TestCase):
         with patch.object(server, "ThreadingHTTPServer") as http, patch("builtins.print"):
             server.serve(self.store, 8765, hosting_options={"env": {}})
         self.handler = http.call_args.args[1]
-        for target in ("evolab.openai_review._send", "evolab.ai_planner._request", "urllib.request.urlopen"):
+        for target in ("evolab.ai_gateway._transport", "urllib.request.urlopen"):
             guard = patch(target, side_effect=AssertionError("The chart-review workflow opened an outbound connection"))
             transport = guard.start()
             self.addCleanup(guard.stop)

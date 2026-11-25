@@ -8,7 +8,7 @@ from evolab import evidence, opportunity_plan
 
 RECORD = {"pmid": "11", "title": "Plant extract in mice", "digest": "abc", "lab": "Unit A",
           "abstract": ["The experiment included 24 mice. After one week mass increased in extract-treated mice relative to vehicle."]}
-FINDING = {"species": "mouse", "intervention": "extract", "comparator": "vehicle", "endpoint": "mass",
+FINDING = {"species": "mouse", "cell_system": "", "intervention": "extract", "comparator": "vehicle", "endpoint": "mass",
            "time_point": "one week", "direction": "increase", "quote": RECORD["abstract"][0].split(". ")[1]}
 OUTPUT = {"species": "mouse", "strain": "", "sex": "", "age": "", "model": "", "n": 24,
           "key_numbers": ["24 mice"], "confidence": "medium", "findings": [FINDING]}

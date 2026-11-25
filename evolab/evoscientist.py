@@ -2,12 +2,13 @@
 
 import json
 import re
-import subprocess
-import sys
+import os
 import time
+from contextlib import nullcontext
 from dataclasses import asdict
 from urllib.parse import urlsplit
 
+from . import ai_gateway
 from .protocol import BASELINE, SOURCES, neighboring_configs
 
 DEFAULT_MODEL = "qwen3:4b"
@@ -57,23 +58,32 @@ def generate_code(connection, objective, source, deadline, repair=None):
     return run_model({**connection, "objective": objective, "kind": "estimator", "repair": repair}, source, deadline)
 
 
+def require_developer():
+    if os.getenv("EVOLAB_DEV") != "1" or os.getenv("EVOLAB_TRUST_CF_ACCESS") == "1":
+        raise ValueError("This adapter is restricted to developer workspaces.")
+
+
 def run_model(request, source, deadline):
     remaining = deadline - time.time()
     if remaining <= 0:
         raise RuntimeError("The project budget expired before EvoScientist could respond.")
-    try:
-        process = subprocess.run(
-            [sys.executable, "-B", "-s", "-m", "evolab.evoscientist"],
-            cwd=source, input=json.dumps({**request, "timeout": remaining}), capture_output=True, text=True,
-            env={"LANGSMITH_TRACING": "false", "LANGCHAIN_TRACING_V2": "false"},
-            timeout=remaining, check=False,
-        )
-    except subprocess.TimeoutExpired as error:
-        raise RuntimeError("EvoScientist exceeded the project wall-clock budget.") from error
-    if process.returncode:
-        error = process.stderr.strip().splitlines()
-        raise RuntimeError(error[-1] if error else "EvoScientist could not complete its request.")
-    return json.loads(process.stdout)
+    require_developer()
+    configured = ai_gateway.status()
+    if (not configured["available"] or configured.get("provider") != "ollama"
+            or request["model"] != configured["model"] or
+            request["url"] != os.getenv("EVOLAB_OLLAMA_URL", DEFAULT_URL).rstrip("/")):
+        raise ValueError("Select the developer provider, model and endpoint configured for this workspace.")
+    # The CLI supplies the same trusted project layout as the dashboard.
+    project = source.parent
+    local = nullcontext()
+    if ai_gateway.current_scope() is None:
+        if project.parent.name == "projects" and re.fullmatch(r"[a-f0-9]{12}", project.name):
+            local = ai_gateway.scope(project.parent.parent, project.name, "local", project_kind="projects")
+        else:
+            # Explicit developer benchmark/profiling jobs may use arbitrary output directories.
+            local = ai_gateway.scope(project, user="local")
+    with local:
+        return invoke({**request, "timeout": remaining})
 
 
 def parse_hypotheses(text, count, choices):
@@ -101,43 +111,17 @@ def parse_hypotheses(text, count, choices):
 def model_response(request, role, prompt, schema, parse, max_tokens):
     from importlib.metadata import version
 
-    from EvoScientist import get_chat_model
     from EvoScientist.prompts import EVOSCIENTIST_IDENTITY
 
-    system = EVOSCIENTIST_IDENTITY + f"\nFor this call your only role is {role}. You have no tools."
-    model = get_chat_model(
-        model=request["model"], provider="ollama", base_url=request["url"],
-        client_kwargs={"timeout": request["timeout"], "trust_env": False},
-        reasoning=False, temperature=0.1, num_predict=max_tokens, num_ctx=4096,
-    )
     start = time.monotonic()
-    messages = [("system", system), ("human", prompt)]
-    completion = model.bind(format=schema) if schema is not None else model
-    model_usage = []
-    for attempt in range(1, 3):
-        response = completion.invoke(messages)
-        metadata = response.response_metadata
-        model_usage.append({key: metadata[key] for key in (
-            "prompt_eval_count", "prompt_eval_cached_count", "eval_count", "prompt_eval_duration",
-            "eval_duration", "load_duration", "total_duration",
-        ) if key in metadata})
-        text = response.content
-        try:
-            if not isinstance(text, str):
-                raise ValueError("EvoScientist did not return textual JSON.")
-            parsed = parse(text)
-        except (SyntaxError, ValueError) as error:
-            if attempt == 2:
-                raise ValueError(f"EvoScientist returned invalid {role} output: {error}") from error
-            retry_format = "a fresh JSON object" if schema is not None else "one complete Python module"
-            messages.append(("human", f"Return {retry_format} and fix the contract error: {error}"))
-        else:
-            return {
-                "source": "EvoScientist", "version": version("EvoScientist"), "provider": "ollama",
-                "model": metadata.get("model") or request["model"],
-                "seconds": time.monotonic() - start, "attempts": attempt, "messages": messages,
-                "response": text, "model_usage": model_usage, **parsed,
-            }
+    instructions = EVOSCIENTIST_IDENTITY + f"\nFor this call your role is {role}.\n" + prompt
+    parts = [{"class": "user_text", "text": request["objective"]}]
+    usage = {}
+    data, model = ai_gateway.complete(role, parts, schema=schema, instructions=instructions, timeout=request["timeout"],
+                                      max_output_tokens=max_tokens, usage=usage)
+    text = json.dumps(data)
+    return {"source": "EvoScientist", "version": version("EvoScientist"), "provider": "ollama", "model": model,
+            "seconds": time.monotonic() - start, "attempts": 1, "response": text, "model_usage": [usage], **parse(text)}
 
 
 def invoke(request):
@@ -169,7 +153,6 @@ def invoke(request):
     prompt = (
         "EvoLab studies 8 × 8 UCI handwritten digits. Its baseline is nearest centroid "
         "on raw pixel intensities, and it selects by mean validation accuracy over three fixed seeds. "
-        f"Project objective: {request['objective']}\n"
         f"Select exactly {count} distinct interventions below. Each changes one baseline setting. "
         "For each, predict how the change will affect validation accuracy and give a brief mechanism. "
         "Return the requested JSON object. Avoid claiming measured results or using external citations.\n"
@@ -232,16 +215,6 @@ def invoke_estimator(request):
         + json.dumps(options, indent=2)
     )
     if repair := request.get("repair"):
-        prompt += (
-            "\nRepair these failures on synthetic data.\n" + "\n".join(repair["failures"])
-            + "\nPrior JSON: " + repair["response"]
-        )
+        prior_choices = parse_estimator(repair["response"])["kernel_choices"]
+        prompt += "\nThe following choices failed the synthetic contract checks. Revise them.\n" + json.dumps(prior_choices)
     return model_response(request, "experiment code generation", prompt, schema, parse_estimator, 256)
-
-
-if __name__ == "__main__":
-    try:
-        json.dump(invoke(json.load(sys.stdin)), sys.stdout, allow_nan=False)
-    except Exception as error:
-        print(f"EvoScientist generation failed: {error}", file=sys.stderr)
-        raise SystemExit(1) from error

@@ -41,7 +41,7 @@ class DataSourceTests(unittest.TestCase):
 
     def test_ai_suggestions_are_limited_to_the_catalog(self):
         def model(method, url, body, timeout):
-            self.assertNotIn("http", body["messages"][0]["content"].split("researcher asks:")[0])
+            self.assertNotIn("http", body["messages"][-1]["content"].split("researcher asks:")[0])
             return {"message": {"content": json.dumps({"picks": [{"id": 999, "why": "made up"}, {"id": 42972, "why": "kidney"}]})}}
         self.assertEqual([pick["id"] for pick in datasources.ai_suggest("kidney disease", send=model)], [42972])
 

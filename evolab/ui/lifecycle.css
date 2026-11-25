@@ -580,3 +580,4 @@ button.lc-intake-card:is(:hover,:focus-visible) { background:var(--soft); }
 @media(prefers-reduced-motion:reduce) {
   .lc-map-current .lc-sticker,.lc-stamp-in { animation:none; }
 }
+.privacy-hash { overflow-wrap: anywhere; }

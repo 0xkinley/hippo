@@ -157,12 +157,14 @@ def _observed_time(value):
 
 
 def confirm(store, project, payload):
-    from . import lab_data
+    from . import ai_gateway, lab_data
 
     version = _required_version(store, project, payload.get("fingerprint"))
     kind = _kind(payload.get("data_kind"), practice=project.get("demo") is True)
+    identifiers, search_values = set(), set()
     dataset = lab_data.confirm(version, _sources(payload), kind, payload.get("digest"), payload.get("acknowledged", []),
-                               kit_lookup=_kit_upload_lookup(store, project, version))
+                               kit_lookup=_kit_upload_lookup(store, project, version), identifiers=identifiers,
+                               search_values=search_values)
     observed = _observed_time(payload.get("observed_at")) if kind == "real" else None
     identifier = virtual_mouse._key([dataset["digest"], observed])[:16]
     path = _path(store, project, kind, "datasets", identifier)
@@ -171,7 +173,10 @@ def confirm(store, project, payload):
         _required_version(store, current, version["fingerprint"])
         records = current.setdefault("lab_datasets", [])
         existing = next((record for record in records if record["id"] == identifier), None)
+        ai_gateway.save_canaries(store.root, project["id"], identifiers, search_values=search_values, dataset_id=identifier)
+        current["last_lab_upload"] = identifier
         if existing:
+            write_json(_folder(store, project) / "project.json", current)
             return existing
         meta = {"id": identifier, "created": utc_now(), "fingerprint": version["fingerprint"],
                 "data_kind": kind, "files": [item["filename"] for item in dataset["files"]],

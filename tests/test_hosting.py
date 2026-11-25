@@ -1,5 +1,6 @@
 import io
 import json
+import os
 import tempfile
 import threading
 import time
@@ -284,6 +285,14 @@ class HostingTests(unittest.TestCase):
         self.assertEqual(request(path, token=second), (200, []))
         self.assertEqual(request(path + "/" + project["id"], token=second)[0], 404)
         project_path = path + "/" + project["id"]
+        self.assertEqual(request(project_path + "/ai-log", token=first), (200, []))
+        self.assertEqual(request(project_path + "/ai-log", token=second)[0], 404)
+        with patch.dict(os.environ, {"EVOLAB_OWNER_EMAILS": ALICE}):
+            self.assertTrue(request("/api/privacy", token=first)[1]["ai_usage_available"])
+            self.assertFalse(request("/api/privacy", token=second)[1]["ai_usage_available"])
+            self.assertEqual(request("/api/owner/ai-usage", token=first), (200, []))
+            self.assertEqual(request("/api/owner/ai-usage", token=second,
+                                     headers=(("Cf-Access-Authenticated-User-Email", ALICE),))[0], 403)
         self.assertEqual(request(project_path + "/write", token=second)[0], 404)
         self.assertEqual(request(project_path + "/write", token=first)[0], 200)
         self.assertEqual(request(project_path + "/write/zenodo", {}, token=first)[0], 400)

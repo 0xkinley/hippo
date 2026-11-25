@@ -6,7 +6,7 @@ import os
 import re
 from urllib.parse import urlsplit
 
-from . import figures, lifecycle, manuscript, publish, study_types
+from . import egress, figures, lifecycle, manuscript, publish, study_types
 from .run_kit_artifacts import _archive, _docx
 from .storage import file_lock, read_json, utc_now, write_json
 
@@ -80,8 +80,11 @@ def _word(draft, sections, assets):
                  figures=assets, manuscript=True)
 
 
-def _files(draft, analysis):
-    sections, assets = _sections(draft), _assets(draft, analysis)
+def _files(draft, analysis, *, include_figures=True):
+    sections = _sections(draft)
+    assets = _assets(draft, analysis) if include_figures else []
+    if not include_figures:
+        sections = [(title, text) for title, text in sections if title != "Figures"]
     key, checklist = _checklist(draft)
     files = [("paper.md", _markdown(draft, sections, assets).encode()),
              ("paper.docx", _word(draft, sections, assets)),
@@ -144,7 +147,7 @@ def _zenodo_link(value, base, prefix):
 
 
 def zenodo_draft(store, project, payload, *, env=None, send=None):
-    """Only the explicitly reviewed aggregate files are uploaded to a private deposit."""
+    """Deposit the accepted text, checklist and citation. Author figures can show individual measurements."""
     if lifecycle.load(store, project["id"]).get("study_type") == study_types.CLINICAL:
         raise ValueError("Chart-review manuscripts can be downloaded for local author review.")
     if payload.get("confirm_release") is not True:
@@ -158,10 +161,12 @@ def zenodo_draft(store, project, payload, *, env=None, send=None):
     folder = lifecycle.project_dir(store, project["id"]) / "write"
     path = folder / f"zenodo-{draft['id']}-{draft['revision']}.json"
     metadata = _metadata(draft["title"], authors, license_id, abstract)
-    files = _archive(_files(draft, analysis))
-    with file_lock(folder / "write-zenodo.lock"):
+    files = _archive(_files(draft, analysis, include_figures=False))
+    with file_lock(folder / "write-zenodo.lock"), egress.confirmed_publication(base):
         if path.is_file():
             saved = read_json(path)
+            if saved.get("package_format") != "text-only-v1":
+                raise ValueError("An earlier Zenodo draft for this revision may contain individual measurement figures. Review its files on Zenodo before publishing.")
             if saved["metadata"] != metadata or saved["server"] != base:
                 raise ValueError("This revision already has a Zenodo draft with different metadata.")
             if saved.get("uploaded"):
@@ -175,7 +180,7 @@ def zenodo_draft(store, project, payload, *, env=None, send=None):
             doi = (deposit.get("metadata", {}).get("prereserve_doi") or {}).get("doi")
             if not isinstance(doi, str) or not re.fullmatch(r"10\.\d+/[^\s]{1,150}", doi):
                 doi = None
-            saved = {"server": base, "bucket": bucket, "metadata": metadata, "uploaded": False,
+            saved = {"package_format": "text-only-v1", "server": base, "bucket": bucket, "metadata": metadata, "uploaded": False,
                      "record": {"draft_url": url, "doi": doi, "published": False, "created": utc_now()}}
             write_json(path, saved)
         cff = publish.citation_document(draft["title"], authors, license_id, abstract, saved["record"]["doi"]).encode()

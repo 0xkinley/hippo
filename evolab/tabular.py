@@ -21,6 +21,7 @@ from pathlib import Path
 import numpy as np
 
 from . import agent, ai_planner, harmonize, reviewer
+from .public_errors import validation_message
 from .research import event
 from .storage import VIRTUAL_MOUSE_STAMP, read_json, reserve_write, sha256, utc_now, write_bytes, write_json
 from .tabular_models import auroc, score
@@ -287,7 +288,8 @@ def prior_knowledge(store, dataset_sha, target):
             if row.get("parent") == "baseline":
                 bucket = "helped" if row["accuracy"] > base + 0.002 else "hurt" if row["accuracy"] < base - 0.01 else None
                 if bucket:
-                    knowledge["notes"].append(f"{row['name']} {bucket} on development practice rows.")
+                    name = next((change[2] for change in CHANGES if change[0] == row["intervention"]), "Derived feature")
+                    knowledge["notes"].append(f"{name} {bucket} on development practice rows.")
                 if bucket and row["intervention"] not in knowledge[bucket]:
                     knowledge[bucket].append(row["intervention"])
         knowledge["leaks"] += [item["column"] for item in state["plan"].get("leakage", []) if item["column"] not in knowledge["leaks"]]
@@ -365,7 +367,8 @@ def draft_plan(store, payload):
     if payload.get("use_ai", True):
         ai = ai_planner.plan({
             "question": question, "target": target, "counts": {classes[label]: int((y == label).sum()) for label in range(len(classes))},
-            "columns": [column for column in columns.values() if column["name"] != target and column["kind"] in ("numeric", "category")],
+            "columns": [{key: column[key] for key in ("name", "kind", "missing")} for column in columns.values()
+                        if column["name"] != target and column["kind"] in ("numeric", "category")],
             "leakage": leaks,
         "timing_names": timing_names(columns, target), "memory": knowledge["notes"], "ideas": [ideas[key] for key in rule_order],
         }, send=AI_SEND)
@@ -395,7 +398,7 @@ def draft_plan(store, payload):
         "ai_code": bool(ai.get("used") and payload.get("use_agent", True) and payload.get("ai_code", True)),
         "success": "The locked winner must beat the baseline on the sealed final exam, with a 95% interval for the gain that stays above zero, "
                    "and must give identical predictions when re-run.",
-        "planner": (f"{ai['model']} running locally, checked by EvoLab's rules" if ai.get("used") else
+        "planner": (f"{ai['model']} via the AI gateway, checked by EvoLab's rules" if ai.get("used") else
                     "EvoLab rule-based planner" + (" using memory from earlier studies" if knowledge["studies"] else "")),
     }
     if basket:
@@ -521,7 +524,9 @@ def write_feature_step(store, state, plan, scored, parent, worker, stats, deadli
     """Ask the agent for feature code, check it in the sandbox, and register it. Returns (config, reason, feature)."""
     existing = state.setdefault("ai_features", [])
     event(store, state, "The agent is writing a new feature as code…")
-    draft = agent.write_feature({"question": plan["question"], "target": plan["target"], "stats": stats, "existing": existing,
+    safe_columns = [{"name": col["name"], "missing": col["missing"]} for col in stats
+                    if col["name"] in plan["features"]["columns"] and " = " not in col["name"]]
+    draft = agent.write_feature({"question": plan["question"], "target": plan["target"], "stats": safe_columns, "existing": existing,
                                  "seconds_left": deadline - time.time()}, send=CODE_SEND)
     report = check_feature(draft["code"], [column["name"] for column in stats], stats)
     feature = {"id": f"ai-{len(existing) + 1}", "name": draft["name"], "idea": draft["idea"], "code": draft["code"],
@@ -604,7 +609,7 @@ def search(store, state, plan, scored, seen, record, deadline, worker=None, stat
                 else:
                     config, reason = agent.check(proposal, scored, by_key, seen, make_config, counter)
             except (OSError, ValueError, KeyError, TypeError) as error:
-                config, reason = None, f"The agent didn't answer usefully ({error})."
+                config, reason = None, validation_message(error, "The AI agent could not propose a valid experiment.")
             if reason:
                 failures += 1
                 step["rejected"] = reason
@@ -651,7 +656,7 @@ def run(store, project_id):
         _run(store, state)
     except Exception as error:  # noqa: BLE001 - every failure is recorded on the study
         state["status"] = "failed"
-        event(store, state, f"Stopped: {error}", "error")
+        event(store, state, validation_message(error, "The prediction study stopped before it could finish."), "error")
 
 
 def paired_interval(metric, truth, candidate, baseline, class_ids):
@@ -704,7 +709,7 @@ def _run(store, state):
         try:
             matrix, value = measure(config)
         except TimeoutError as error:
-            event(store, state, str(error), "error")
+            event(store, state, validation_message(error, "The prediction trial exceeded its time limit."), "error")
             return None
         artifact = f"trials/{identifier}.json"
         write_json(project / artifact, {"id": identifier, "config": config, "parent": parent, "change": change,

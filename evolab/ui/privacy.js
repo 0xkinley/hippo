@@ -12,7 +12,8 @@ function privacyView(state, project) {
     '<p>' + (state.hosted ?
       "Projects, drafts, and feedback are stored on the server in your own workspace. The hosted pilot uses demo and public data." :
       "Projects, drafts, and feedback are stored in the EvoLab workspace on this computer.") + '</p>' +
-    '<p>EvoLab does not use uploads to train its AI models. When you choose a prediction study, its statistical model is fitted in your workspace. Review the source details before using evidence or AI tools.</p>' +
+    '<p>When you request AI help, Evo can share relevant research text, public sources and eligible summary results. ' +
+    'Lab and patient rows are excluded. Open “What Evo shared with AI” in a project to review its requests.</p>' +
     usage);
   const controls = [];
   if (project) {
@@ -27,7 +28,16 @@ function privacyView(state, project) {
       '<button class="secondary" type="submit">Delete all my data</button></form>');
   }
   const deletion = controls.length ? lcPanel("Data controls", '<div class="privacy-controls">' + controls.join("") + '</div>') : "";
-  return information + deletion;
+  const owner = state.ai_usage_available ? '<details class="lc-disclosure" data-owner-usage><summary>AI usage by day and account</summary>' +
+    '<div aria-live="polite"></div></details>' : '';
+  return information + owner + deletion;
+}
+
+function ownerUsageView(rows) {
+  if (!rows.length) return '<p>No AI usage has been recorded.</p>';
+  return '<ul class="lc-list">' + rows.map(row => '<li><strong>' + escapeHTML(row.day) + ' UTC</strong><p>Account hash ' +
+    '<code class="privacy-hash">' + escapeHTML(row.user_hash) + '</code></p><p>' + escapeHTML(row.calls) +
+    ' calls · estimated $' + escapeHTML(Number(row.estimated_cost_usd).toFixed(6)) + '</p></li>').join('') + '</ul>';
 }
 
 async function openPrivacy(id) {
@@ -43,6 +53,16 @@ async function openPrivacy(id) {
     if (!host.isConnected) return;
     status.textContent = "";
     host.querySelector("[data-privacy-view]").innerHTML = privacyView(state, project);
+    const usage = host.querySelector("[data-owner-usage]");
+    usage?.addEventListener("toggle", async () => {
+      if (!usage.open) return;
+      const details = usage.querySelector("div");
+      details.textContent = "Loading usage…";
+      try {
+        const rows = await api("/api/owner/ai-usage");
+        if (host.isConnected) details.innerHTML = ownerUsageView(rows);
+      } catch (problem) { if (host.isConnected) details.textContent = problem.message; }
+    });
     host.addEventListener("submit", async event => {
       const form = event.target.closest("[data-privacy-delete]");
       if (!form) return;

@@ -5,7 +5,8 @@ import textwrap
 from collections import defaultdict
 from itertools import combinations
 
-from . import openai_review
+from . import ai_gateway, openai_review
+from .public_errors import PublicValidationError, validation_message
 from .storage import file_lock, read_json, utc_now, write_json
 
 
@@ -96,8 +97,9 @@ def _from_passages(source, passages, send, on_retry=None):
     schema = _object({**SCHEMA["properties"],
                       "key_numbers": {"type": "array", "items": {"type": "integer", "enum": number_ids or [0]}},
                       "findings": {"type": "array", "items": finding}})
-    prompt = (PROMPT + "\nEligible IDs for key_numbers: " + str(number_ids) +
-              "\nNumbered title and abstract passages:\n" + "\n".join(f"[{i}] {s}" for i, s in passages.items()))
+    prompt = PROMPT + "\nEligible IDs for key_numbers: " + str(number_ids)
+    parts = [{"class": "public", "text": "Numbered title and abstract passages:\n" +
+              "\n".join(f"[{i}] {s}" for i, s in passages.items())}]
 
     def passage(i, allowed):
         if type(i) is not int or i not in allowed:
@@ -105,8 +107,8 @@ def _from_passages(source, passages, send, on_retry=None):
         return passages[i]
 
     for attempt in range(2):
-        data, model = openai_review.ask(prompt, schema, send)
         try:
+            data, model = openai_review.ask(parts, schema, send, purpose="Extract published evidence", instructions=prompt)
             if not isinstance(data, dict) or not isinstance(data.get("findings"), list) or not isinstance(data.get("key_numbers"), list):
                 raise ValueError("Return the specified fields, including lists of findings and numerical passage IDs.")
             numbers = [passage(i, number_ids) for i in data["key_numbers"]]
@@ -117,12 +119,20 @@ def _from_passages(source, passages, send, on_retry=None):
                 findings.append({**f, "quote": passage(f.get("quote"), passages)})
             resolved = {**data, "key_numbers": list(dict.fromkeys(numbers)), "findings": findings}
             return _validate(resolved, SCHEMA, source, "extraction"), model
+        except ai_gateway.GatewayRefused:
+            raise
         except ValueError as error:
+            message = validation_message(error, "Return the specified extraction fields and source passage IDs.")
+            if isinstance(error, ai_gateway.InvalidAIOutput):
+                if error.path[:1] == ("key_numbers",) or "quote" in error.path:
+                    message = "Choose a listed source passage ID for each quoted measurement."
+                elif error.path[:1] == ("findings",):
+                    message = "Each finding must contain the specified fields and its source passage ID."
             if attempt:
-                raise
+                raise PublicValidationError(message) from None
             if on_retry:
-                on_retry(str(error))
-            prompt += ("\nThe first extraction failed validation: " + str(error) +
+                on_retry(message)
+            prompt += ("\nThe first extraction failed validation: " + message +
                        " Return a fresh extraction. Copy terms with their original units and spelling and leave uncertain "
                        "details empty. Each finding needs a real passage ID. Use null for an ambiguous sample size.")
 
@@ -183,14 +193,14 @@ def _validate(value, schema, source, field):
     return value
 
 
-def extract_record(record, send=None, *, on_retry=None):
-    """An unsuccessful extraction leaves an editable, visibly incomplete row with its source."""
+def _source_record(record):
+    """Pin publication metadata for automated and researcher-entered extractions."""
     pmid = record["pmid"]
     if not isinstance(pmid, str) or not re.fullmatch(r"[0-9]+", pmid):
         raise ValueError("Expected a PubMed identifier.")
     abstract = " ".join(record.get("abstract") or [])
     base = {"pmid": pmid, "title": record["title"], "abstract": abstract, "digest": record["digest"],
-            "lab": record.get("lab", ""), "extracted_at": utc_now()}
+            "lab": record.get("lab", "")}
     labels = {t for t in record.get("types") or [] if isinstance(t, str)}
     base["publication_types"] = sorted(labels)
     base["publication_updates"] = [
@@ -200,6 +210,35 @@ def extract_record(record, send=None, *, on_retry=None):
     flagged = sorted(labels & {"Duplicate Publication", "Retracted Publication", "Retraction of Publication"})
     if flagged:
         base["publication_flags"] = flagged
+    return base
+
+
+def _pending(base, reason):
+    return {**base, "status": "needs attention", "by": "unverified", "reason": reason,
+            "species": "unclear", "strain": "", "sex": "", "age": "", "model": "", "n": None,
+            "key_numbers": [], "confidence": "low", "findings": []}
+
+
+def prepare_manual(folder, records):
+    """Make source-only entries for the editor, preserving existing checked and incomplete work."""
+    with file_lock(folder / "evidence.lock", blocking=True):
+        rows = {row["pmid"]: row for row in load_rows(folder)}
+        changed = False
+        for record in records:
+            pmid = record["pmid"]
+            if rows.get(pmid, {}).get("digest") == record["digest"]:
+                continue
+            row = _pending(_source_record(record), "Awaiting researcher extraction. Review the abstract and enter the findings.")
+            rows[pmid] = {**row, "awaiting_manual": True}
+            changed = True
+        if changed:
+            write_json(folder / "evidence.json", {"rows": list(rows.values())})
+
+
+def extract_record(record, send=None, *, on_retry=None):
+    """An unsuccessful extraction leaves an editable, visibly incomplete row with its source."""
+    base = {**_source_record(record), "extracted_at": utc_now()}
+    abstract = base["abstract"]
     source = base["title"] + "\n" + abstract
     try:
         if not abstract.strip():
@@ -207,10 +246,10 @@ def extract_record(record, send=None, *, on_retry=None):
         fields, model = _from_passages(source, _passages(base["title"], abstract), send, on_retry)
         return {**base, **fields, "producer": "EvoLab extraction", "n_context": _n_context(source, fields["n"]),
                 "status": "extracted", "by": openai_review.by(model)}
+    except ai_gateway.GatewayRefused as error:
+        return {**_pending(base, str(error)), "ai_refusal": error.rule}
     except (ValueError, TypeError, OSError, KeyError, AttributeError) as error:
-        return {**base, "status": "needs attention", "by": "unverified", "reason": str(error)[:320],
-                "species": "unclear", "strain": "", "sex": "", "age": "", "model": "", "n": None,
-                "key_numbers": [], "confidence": "low", "findings": []}
+        return _pending(base, validation_message(error, "Evidence extraction could not finish. Review the source or retry."))
 
 
 def load_rows(folder):
@@ -277,7 +316,8 @@ def correct(folder, pmid, edits, expected_digest=None):
             row["original_by"] = row["by"] if usable(row) else "unverified"
         row.update(validated, by="checked by researcher", producer="EvoLab researcher edit", status="checked", checked_at=utc_now(),
                    n_context=_n_context(row["title"] + "\n" + row["abstract"], validated["n"]))
-        row.pop("reason", None)
+        for flag in ("reason", "ai_refusal", "awaiting_manual"):
+            row.pop(flag, None)
         write_json(folder / "evidence.json", {"rows": rows})
         return row
 

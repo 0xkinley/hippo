@@ -8,9 +8,11 @@ import logging
 import math
 import re
 import secrets
+from contextvars import copy_context
 import threading
 
 from . import experiment_design, lifecycle, project_agent, study_types
+from .public_errors import validation_message
 from .storage import VIRTUAL_MOUSE_STAMP, file_lock, read_json, utc_now, write_bytes, write_json
 
 LAB_STEPS = (
@@ -183,7 +185,7 @@ def _step_by_id(run, identifier):
 
 
 def _launch(store, project, folder, version, run, owner, selected=None):
-    worker = threading.Thread(target=_worker, args=(store, project, folder, version, run["id"], owner, selected),
+    worker = threading.Thread(target=copy_context().run, args=(_worker, store, project, folder, version, run["id"], owner, selected),
                               name=f"run-kit-{run['id']}", daemon=True)
     worker.start()
 
@@ -558,9 +560,9 @@ def _work_step(store, project, folder, version, identifier, step_id):
     try:
         output, files = _tools(store, project, version, run, step_id, stopped)
     except ValueError as problem:
-        error = str(problem) or "The tool could not use these inputs."
+        error = validation_message(problem, "The tool could not use these inputs.")
     except Exception:
-        LOG.exception("Run-kit tool failed: %s", step_id)
+        LOG.error("Run-kit tool failed: %s", step_id)
         error = "The tool could not finish. Retry this step."
     with file_lock(state_lock, blocking=True):
         run = _read(folder, identifier)
@@ -575,8 +577,8 @@ def _work_step(store, project, folder, version, identifier, step_id):
                     write_bytes(_run_file(folder, identifier).parent / "files" / filename, raw)
                 output["files"] = [{"filename": name, "label": _file_label(name)} for name in files]
             except (OSError, ValueError):
-                LOG.exception("Could not save run-kit output: %s", step_id)
-                error = "The output could not be saved locally. Check available storage and retry."
+                LOG.error("Could not save run-kit output: %s", step_id)
+                error = "The output could not be saved to the workspace. Check available storage and retry."
         status = "failed" if error else "needs approval" if step_id == "ethics" else "done"
         step.update(status=status, finished=utc_now(), outputs={} if error else output, error=error)
         _note(store, project, run, step, error or output["summary"])
@@ -604,4 +606,4 @@ def _worker(store, project, folder, version, identifier, owner, selected=None):
                     run.update(status=_finish(run), message=None)
                     _save(folder, run)
         except Exception:
-            LOG.exception("Run kit could not finish")
+            LOG.error("Run kit could not finish")

@@ -82,7 +82,7 @@ class ScreeningTests(unittest.TestCase):
 
     def test_ai_screening_is_labelled_cannot_include_without_abstract_and_cites_only_included(self):
         def model(method, url, body, timeout):
-            prompt = body["messages"][0]["content"]
+            prompt = body["messages"][-1]["content"]
             if "Write up to 4 short findings" in prompt:
                 reply = {"points": [{"title": "Protective in mice", "text": "One mouse study.", "pmids": ["1", "2", "999"]}],
                          "gaps": ["No human trial."]}
@@ -98,7 +98,7 @@ class ScreeningTests(unittest.TestCase):
         self.assertEqual(status, {"1": "included", "2": "excluded", "3": "uncertain"})
         self.assertEqual(view["summary"][0]["pmids"], ["1"])
         self.assertEqual(view["gaps"], ["No human trial."])
-        self.assertTrue(all("local AI" in by for by in view["screened_by"]))
+        self.assertTrue(all("(AI," in by for by in view["screened_by"]))
         self.assertIn("check before citing", view["summary_by"])
         self.assertEqual(next(row for row in view["rows"] if row["pmid"] == "1")["population"], "animal")
 

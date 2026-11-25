@@ -10,7 +10,7 @@ from pathlib import PurePosixPath
 from unicodedata import normalize
 from zipfile import BadZipFile, ZipFile
 
-from . import experiment_design, harmonize, virtual_mouse
+from . import data_policy, experiment_design, harmonize, virtual_mouse
 from .spreadsheet import csv_cell as _spreadsheet_text
 from .storage import VIRTUAL_MOUSE_STAMP
 
@@ -485,7 +485,7 @@ def _kit_file(schema, match, file, kit_lookup, issues):
     return None
 
 
-def inspect(version, sources, data_kind, *, kit_lookup=None):
+def inspect(version, sources, data_kind, *, kit_lookup=None, identifiers=None, search_values=None):
     """Return a complete, replayable preview without touching storage."""
     if data_kind not in DATA_KINDS:
         raise ValueError("Choose whether the measurements are real or synthetic.")
@@ -526,6 +526,14 @@ def inspect(version, sources, data_kind, *, kit_lookup=None):
         else:
             raise ValueError("Choose a .csv, .tsv, or .xlsx measurement file.")
         mapping = _mapping(source.get("mapping"), schema, kind, header)
+        if search_values is not None:
+            search_values.update(cell.strip() for _, row in table for cell in row if cell.strip())
+        if identifiers is not None:
+            # Include unmapped identifier columns as well as any column mapped to Animal ID.
+            id_columns = [i for i, name in enumerate(header)
+                          if name == mapping["columns"].get("animal_id") or
+                          data_policy.identifier_column(name)]
+            identifiers.update(row[i].strip() for _, row in table for i in id_columns if row[i].strip())
         file = {"filename": filename, "kind": kind, "sha256": hashlib.sha256(data).hexdigest(), "sheet": selected,
                 "sheets": sheets, "columns": header, "mapping": mapping}
         kit = _kit_file(schema, kit_match, file, kit_lookup, issues) if kit_match else None
@@ -553,9 +561,10 @@ def inspect(version, sources, data_kind, *, kit_lookup=None):
     return result
 
 
-def confirm(version, sources, data_kind, digest, acknowledged, *, kit_lookup=None):
+def confirm(version, sources, data_kind, digest, acknowledged, *, kit_lookup=None, identifiers=None, search_values=None):
     """Recheck the exact inputs of the preview before allowing a save."""
-    dataset = inspect(version, sources, data_kind, kit_lookup=kit_lookup)
+    dataset = inspect(version, sources, data_kind, kit_lookup=kit_lookup, identifiers=identifiers,
+                      search_values=search_values)
     if dataset["digest"] != digest:
         raise ValueError("The design, file or mapping changed. Preview and review the upload again.")
     if any(issue["severity"] == "error" for issue in dataset["issues"]):

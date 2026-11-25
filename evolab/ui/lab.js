@@ -511,7 +511,9 @@ async function openLabStage(p, live) {
     const {version, virtual} = state;
     workspace.innerHTML = '<p class="lab-design-reference">Locked design ' + version.version + ' · ' +
       escapeHTML(version.title) + '</p>' +
-      labImport(base, version, drafts, preview, kind, observedAt, acknowledged, dirty) +
+      (state.can_upload === true ? labImport(base, version, drafts, preview, kind, observedAt, acknowledged, dirty) :
+        lcPanel("Lab measurements", '<p>Use demo or public data in this pilot. Lab file uploads are closed.</p>' +
+          '<a class="secondary" href="#tour">Open the practice tour</a>')) +
       labSaved(state) + labResult(base, result, p.id) +
       (virtual ? lcPanel("Preview a figure with virtual data", labStamp("simulated") +
         '<p>These points come from the saved virtual cohort.</p>' +
@@ -560,6 +562,7 @@ async function openLabStage(p, live) {
   }
 
   function uploadPayload() {
+    if (state.can_upload !== true) throw new Error("Lab file uploads are closed in this pilot.");
     if (!kind) throw new Error("Choose observed lab data or synthetic practice data.");
     if (!drafts.length) throw new Error("Choose a CSV, TSV or Excel measurement file.");
     if (drafts.some(file => !file.kind)) throw new Error("Choose a measurement type for each file.");

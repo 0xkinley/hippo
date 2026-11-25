@@ -35,7 +35,6 @@ let publications = {};
 let memoryFilter = "all";
 let authorsDraft = [{name: "", affiliation: "", orcid: ""}];
 let licenseDraft = "cc-by-4.0";
-let dataTermsConfirmed = false;
 let publishBusy = false;
 
 function escapeHTML(value) {
@@ -72,9 +71,10 @@ function noticeText(message) {
 }
 
 async function api(path, payload) {
+  const owner = payload?.research_project || (researchDialog.open ? datasetProjectId : null);
   const response = await fetch(path, payload === undefined ? {} : {
     method: "POST",
-    headers: {"Content-Type": "application/json", "X-EvoLab-Async": "1"},
+    headers: {"Content-Type": "application/json", "X-EvoLab-Async": "1", ...(owner ? {"X-EvoLab-Project": owner} : {})},
     body: JSON.stringify(payload),
   });
   const data = await response.json();
@@ -399,12 +399,12 @@ function evidence() {
   if (project.hypothesis_generation) {
     const generation = project.hypothesis_generation;
     files.push([generation.artifact, "Live hypotheses",
-      generation.count + " EvoScientist proposals from " + generation.model + ", with the model prompt and response."]);
+      generation.count + " EvoScientist proposals from " + generation.model + ", with validated interventions."]);
   }
   if (project.code_generation) {
     const generation = project.code_generation;
     files.push([generation.source_file, "Generated estimator", "Python used by candidate trials and verification replay."]);
-    files.push([generation.artifact, "Code generation evidence", "EvoScientist model, prompt, and response."]);
+    files.push([generation.artifact, "Code generation evidence", "Model choices and synthetic validation results."]);
   }
   if (project.workflow) files.push(["workflow.json", "Workflow evaluation", "Development and held-out comparisons."]);
   return '<header class="intro"><h1>Evidence</h1><p>Inspect the results and download the files needed to reproduce them.</p></header>' +
@@ -809,12 +809,12 @@ function libraryView() {
   const reviews = saved.map(item => '<li><a href="#review/' + encodeURIComponent(item.id) + '">' +
     escapeHTML(item.question) + '</a></li>').join("");
   return '<header class="home-head"><h1 class="section-title">Find your <em>sources.</em></h1>' +
-    '<p class="section-sub">Open evidence from your projects, saved reviews and datasets on this computer.</p></header>' +
+    '<p class="section-sub">Open evidence from your projects, saved reviews and datasets in your workspace.</p></header>' +
     '<div class="library-grid"><section class="panel library-card"><h2>Project evidence</h2>' +
     (evidence ? '<ul class="library-list">' + evidence + '</ul>' : '<p>Confirm a question in Ask to open its evidence in Know.</p>') +
     '</section><section class="panel library-card"><h2>Saved reviews</h2>' +
     (reviews ? '<ul class="library-list">' + reviews + '</ul>' : '<p>Standalone literature reviews will appear here.</p>') +
-    '</section><section class="panel library-card"><h2>Local datasets</h2>' +
+    '</section><section class="panel library-card"><h2>Workspace datasets</h2>' +
     '<div id="library-datasets" aria-live="polite"></div></section></div>';
 }
 
@@ -825,7 +825,7 @@ async function loadLibraryDatasets() {
     const sources = await api("/api/research/sources");
     if (!target.isConnected) return;
     target.innerHTML = sources.length ? '<ul class="library-list">' + sources.map(source =>
-      '<li>' + escapeHTML(source.name) + '</li>').join("") + '</ul>' : '<p>No datasets have been saved on this computer yet.</p>';
+      '<li>' + escapeHTML(source.name) + '</li>').join("") + '</ul>' : '<p>No datasets have been saved in your workspace yet.</p>';
   } catch {
     if (target.isConnected) target.innerHTML = '<p role="alert">Saved datasets could not load.</p>' +
       '<button type="button" class="secondary" data-action="library-retry">Try again</button>';
@@ -1078,7 +1078,7 @@ function scientistView() {
   const rejected = promotions.filter(item => item.status && item.status !== "promoted");
   return introCard() + '<section class="hero scientist-hero"><div class="stickers" aria-hidden="true"><span class="sticker">' + counts.verified_findings +
     ' verified findings</span><span class="sticker">' + counts.honest_nulls + ' honest nulls</span><span class="sticker">v' +
-    (Object.keys(versions).indexOf(active) + 1) + " · " + escapeHTML(active) + '</span></div><div class="eyebrow">the scientist · self-improving · runs locally</div>' +
+    (Object.keys(versions).indexOf(active) + 1) + " · " + escapeHTML(active) + '</span></div><div class="eyebrow">the scientist · verified research</div>' +
     '<h1>a scientist that <span class="hl">levels up.</span></h1><p>' + counts.studies + " studies so far. It remembers what replayed, " +
     "forgets nothing it got wrong, and only upgrades its own workflow when the upgrade wins on tasks it has never seen.</p>" +
     '<div class="hero-actions"><button class="primary" type="button" data-action="new">＋ start a study</button>' +
@@ -1162,10 +1162,9 @@ function publishView() {
     (draft ? "<p>Draft deposit created on <strong>" + escapeHTML(draft.server.replace("https://", "")) + "</strong> with reserved DOI <span class=\"doi\">" +
       escapeHTML(draft.doi || "pending") + '</span>.</p><p>Nothing is public yet. Open the draft, check the files and metadata, and press <strong>Publish</strong> on Zenodo. That is when the DOI goes live.</p>' +
       '<div class="split-line"><a class="primary" href="' + escapeHTML(draft.draft_url) + '" target="_blank" rel="noopener">review on Zenodo ↗</a></div>' :
+      (info.patient_data || (project.kind || "digits") !== "digits") ? "<p>Download this evidence package for author review. It can contain individual predictions.</p>" :
       zenodo.configured ? "<p>EvoLab will create an <strong>unpublished draft</strong> on <strong>" + escapeHTML(zenodo.server.replace("https://", "")) +
         "</strong>" + (zenodo.server.includes("sandbox") ? " (the test server; DOIs there are not real)" : "") + ", reserve a DOI, write it into CITATION.cff and upload the package. You publish it yourself on Zenodo.</p>" +
-        (info.patient_data ? '<label class="checkbox"><input type="checkbox" id="data-terms"' + (dataTermsConfirmed ? " checked" : "") +
-          "> I checked that this dataset's terms allow sharing patient-derived results and predictions.</label>" : "") +
         '<div class="split-line"><button class="primary" type="button" data-action="zenodo"' + (publishBusy ? " disabled" : "") + ">create Zenodo draft</button></div>" :
         "<p>To connect Zenodo, create a personal access token on Zenodo with the <code>deposit:write</code> scope, then restart EvoLab with it:</p>" +
         '<div class="cite-box">ZENODO_TOKEN=your-token python -m evolab serve</div><p>Drafts go to the Zenodo sandbox by default. Add <code>ZENODO_URL=https://zenodo.org</code> for real DOIs.</p>') +
@@ -1420,6 +1419,10 @@ function studyMessage(message) {
   studyError.textContent = message;
 }
 
+function directUploadsAllowed() {
+  return document.documentElement.dataset.directUploads === "allowed";
+}
+
 function renderIntake() {
   const kind = studyForm.elements.study.value;
   const isIcu = kind !== "digits";
@@ -1433,9 +1436,10 @@ function renderIntake() {
   document.querySelector("#study-question").textContent = needsMemory ?
     "Compare two experiment plans on fresh ICU records. Attach the two PhysioNet 2019 patient archives." :
     "Check the ventilation question against the open eICU demo and run an exploratory pilot.";
-  document.querySelector("#dataset-status").textContent = attaching ? "Attaching files locally…" :
-    dataset?.ready ? "All required files attached locally. EvoLab checks the inputs when the study starts." :
-      dataset ? "Choose the missing files shown below." : "Checking this workspace for attachments…";
+  document.querySelector("#dataset-status").textContent = attaching ? "Attaching files…" :
+    dataset?.ready ? "All required files are attached. EvoLab checks the inputs when the study starts." :
+      !directUploadsAllowed() ? "Personal file uploads are closed in this pilot. Choose the bundled digits study to practise." :
+        dataset ? "Choose the missing files shown below." : "Checking this workspace for attachments…";
   document.querySelector("#dataset-checklist").innerHTML = Object.entries(dataset?.files || {}).map(([file, size]) =>
     "<li><span>" + escapeHTML(file) + '</span><strong class="' + (size ? "positive" : "") + '">' +
     (size ? "Attached" : "Needed") + "</strong></li>").join("");
@@ -1449,7 +1453,7 @@ function renderIntake() {
     kind === "eicu" ? "Five candidate experiments in Docker, with a fixed holdout and replay." : "";
   studySubmit.textContent = needsMemory ? "Run the comparison" : isIcu ? "Run the ICU pilot" : "Next: set up digits";
   studySubmit.disabled = attaching || (isIcu && (!dataset?.ready || (needsMemory && !sources.length)));
-  datasetPicker.disabled = attaching || !dataset;
+  datasetPicker.disabled = !directUploadsAllowed() || attaching || !dataset;
   studyForm.querySelectorAll('input[name="study"]').forEach(input => { input.disabled = attaching; });
   studyForm.querySelectorAll("[data-last]").forEach(node => {
     const runs = projects.filter(item => (item.kind || "digits") === node.dataset.last);
@@ -1471,6 +1475,7 @@ async function openStudy() {
 
 studyForm.addEventListener("change", event => { if (event.target.name === "study") { studyMessage(""); renderIntake(); } });
 datasetPicker.addEventListener("change", async () => {
+  if (!directUploadsAllowed()) return;
   const kind = studyForm.elements.study.value;
   const files = [...datasetPicker.files];
   datasetPicker.value = "";
@@ -1532,7 +1537,6 @@ document.addEventListener("input", event => {
 });
 document.addEventListener("change", event => {
   if (event.target.id === "publish-license") licenseDraft = event.target.value;
-  if (event.target.id === "data-terms") dataTermsConfirmed = event.target.checked;
 });
 content.addEventListener("toggle", event => {
   if (event.target.id === "home-archive") archiveOpen = event.target.open;
@@ -1601,7 +1605,7 @@ document.addEventListener("click", async event => {
           authors: authorsDraft.filter(author => author.name.trim()).map(author => ({...author})), license: licenseDraft,
         });
       } else {
-        await api("/api/projects/" + id + "/zenodo", {confirm_data_terms: dataTermsConfirmed});
+        await api("/api/projects/" + id + "/zenodo", {confirm_release: true});
       }
       publications[id] = undefined;
       publishBusy = false;
@@ -1846,6 +1850,7 @@ function researchError(message) {
 let datasetProjectId = null;
 
 async function openResearch(owner = null) {
+  document.querySelector("#research-file").disabled = !directUploadsAllowed();
   if (owner?.id !== (datasetProjectId || undefined)) {
     researchForm.reset();
     changeBasket([]);
@@ -1863,14 +1868,14 @@ async function openResearch(owner = null) {
   }).catch(error => researchError(error.message));
   const line = document.querySelector("#planner-status");
   const toggle = researchForm.elements.use_ai;
-  line.textContent = "Checking for the local AI model…";
+  line.textContent = "Checking AI availability…";
   try {
     const planner = await api("/api/research/planner");
     toggle.disabled = !planner.available;
     if (!planner.available) toggle.checked = false;
-    line.textContent = planner.available ? planner.model + " runs on this computer through Ollama. It suggests columns to drop, " +
+    line.textContent = planner.available ? planner.model + " is available for planning. It suggests columns to drop, " +
       "orders the ideas, lists caveats, and then acts as the agent that picks each experiment. EvoLab's rules check everything it does." :
-      "Local AI not available, so the plan uses EvoLab's rules. " + planner.reason;
+      "EvoLab will use the rule-based plan. " + planner.reason;
   } catch (error) { line.textContent = error.message; }
 }
 
@@ -1991,7 +1996,7 @@ function planHTML(plan, compact = false) {
     "<dt>question</dt><dd>" + escapeHTML(plan.question) + "</dd>" +
     "<dt>data</dt><dd>" + (plan.source ? escapeHTML(plan.source.name) + " from " + escapeHTML(plan.source.provider) + ' (<a href="' +
       escapeHTML(plan.source.url) + '" target="_blank" rel="noopener">#' + plan.source.id + " ↗</a>) · licence: " + escapeHTML(plan.source.licence) :
-      escapeHTML(plan.filename) + " (your upload, stays on this computer)") + " · " + plan.rows.toLocaleString() + " rows</dd>" +
+      escapeHTML(plan.filename) + " (your workspace upload)") + " · " + plan.rows.toLocaleString() + " rows</dd>" +
     (plan.label_cleaning?.length ? "<dt>cleaned labels</dt><dd>" + plan.label_cleaning.map(item => "<code>" + escapeHTML(item.raw) + "</code> → <code>" +
       escapeHTML(item.now) + "</code> (" + item.rows + " rows)").join(", ") + "</dd>" : "") +
     "<dt>predicting</dt><dd><b>" + escapeHTML(plan.target) + "</b>" + (plan.positive ? " = " + escapeHTML(plan.positive) : "") + " (" + counts + ")</dd>" +
@@ -2046,7 +2051,7 @@ function agentNotebook() {
   return '<section class="block"><div class="block-head"><div><h2 class="section-title">the agent\'s <em>notebook</em></h2>' +
     '<p class="section-sub">' + (trace.mode === "agent" ? "After every result, " + escapeHTML(trace.model || "the AI") +
       " decides what to try next. EvoLab's guardrails check every move and take over if a move is invalid." :
-      "The local AI wasn't used for this study, so EvoLab's rules chose each experiment.") + "</p></div>" +
+      "EvoLab's rules chose each experiment in this study.") + "</p></div>" +
     '<div class="nb-lock"><span>' + (verified ? "🔓" : "🔒") + "</span><div><b>final exam: " + (verified ? "opened once, by the verifier" : "sealed") +
     "</b><small>The agent has no tool to open it. It only ever sees practice scores.</small></div></div></div>" +
     '<ol class="nb">' + steps + thinking + "</ol></section>";
@@ -2065,7 +2070,7 @@ function reviewerPanel() {
   return '<section class="block"><div class="block-head"><div><h2 class="section-title">reviewer <em>2</em></h2>' +
     '<p class="section-sub">' + (project.plan?.basket ? 'The verifier scored each external source. The AI reviewer can only comment on study design and practice results. ' : '') +
     'Rule checks always run; ' +
-    (ai.used ? escapeHTML(ai.model) + " adds a written critique. The AI can make the verdict stricter, never more lenient." : "the local AI wasn't used for this review.") +
+    (ai.used ? escapeHTML(ai.model) + " adds a written critique. The AI can make the verdict stricter, never more lenient." : "this review used the rule checks.") +
     '</p></div><div class="rv-verdict tone-' + tone + '"><small>verdict</small><b>' + escapeHTML(review.verdict) + "</b></div></div>" +
     '<div class="grid"><section class="panel"><div class="panel-head"><h2>what the checks found</h2></div><div class="panel-body">' +
     (rules ? '<ul class="rv-list">' + rules + "</ul>" : "<p>No problems found by the rule checks.</p>") +
@@ -2095,11 +2100,10 @@ function suggestionCards(result) {
     (s.trial_id ? '<button type="button" class="primary" data-import-trial="' + escapeHTML(s.trial_id) + '">Use this data</button>' : '') +
     '<a target="_blank" rel="noopener noreferrer" href="' + escapeHTML(s.url) + '">Inspect source ↗</a></div>' +
     (s.trial_id ? '<div class="trial-result-slot" aria-live="polite"></div>' : '') + '</li>').join('');
-  const terms = encodeURIComponent(researchForm.elements.question.value.trim());
   return '<div class="data-results">' +
     (result.note ? '<p class="form-hint">' + escapeHTML(result.note) + "</p>" : "") + (cards ? '<ul class="data-list">' + cards + "</ul>" : "") +
     (related ? '<ul class="data-list">' + related + '</ul>' : '') +
-    '<div class="hero-actions"><a href="https://commons.datacite.org/doi.org?query=' + terms + '&resourceType=Dataset" target="_blank" rel="noopener noreferrer">Search DataCite for more datasets ↗</a>' +
+    '<div class="hero-actions"><a href="https://commons.datacite.org/doi.org?resourceType=Dataset" target="_blank" rel="noopener noreferrer">Search DataCite for more datasets ↗</a>' +
     '<button type="button" class="secondary" data-action="question-review">Find published evidence in EvoLab</button></div></div>';
 }
 
@@ -2109,7 +2113,7 @@ async function findData() {
   const fields = researchForm.elements;
   const question = fields.question.value;
   if (fields.question.value.trim().length < 5) { researchError("Write your question first, so the scientist knows what data to look for."); return; }
-  box.innerHTML = '<p class="form-hint">' + (fields.use_ai.checked ? "The local AI is matching your question to open datasets…" : "Matching your question to open datasets…") + "</p>";
+  box.innerHTML = '<p class="form-hint">' + (fields.use_ai.checked ? "The AI planner is matching your question to open datasets…" : "Matching your question to open datasets…") + "</p>";
   try {
     const result = await api("/api/research/suggest", {question, use_ai: fields.use_ai.checked});
     if (question === fields.question.value) box.innerHTML = suggestionCards(result);
@@ -2170,6 +2174,7 @@ async function draftPlan() {
 }
 
 document.querySelector("#research-file").addEventListener("change", async event => {
+  if (!directUploadsAllowed()) return;
   const files = [...event.target.files];
   event.target.value = "";
   if (!files.length) return;
@@ -2180,7 +2185,7 @@ document.querySelector("#research-file").addEventListener("change", async event 
   const errors = [];
   try {
     for (const file of files) {
-      status.textContent = "Reading " + file.name + " locally…";
+      status.textContent = "Attaching " + file.name + " to your workspace…";
       try {
         const response = await fetch("/api/research/upload/" + encodeURIComponent(file.name), {
           method: "POST", headers: {"Content-Type": "application/octet-stream"}, body: file});

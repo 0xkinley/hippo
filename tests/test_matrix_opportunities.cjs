@@ -116,7 +116,7 @@ test("a partial review can record a paper's figure after the wording control", (
   const candidate = cell("check", {review:{plan_id:"compare-dbp", related_pmids:["42560969"]}});
   const map = {matrix:{columns:["DBP"], rows:[{...row, cells:[candidate]}]}, untested:[{...row, endpoint:"DBP"}]};
   const detail = ui.cellDetail(map, [], 0, 0, true);
-  assert.match(detail, /Describe this evidence gap with OpenAI<\/button><p role="status"><\/p><button[^>]+>Record what you found/);
+  assert.match(detail, /Describe this evidence gap with AI<\/button><p role="status"><\/p><button[^>]+>Record what you found/);
   assert.match(detail, /<form id="lc-full-text"[^>]+data-gap-index="0" data-plan-id="compare-dbp" hidden>/);
   assert.match(detail, /<option value="42560969">PMID 42560969<\/option>/);
   assert.match(detail, /<option value="unclear">Timing unclear<\/option>/);
@@ -152,7 +152,7 @@ test("the Know headline names and compares both observed groups against the shar
   assert.match(caption.textContent, /One mouse study · day 27\. Each difference is versus vehicle in percentage points\./);
   assert.match(page, /Treatment plus Stress versus vehicle/);
   assert.match(page, /Show the receipts[\s\S]*12345[\s\S]*Figure 4[\s\S]*Researcher transcription/);
-  assert.match(page, /4 records met the screening criteria\. 3 publications supplied usable extractions/);
+  assert.match(page, /4 records included so far\. 3 publications supplied usable extractions/);
   assert.doesNotMatch(page, /interaction|prediction|12\.9312|5\.6007/);
 });
 

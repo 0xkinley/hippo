@@ -19,7 +19,7 @@ class GapWordingTests(unittest.TestCase):
 
     def send(self, method, url, body, timeout):
         self.assertIs(body["store"], False)
-        self.assertEqual(url, openai_review.ENDPOINT)
+        self.assertEqual(url, openai_review.ai_gateway.OPENAI_URL)
         self.assertEqual(method, "POST")
         for value in ("agent x", "week 4", "vehicle", "test line", "56789012", "cell marker"):
             self.assertNotIn(value, json.dumps(body))

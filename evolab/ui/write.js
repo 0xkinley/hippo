@@ -82,14 +82,14 @@ function writeSection(base, draft, section, edit, projectId) {
   const id = section.id;
   const accepted = section.status === "accepted";
   const clinical = draft.study_type === "clinical_retrospective";
-  const localAI = draft.local_ai_available !== false;
+  const aiAvailable = draft.local_ai_available !== false;
   const details = {...draft.methods_details, ...edit?.methods};
   const label = section.read_only ? "Generated draft" : section.mode === "outline" ?
     "Write your draft from the outline" : "Edit the draft";
   const outline = section.outline?.length ? '<div class="write-outline"><h3>Suggested outline</h3><ul>' +
     section.outline.map(item => '<li>' + escapeHTML(item) + '</li>').join("") + '</ul>' +
     (section.outline_by ? '<p class="lc-by">' + escapeHTML(section.outline_by) + '</p>' : "") +
-    (localAI ? '<button class="quiet" type="button" data-write-action="outline">Suggest outline locally</button>' : "") + '</div>' : "";
+    (aiAvailable ? '<button class="quiet" type="button" data-write-action="outline">Suggest an outline</button>' : "") + '</div>' : "";
   const methods = id === "methods" && !clinical ? '<fieldset class="write-methods"><legend>Study details</legend><div class="lc-fields">' +
     Object.entries(writeMethodFields).map(([key, title]) => '<label>' + title + '<textarea name="' + key +
       '" rows="3" maxlength="1800">' + escapeHTML(details[key] || "") + '</textarea></label>').join("") + '</div></fieldset>' : "";
@@ -114,11 +114,11 @@ function writeSection(base, draft, section, edit, projectId) {
       ({...other, url: url || (pmid ? "https://pubmed.ncbi.nlm.nih.gov/" + pmid + "/" : "")})) : section.sources) +
     (id === "methods" ? (clinical ? writeChecklist(draft.strobe, "STROBE") : writeChecklist(draft.arrive)) : "") +
     '<details class="lc-disclosure write-receipts"><summary>Paragraph authorship and AI editing</summary>' +
-    writeParagraphList(section.paragraphs) + (localAI && !section.read_only && (section.paragraphs || []).some(item => item.text) ?
+    writeParagraphList(section.paragraphs) + (aiAvailable && !section.read_only && (section.paragraphs || []).some(item => item.text) ?
       '<fieldset class="write-polish"><legend>Improve the wording of one saved paragraph</legend><label>Paragraph' +
       '<select name="paragraph_id" aria-label="Paragraph to polish">' + section.paragraphs.map(({id: pid, text}, index) =>
         '<option value="' + escapeHTML(pid) + '">' + escapeHTML((index + 1) + " · " + text.slice(0, 60)) +
-        '</option>').join("") + '</select></label><button class="secondary" type="button" data-write-action="polish">Polish locally</button>' +
+        '</option>').join("") + '</select></label><button class="secondary" type="button" data-write-action="polish">Suggest wording</button>' +
       '</fieldset>' : "") + '</details>' + writeHistory(section) + '</div></section>';
 }
 
@@ -143,16 +143,16 @@ function writeOriginalityPending(draft) {
 
 function writeDownloads(base, draft) {
   const accepted = draft.sections.every(section => section.status === "accepted");
-  const links = [["docx","Download Word"],["md","Download Markdown"],["zip","Download local bundle"]].map(([key, title]) =>
+  const links = [["docx","Download Word"],["md","Download Markdown"],["zip","Download manuscript bundle"]].map(([key, title]) =>
     '<a class="secondary" data-write-export href="' + escapeHTML(base + "/export/" + key + "?revision=" + draft.revision) +
     '" download>' + title + '</a>').join("");
   const warnings = writeOriginalityPending(draft);
   const remote = draft.remote_release_available !== false;
   const publication = draft.publication_ready ? '<details class="lc-disclosure write-publication">' +
-    '<summary>' + (remote ? 'Publication package and Zenodo' : 'Local publication package') + '</summary><form data-write-publication>' +
+    '<summary>' + (remote ? 'Publication package and Zenodo' : 'Publication package') + '</summary><form data-write-publication>' +
     '<label>Author names, one per line<textarea name="authors" rows="3" maxlength="2000" required></textarea></label>' +
     '<label>License<select name="license"><option value="cc-by-4.0">CC BY 4.0</option><option value="cc0-1.0">CC0 1.0</option></select></label>' +
-    (remote ? '<label class="write-check"><input type="checkbox" name="confirm_release"> I approve sending this package to a private Zenodo draft.</label>' : '') +
+    (remote ? '<label class="write-check"><input type="checkbox" name="confirm_release"> I approve sending the text-only manuscript, ARRIVE checklist, author details, and citation to a private Zenodo draft. Figures stay in my download.</label>' : '') +
     '<div class="write-actions"><button class="secondary" type="submit" data-write-action="package">Prepare citation package</button>' +
     (remote ? '<button class="secondary" type="submit" data-write-action="zenodo">Create private Zenodo draft</button>' : '') +
     '</div></form></details>' : "";
@@ -271,7 +271,7 @@ async function openWriteStage(project, live, requestedRun) {
   function watchJob() {
     clearTimeout(timer);
     if (!activeJob() || !viewing()) return;
-    status.textContent = state.job.label || state.job.message || "Checking the wording locally…";
+    status.textContent = state.job.label || state.job.message || "Checking the wording…";
     timer = setTimeout(async () => {
       if (!viewing() || pending) { watchJob(); return; }
       try {
@@ -376,10 +376,10 @@ async function openWriteStage(project, live, requestedRun) {
     } else if (control.dataset.writeAction === "polish") {
       if (edits.has(selected)) { error.textContent = "Save your changes before asking Evo to polish."; return; }
       action("polish", {revision: state.draft.revision, section: selected,
-        paragraph_id: control.closest("fieldset").querySelector("select").value}, {success: "Checking the wording locally…"});
+        paragraph_id: control.closest("fieldset").querySelector("select").value}, {success: "Checking the wording…"});
     } else if (control.dataset.writeAction === "outline") {
       action("polish", {revision: state.draft.revision, section: selected, mode: "outline"},
-        {success: "Checking the outline locally…"});
+        {success: "Checking the outline…"});
     }
   });
 

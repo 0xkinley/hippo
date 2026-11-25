@@ -68,7 +68,7 @@ test("the Library links project evidence and standalone reviews without duplicat
   assert.match(html, /#research\/active\/know/);
   assert.match(html, /Evidence &lt;question&gt;/);
   assert.match(html, /#review\/standalone/);
-  assert.match(html, /Local datasets/);
+  assert.match(html, /Workspace datasets/);
   assert.doesNotMatch(html, /#review\/attached|#research\/new\/know|\bdownload\b/);
 });
 
@@ -83,4 +83,23 @@ test("modern links remove the unrelated legacy project parameter and archived ro
   for (const page of ["overview","memory","scientist"]) {
     assert.equal(ctx.projectURL(current,page,"archived").searchParams.get("project"),"archived",page);
   }
+});
+
+test("the project AI drawer distinguishes blocked calls and escapes provider-derived text", () => {
+  const source = fs.readFileSync(path.join(__dirname, "../evolab/ui/lifecycle.js"), "utf8");
+  vm.runInContext(source.slice(source.indexOf("function aiLogView("), source.indexOf("function askView(")), ctx);
+  assert.match(ctx.aiLogView([]), /no recorded AI requests/);
+  const html = ctx.aiLogView([{rule:"email", classes:["user_text"]},
+    {purpose:"Review", provider:"openai", model:"model", classes:["public"], time:"2026-11-25T00:00:00Z",
+      preview:"<script>unsafe</script>", sha256:"1234", bytes:211, input_tokens:18, output_tokens:6,
+      estimated_cost_usd:0.0001, status:"sent"}]);
+  assert.ok(html.indexOf("Request blocked") < html.indexOf("Review"));
+  assert.match(html, /email · user_text/);
+  assert.match(html, /&lt;script&gt;/);
+  assert.doesNotMatch(html, /<script>/);
+  assert.match(html, /18 input tokens · 6 output tokens/);
+  const pending = ctx.aiLogView([{purpose:"Screen paper", status:"dispatch_unconfirmed", usage_source:"reserved_maximum",
+    input_tokens:400, output_tokens:200, bytes:150, estimated_cost_usd:0.01}]);
+  assert.match(pending, /Delivery to the provider is unconfirmed/);
+  assert.match(pending, /Reserved maximum · 400 input tokens · 200 output tokens/);
 });

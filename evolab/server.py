@@ -1,6 +1,7 @@
 """Loopback dashboard and project API."""
 
 import json
+import re
 import sys
 import threading
 from functools import partial
@@ -10,12 +11,43 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 from urllib.parse import parse_qs, unquote, urlsplit
 
-from . import hosting, lifecycle, request_jobs, study_types
+from . import ai_gateway, hosting, lifecycle, request_jobs, study_types
 from .evolution import POLICIES
+from .public_errors import validation_message
 from .research import create_project, run_project
 from .storage import QuotaExceeded, file_lock, read_json, research_package, sha256
 
 UI = Path(__file__).parent / "ui"
+CONTENT_SECURITY_POLICY = (
+    "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; "
+    "connect-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; "
+    "font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+)
+PATIENT_PILOT_MESSAGE = ("Patient-record import opens in the next update. You can practise with synthetic records. "
+                         "In this pilot, open the synthetic lab project in the practice tour.")
+_KNOW_PURPOSES = ("Screen published paper", "Extract published evidence")
+_STUDY_PURPOSES = ("Select prediction experiment", "Suggest prediction feature", "Review prediction study",
+                   "hypothesis generation", "experiment code generation")
+_AI_ACTIONS = {
+    "/api/research-projects/{id}/ask/draft": ("Structure research question",),
+    "/api/research-projects/{id}/ask/rerun": _KNOW_PURPOSES,
+    "/api/research-projects/{id}/know/start": _KNOW_PURPOSES,
+    "/api/research-projects/{id}/design/propose": ("Propose study designs",),
+    "/api/research-projects/{id}/gap/phrase": ("Phrase evidence gap",),
+    "/api/research-projects/{id}/write/polish": ("Edit manuscript paragraph", "Outline manuscript section"),
+    "/api/research/review-plans/{id}/screen": ("Screen published paper", "Summarize published evidence"),
+    "/api/research/suggest": ("Find public datasets",),
+    "/api/research/mapping": ("Match column names",),
+    "/api/research/plan": ("Plan prediction study", "Match column names"),
+    "/api/projects": _STUDY_PURPOSES,
+    "/api/projects/{id}/resume": _STUDY_PURPOSES,
+}
+_LITERATURE_SEARCH_ACTIONS = {
+    ("POST", "/api/research-projects/{id}/ask/rerun"),
+    ("POST", "/api/research-projects/{id}/know/start"),
+    ("POST", "/api/research/review-plans/{id}/pubmed"),
+    ("GET", "/api/research/review-plans/{id}/trials"),
+}
 STATIC = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
           "/styles.css": ("styles.css", "text/css"), "/multisite.js": ("multisite.js", "text/javascript"),
           "/methods.js": ("methods.js", "text/javascript"), "/review.js": ("review.js", "text/javascript"),
@@ -49,16 +81,29 @@ def serve(store, port, *, hosting_options=None):
                                              name="study-" + project_id)
 
     class Handler(BaseHTTPRequestHandler):
+        def end_headers(self):
+            self.send_header("Content-Security-Policy", CONTENT_SECURITY_POLICY)
+            self.send_header("Referrer-Policy", "no-referrer")
+            self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+            self.send_header("Cross-Origin-Opener-Policy", "same-origin")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Cache-Control", "no-store")
+            super().end_headers()
+
         def send(self, data, content_type, status=200, filename=None):
             self.send_response(status)
             self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(data)))
-            self.send_header("X-Content-Type-Options", "nosniff")
-            self.send_header("Cache-Control", "no-store")
             if filename:
                 self.send_header("Content-Disposition", f'attachment; filename="{filename}"')
             self.end_headers()
-            self.wfile.write(data)
+            if self.command != "HEAD":
+                self.wfile.write(data)
+
+        def send_error(self, code, message=None, explain=None):
+            # BaseHTTPRequestHandler normally includes the rejected request line.
+            self.close_connection = True
+            self.json_response({"error": "This request is unavailable."}, code)
 
         def json_response(self, data, status=200):
             self.send(json.dumps(data, allow_nan=False).encode(), "application/json; charset=utf-8", status)
@@ -112,13 +157,21 @@ def serve(store, port, *, hosting_options=None):
             if method == "GET" and path in STATIC:
                 filename, mime = STATIC[path]
                 content_type = f"{mime}; charset=utf-8" if mime.startswith("text/") else mime
-                self.send((UI / filename).read_bytes(), content_type)
+                body = (UI / filename).read_bytes()
+                if path == "/" and not self.request_context.policy.access:
+                    body = body.replace(b'data-direct-uploads="blocked"', b'data-direct-uploads="allowed"', 1)
+                self.send(body, content_type)
                 return
             if method == "GET" and len(parts) == 3 and parts[:2] == ["api", "jobs"]:
                 self.json_response(request_jobs.status(self.store, parts[2]))
                 return
             if method == "GET" and path == "/api/privacy":
-                self.json_response(self.request_context.privacy())
+                self.json_response({**self.request_context.privacy(), "ai_usage_available": self.is_owner()})
+                return
+            if method == "GET" and path == "/api/owner/ai-usage":
+                if not self.is_owner():
+                    raise hosting.RequestError(HTTPStatus.FORBIDDEN, "This view is available to the workspace owner.")
+                self.json_response(ai_gateway.owner_usage(host.base_store.root, self.request_context.account))
                 return
             if method == "POST" and path in {"/api/feedback", "/api/privacy/delete-project", "/api/privacy/delete-all"}:
                 operations = {"/api/feedback": self.request_context.feedback,
@@ -240,6 +293,15 @@ def serve(store, port, *, hosting_options=None):
                     else:
                         self.json_response(pubmed_review.view(self.store, parts[3]))
                     return
+                if len(parts) == 6 and parts[4] == "manual-screen" and method == "POST":
+                    from . import pubmed_review, screening
+
+                    self.require_standalone_review(parts[3])
+                    payload = self.read_payload()
+                    screening.manual_decision(self.store, parts[3], parts[5], digest=payload.get("digest"),
+                                              status=payload.get("status"), previous_status=payload.get("previous_status"))
+                    self.json_response(pubmed_review.view(self.store, parts[3]))
+                    return
                 if len(parts) == 5 and parts[4] == "screen" and method == "POST":
                     from . import pubmed_review, screening
 
@@ -325,7 +387,7 @@ def serve(store, port, *, hosting_options=None):
                     from . import publish
 
                     if self.request_context.policy.access:
-                        raise ValueError("Zenodo draft creation is available in a local workspace.")
+                        raise ValueError("Direct Zenodo draft creation is closed in this pilot. Download the publication package for review.")
                     self.process("Preparing the Zenodo draft", partial(publish.zenodo_draft, self.store,
                                                                       state["id"], self.read_payload()))
                     return
@@ -372,6 +434,8 @@ def serve(store, port, *, hosting_options=None):
             folder = lifecycle.project_dir(self.store, identifier)
             if not action and method == "GET":
                 result = lifecycle.present(project)
+            elif action == ["ai-log"] and method == "GET":
+                result = ai_gateway.project_log(self.store.root, identifier)
             elif action[:1] == ["evo"] and len(action) <= 2 and method == "GET":
                 from . import project_agent
 
@@ -423,6 +487,7 @@ def serve(store, port, *, hosting_options=None):
 
                 result = know_job.set_inclusion(self.store, identifier, action[1], digest=payload.get("digest"),
                                                 include=payload.get("include"), note=payload.get("note", ""),
+                                                manual_status=payload.get("status"), previous_status=payload.get("previous_status"),
                                                 expected_review=payload.get("review_id"))
             elif action in (["know"], ["know", "start"], ["know", "stop"], ["resources"]):
                 from . import know_job
@@ -666,7 +731,8 @@ def serve(store, port, *, hosting_options=None):
                 raise ValueError("Lab analysis is available for lab experiments.")
             if method == "GET":
                 if not action:
-                    result = lab_workflow.state(self.store, project)
+                    result = {**lab_workflow.state(self.store, project),
+                              "can_upload": not self.request_context.policy.access}
                 elif len(action) == 2 and action[0] == "template":
                     data = lab_workflow.template(self.store, project, action[1])
                     self.send(data, "text/csv; charset=utf-8", filename=f"evolab-{action[1]}-template.csv")
@@ -720,9 +786,9 @@ def serve(store, port, *, hosting_options=None):
                 return
             if self.request_context.policy.access:
                 if not action and method == "GET":
-                    self.json_response({"available": False, "reason": "Open your local workspace to collect or analyse patient records."})
+                    self.json_response({"available": False, "reason": PATIENT_PILOT_MESSAGE, "practice_tour": True})
                     return
-                raise ValueError("Patient-record collection and analysis are available only in a local workspace.")
+                raise hosting.RequestError(HTTPStatus.FORBIDDEN, PATIENT_PILOT_MESSAGE)
             if method == "GET":
                 if not action:
                     result = clinical_workflow.state(self.store, project)
@@ -793,7 +859,7 @@ def serve(store, port, *, hosting_options=None):
                 self.send(raw, "application/zip", filename="manuscript-publication.zip")
             elif action[0] == "zenodo":
                 if self.request_context.policy.access:
-                    raise ValueError("Zenodo draft creation is available in a local workspace.")
+                    raise ValueError("Direct Zenodo draft creation is closed in this pilot. Download the publication package for review.")
                 self.process("Uploading the accepted manuscript to a private Zenodo draft",
                              partial(paper_export.zenodo_draft, self.store, project, payload), always=True)
             elif operation := operations.get(action[0]):
@@ -819,12 +885,37 @@ def serve(store, port, *, hosting_options=None):
                 raise ValueError("Expected a JSON object.")
             return payload
 
+        def is_owner(self):
+            return bool(host.access and ai_gateway.is_owner(self.request_context.account))
+
         def handle_request(self, method):
             try:
                 with host.request(method, self.path, self.headers) as request_context:
                     self.request_context = request_context
                     self.store = request_context.store
-                    self.dispatch(method)
+                    path = unquote(urlsplit(self.path).path)
+                    route = path.rstrip("/")
+                    legacy_parent = False
+                    project_id, project_kind = None, "research"
+                    for prefix, kind, length in (("research-projects", "research", 12), ("projects", "projects", 12),
+                                                 ("research/review-plans", "review-plans", 64)):
+                        project = re.match(rf"^/api/{prefix}/([a-f0-9]{{{length}}})(?:/|$)", path)
+                        if project:
+                            project_id, project_kind = project[1], kind
+                            route = route[:project.start(1)] + "{id}" + route[project.end(1):]
+                            break
+                    if not project_id and method == "POST" and (path == "/api/projects" or path.startswith("/api/research/")):
+                        parent = self.headers.get("X-EvoLab-Project")
+                        if parent:
+                            project_id = lifecycle.load(self.store, parent)["id"]
+                            legacy_parent = True
+                    purposes = _AI_ACTIONS.get(route, ()) if method == "POST" else ()
+                    with ai_gateway.scope(self.store.root, project_id=project_id,
+                                          user=request_context.account, hosting_root=host.base_store.root,
+                                          user_action=bool(purposes), purposes=purposes, project_kind=project_kind,
+                                          workspace_canaries=legacy_parent,
+                                          literature_search=(method, route) in _LITERATURE_SEARCH_ACTIONS):
+                        self.dispatch(method)
             except hosting.RequestError as error:
                 self.json_response({"error": error.message}, error.status)
             except QuotaExceeded as error:
@@ -834,9 +925,12 @@ def serve(store, port, *, hosting_options=None):
             except BlockingIOError:
                 self.json_response({"error": "The workflow registry is currently being evaluated."}, HTTPStatus.CONFLICT)
             except (ValueError, TypeError) as error:
-                self.json_response({"error": str(error)}, HTTPStatus.BAD_REQUEST)
+                self.json_response({"error": validation_message(error)}, HTTPStatus.BAD_REQUEST)
             except (BrokenPipeError, ConnectionResetError):
                 pass
+            except Exception:
+                self.json_response({"error": "EvoLab could not finish this request. Please retry."},
+                                   HTTPStatus.INTERNAL_SERVER_ERROR)
 
         def do_GET(self):
             self.handle_request("GET")
@@ -844,9 +938,13 @@ def serve(store, port, *, hosting_options=None):
         def do_POST(self):
             self.handle_request("POST")
 
-        def log_message(self, format_string, *args):
+        def log_request(self, code="-", size="-"):
             if self.command == "POST":
-                sys.stderr.write(f"{self.log_date_time_string()} {format_string % args}\n")
+                sys.stderr.write(f"{self.log_date_time_string()} POST {code}\n")
+
+        def log_message(self, format_string, *args):
+            # HTTP parser diagnostics may contain untrusted request lines.
+            pass
 
     with ThreadingHTTPServer(("127.0.0.1", port), Handler) as server:
         print(f"EvoLab dashboard at http://127.0.0.1:{server.server_port}", flush=True)

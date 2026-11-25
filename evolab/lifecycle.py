@@ -4,6 +4,7 @@ import re
 from uuid import uuid4
 
 from . import openai_review, review_plan, search_concepts, study_types
+from .public_errors import validation_message
 from .storage import file_lock, read_json, utc_now, write_json
 
 STAGES = tuple(study_types.get(study_types.DEFAULT)["stages"])
@@ -152,11 +153,11 @@ def propose(store, identifier):
         "Separate multiple exposures with commas. Keep outcomes at the level of detail stated in the question. "
         "Do not infer a comparator, measurement, duration, strain or sex. Use an empty string for every "
         "unspecified field. Return all eight required strings as JSON. Leave fields outside this study's list blank.\n"
-        + "Applicable fields: " + ", ".join(study_types.for_project(project)["question_fields"]) + ".\nQuestion: "
-        + project["question"]
+        + "Applicable fields: " + ", ".join(study_types.for_project(project)["question_fields"]) + "."
     )
     try:
-        raw, model = openai_review.ask(prompt, FIELD_SCHEMA, ASK_SEND)
+        raw, model = openai_review.ask([{"class": "user_text", "text": project["question"]}], FIELD_SCHEMA, ASK_SEND,
+                                      purpose="Structure research question", instructions=prompt)
         fields = _split_exposures(project, validate_fields(raw, project))
         query = build_query(fields, project)
         draft = {"fields": fields, "query": query, "by": openai_review.by(model), "reason": ""}
@@ -164,8 +165,9 @@ def propose(store, identifier):
         # No inferred assignments when a structured model answer is unavailable.
         fields = dict.fromkeys(FIELDS, "")
         keywords = search_concepts.pubmed_query((project["question"],), group_each=True, question=True)
+        message = validation_message(error, "AI could not structure the question.")
         draft = {"fields": fields, "query": keywords, "by": "EvoLab editable form",
-                 "reason": f"OpenAI could not structure the question. Retry or fill in the concepts before confirming. {error}"}
+                 "reason": message + " Retry or fill in the concepts before confirming."}
     folder = project_dir(store, identifier)
     with file_lock(folder / "project.lock", blocking=True):
         project = load(store, identifier)

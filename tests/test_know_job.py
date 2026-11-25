@@ -7,7 +7,7 @@ from contextlib import ExitStack
 from unittest.mock import patch
 from urllib.request import Request
 
-from evolab import evidence, geo_search, know_job, lifecycle, literature_http, openai_review, pubmed_review, review_plan, screening
+from evolab import evidence, geo_search, know_job, lifecycle, egress, openai_review, pubmed_review, review_plan, screening
 from evolab.storage import Store, file_lock, read_json, write_json
 
 
@@ -56,7 +56,7 @@ class GeoTests(unittest.TestCase):
         for url in ("https://clinicaltrials.gov/", "https://outside.invalid/", "http://eutils.ncbi.nlm.nih.gov/",
                     "https://eutils.ncbi.nlm.nih.gov@outside.invalid/"):
             with self.subTest(url=url), self.assertRaises(ValueError):
-                literature_http._SourceRedirect().redirect_request(request, None, 302, "found", {}, url)
+                egress._Redirect("literature").redirect_request(request, None, 302, "found", {}, url)
 
 
 class KnowJobTests(unittest.TestCase):
@@ -90,11 +90,11 @@ class KnowJobTests(unittest.TestCase):
         resources.enter_context(patch("socket.socket.connect", side_effect=AssertionError("Unexpected network connection")))
 
         def response(payload):
-            return {"status": "completed", "model": openai_review.MODEL, "output": [{"type": "message",
+            return {"status": "completed", "model": openai_review.ai_gateway.DEFAULT_MODEL, "output": [{"type": "message",
                     "content": [{"type": "output_text", "text": json.dumps(payload)}]}]}
 
         def transport(method, url, body, timeout):
-            self.assertEqual((method, url), ("POST", openai_review.ENDPOINT))
+            self.assertEqual((method, url), ("POST", openai_review.ai_gateway.OPENAI_URL))
             self.assertTrue(body["text"]["format"]["strict"])
             self.assertIs(body["store"], False)
             prompt = body["input"]
@@ -110,7 +110,7 @@ class KnowJobTests(unittest.TestCase):
                              "n": None, "key_numbers": [2], "findings": [{"species": "mouse", "cell_system": "",
                              "intervention": "treatment", "comparator": "vehicle", "endpoint": "measurements",
                              "time_point": "week 1", "direction": "increase", "quote": 2}]})
-        self.ask = resources.enter_context(patch.object(openai_review, "_send", side_effect=transport))
+        self.ask = resources.enter_context(patch.object(openai_review, "SEND", side_effect=transport))
         self.response = response
 
     def confirm(self):
@@ -288,11 +288,11 @@ class KnowJobTests(unittest.TestCase):
         rows = evidence.load_rows(self.folder)
         self.assertEqual(len(rows), 2)
         self.assertEqual(rows[1]["lab"], "Last author institution")
-        self.assertEqual(rows[1]["by"], openai_review.by(openai_review.MODEL))
+        self.assertEqual(rows[1]["by"], openai_review.by(openai_review.ai_gateway.DEFAULT_MODEL))
         self.assertEqual(rows[1]["findings"][0]["quote"], rows[1]["abstract"])
         self.assertEqual(rows[1]["key_numbers"], [rows[1]["abstract"]])
         saved = read_json(self.store.root / "review-plans" / project["review_id"] / "screening.json")
-        self.assertEqual(saved["decisions"]["1"]["by"], openai_review.by(openai_review.MODEL))
+        self.assertEqual(saved["decisions"]["1"]["by"], openai_review.by(openai_review.ai_gateway.DEFAULT_MODEL))
         self.assertEqual(know_job.start(self.store, self.id)["status"], "done")
         self.assertEqual(lifecycle.load(self.store, self.id)["stages"]["know"]["status"], "done")
 
@@ -300,13 +300,13 @@ class KnowJobTests(unittest.TestCase):
         self.confirm()
         good = self.ask.side_effect
         self.ask.side_effect = lambda *args, **kw: self.response({"status": "invented"})
-        self.geo.side_effect = ValueError("GEO offline")
+        self.geo.side_effect = ValueError("GEO offline: /private/secret-location")
         know_job.start(self.store, self.id)
         state = self.wait()
         self.assertEqual(state["status"], "needs attention", state)
         self.assertEqual(set(state["errors"]), {"Screening", "GEO"})
         phases = {phase["name"]: phase for phase in state["phases"]}
-        self.assertEqual(phases["GEO"]["detail"], "GEO offline")
+        self.assertEqual(phases["GEO"]["detail"], "GEO could not finish. Resume to retry.")
         self.assertEqual(phases["Extraction"]["state"], "blocked")
         failed = phases["Screening"]["issues"][0]
         self.assertEqual((failed["pmid"], failed["title"]), ("1", "Paper 1"))
@@ -403,7 +403,7 @@ class KnowJobTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "awaits screening"):
             screening.screen_record("Question", "Original studies",
                                     {"pmid": "4", "title": "Source", "abstract": ["Data"], "digest": "1"},
-                                    ask=lambda *args: (_ for _ in ()).throw(OSError("unreachable")))
+                                    ask=lambda *args, **kw: (_ for _ in ()).throw(OSError("unreachable")))
 
     def test_confirmed_species_requires_evidence_even_if_model_includes(self):
         def check(abstract, indexed, quote):
@@ -411,7 +411,7 @@ class KnowJobTests(unittest.TestCase):
             answer = {"status": "included", "design": "animal study", "population": "animal",
                       "reason": "Reports an effect.", "species_quote": quote}
             return screening.screen_record("Research question", "Original studies.", record, species="mice",
-                                           ask=lambda *a: (answer, "test"), by=openai_review.by)
+                                           ask=lambda *a, **kw: (answer, "test"), by=openai_review.by)
         rats = check("We tested rats.", ["Rats, Wistar"], "We tested rats.")
         self.assertEqual((rats["status"], rats["by"], rats["ai_status"], rats["ai_by"]),
                          ("excluded", screening.SPECIES_RULE, "included", openai_review.by("test")))

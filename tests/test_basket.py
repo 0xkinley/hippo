@@ -53,7 +53,7 @@ class BasketTests(unittest.TestCase):
 
     def test_optional_ai_matches_only_available_names(self):
         def send(method, url, payload, timeout):
-            self.assertNotIn("site-0.csv", payload["messages"][0]["content"])
+            self.assertNotIn("site-0.csv", payload["messages"][-1]["content"])
             return {"message": {"content": json.dumps({"pairs": [
                 {"primary": "outcome", "source": "unknown"}, {"primary": "outcome", "source": "diagnosis"},
                 {"primary": "outcome", "source": "x"}, {"primary": "fake", "source": "x"}]})}}
@@ -109,7 +109,7 @@ class BasketTests(unittest.TestCase):
     def test_external_scores_replay_and_stay_out_of_model_context(self):
         calls = []
         def model(method, url, request, timeout):
-            calls.append(request["messages"][0]["content"])
+            calls.append(request["messages"][-1]["content"])
             if "pairs" in request["format"]["properties"]:
                 data = {"pairs":[]}
             elif "move" in request["format"]["properties"]:
@@ -117,7 +117,7 @@ class BasketTests(unittest.TestCase):
                 preferred = ["baseline+model:knn15", "baseline+log", "baseline+flags"]
                 data = {"thought":"Use practice data.", "why":"Compare neighbours.", "move":next((v for v in preferred if v in moves), "finish")}
             elif "summary" in request["format"]["properties"] and "idea_order" in request["format"]["properties"]:
-                data = {"summary":"Check the shared outcome.", "idea_order":[{"id":k,"why":"compare"} for k,*_ in tabular.CHANGES]}
+                data = {"summary":"Check the shared outcome.", "timing_risks":[], "caveats":[], "idea_order":[{"id":k,"why":"compare"} for k,*_ in tabular.CHANGES]}
             else:
                 data = {"summary":"Check transfer.", "concerns":[], "verdict":"accept", "next_study":"More sources."}
             return {"message":{"content":json.dumps(data)}}

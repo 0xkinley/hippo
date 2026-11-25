@@ -1,0 +1,32 @@
+# AI provider settings
+
+EvoLab starts with AI off. Set the chosen provider and its credentials in the server process environment. Keep secrets outside the repository and workspace. The hosted pilot accepts demo and public data. Patient-record import is scheduled for the next update.
+
+| Setting | Value for hosting |
+| --- | --- |
+| `EVOLAB_AI_PROVIDER` | `off`, `openai` or `azure_openai` |
+| `OPENAI_API_KEY` | An OpenAI project key, for the OpenAI provider |
+| `EVOLAB_OPENAI_MODEL` | Defaults to `gpt-4.1-mini`. The model must support strict structured output. |
+| `AZURE_OPENAI_ENDPOINT` | The HTTPS origin of the chosen Azure resource, such as `https://RESOURCE.openai.azure.com` |
+| `AZURE_OPENAI_DEPLOYMENT`, `AZURE_OPENAI_API_KEY` | The deployment name and key from that Azure resource |
+| `EVOLAB_AI_INPUT_USD_PER_MILLION`, `EVOLAB_AI_OUTPUT_USD_PER_MILLION` | Input and output prices in USD per million tokens. Configure both for Azure and custom models. Use the highest applicable rates for the configured deployment. |
+| `EVOLAB_AI_DAILY_USD_PER_USER` | Defaults to $1 per account per UTC day |
+| `EVOLAB_AI_MONTHLY_USD_TOTAL` | Defaults to $20 across all accounts per UTC calendar month |
+| `EVOLAB_AI_CALLS_PER_MINUTE_PER_USER` | Defaults to 10 |
+| `EVOLAB_OWNER_EMAILS` | Comma-separated Cloudflare Access account emails authorized to view usage. The usage report shows hashed identities. |
+
+## OpenAI retention
+
+Every Responses request sets `store: false`. Ask OpenAI for Zero Data Retention, confirm eligibility for the selected model and endpoint, and check the effective project setting under **Settings → Organization → Data controls** after approval. Standard abuse-monitoring retention is a separate account control. Set a provider-side monthly budget as an additional billing control. [OpenAI data controls](https://developers.openai.com/api/docs/guides/your-data)
+
+## Azure processing location
+
+Select the resource region when creating the Azure resource. In Microsoft Foundry, choose a supported model and deployment type for the processing geography approved for the pilot. Global deployments can process requests across regions. Geography-based deployments can process across regions within their designated geography. Confirm the resulting processing boundary with the institution, then copy the endpoint and deployment name into the server environment. [Azure deployment types](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/deployment-types) · [Azure Responses API and region availability](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses)
+
+## Usage in EvoLab
+
+A researcher can open **What Evo shared with AI** on the project page. A sent entry identifies the feature, model, data classes, request size, tokens, estimated cost and request fingerprint. A refusal records only the rule and data classes. A private research question or draft can be included when the user requests a feature that needs it.
+
+The gateway reserves a conservative maximum cost before contacting the provider, including during concurrent jobs. Provider usage reconciles the reservation. A timeout or missing usage can leave the larger estimate in the ledger. The app's cap covers requests made through this installation. Review deployment prices whenever you change the model or service tier.
+
+OpenAI requests explicitly select the standard service tier. The built-in rates for GPT-4.1 mini are $0.40 per million input tokens and $1.60 per million output tokens. Check model availability and rates before enabling the provider. [Model pricing](https://developers.openai.com/api/docs/models/gpt-4.1-mini) · [Responses service tiers](https://developers.openai.com/api/reference/resources/responses/methods/create)

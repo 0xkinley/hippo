@@ -703,3 +703,7 @@ body.folder-transition::after { content: ""; position: fixed; inset: 0; backgrou
   .method-body dl { grid-template-columns: 1fr; gap: 2px; }
   .method-body dd + dt { margin-top: 9px; }
 }
+[data-direct-uploads="blocked"] [data-upload-control],
+[data-direct-uploads="allowed"] [data-hosted-pilot] {
+  display: none;
+}

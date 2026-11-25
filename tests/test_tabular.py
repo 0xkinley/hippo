@@ -160,7 +160,7 @@ class TabularTests(unittest.TestCase):
         contexts = []
 
         def fake_agent(method, url, body, timeout):
-            contexts.append(body["messages"][0]["content"])
+            contexts.append(body["messages"][-1]["content"])
             move = moves.pop(0) if moves else "finish"
             if move == "garbage":
                 return {"message": {"content": "{not json"}}

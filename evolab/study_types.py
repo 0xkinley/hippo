@@ -50,7 +50,7 @@ STUDY_TYPES = {
     },
     CLINICAL: {
         "name": "Study from patient records",
-        "description": "Plan a retrospective chart review, collect records locally and analyse patient outcomes.",
+        "description": "Plan a retrospective chart review and compare outcomes with published evidence.",
         "available": True,
         "stages": {
             **_STAGES,

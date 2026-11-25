@@ -43,7 +43,8 @@ def phrase(row, send=None):
               + ("The row describes a computed combination of interventions." if row.get("derived")
                  else "The intervention row has reports on other endpoints."))
     try:
-        data, model = openai_review.ask(prompt, schema, send)
+        data, model = openai_review.ask([{"class": "public", "data": {"combination": bool(row.get("derived"))}}],
+                                        schema, send, purpose="Phrase evidence gap", instructions=prompt)
         if set(data) != {"sentence"} or not isinstance(data["sentence"], str) or data["sentence"] not in options:
             raise ValueError("The response did not select a permitted phrasing.")
         return {"text": options[data["sentence"]], "by": openai_review.by(model)}

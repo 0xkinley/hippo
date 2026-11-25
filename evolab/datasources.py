@@ -1,8 +1,7 @@
 """Find and fetch open datasets for a research question.
 
-Finding is local: a curated catalog of well-known open tabular datasets is matched to the
-question by keywords and, when available, by the local AI model. Nothing about the
-question leaves the computer.
+A curated catalog of open tabular datasets is matched to the question by keywords.
+When requested, AI can help select a dataset from that catalog.
 
 Fetching only happens after the user approves a specific dataset. EvoLab then contacts
 OpenML (and only OpenML), checks that the dataset is active and has a stated licence,
@@ -13,14 +12,12 @@ travel with every result, report and publication.
 import json
 import re
 import urllib.error
-import urllib.parse
 import urllib.request
 
-from . import ai_planner
+from . import ai_gateway, egress
 from .storage import read_json, utc_now, write_json
 
 OPENML = "https://www.openml.org"
-ALLOWED_HOSTS = {"www.openml.org", "openml.org", "api.openml.org"}
 MAX_BYTES = 64 * 1024 * 1024
 TIMEOUT = 60
 
@@ -105,7 +102,7 @@ def suggest(question, use_ai=True, send=None):
     if use_ai and matches:
         try:
             picks = ai_suggest(question, send, candidates=matches)
-            chooser = "local AI"
+            chooser = "AI suggestion"
         except (OSError, ValueError, KeyError, TypeError):
             picks = []
     if chooser == "keyword match":
@@ -121,19 +118,15 @@ def suggest(question, use_ai=True, send=None):
 
 
 def ai_suggest(question, send=None, candidates=None):
-    target = ai_planner.connection()
     candidates = CATALOG if candidates is None else candidates
     ids = [entry["id"] for entry in candidates]
     listing = "\n".join(f"- {entry['id']}: {entry['name']} ({entry['rows']} rows). {entry['about']}" for entry in candidates)
     schema = {"type": "object", "properties": {"picks": {"type": "array", "items": {"type": "object", "properties": {
-        "id": {"type": "integer", "enum": ids}, "why": {"type": "string"}},
+        "id": {"type": "integer"}, "why": {"type": "string"}},
         "required": ["id", "why"]}}}, "required": ["picks"]}
-    prompt = (f"A researcher asks: {question}\n\nWhich of these open datasets could help answer it? Pick up to 3, best first, "
-              f"and say in one short sentence why. Pick none if nothing fits.\n\n{listing}\n\nReply with JSON only.")
-    response = (send or ai_planner._request)("POST", target["url"] + "/api/chat", {
-        "model": target["model"], "stream": False, "think": False, "format": schema, "options": {"temperature": 0, "seed": 5},
-        "messages": [{"role": "user", "content": prompt}]}, 60)
-    data = json.loads(response["message"]["content"])
+    parts = [{"class": "user_text", "text": question}, {"class": "public", "text": listing}]
+    data, _ = ai_gateway.complete("Find public datasets", parts, schema=schema, send=send, wire="chat", timeout=60,
+                                  instructions="Pick up to three relevant open datasets. Explain each choice briefly.")
     seen, picks = set(), []
     for item in data.get("picks", []):
         identifier = item.get("id") if isinstance(item, dict) else None
@@ -144,20 +137,14 @@ def ai_suggest(question, send=None, candidates=None):
 
 
 def _get(url, limit=MAX_BYTES):
-    parsed = urllib.parse.urlsplit(url)
-    if parsed.scheme != "https" or parsed.hostname not in ALLOWED_HOSTS:
-        raise ValueError("EvoLab only downloads from openml.org.")
     request = urllib.request.Request(url, headers={"User-Agent": "EvoLab"})
     try:
-        with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
-            final = urllib.parse.urlsplit(response.geturl())
-            if final.scheme != "https" or final.hostname not in ALLOWED_HOSTS:
-                raise ValueError("The download was redirected away from openml.org, so it was stopped.")
+        with egress.open(request, purpose="openml", timeout=TIMEOUT) as response:
             data = response.read(limit + 1)
     except urllib.error.HTTPError as error:
         raise ValueError(f"OpenML answered {error.code} for this dataset.") from None
-    except urllib.error.URLError as error:
-        raise ValueError(f"Couldn't reach OpenML: {error.reason}. Check the internet connection, or upload a CSV instead.") from None
+    except urllib.error.URLError:
+        raise ValueError("Could not reach OpenML. Try the public dataset download again.") from None
     if len(data) > limit:
         raise ValueError("This dataset is larger than 64 MiB.")
     return data

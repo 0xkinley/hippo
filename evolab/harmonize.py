@@ -1,10 +1,9 @@
 """Confirm a common schema before developing on one source and testing on others."""
-import json
 import re
 
 import numpy as np
 
-from . import ai_planner
+from . import ai_gateway
 
 
 def normalized(name):
@@ -14,17 +13,14 @@ def normalized(name):
 def _suggest_ai(primary, available, send=None):
     if not primary or not available:
         return {}
-    target = ai_planner.connection()
     schema = {"type": "object", "properties": {"pairs": {"type": "array", "items": {
-        "type": "object", "properties": {"primary": {"enum": primary}, "source": {"enum": available}},
+        "type": "object", "properties": {"primary": {"type": "string"}, "source": {"type": "string"}},
         "required": ["primary", "source"]}}}, "required": ["pairs"]}
-    prompt = ("Match columns only when their names indicate the same measurement. Omit uncertain pairs. "
-              + json.dumps({"primary": primary, "source": available}))
+    parts = [{"class": "lab_aggregate", "data": {"primary": primary, "source": available}}]
     try:
-        response = (send or ai_planner._request)("POST", target["url"] + "/api/chat", {
-            "model": target["model"], "stream": False, "think": False, "format": schema,
-            "options": {"temperature": 0}, "messages": [{"role": "user", "content": prompt}]}, 35)
-        pairs = json.loads(response["message"]["content"])["pairs"]
+        result, _ = ai_gateway.complete("Match column names", parts, schema=schema, send=send, wire="chat", timeout=35,
+                                        instructions="Match column names for the same measurement. Omit uncertain pairs.")
+        pairs = result["pairs"]
         matched = {}
         for pair in pairs:
             a, b = pair["primary"], pair["source"]

@@ -68,6 +68,20 @@ class ExperimentDesignTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "current empty"):
             self.write(design.lock, saved, saved["draft"])
 
+    def test_many_related_papers_limit_ai_citations_and_disclose_coverage(self):
+        refs = {str(100 + i): {"title": f"Related source {i}."} for i in range(21)}
+        def send(method, url, body, timeout):
+            self.assertNotIn("Related source 20.", body["input"])
+            choices = body["text"]["format"]["schema"]["properties"]["proposals"]["items"]["properties"]
+            self.assertEqual(choices["pmids"]["items"]["enum"], list(refs)[:20])
+            proposals = [{"strategy": strategy, "pmids": ["100"]} for strategy in ("parallel", "replication")]
+            return {"status": "completed", "model": "test-model", "output": [{"type": "message", "content": [
+                {"type": "output_text", "text": json.dumps({"proposals": proposals})}]}]}
+
+        _, by, notice = design._recommend({}, refs, ["parallel", "replication"], send)
+        self.assertIn("test-model", by)
+        self.assertIn("20 of the 21", notice)
+
     def test_new_proposal_rejects_a_gap_resolved_in_the_active_search(self):
         project = {**lifecycle.load(self.store, self.pid), "search_version": 2}
         know_folder = lifecycle.evidence_dir(self.store, project)

@@ -66,7 +66,7 @@ def _saved_counts(search_path, sources_path, screen_path, evidence_path, stamps)
             "stale": len(stale), "included": len(included),
             "excluded": sum(row["status"] == "excluded" for row in valid.values()),
             "uncertain": sum(row["status"] == "uncertain" for row in valid.values()),
-            "extracted": accepted, "attempted": sum(row["pmid"] in included for row in rows),
+            "extracted": accepted, "attempted": sum(row["pmid"] in included and not row.get("awaiting_manual") for row in rows),
             "issues": issues, "previous": len(previous),
             "previous_saved": sum(row["status"] in ("extracted", "checked") for row in previous)}
 
@@ -80,6 +80,8 @@ def after_inclusion(job, counts):
     """Reconcile the job summary with the effective inclusions and saved extractions."""
     errors = dict(job.get("errors", {}))
     errors.pop("Extraction", None)
+    if counts["records"] == counts["screened"]:
+        errors.pop("Screening", None)
     if counts["issues"]:
         errors["Extraction"] = "Review the papers with unsuccessful extractions, then resume."
     saved, total = counts["extracted"], counts["included"]
@@ -183,7 +185,7 @@ def describe(folder, review, job):
         noun = "paper" if included == 1 else "papers"
         details = f"Attempted extraction for {counts['attempted']} of {included} included {noun}. Validated and saved {extracted}."
     elif n is not None and screened == n:
-        details = "No papers met the inclusion criteria. No extraction was required."
+        details = "There are no included papers to extract. Review the saved screening decisions."
     else:
         details = ""
     if issues:

@@ -7,7 +7,7 @@ from urllib.parse import urlencode
 import xml.etree.ElementTree as ET
 
 from . import literature_http, openai_review, review_plan
-from .screening import is_decision
+from .screening import DEFAULT_CRITERIA, MANUAL, is_decision, summary_fingerprint
 from .storage import file_lock, read_json, utc_now, write_json
 
 
@@ -68,7 +68,8 @@ def _paths(store, identifier):
 def view(store, identifier):
     plan, folder, screening = _paths(store, identifier)
     query = screening.get("query", plan["terms"])
-    base = {"id": identifier, "question": plan["question"], "query": query, "criteria": screening.get("criteria", "")}
+    base = {"id": identifier, "question": plan["question"], "query": query, "criteria": screening.get("criteria", DEFAULT_CRITERIA),
+            "screening_notice": screening.get("screening_notice", "")}
     from . import trial_results
     trials = trial_results.saved(store, identifier)
     if trials:
@@ -93,8 +94,13 @@ def view(store, identifier):
         elif managed and not is_decision(decision, openai_review.is_author):
             decision = {"status": "pending", "by": "unverified", "reason": "Awaiting current eligibility and provenance checks."}
         counts[decision["status"]] += 1
+        if decision["status"] == "pending" or decision.get("producer") == MANUAL:
+            decision = {**decision, "manual_screening": True, "digest": record["digest"],
+                        "abstract": " ".join(record.get("abstract") or [])}
         rows.append({**{k: record[k] for k in ("pmid", "title", "journal", "date", "author")}, **decision})
-    complete = (not managed and not counts["pending"] and len(rows) == len(screening.get("decisions", {}))
+    fingerprint = screening.get("summary_fingerprint")
+    complete = (not managed and (not fingerprint or fingerprint == summary_fingerprint(search, screening))
+                and not counts["pending"] and len(rows) == len(screening.get("decisions", {}))
                 and search["query"] == query and bool(screening.get("summary")))
     unrecorded = "not recorded: written outside EvoLab's screening step, so treat it as unverified"
     screened_by = sorted({row.get("by") or unrecorded for row in rows if row["status"] != "pending"})

@@ -16,6 +16,7 @@ from .execution import (
     snapshot, worker_image_id,
 )
 from .protocol import BASELINE, SEEDS, SOURCES, Config, hypothesis, neighboring_configs
+from .public_errors import validation_message
 from .storage import file_lock, read_json, sha256, utc_now, write_bytes, write_json
 
 
@@ -49,6 +50,7 @@ def create_project(store, payload):
     proposals = validate_proposals(payload.get("proposals", []), candidates)
     connection = payload.get("evoscientist")
     if connection is not None:
+        evoscientist.require_developer()
         if not isinstance(connection, dict) or set(connection) - {"model", "url"}:
             raise ValueError("EvoScientist requires a model name and a local Ollama URL.")
         if proposals:
@@ -155,7 +157,7 @@ def generate_checked_estimator(project, connection, objective, deadline, runner,
         attempts.append({"response": evidence, "failures": failures})
         write_json(evidence_file, {"attempts": attempts})
         if failures:
-            log_failure("Generated estimator failed its synthetic contract checks. " + " ".join(failures))
+            log_failure("Generated estimator failed its synthetic contract checks.")
     if attempts[-1]["failures"]:
         raise ExperimentError("Generated estimator failed its synthetic contract checks after three attempts.")
     evidence = attempts[-1]["response"]
@@ -203,9 +205,10 @@ def experiment(store, state, runner, config, parent, intervention, rationale="",
     try:
         measured = runner.measure(config, code=code)
     except ExperimentError as error:
-        entry.update(status="failed", error=str(error), artifact=artifact)
+        message = validation_message(error, "The experiment worker could not complete this trial.")
+        entry.update(status="failed", error=message, artifact=artifact)
         write_json(project / artifact, entry)
-        event(store, state, f"{trial_id.upper()} failed · {error}", "error", trial=trial_id)
+        event(store, state, f"{trial_id.upper()} failed · {message}", "error", trial=trial_id)
         return
     entry.update(
         status="completed", accuracy=measured["accuracy"],
@@ -271,7 +274,7 @@ def run_project(store, project_id):
             raise
         except Exception as error:
             state["status"] = "failed"
-            event(store, state, str(error), "error")
+            event(store, state, validation_message(error, "The study stopped before it could finish."), "error")
             if state.get("provenance"):
                 report(project, state)
             return state
@@ -364,7 +367,8 @@ def _run(store, project, state):
                     progress=lambda message: event(store, state, message, trial=winner["id"]),
                 )
             except ExperimentError as error:
-                result = {"status": "incomplete", "winner": winner["id"], "reason": str(error)}
+                result = {"status": "incomplete", "winner": winner["id"],
+                          "reason": validation_message(error, "Verification could not finish.")}
         write_json(evidence, result)
         state["verification"] = summarize_verification(result)
         event(store, state, f"Verification · {result['status'].replace('-', ' ')}")
@@ -377,7 +381,7 @@ def _run(store, project, state):
                                       state["provenance"]["workflow_version"], policy,
                                       project / "harness2" if state.get("harness2") else None)
         except ExperimentError as error:
-            result = {"status": "incomplete", "reason": str(error)}
+            result = {"status": "incomplete", "reason": validation_message(error, "Workflow assessment could not finish.")}
         write_json(project / "workflow.json", result)
         state["workflow"] = summarize_workflow(result)
         if result["status"] == "already-assessed":

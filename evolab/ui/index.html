@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-direct-uploads="blocked">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -121,13 +121,14 @@
       </section>
       <section class="wiz" id="prediction-data">
         <h3><span>2</span> your data</h3>
-        <p class="form-hint">Attach one or more tables with column names. EvoLab checks which measurements they share and whether they can answer your question.</p>
+        <p class="form-hint">Choose datasets to check which measurements they share and whether they can answer your question.</p>
+        <p class="form-hint" data-hosted-pilot>Use demo or public data in this pilot. Personal file uploads are closed.</p>
         <div class="data-options">
-          <label class="secondary study-file-picker" for="research-file">📄 upload CSV files</label>
+          <label class="secondary study-file-picker" data-upload-control for="research-file">📄 upload CSV files</label>
           <button class="secondary" type="button" data-action="find-data">🔎 ask the scientist to find open data</button>
         </div>
-        <input id="research-file" type="file" multiple accept=".csv,.tsv,.txt">
-        <details class="plan-options"><summary>Use a dataset already on this computer</summary>
+        <input id="research-file" data-upload-control type="file" multiple accept=".csv,.tsv,.txt" disabled>
+        <details class="plan-options"><summary>Use a saved workspace dataset</summary>
           <label>Saved dataset<select id="saved-dataset"></select></label>
           <button type="button" class="secondary" data-action="attach-saved">Add to this question</button></details>
         <div class="data-id"><label>OpenML dataset ID<input id="openml-id" inputmode="numeric" placeholder="e.g. 194"></label>
@@ -145,11 +146,11 @@
       <section id="basket-mapping" class="wiz" hidden></section>
       <section class="wiz" id="research-plan-step" hidden>
         <h3><span>3</span> the plan</h3>
-        <details class="plan-options" id="budget-options"><summary>Experiment budget and local AI settings</summary><div class="form-grid">
+        <details class="plan-options" id="budget-options"><summary>Experiment budget and AI settings</summary><div class="form-grid">
           <label>ideas to try<input name="candidates" type="number" min="1" max="20" value="12"></label>
           <label>time limit (seconds)<input name="seconds" type="number" min="20" max="900" value="300"></label>
         </div>
-        <label class="checkbox"><input type="checkbox" name="use_ai" checked> let the local AI help plan</label>
+        <label class="checkbox"><input type="checkbox" name="use_ai" checked> use AI to help plan</label>
         <label class="checkbox"><input type="checkbox" name="ai_code" checked> let the agent invent features by writing code (checked in a sandbox)</label>
         <p id="planner-status" class="form-hint"></p></details>
         <p id="draft-guidance" class="form-hint" role="status"></p>
@@ -206,8 +207,8 @@
       <section id="dataset-intake" class="study-intake">
         <header><h3>Attach dataset</h3><a id="dataset-source" target="_blank" rel="noopener">Open data source ↗</a></header>
         <p id="study-question"></p>
-        <label class="secondary study-file-picker" for="dataset-files">Choose dataset files</label>
-        <input id="dataset-files" type="file" multiple accept=".zip,.gz,.txt">
+        <label class="secondary study-file-picker" data-upload-control for="dataset-files">Choose dataset files</label>
+        <input id="dataset-files" data-upload-control type="file" multiple accept=".zip,.gz,.txt" disabled>
         <p id="dataset-status" role="status"></p>
         <ul id="dataset-checklist"></ul>
       </section>

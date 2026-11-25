@@ -1,24 +1,7 @@
-"""Local AI planner for bring-your-own-data studies.
+"""Generate a prediction plan from the requested question and safe column metadata."""
 
-The model reads the question, the column profile (names, types, missing share, one
-example value each), the outcome counts, the statistical leakage flags, and what earlier
-verified studies on the same file learned. It can only:
-
-- name columns it thinks were recorded after the outcome (the user decides whether to drop them),
-- order the fixed list of allowed ideas and say why for this data,
-- list caveats.
-
-Everything it returns is validated against the allowed ideas and real column names. Any
-failure falls back to the rule-based plan, and the reason is recorded in the plan.
-The model runs through Ollama on this computer; nothing is sent elsewhere.
-"""
-
-import json
-import os
-import urllib.error
-import urllib.request
-
-from .evoscientist import DEFAULT_MODEL, DEFAULT_URL, local_connection
+from . import ai_gateway
+from .public_errors import validation_message
 
 TIMEOUT = 120
 SCHEMA = {
@@ -36,66 +19,18 @@ SCHEMA = {
 }
 
 
-def connection():
-    return local_connection(os.environ.get("EVOLAB_PLANNER_MODEL", DEFAULT_MODEL), os.environ.get("EVOLAB_OLLAMA_URL", DEFAULT_URL))
+def status():
+    return ai_gateway.status()
 
 
-def status(send=None):
-    """Whether the configured local model is available."""
-    target = connection()
-    try:
-        tags = (send or _request)("GET", target["url"] + "/api/tags", None, 3)
-    except (OSError, ValueError) as error:
-        return {"available": False, "model": target["model"], "reason": f"Ollama isn't reachable at {target['url']} ({error})."}
-    names = {model.get("name") for model in tags.get("models", [])}
-    if target["model"] not in names:
-        return {"available": False, "model": target["model"], "reason": f"Run `ollama pull {target['model']}` first."}
-    return {"available": True, "model": target["model"], "reason": None}
+PLAN_INSTRUCTIONS = (
+    "Plan a prediction study using only the supplied metadata. Restate the research question. Flag columns whose "
+    "names suggest a measurement taken after the outcome. Rank the allowed interventions for a logistic-regression "
+    "baseline, accounting for the leakage check and earlier results. Give up to four data-specific caveats."
+)
 
 
-def _request(method, url, body, timeout):
-    request = urllib.request.Request(url, data=None if body is None else json.dumps(body).encode(), method=method,
-                                     headers={"Content-Type": "application/json"})
-    try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
-            return json.loads(response.read())
-    except urllib.error.URLError as error:
-        raise OSError(str(getattr(error, "reason", error))) from None
-
-
-def prompt(context):
-    columns = "\n".join(
-        f"- {column['name']} ({column['kind']}, {round(column['missing'] * 100)}% missing, e.g. {column['example']!r})"
-        for column in context["columns"])
-    ideas = "\n".join(f"- {idea['id']}: {idea['name']}" for idea in context["ideas"])
-    memory = "\n".join(f"- {note}" for note in context["memory"]) or "- none"
-    leaks = "\n".join(f"- {item['column']} alone reaches AUROC {item['auroc']:.2f}" for item in context["leakage"]) or "- none"
-    return f"""You are the planning step of a careful research assistant. Plan a prediction study. Do not invent data.
-
-Research question: {context['question']}
-Outcome column: {context['target']} with counts {json.dumps(context['counts'])}
-Columns available as predictors:
-{columns}
-
-Statistical leakage check (columns that alone almost perfectly predict the outcome):
-{leaks}
-
-What earlier verified studies on this same file found:
-{memory}
-
-Allowed ideas (each changes one thing about a logistic-regression baseline):
-{ideas}
-
-Return JSON with:
-- summary: the question restated in one or two plain sentences a non-expert understands.
-- timing_risks: predictor columns that were probably recorded AFTER the outcome, or are derived from it, with a short reason. Only use exact column names from the list. Empty if none.
-- idea_order: every allowed idea id, most promising first for THIS data, each with a short data-specific reason. Put ideas that earlier studies found harmful last.
-- caveats: up to 4 short warnings about this data (bias, confounding, what missing values may mean).
-"""
-
-
-def validate(raw, context):
-    data = json.loads(raw)
+def validate(data, context):
     if not isinstance(data, dict):
         raise ValueError("The model did not return a JSON object.")
     names = {column["name"] for column in context["columns"]}
@@ -124,16 +59,16 @@ def validate(raw, context):
 
 def plan(context, send=None):
     """Return the validated AI plan, or a record explaining why the rule-based plan is used."""
-    target = connection()
-    text = prompt(context)
+    profile = {"target": context["target"], "class_counts": list(context["counts"].values()),
+               "columns": {col["name"]: {"type": col["kind"], "missing": col["missing"]} for col in context["columns"]},
+               "leakage_auroc": {item["column"]: item["auroc"] for item in context["leakage"]},
+               "prior_findings": context["memory"], "allowed_ideas": context["ideas"]}
+    parts = [{"class": "user_text", "text": context["question"]}, {"class": "lab_aggregate", "data": profile}]
     try:
-        response = (send or _request)("POST", target["url"] + "/api/chat", {
-            "model": target["model"], "stream": False, "think": False, "format": SCHEMA,
-            "options": {"temperature": 0, "seed": 7},
-            "messages": [{"role": "user", "content": text}],
-        }, TIMEOUT)
-        raw = response["message"]["content"]
-        result = validate(raw, context)
+        data, model = ai_gateway.complete("Plan prediction study", parts, schema=SCHEMA, send=send,
+                                          wire="chat", timeout=TIMEOUT, instructions=PLAN_INSTRUCTIONS)
+        result = validate(data, context)
     except (OSError, ValueError, KeyError, TypeError) as error:
-        return {"used": False, "model": target["model"], "reason": f"AI planner unavailable, using the rule-based plan: {error}"}
-    return {"used": True, "model": target["model"], "prompt": text, "response": raw, **result}
+        message = validation_message(error, "AI planning is unavailable.")
+        return {"used": False, "reason": message + " EvoLab used the rule-based plan."}
+    return {"used": True, "model": model, **result}

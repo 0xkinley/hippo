@@ -3,10 +3,12 @@
 from contextlib import ExitStack
 from functools import partial
 import math
+from contextvars import copy_context
 import threading
 import time
 
 from . import datasources, evidence, geo_search, know_progress, lifecycle, openai_review, pubmed_review, screening, trial_results
+from .public_errors import validation_message
 from .storage import file_lock, read_json, utc_now, write_json
 
 ACTIVE = {"running", "stopping"}
@@ -105,7 +107,7 @@ def start(store, identifier, *, rerun=None):
             state = _update(folder, status="running", step="Starting", message="Opening your saved search.",
                             screening_version=screening.VERSION, review_id=project["review_id"], errors={}, eta_minutes=None,
                             failed_paper={}, current_paper=None)
-        worker = threading.Thread(target=_worker, args=(store, project, folder, owner),
+        worker = threading.Thread(target=copy_context().run, args=(_worker, store, project, folder, owner),
                                   name=f"know-{identifier}", daemon=True)
         worker.start()
     except BaseException:
@@ -125,7 +127,8 @@ def stop(store, identifier):
         return _details(store, project, folder, state)
 
 
-def set_inclusion(store, identifier, pmid, *, digest, include, note="", expected_review=None):
+def set_inclusion(store, identifier, pmid, *, digest, include=None, note="", expected_review=None,
+                  manual_status=None, previous_status=None):
     """Save a screening exception and reconcile the local queue without starting a search."""
     project = lifecycle.load(store, identifier)
     folder = lifecycle.evidence_dir(store, project)
@@ -136,7 +139,13 @@ def set_inclusion(store, identifier, pmid, *, digest, include, note="", expected
                 raise ValueError("This search is no longer active. Reopen Know to edit the current review.")
             if not project.get("confirmed_at") or not review_id:
                 raise ValueError("Confirm the research question before editing screening decisions.")
-            screening.set_inclusion(store, review_id, pmid, digest=digest, include=include, note=note)
+            if manual_status is None:
+                screening.set_inclusion(store, review_id, pmid, digest=digest, include=include, note=note)
+            else:
+                paper = screening.manual_decision(store, review_id, pmid, digest=digest, status=manual_status,
+                                                  previous_status=previous_status)
+                if manual_status == "included":
+                    evidence.prepare_manual(folder, [paper])
             review = store.root / "review-plans" / review_id
             state = _read_job(folder)
             updates = know_progress.after_inclusion(state, know_progress.saved_counts(folder, review))
@@ -178,7 +187,7 @@ def _worker(store, project, folder, owner):
         try:
             stage("needs attention", message)
         finally:
-            _update(folder, status="needs attention", errors={"Job": str(error)}, message=message, eta_minutes=None)
+            _update(folder, status="needs attention", errors={"Job": validation_message(error, message)}, message=message, eta_minutes=None)
     finally:
         owner.close()
 
@@ -211,8 +220,8 @@ def _collect(store, project, folder):
 
     def working_on(step, record):
         paper = {"pmid": record["pmid"], "title": record["title"]}
-        message = ("OpenAI is checking the title and abstract against your eligibility criteria." if step == "Screening"
-                   else "Extracting measurements with OpenAI and checking them against the source passages.")
+        message = ("Checking the title and abstract against your eligibility criteria." if step == "Screening"
+                   else "Extracting measurements with AI and checking them against the source passages.")
         state = _update(folder, current_paper=paper, message=message)
         if state["status"] == "stopping":
             raise _StopRequested
@@ -221,11 +230,11 @@ def _collect(store, project, folder):
         try:
             return task()
         except (OSError, ValueError, KeyError, TypeError) as error:
-            errors[step] = str(error)
+            errors[step] = validation_message(error, f"{step} could not finish. Resume to retry.")
             paper = _read_job(folder).get("current_paper")
             if step == "Screening" and paper:
                 _update(folder, errors=dict(errors), current_paper=None,
-                        failed_paper={**paper, "phase": step, "reason": str(error)})
+                        failed_paper={**paper, "phase": step, "reason": errors[step]})
             else:
                 _update(folder, errors=dict(errors))
             return None
@@ -285,10 +294,10 @@ def _collect(store, project, folder):
     checked = total - len(pending)
     extracted = checked
     progress("Extraction", checked, total)
-    for record in pending:
+    for index, record in enumerate(pending):
         working_on("Extraction", record)
         row = evidence.extract_record(record, on_retry=lambda reason: _update(
-            folder, message="Retrying the OpenAI extraction after a source check failed. " + reason))
+            folder, message="Retrying the AI extraction after a source check failed. " + reason))
         row = evidence.save_record(folder, row)
         if evidence.usable(row):
             extracted += 1
@@ -297,4 +306,7 @@ def _collect(store, project, folder):
                                     f"{row.get('reason', 'Check this extraction and resume.')}")
         checked += 1
         progress("Extraction", checked, total)
+        if row.get("ai_refusal") in {"off", "provider", "credentials", "daily_cap", "monthly_cap", "rate_cap"}:
+            evidence.prepare_manual(folder, pending[index + 1:])
+            break
     return errors, len(valid), total, extracted

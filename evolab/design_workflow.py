@@ -3,10 +3,12 @@ import csv
 import io
 import math
 import re
+from contextvars import copy_context
 import threading
 from uuid import uuid4
 
 from . import dox_ef_model, evidence, experiment_design, know_job, lifecycle, opportunity_plan, study_types, virtual_mouse
+from .public_errors import PublicValidationError, validation_message
 from .spreadsheet import csv_cell as _csv_cell
 from .storage import file_lock, read_json, utc_now, write_bytes, write_json
 
@@ -83,20 +85,20 @@ def start_proposal(store, project, payload):
             if payload.get("revision") != experiment_design.state(store, identifier)["revision"]:
                 raise ValueError("The design changed. Reload it before requesting proposals.")
             job = {"status": "running", "plan_id": plan_id, "started": utc_now(),
-                   "message": "Requesting candidate designs from OpenAI for the selected comparison and citations."}
+                   "message": "Requesting candidate designs for the selected comparison and citations."}
             write_json(file, job)
             def run():
                 try:
                     state = experiment_design.propose(store, identifier, payload, matrix, rows, recheck=recheck)
                     done = {"status": "done", "message": state["notice"] or "Candidate designs are ready."}
                 except Exception as error:
-                    done = {"status": "error", "message": str(error) if isinstance(error, ValueError)
-                            else "The proposal run could not finish. Request designs again."}
+                    done = {"status": "error", "message": validation_message(
+                        error, "The proposal run could not finish. Request designs again.")}
                 try:
                     write_json(file, {**job, **done, "finished": utc_now()})
                 finally:
                     owner.__exit__(None, None, None)
-            threading.Thread(target=run, name="design-proposals", daemon=True).start()
+            threading.Thread(target=copy_context().run, args=(run,), name="design-proposals", daemon=True).start()
         except BaseException:
             owner.__exit__(None, None, None)
             raise
@@ -286,7 +288,7 @@ def design_power(store, project, payload):
             inputs.update(at_visit(day, mode == "conservative"))
     result = _power_estimate(design, inputs)
     if result.get("status") == "insufficient":
-        raise ValueError(result["message"])
+        raise PublicValidationError(result["message"])
     result["inputs"] = inputs
     return result
 

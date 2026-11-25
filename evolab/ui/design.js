@@ -315,7 +315,7 @@ function designComparisonCard(p, selectedGap, busy, feedback, primary = true) {
     '<a href="' + know + '">Change comparison</a></div>' +
     '<details class="lc-disclosure"><summary>Show the receipts</summary>' +
     (selectedGap.reason ? '<p>' + escapeHTML(selectedGap.reason) + '</p>' : '') +
-    (selectedGap.resolved ? '' : '<p>OpenAI uses the selected comparison and its related public abstracts.</p>') +
+    (selectedGap.resolved ? '' : '<p>The AI provider receives the selected comparison and its related public abstracts.</p>') +
     citationChips(selectedGap.pmids) + '</details>' +
     '<p role="status" id="m2-design-status">' + escapeHTML(feedback) + '</p></div></section>';
 }
@@ -426,7 +426,7 @@ async function openDesignStage(p, live, requestedPlan) {
 
   async function waitForProposals() {
     while (live() && job.status === "running") {
-      showMessage(job.message || "OpenAI is reviewing the selected comparison and related papers.");
+      showMessage(job.message || "Reviewing the selected comparison and related papers.");
       await new Promise(resolve => setTimeout(resolve,1200));
       if (!live()) return;
       job = await api(base + "/job");

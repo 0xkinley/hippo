@@ -5,6 +5,7 @@ import os
 import tempfile
 import time
 import unittest
+from contextlib import chdir
 from pathlib import Path
 from unittest.mock import patch
 
@@ -28,7 +29,7 @@ class LifecycleTests(unittest.TestCase):
             server.serve(self.store, 8765)
         self.handler = http.call_args.args[1]
         # Unexpected requests through either AI provider fail this entire test.
-        for transport in ["evolab.openai_review._send", "evolab.ai_planner._request"]:
+        for transport in ["evolab.ai_gateway._transport"]:
             mock = patch(transport, side_effect=AssertionError("Unexpected network access"))
             mock.start()
             self.addCleanup(mock.stop)
@@ -695,10 +696,12 @@ class OpenAIReviewTests(unittest.TestCase):
             self.assertEqual(fmt["type"], "json_schema")
             self.assertIs(fmt["strict"], True)
             self.assertIs(fmt["schema"]["additionalProperties"], False)
-            self.assertEqual(body["input"], "question")
+            self.assertIn('<EVOLAB_DATA class="user_text">\nquestion\n</EVOLAB_DATA>', body["input"])
             return answer({"label": "reported"}, model="actual-model")
         with patch.dict(os.environ, EVOLAB_OPENAI_MODEL="custom-model"):
-            self.assertEqual(openai_review.ask("question", lifecycle.FIELD_SCHEMA, transport),
+            self.assertEqual(openai_review.ask([{"class": "user_text", "text": "question"}],
+                                              {"type": "object", "properties": {"label": {"type": "string"}}, "required": ["label"]},
+                                              transport, purpose="Structure question"),
                              ({"label": "reported"}, "actual-model"))
 
     def test_invalid_incomplete_refused_or_unattributed_output(self):
@@ -706,13 +709,14 @@ class OpenAIReviewTests(unittest.TestCase):
                          answer({}, "not a model)"), answer({}, ""), {"status": "completed", "model": "x",
                          "output": [{"type": "message", "content": [{"type": "refusal"}]}]}):
             with self.subTest(response=response), self.assertRaises(ValueError):
-                openai_review.ask("q", lifecycle.FIELD_SCHEMA, lambda *args: response)
+                openai_review.ask([{"class": "user_text", "text": "q"}], lifecycle.FIELD_SCHEMA,
+                                  lambda *args: response, purpose="Structure question")
 
-    def test_ignored_env_file_configuration(self):
-        with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ, OPENAI_API_KEY=""):
+    def test_credentials_are_read_only_from_environment(self):
+        with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ, OPENAI_API_KEY="", EVOLAB_AI_PROVIDER="openai"):
             path = Path(folder) / ".env.local"
-            with patch.object(openai_review, "ENV_FILE", path):
-                with self.assertRaises(ValueError):
-                    openai_review._api_key()
-                path.write_text('UNRELATED=ignored\nOPENAI_API_KEY="test-only"\n')
-                self.assertEqual(openai_review._api_key(), "test-only")
+            path.write_text('OPENAI_API_KEY="test-only"\n')
+            with chdir(folder):
+                self.assertFalse(openai_review.ai_gateway.status()["available"])
+                with patch.dict(os.environ, OPENAI_API_KEY="environment-key"):
+                    self.assertTrue(openai_review.ai_gateway.status()["available"])

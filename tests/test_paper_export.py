@@ -1,4 +1,5 @@
 import io
+import json
 import tempfile
 import unittest
 from xml.etree import ElementTree
@@ -80,7 +81,7 @@ class PaperExportTests(unittest.TestCase):
         calls = []
 
         def send(method, url, token, body, content_type="application/json"):
-            calls.append((method, url, content_type))
+            calls.append((method, url, content_type, body))
             if method == "POST":
                 return {"links": {"bucket": f"{publish.SANDBOX}/api/files/fixture",
                                   "html": f"{publish.SANDBOX}/deposit/1"},
@@ -96,6 +97,25 @@ class PaperExportTests(unittest.TestCase):
         self.assertEqual(first, second)
         self.assertFalse(first["published"])
         self.assertEqual([row[0] for row in calls], ["POST", "PUT", "PUT"])
+        uploaded = {url.rsplit("/", 1)[-1]: body for method, url, _, body in calls if method == "PUT"}
+        self.assertEqual(set(uploaded), {"manuscript.zip", "CITATION.cff"})
+        with ZipFile(io.BytesIO(uploaded["manuscript.zip"])) as bundle:
+            self.assertEqual(set(bundle.namelist()), {"paper.md", "paper.docx", "arrive-checklist.md"})
+            self.assertNotIn(b"![Figure", bundle.read("paper.md"))
+            self.assertNotIn(b"## Figures", bundle.read("paper.md"))
+            with ZipFile(io.BytesIO(bundle.read("paper.docx"))) as doc:
+                self.assertFalse(any(name.startswith("word/media/") for name in doc.namelist()))
+                self.assertNotIn(b"<w:drawing", doc.read("word/document.xml"))
+        # An older deposit may already contain the former full figure bundle.
+        # Do not represent it as a text-only release or modify it on retry.
+        folder = lifecycle.project_dir(self.store, self.project["id"]) / "write"
+        record = next(folder.glob("zenodo-*.json"))
+        old = json.loads(record.read_text())
+        old.pop("package_format")
+        record.write_text(json.dumps(old))
+        with self.assertRaisesRegex(ValueError, "earlier Zenodo draft"):
+            paper_export.zenodo_draft(self.store, self.project, payload, env={"ZENODO_TOKEN": "fixture"}, send=send)
+        self.assertEqual(len(calls), 3)
 
     def test_zenodo_links_cannot_send_the_token_to_another_server(self):
         for value in ("https://other.example/api/files/fixture", f"{publish.SANDBOX}/api/files/../deposit",

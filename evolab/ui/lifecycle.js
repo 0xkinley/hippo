@@ -237,7 +237,28 @@ function journeyView(p, summary = {}) {
     '<section class="lc-level-map" data-evo-anchor aria-label="Project stages"><ol>' + cards + '</ol></section>' +
     (design ? '<div data-run-kit></div>' : clinical && chart ? clinicalPreparation(p, chart) : '') +
     (receipts || plan ? '<section class="lc-project-receipts" aria-label="Project findings and design">' + receipts + plan + '</section>' : '') +
-    pieces + '<p><a class="quiet" href="#privacy/' + encodeURIComponent(p.id) + '">Project data controls</a></p>';
+    pieces + '<details class="lc-disclosure" data-ai-log><summary>What Evo shared with AI</summary>' +
+    '<div aria-live="polite"></div></details><p><a class="quiet" href="#privacy/' + encodeURIComponent(p.id) + '">Project data controls</a></p>';
+}
+
+function aiLogView(entries) {
+  if (!entries.length) return '<p>This project has no recorded AI requests.</p>';
+  return '<ol class="lc-list">' + entries.map(entry => {
+    const classes = (entry.classes || []).join(", ");
+    if (entry.rule) return '<li><strong>Request blocked</strong><p>' + escapeHTML(entry.rule) +
+      (classes ? ' · ' + escapeHTML(classes) : '') + '</p></li>';
+    const when = new Date(entry.time);
+    const facts = [Number.isNaN(when.getTime()) ? '' : when.toLocaleString(), entry.provider, entry.model, classes].filter(Boolean);
+    const status = {sent: 'Provider responded.', provider_error: 'The request did not produce a usable result.',
+      dispatch_unconfirmed: 'Delivery to the provider is unconfirmed.'}[entry.status] || '';
+    const usage = entry.usage_source === 'reserved_maximum' ? 'Reserved maximum' : 'Token usage';
+    return '<li><strong>' + escapeHTML(entry.purpose) + '</strong><p>' + escapeHTML(facts.join(" · ")) + '</p>' +
+      (status ? '<p>' + escapeHTML(status) + '</p>' : '') +
+      '<p>' + escapeHTML(entry.bytes) + ' bytes · ' + usage + ' · ' + escapeHTML(entry.input_tokens) + ' input tokens · ' +
+      escapeHTML(entry.output_tokens) + ' output tokens · estimated $' + escapeHTML(Number(entry.estimated_cost_usd || 0).toFixed(6)) + '</p>' +
+      (entry.preview ? '<p>' + escapeHTML(entry.preview) + '</p>' : '') +
+      '<details><summary>Request fingerprint</summary><code class="privacy-hash">' + escapeHTML(entry.sha256) + '</code></details></li>';
+  }).join('') + '</ol>';
 }
 
 function askView(p, job) {
@@ -266,7 +287,7 @@ function askView(p, job) {
     (correction ? '<p>Evo separated the stated exposures from the outcome. Check the suggestion before searching again.</p>' : '') +
     (by ? '<p class="lc-by">' + escapeHTML(by) + '</p>' : '') +
     (draft.reason ? '<p>' + escapeHTML(draft.reason) + '</p>' : '') +
-    (!p.confirmed_at ? '<div class="split-line"><button type="button" class="secondary" data-lc="draft">Suggest fields with OpenAI</button></div>' : '') +
+    (!p.confirmed_at ? '<div class="split-line"><button type="button" class="secondary" data-lc="draft">Suggest fields with AI</button></div>' : '') +
     '<form id="lc-ask" data-rerun="' + rerun + '"><div class="lc-fields">' + primary.map(field).join("") + '</div>' + outcomeOption +
     (extras.length ? '<details class="lc-disclosure"><summary>Add detail</summary><div class="lc-fields">' +
       extras.map(field).join("") + '</div></details>' : '') +
@@ -283,7 +304,7 @@ const knowSteps = {
   PubMed: ["Find papers on PubMed", "Searching PubMed"],
   "ClinicalTrials.gov": ["Find posted trial results on ClinicalTrials.gov", "Searching ClinicalTrials.gov"],
   GEO: ["Find GEO datasets", "Searching GEO for datasets"],
-  OpenML: ["Check the OpenML catalog", "Checking the local OpenML catalog"],
+  OpenML: ["Check the OpenML catalog", "Checking the bundled OpenML catalog"],
   Screening: ["Screen titles and abstracts", "Checking which papers meet your criteria"],
   Extraction: ["Extract and validate evidence", "Extracting evidence from the included papers"],
 };
@@ -371,8 +392,8 @@ function jobActions(p, job) {
 }
 
 function jobPanel(p, job) {
-  const privacy = 'Search terms go to PubMed, ClinicalTrials.gov and GEO. EvoLab checks the OpenML catalog locally. ' +
-    'Screening and extraction send your question, eligibility criteria and public paper text to OpenAI. Uploaded datasets stay on this computer.';
+  const privacy = 'Search terms go to PubMed, ClinicalTrials.gov and GEO. EvoLab checks its bundled OpenML catalog. ' +
+    'If you request AI screening or extraction, the provider receives the relevant question, eligibility criteria and public paper text. Uploaded rows are excluded.';
   const started = job.status !== "idle";
   const terms = '<p class="lc-source-text">' + escapeHTML(p.query || 'Confirm the question in Ask first.') + '</p>';
   const preview = p.confirmed_at ? '<div><p><strong>Exact PubMed query</strong></p>' + terms +
@@ -419,6 +440,11 @@ function updateJobPanel(p, job) {
 }
 
 function screeningControls(row, busy) {
+  if (row.manual_screening) {
+    const buttons = manualScreenButtons(row, 'data-lc="manual-screen"', busy);
+    return buttons + (row.status === "included" ? '<button type="button" class="secondary" data-lc="manual-extract" data-pmid="' +
+      escapeHTML(row.pmid) + '"' + (busy ? ' disabled' : '') + '>Enter or review evidence</button>' : '');
+  }
   const undo = row.status === "included" && row.producer === "EvoLab researcher inclusion" && row.original_decision;
   if (!row.digest || (!undo && !["excluded","uncertain"].includes(row.status))) return "";
   return '<div class="lc-screen-action"><button type="button" class="secondary" data-lc="' +
@@ -440,10 +466,14 @@ function screeningView(review, job, archived = false) {
     const otherWork = review.counts?.pending > 0 || job.phases.some(phase => phase.name !== "Extraction" && phase.state !== "done");
     next = '<div class="lc-screen-action"><p>' + remaining + (remaining === 1 ? ' included paper needs' : ' included papers need') +
       ' a validated extraction. ' + (otherWork ? 'Resuming also finishes pending searches and screening. ' : '') +
-      'OpenAI will receive the public paper text.</p>' +
+      'The AI provider receives the public paper text when extraction is requested.</p>' +
       '<button class="primary" type="button" data-lc="start-extraction">' +
-      (otherWork ? 'Resume evidence search' : 'Extract pending evidence with OpenAI') + '</button>' +
+      (otherWork ? 'Resume evidence search' : 'Extract pending evidence with AI') + '</button>' +
       '<p class="form-error" role="alert"></p></div>';
+  }
+  if (!archived && !busy && review.screening_notice) {
+    next = '<p>' + escapeHTML(review.screening_notice) + ' You can read each abstract and record its eligibility.</p>' + next +
+      (remaining === 0 && review.counts.pending ? '<button class="secondary" data-lc="start-extraction">Retry AI screening</button>' : '');
   }
   return lcPanel("Which papers counted?", '<p class="lc-source-text">' + escapeHTML(review.query) + '</p><p>' +
     escapeHTML(review.criteria) + '</p>' + (review.searched_at ? '<p>' + review.total + ' PubMed records · ' +
@@ -465,7 +495,8 @@ async function changeInclusion(button, p) {
   const openGroups = [...panel.querySelectorAll("details[data-screen-group][open]")].map(el => el.dataset.screenGroup);
   try {
     const job = await api(lcPath(p.id, "/screening/" + encodeURIComponent(pmid)),
-      {include, digest:button.dataset.digest, review_id:p.review_id});
+      {digest:button.dataset.digest, review_id:p.review_id, ...(button.dataset.lc === "manual-screen" ?
+        {status: button.dataset.status, previous_status: button.dataset.prior} : {include})});
     reviewCache.delete(p.review_id);
     let review;
     try {
@@ -481,7 +512,7 @@ async function changeInclusion(button, p) {
       group.open = openGroups.includes(group.dataset.screenGroup) || group.contains(row);
     }
     const feedback = panel.querySelector("#lc-screen-feedback");
-    feedback.textContent = include ?
+    feedback.textContent = button.dataset.lc === "manual-screen" ? "Screening decision saved for PMID " + pmid + "." : include ?
       "PMID " + pmid + " included by researcher." : "Original screening decision restored for PMID " + pmid + ".";
     if (include && panel.querySelector('[data-lc="start-extraction"]')) feedback.focus();
     else (row?.querySelector("button[data-lc]") || feedback).focus();
@@ -547,7 +578,19 @@ async function openLifecycle(id, stage) {
         '<a class="primary" href="' + lcHref(p.id) + '">Return to your project</a>';
     } else {
       const findings = p.review_id ? await api(path + "/findings").catch(() => ({})) : {};
-      if (live()) content.innerHTML = journeyView(p, findings);
+      if (live()) {
+        content.innerHTML = journeyView(p, findings);
+        const drawer = content.querySelector("[data-ai-log]");
+        drawer.addEventListener("toggle", async () => {
+          if (!drawer.open) return;
+          const list = drawer.querySelector("div");
+          list.textContent = "Loading AI activity…";
+          try {
+            const entries = await api(path + "/ai-log");
+            if (live()) list.innerHTML = aiLogView(entries);
+          } catch (error) { if (live()) list.textContent = error.message; }
+        });
+      }
     }
     if (live()) {
       if (p.demo) content.querySelector(".lc-crumb")?.insertAdjacentHTML("beforeend",
@@ -930,13 +973,13 @@ function reviewFindings(map, rows, partial, summary = {}) {
   const cautions = map.reviewer || [];
   const finding = summary.finding, comparator = summary.comparison;
   const agreement = map.established?.[0], dispute = map.disagree?.[0];
-  let comparisonScope = '<p>This review found no pair of papers with opposing results for the same comparison.</p>';
+  let comparisonScope = partial ? '<p>Screening and extraction are still in progress.</p>' : '<p>This review found no pair of papers with opposing results for the same comparison.</p>';
   if (dispute) comparisonScope = '<p>Papers disagree about ' + escapeHTML(dispute.endpoint) + ' under comparable conditions.</p>';
   else if (agreement) comparisonScope = '<p>At least two papers reported the same direction for ' + escapeHTML(agreement.endpoint) + ' under comparable conditions.</p>';
   const receipts = '<details class="lc-disclosure"><summary>Show the receipts</summary>' +
     (finding ? '<ul class="lc-list">' + [finding, comparator].filter(Boolean).map(findingReceipt).join("") + '</ul>' : '') +
     comparableFindings(map) + (Number.isInteger(summary.included_count) ? '<p>' + summary.included_count +
-      (summary.included_count === 1 ? ' record met' : ' records met') + ' the screening criteria. ' + summary.publication_count +
+      (summary.included_count === 1 ? ' record included' : ' records included') + (partial ? ' so far. ' : '. ') + summary.publication_count +
       (summary.publication_count === 1 ? ' publication supplied' : ' publications supplied') + ' usable extractions.</p>' : '') + '</details>';
   return '<section aria-labelledby="lc-findings-heading" class="lc-review-findings"><h2 id="lc-findings-heading" tabindex="-1">Review findings</h2>' +
     (partial ? '<p class="lc-partial-map">Partial results from the search so far.</p>' : '') +
@@ -1082,7 +1125,7 @@ function cellDetail(map, rows, i, j, partial = false) {
       lcHref(lifecycleProject.id, "design/" + review.plan_id) + '">' +
       (review.visit_alias ? 'Review this comparison in Design' : 'Design a study for this comparison') + '</a></p>' : '') +
     (index >= 0 ? '<button type="button" class="secondary" data-gap-phrase="' + index +
-      '">Describe this evidence gap with OpenAI</button><p role="status"></p>' : '') +
+      '">Describe this evidence gap with AI</button><p role="status"></p>' : '') +
     (index >= 0 && review.plan_id && ids.length ? fullTextEditor(index, review.plan_id, ids, row.time_point) : '') +
     '<button type="button" class="quiet lc-return" data-map-back>Back to comparisons</button>';
 }
@@ -1256,7 +1299,7 @@ document.addEventListener("click", async event => {
   button.disabled = true;
   try {
     if (action === "draft") {
-      button.textContent = "OpenAI is drafting…";
+      button.textContent = "Drafting fields…";
       const form = document.querySelector("#lc-ask");
       const controls = [...form.elements].filter(el => !el.disabled);
       controls.forEach(el => { el.disabled = true; });
@@ -1295,7 +1338,12 @@ document.addEventListener("click", async event => {
         if (p.review_id) reviewCache.delete(p.review_id);
         await openLifecycle(p.id, "know");
       }
-    } else if (action === "include-paper" || action === "undo-inclusion") {
+    } else if (action === "manual-extract") {
+      const current = await api(path + "/evidence");
+      const source = current.find(row => row.pmid === button.dataset.pmid);
+      if (!source) throw new Error("This paper changed. Reload the screening decisions.");
+      if (ownsView()) openCorrection(source);
+    } else if (action === "include-paper" || action === "undo-inclusion" || action === "manual-screen") {
       await changeInclusion(button, p);
     } else if (action === "start-extraction") {
       button.textContent = "Starting extraction…";
@@ -1361,6 +1409,10 @@ document.addEventListener("submit", async event => {
         {fields:correctionData(form), digest:form.dataset.digest, review_id:p.review_id});
       detailDialog.close();
       if (location.hash === hash) {
+        if (document.querySelector("#lc-screening")) {
+          await openLifecycle(p.id, "screening");
+          return;
+        }
         await loadMap(p, () => location.hash === hash);
         if (location.hash !== hash) return;
         const edit = [...document.querySelectorAll('#lc-results [data-lc="edit"]')].find(el => el.dataset.pmid === form.dataset.pmid);

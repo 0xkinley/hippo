@@ -5,7 +5,7 @@ Two layers:
    suspiciously perfect scores, too few cases in the final exam, a big drop from practice to
    the final exam, a verdict that doesn't match its interval, a failed replay, heavy
    missingness, rare outcomes, and studies about people with no subgroup check.
-2. A local AI reviewer that reads the study summary and the rule findings, writes the critique
+2. An AI reviewer that reads the study summary and the rule findings, writes the critique
    a sceptical peer reviewer would, and proposes the next study. It can make the verdict
    stricter but never more lenient than the rules allow.
 
@@ -13,9 +13,9 @@ Verdicts: "accept", "accept with caveats", "reject". A rejected study's results 
 memory and can't be published.
 """
 
-import json
 
-from . import ai_planner
+from . import ai_gateway
+from .public_errors import validation_message
 from .storage import VIRTUAL_MOUSE_STAMP
 
 ORDER = {"accept": 0, "accept with caveats": 1, "reject": 2}
@@ -122,35 +122,15 @@ def rule_verdict(findings):
     return "accept"
 
 
-def prompt(state, findings):
+def review_summary(state, findings):
     plan = state["plan"]
-    external = state["verification"].get("external", [])
-    external_design = ("Completed, after locking the winner: " + ", ".join(f"{e['source']} ({e['rows']} labelled rows)" for e in external)
-                       if external else "No external cohort was evaluated.")
-    trials = "\n".join(f"- {row['id']} ({row['name']}): practice {row['accuracy']:.3f}" for row in state["trials"])
-    checks = "\n".join(f"- [{item['severity']}] {item['code']}" for item in findings) or "- none"
-    return f"""You are Reviewer 2: a sceptical, fair peer reviewer of a retrospective prediction study. Judge only what is shown.
-
-Question: {plan['question']}
-Outcome: {plan['target']} {json.dumps(plan.get('counts', {}))}
-Data: {plan['rows']} rows, predictors: {', '.join(plan['features']['columns'])}
-Excluded by the authors: {', '.join(plan.get('excluded', [])) or 'none'}
-Split: {json.dumps(plan['splits'])} (final exam sealed until the end)
-Experiments on practice data:
-{trials}
-Practice metric: {plan['metric_name']}. Practice scores apply only to development.
-External validation design: {external_design}
-The verifier withholds held-out scores from this review. Describe study design and limitations only.
-Do not infer held-out performance or call a practice AUROC the percentage of correct predictions.
-AI-written feature code used in this study:
-{chr(10).join(f"--- {item['name']} ({item['id']}): {item['idea']}{chr(10)}{item['code']}" for item in state.get('ai_features', [])) or 'none'}
-
-Automatic checks already found:
-{checks}
-
-Write: verdict ("accept", "accept with caveats" or "reject"); a 2-sentence summary a clinician understands; up to 4 concerns
-that are specific to this study (do not repeat the automatic checks word for word); and one concrete next study that would
-most reduce the remaining doubt. Reply with JSON only."""
+    return {"outcome": plan["target"], "class_counts": list(plan.get("counts", {}).values()), "rows": plan["rows"],
+            "predictors": plan["features"]["columns"], "excluded_columns": plan.get("excluded", []),
+            "split": plan["splits"], "metric": plan["metric_name"],
+            "practice_scores": {trial["id"]: round(trial["accuracy"], 3) for trial in state["trials"]},
+            "external_cohort_sizes": [study["rows"] for study in state["verification"].get("external", [])],
+            "generated_feature_count": len(state.get("ai_features", [])),
+            "rule_checks": [{"severity": item["severity"], "finding": item["code"]} for item in findings]}
 
 
 def review(state, use_ai=True, send=None):
@@ -158,20 +138,22 @@ def review(state, use_ai=True, send=None):
     floor = rule_verdict(findings)
     record = {"rules": findings, "rule_verdict": floor, "verdict": floor, "ai": {"used": False}}
     if use_ai:
-        target = ai_planner.connection()
         try:
-            response = (send or ai_planner._request)("POST", target["url"] + "/api/chat", {
-                "model": target["model"], "stream": False, "think": False, "format": SCHEMA,
-                "options": {"temperature": 0, "seed": 13}, "messages": [{"role": "user", "content": prompt(state, findings)}]}, 60)
-            data = json.loads(response["message"]["content"])
+            parts = [{"class": "user_text", "text": state["plan"]["question"]},
+                     {"class": "lab_aggregate", "data": review_summary(state, findings)}]
+            data, model = ai_gateway.complete("Review prediction study", parts, schema=SCHEMA, send=send,
+                                              wire="chat", timeout=60, instructions=(
+                                                  "Review the study design and limitations. Only practice scores are available. "
+                                                  "Give a verdict, summary, concerns and a proposed next study."))
             verdict = data.get("verdict") if data.get("verdict") in ORDER else floor
             record["ai"] = {
-                "used": True, "model": target["model"], "verdict": verdict,
+                "used": True, "model": model, "verdict": verdict,
                 "summary": str(data.get("summary", "")).strip()[:500],
                 "concerns": [str(item).strip()[:300] for item in data.get("concerns", []) if str(item).strip()][:4],
                 "next_study": str(data.get("next_study", "")).strip()[:300],
             }
             record["verdict"] = max(floor, verdict, key=ORDER.get)
         except (OSError, ValueError, KeyError, TypeError) as error:
-            record["ai"] = {"used": False, "reason": f"AI reviewer unavailable, rule checks only: {error}"}
+            message = validation_message(error, "AI review is unavailable.")
+            record["ai"] = {"used": False, "reason": message + " EvoLab completed its rule checks."}
     return record

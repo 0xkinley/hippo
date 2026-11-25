@@ -175,7 +175,7 @@ function chartParent() {
 
 function chartCollection(p, state) {
   return lcPanel("Collect patient records", '<p>Protocol version ' + state.protocol_version + ' · ' + escapeHTML(state.schema.outcome) + ' · ' +
-    escapeHTML(state.schema.outcome_window) + '</p><p>EvoLab checks records locally. It keeps the fields in the locked form, stores days from index, and groups ages 90 and over.</p>' +
+    escapeHTML(state.schema.outcome_window) + '</p><p>Use synthetic practice records in this development workspace. This version checks records on the server. It keeps the fields in the locked form, stores days from index, and groups ages 90 and over.</p>' +
     chartLinks(p, [["csv", "CSV template"], ["xlsx", "Excel template"], ["codebook", "Codebook"], ["forms", "Google Forms layout"]]) +
     '<details class="lc-disclosure" open><summary>Import a spreadsheet</summary><form data-chart-input="file" class="chart-form">' +
     '<div class="lc-fields">' + chartKind() + chartParent() + '<label>CSV or Excel file<input name="file" type="file" accept=".csv,.xlsx" required></label>' +
@@ -281,8 +281,8 @@ async function openClinicalAnalyse(p, live, selectedRun) {
   if (!state.available) {
     const locked = p.clinical_design?.versions?.at(-1);
     content.innerHTML = lcHeader(p, "Collect and analyse chart records", "analyse") + lcPanel("Data collection", '<p>' +
-      escapeHTML(state.reason) + '</p><a class="primary" href="' + lcHref(p.id, locked ? "project" : "design") + '">' +
-      (locked ? 'Return to project' : 'Open Design') + '</a>');
+      escapeHTML(state.reason) + '</p>' + (state.practice_tour ? '<a class="primary" href="#tour">Open the practice tour</a> ' : '') +
+      '<a class="secondary" href="' + lcHref(p.id, locked ? "project" : "design") + '">' + (locked ? 'Return to project' : 'Open Design') + '</a>');
     return;
   }
   content.innerHTML = lcHeader(p, "Collect and analyse chart records", "analyse") + '<p role="status" data-chart-status tabindex="-1"></p>' +

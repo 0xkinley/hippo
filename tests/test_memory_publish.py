@@ -98,19 +98,24 @@ class PublishTests(unittest.TestCase):
 
             with self.assertRaisesRegex(ValueError, "ZENODO_TOKEN"):
                 publish.zenodo_draft(store, "aaaaaaaaaaaa", {}, environ={}, send=fake)
-            result = publish.zenodo_draft(store, "aaaaaaaaaaaa", {}, environ={"ZENODO_TOKEN": "t"}, send=fake)
+            with self.assertRaisesRegex(ValueError, "Confirm"):
+                publish.zenodo_draft(store, "aaaaaaaaaaaa", {}, environ={"ZENODO_TOKEN": "t"}, send=fake)
+            self.assertEqual(calls, [])
+            result = publish.zenodo_draft(store, "aaaaaaaaaaaa", {"confirm_release": True},
+                                          environ={"ZENODO_TOKEN": "t"}, send=fake)
             self.assertFalse(any("publish" in url for _, url in calls))
             self.assertEqual(result["zenodo"]["doi"], "10.5072/zenodo.7")
             self.assertIn("doi: 10.5072/zenodo.7", (folder / "CITATION.cff").read_text())
 
-    def test_patient_data_requires_confirmation(self):
+    def test_patient_derived_evidence_stays_out_of_zenodo(self):
         with tempfile.TemporaryDirectory() as directory:
             store = Store(directory)
             state = digits_study(store, "aaaaaaaaaaaa", "2026-01-01T00:00:00+00:00")
             state["kind"] = "icu"
             store.save(state)
             with self.assertRaisesRegex(ValueError, "patient-derived"):
-                publish.zenodo_draft(store, "aaaaaaaaaaaa", {}, environ={"ZENODO_TOKEN": "t"}, send=None)
+                publish.zenodo_draft(store, "aaaaaaaaaaaa", {"confirm_release": True, "confirm_data_terms": True},
+                                    environ={"ZENODO_TOKEN": "t"}, send=None)
 
 
 if __name__ == "__main__":

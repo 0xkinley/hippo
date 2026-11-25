@@ -67,7 +67,7 @@ class ClinicalDataTests(unittest.TestCase):
         private = {"Patient name": "Terry Sentinel", "Hospital number": "PATIENT-SENTINEL-898",
                    "Phone": "+000-999999", "Address": "18 Sentinel Avenue", "Free notes": "ALSO-PRIVATE"}
         request = self.payload(records=[{**ROW, **private}])
-        with patch.object(openai_review, "_send", side_effect=AssertionError("Clinical intake used AI")) as ai, patch(
+        with patch.object(openai_review.ai_gateway, "complete", side_effect=AssertionError("Clinical intake used AI")) as ai, patch(
                 "urllib.request.urlopen", side_effect=AssertionError("Clinical intake used the network")) as send:
             review, metadata = self.preview(request), self.save(request)
             self.load(metadata["id"])

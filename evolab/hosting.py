@@ -5,16 +5,17 @@ import json
 import os
 import re
 import shutil
+from contextvars import copy_context
 import threading
 import time
 from collections import deque
 from contextlib import ExitStack, contextmanager
 from http import HTTPStatus
 from urllib.parse import unquote, urlsplit
-from urllib.request import HTTPRedirectHandler, build_opener
+from functools import partial
 from uuid import uuid4
 
-from . import lifecycle, storage
+from . import egress, lifecycle, storage
 
 
 _TEAM = re.compile(r"https://[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.cloudflareaccess\.com")
@@ -52,13 +53,8 @@ def _positive(env, name, default, upper):
     return value
 
 
-class _NoRedirect(HTTPRedirectHandler):
-    def redirect_request(self, *args, **kwargs):
-        return None
-
-
-def _download_keys(url):
-    with build_opener(_NoRedirect()).open(url, timeout=3) as response:
+def _download_keys(url, *, issuer):
+    with egress.open(url, purpose="certificates", cert_issuer=issuer, timeout=3) as response:
         raw = response.read(65_537)
     if len(raw) > 65_536:
         raise ValueError("The Access signing key response is too large.")
@@ -193,7 +189,7 @@ def start_worker(store, target, *, name=None):
         with owner:
             target()
 
-    thread = threading.Thread(target=run, name=name, daemon=True)
+    thread = threading.Thread(target=copy_context().run, args=(run,), name=name, daemon=True)
     try:
         thread.start()
     except BaseException:
@@ -223,7 +219,7 @@ class Hosting:
             audience = env.get("EVOLAB_CF_ACCESS_AUD", "").strip()
             if not _TEAM.fullmatch(team) or not re.fullmatch(r"[a-fA-F0-9]{64}", audience):
                 raise ValueError("Set the Cloudflare Access team domain and the application audience tag.")
-            self.access = _Access(team, audience, fetch_keys or _download_keys, now)
+            self.access = _Access(team, audience, fetch_keys or partial(_download_keys, issuer=team), now)
         if not self.access and self.allowed_hosts - self.local_hosts:
             raise ValueError("Enable Cloudflare Access validation before allowing non-local hosts.")
         self.upload_limit = _positive(env, "EVOLAB_UPLOAD_MAX_BYTES", 64 * 1024 ** 2, 1024 ** 3)
@@ -257,7 +253,7 @@ class Hosting:
             raise RequestError(HTTPStatus.FORBIDDEN, "The configured workspace path is unavailable.")
         store = storage.Store(workspace) if self.access else self.base_store
         path = "/" + unquote(urlsplit(raw_path).path).strip("/")
-        request = WorkspaceRequest(self, store, host, headers)
+        request = WorkspaceRequest(self, store, host, headers, account)
         if method == "POST":
             request.require_origin()
             if _header(headers, "Transfer-Encoding") is not None:
@@ -292,9 +288,10 @@ class Hosting:
 
 
 class WorkspaceRequest:
-    def __init__(self, policy, store, host, headers):
+    def __init__(self, policy, store, host, headers, account):
         self.policy = policy
         self.store = store
+        self.account = account
         self.host = host
         self.headers = headers
 

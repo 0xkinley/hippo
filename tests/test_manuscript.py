@@ -164,7 +164,7 @@ class ManuscriptTests(unittest.TestCase):
                 return {"response": json.dumps({"text": candidate})}
             return fake
 
-        with patch.object(manuscript.ai_planner, "connection", return_value={"url": "http://localhost:11434", "model": "fixture-model"}):
+        with patch.dict("os.environ", EVOLAB_OPENAI_MODEL="fixture-model"):
             for rejected in (original + " Sample size increased to 99999.", original.replace("difference", "increase"),
                              original.replace("p =", "p >", 1), original.replace("±", "", 1)):
                 manuscript.polish(self.store, self.project, options, send=model(rejected))
@@ -176,7 +176,7 @@ class ManuscriptTests(unittest.TestCase):
             accepted = self.finished()
             self.assertEqual(accepted["job"]["status"], "done")
             self.assertEqual(section(accepted, "results")["paragraphs"][0]["kind"], "ai-edited")
-            self.assertIn("fixture-model (local AI", accepted["draft"]["ai_disclosure"])
+            self.assertIn("fixture-model (AI", accepted["draft"]["ai_disclosure"])
 
     def test_results_text_reports_adjusted_only_posthoc_p_values(self):
         sentence = manuscript_text._test({"label": "Drug versus vehicle", "test": "Tukey HSD",
@@ -214,7 +214,7 @@ class ManuscriptTests(unittest.TestCase):
                 return {"response": json.dumps({"outline": points})}
             return request
 
-        with patch.object(manuscript.ai_planner, "connection", return_value={"url": "http://localhost:11434", "model": "fixture-model"}):
+        with patch.dict("os.environ", EVOLAB_OPENAI_MODEL="fixture-model"):
             manuscript.polish(self.store, self.project, options, send=fake(["Add the 42 cases", "Explain the gap."]))
             rejected = self.finished()
             self.assertEqual(rejected["job"]["status"], "fallback")
@@ -225,7 +225,7 @@ class ManuscriptTests(unittest.TestCase):
             self.assertEqual(revised["job"]["status"], "done")
             self.assertEqual(section(revised, "introduction")["outline"], suggestions)
             self.assertEqual(section(revised, "introduction")["paragraphs"], section(prepared, "introduction")["paragraphs"])
-            self.assertIn("fixture-model (local AI", revised["draft"]["ai_disclosure"])
+            self.assertIn("fixture-model (AI", revised["draft"]["ai_disclosure"])
 
     def finished(self):
         for _ in range(200):

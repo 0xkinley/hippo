@@ -103,6 +103,16 @@ function screeningAttribution(row) {
     [row.by, "unverified"].filter(Boolean).join(" · ");
 }
 
+function manualScreenButtons(row, action, busy) {
+  if (!row.manual_screening) return "";
+  const choices = [["included", "Include"], ["excluded", "Exclude"], ["uncertain", "Needs full text"], ["pending", "Clear decision"]];
+  const buttons = choices.filter(([status]) => status !== row.status).map(([status, name]) =>
+    '<button type="button" class="secondary" ' + action + ' data-pmid="' + escapeHTML(row.pmid) +
+    '" data-digest="' + escapeHTML(row.digest) + '" data-status="' + status + '" data-prior="' + escapeHTML(row.status) +
+    '"' + (busy ? ' disabled' : '') + '>' + name + '</button>').join(' ');
+  return '<div class="lc-screen-action">' + buttons + '<p class="form-error" role="alert"></p></div>';
+}
+
 function screenGroup(result, key, label, controls) {
   const rows = result.rows.filter(r => r.status === key);
   if (!rows.length) return "";
@@ -115,6 +125,7 @@ function screenGroup(result, key, label, controls) {
       escapeHTML([r.author, r.journal, r.date, r.group, r.design, r.population].filter(Boolean).join(" · ")) +
       '</small><h3>' + paperLink(r.pmid, r.title) + '</h3><p>' +
       (controls && r.status === 'excluded' ? '<strong>Why excluded?</strong> ' : '') + escapeHTML(r.reason) + '</p>' +
+      (r.manual_screening && r.abstract ? '<details><summary>Read the abstract</summary><p>' + escapeHTML(r.abstract) + '</p></details>' : '') +
       (r.status !== 'pending' ? '<small>' +
         escapeHTML(original ? r.by : screeningAttribution(r)) + '</small>' : '') +
       (original ? '<div class="lc-original-screen"><strong>Original screening decision · ' +
@@ -123,7 +134,7 @@ function screenGroup(result, key, label, controls) {
       (automated.ai_by ? '<details><summary>Original AI decision</summary><p>' + escapeHTML(automated.ai_status) + ' · ' +
         escapeHTML(automated.ai_reason) + '</p><small>' + escapeHTML(automated.ai_by) + '</small></details>' : '') +
       (publicationURL(r.source) ? '<a href="' + escapeHTML(publicationURL(r.source)) + '" target="_blank" rel="noopener noreferrer">Source ↗</a>' : '') +
-      (controls ? controls(r) : '') + '</li>';
+      (controls ? controls(r) : manualScreenButtons(r, 'data-standalone-screen="' + escapeHTML(result.id) + '"', false)) + '</li>';
     }).join('') + '</ol></details>';
 }
 
@@ -166,8 +177,9 @@ function reviewHTML(result, busy) {
     '<div class="trial-finder"><button type="button" class="secondary" data-find-trials="' + escapeHTML(result.id) + '">🔎 find registered trials with results</button>' +
     '<span class="data-id"><input data-trial-id placeholder="NCT01234567" aria-label="ClinicalTrials.gov ID"><button type="button" class="secondary" data-add-trial="' +
     escapeHTML(result.id) + '">add trial</button></span><div class="trial-found" aria-live="polite"></div></div>';
-  const screen = result.searched_at && result.counts.pending ? '<button type="button" class="primary" data-screen-review="' + escapeHTML(result.id) + '"' +
-    (busy ? ' disabled' : '') + '>🤖 screen ' + result.counts.pending + ' papers with the local AI (about ' + Math.max(1, Math.round(result.counts.pending * 4 / 60)) + ' min)</button>' : '';
+  const needsSummary = result.searched_at && !result.counts.pending && result.counts.included > 0 && !result.summary?.length;
+  const screen = result.searched_at && (result.counts.pending || needsSummary) ? '<button type="button" class="primary" data-screen-review="' + escapeHTML(result.id) + '"' +
+    (busy ? ' disabled' : '') + '>' + (needsSummary ? 'Request AI summary' : 'Screen pending papers with AI') + '</button>' : '';
   const provenance = result.searched_at ? '<p class="form-hint provenance">Screening by: ' + escapeHTML((result.screened_by || []).join('; ') || 'not screened yet') +
     (result.summary_by ? ' · Summary by: ' + escapeHTML(result.summary_by) : '') + '</p>' : '';
   const gaps = (result.gaps || []).length ? '<section><h3>What no included study answers</h3><ul>' +
@@ -179,8 +191,12 @@ function reviewHTML(result, busy) {
     studyComparisonHTML(result.rows) : '';
   const synthesis = summary ? '<div class="panel review-summary"><h2>' +
     (comparisons ? 'What the studies say together' : 'What the evidence says') + '</h2>' + summary + '</div>' :
-    '<p>The search is saved. Screen the papers to get a summary.</p>' + screen;
-  return intro + '<p class="section-sub">PubMed · ' + escapeHTML(result.searched_at.slice(0,10)) + ' · ' + result.total +
+    '<p>' + (result.screening_notice ? escapeHTML(result.screening_notice) + ' ' : '') +
+    (result.counts.pending ? 'Read each abstract to record your own decision, or request AI screening.' :
+      result.counts.included ? 'Included papers are listed below. You can request a summary.' : 'Review your saved citations below.') + '</p>' + screen;
+  const retained = summary && result.screening_notice ? '<p role="status">' + escapeHTML(result.screening_notice) +
+    ' Your saved summary is shown.</p>' : '';
+  return intro + retained + '<p class="section-sub">PubMed · ' + escapeHTML(result.searched_at.slice(0,10)) + ' · ' + result.total +
     ' records · ' + result.counts.included + ' included · ' + result.counts.excluded + ' excluded' +
     (result.counts.uncertain ? ' · ' + result.counts.uncertain + ' need full text' : '') +
     (result.counts.pending ? ' · ' + result.counts.pending + ' await screening' : '') + '</p>' + provenance +
@@ -213,11 +229,26 @@ async function openReviewResults(id, run=false) {
 document.addEventListener("click", async e => {
   const button = e.target.closest("[data-pubmed-run]");
   if (button) openReviewResults(button.dataset.pubmedRun, true);
+  const manual = e.target.closest("[data-standalone-screen]");
+  if (manual) {
+    const id = manual.dataset.standaloneScreen;
+    manual.disabled = true;
+    try {
+      const review = await api('/api/research/review-plans/' + id + '/manual-screen/' + encodeURIComponent(manual.dataset.pmid),
+        {status: manual.dataset.status, previous_status: manual.dataset.prior, digest: manual.dataset.digest});
+      reviewCache.set(id, review);
+      await openReviewResults(id);
+    } catch (error) {
+      manual.disabled = false;
+      manual.closest('.lc-screen-action').querySelector('.form-error').textContent = error.message;
+    }
+    return;
+  }
   const screen = e.target.closest("[data-screen-review]");
   if (screen) {
     const id = screen.dataset.screenReview;
     screen.disabled = true;
-    screen.textContent = 'The local AI is reading every abstract… keep this tab open';
+    screen.textContent = 'Screening the abstracts… keep this tab open';
     try {
       await api('/api/research/review-plans/' + id + '/screen', {});
       reviewCache.delete(id);

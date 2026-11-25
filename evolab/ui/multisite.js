@@ -160,7 +160,7 @@ function replicationMethods() {
       return '<details class="basket-plan"><summary>' + escapeHTML(siteName(s.name)) + ' mapping and source</summary><p>' +
         [...p.features,p.target].map(k => escapeHTML(k)+' ← '+escapeHTML(m.columns[k])).join(' · ') +
         '</p><p>Outcome coding · ' + Object.entries(m.labels).map(([k,v]) => escapeHTML(k)+' → '+escapeHTML(v)).join(', ') +
-        '</p><p>' + escapeHTML(s.source?.citation || s.filename) + ' · ' + escapeHTML(s.source?.licence || 'Local upload') + '</p></details>';
+        '</p><p>' + escapeHTML(s.source?.citation || s.filename) + ' · ' + escapeHTML(s.source?.licence || 'Workspace upload') + '</p></details>';
     }).join('') + '</div></section>';
 }
 

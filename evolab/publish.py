@@ -12,11 +12,10 @@ import os
 import re
 import urllib.error
 import urllib.request
-from urllib.parse import urlsplit
 import zipfile
 from datetime import date
 
-from . import harmonize, memory
+from . import egress, harmonize, memory
 from .storage import read_json, research_package, sha256, utc_now, write_bytes, write_json
 
 SANDBOX = "https://sandbox.zenodo.org"
@@ -145,7 +144,7 @@ def manuscript(store, state, authors, manifest_hash, doi=None):
         + ("The study plan, including its fingerprint, was fixed before any results; the raw dataset is identified by its "
            "SHA-256 hash and is not included." if state.get("kind") == "research" else
            f"Replay with `python -m evolab audit {state['id']} --replay`."), "",
-        *(["## Review", "", f"An automated reviewer (rule checks" + (" and a local language model" if state["review"]["ai"].get("used") else "")
+        *(["## Review", "", f"An automated reviewer (rule checks" + (" and an AI wording review" if state["review"]["ai"].get("used") else "")
            + f") assessed this study as: {state['review']['verdict']}.", "",
            *[f"- {item['message']}" for item in state["review"]["rules"]], ""] if state.get("review") else []),
         "## Use of automated research tools", "",
@@ -234,26 +233,17 @@ def bundle(store, project_id):
         return buffer.getvalue()
 
 
-class _NoZenodoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, request, fp, code, msg, headers, newurl):
-        return None
-
-
 def zenodo_request(method, url, token, body=None, content_type="application/json"):
-    target = urlsplit(url)
-    if target.scheme != "https" or target.netloc not in {"zenodo.org", "sandbox.zenodo.org"}:
-        raise ValueError("Zenodo requests require an allowed HTTPS server.")
     request = urllib.request.Request(url, data=body, method=method, headers={
         "Authorization": f"Bearer {token}", "Content-Type": content_type, "User-Agent": "EvoLab",
     })
     try:
-        with urllib.request.build_opener(_NoZenodoRedirect()).open(request, timeout=60) as response:
+        with egress.open(request, purpose="publication", timeout=60) as response:
             return json.loads(response.read() or b"{}")
     except urllib.error.HTTPError as error:
-        detail = error.read().decode(errors="replace")[:300]
-        raise ValueError(f"Zenodo returned {error.code}: {detail}") from None
-    except urllib.error.URLError as error:
-        raise ValueError(f"Could not reach Zenodo: {error.reason}") from None
+        raise ValueError(f"Zenodo returned HTTP {error.code}. Check the deposit settings and try again.") from None
+    except urllib.error.URLError:
+        raise ValueError("Could not reach Zenodo. Try the deposit again.") from None
 
 
 def zenodo_draft(store, project_id, payload, environ=os.environ, send=zenodo_request):
@@ -265,22 +255,25 @@ def zenodo_draft(store, project_id, payload, environ=os.environ, send=zenodo_req
     if base not in (SANDBOX, "https://zenodo.org"):
         raise ValueError("ZENODO_URL must be https://sandbox.zenodo.org or https://zenodo.org.")
     state = store.load(project_id)
-    if involves_people(state) and payload.get("confirm_data_terms") is not True:
-        raise ValueError("This study uses patient-derived data. Confirm that its data use terms allow sharing the evidence package.")
+    if involves_people(state) or state.get("kind", "digits") != "digits":
+        raise ValueError("Uploaded and patient-derived study packages can contain individual predictions. Download yours for author review.")
+    if payload.get("confirm_release") is not True:
+        raise ValueError("Confirm that you want to send the public benchmark package to Zenodo.")
     folder = store.project_dir(project_id) / "publication"
     if not (folder / "publication.json").exists():
         raise ValueError("Prepare the publication package first.")
     record = read_json(folder / "publication.json")
     metadata = read_json(folder / "zenodo.json")
-    deposit = send("POST", f"{base}/api/deposit/depositions", token, json.dumps({"metadata": metadata}).encode())
-    doi = (deposit.get("metadata", {}).get("prereserve_doi") or {}).get("doi")
-    record = build(store, project_id, {"authors": record["authors"], "license": record["license"]}, doi=doi)
-    bucket = deposit["links"]["bucket"]
-    project = store.project_dir(project_id)
-    uploads = {f"evolab-{project_id}-evidence.zip": research_package(project)}
-    uploads.update({name: (folder / name).read_bytes() for name in ("paper.md", "CITATION.cff")})
-    for name, data in uploads.items():
-        send("PUT", f"{bucket}/{name}", token, data, "application/octet-stream")
+    with egress.confirmed_publication(base):
+        deposit = send("POST", f"{base}/api/deposit/depositions", token, json.dumps({"metadata": metadata}).encode())
+        doi = (deposit.get("metadata", {}).get("prereserve_doi") or {}).get("doi")
+        record = build(store, project_id, {"authors": record["authors"], "license": record["license"]}, doi=doi)
+        bucket = deposit["links"]["bucket"]
+        project = store.project_dir(project_id)
+        uploads = {f"evolab-{project_id}-evidence.zip": research_package(project)}
+        uploads.update({name: (folder / name).read_bytes() for name in ("paper.md", "CITATION.cff")})
+        for name, data in uploads.items():
+            send("PUT", f"{bucket}/{name}", token, data, "application/octet-stream")
     record["zenodo"] = {
         "server": base, "deposition": deposit["id"], "doi": doi, "draft_url": deposit["links"].get("html"),
         "created": utc_now(), "published": False,

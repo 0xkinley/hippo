@@ -7,6 +7,7 @@ import secrets
 import time
 
 from . import hosting
+from .public_errors import validation_message
 from .storage import QuotaExceeded, file_lock, read_json, utc_now, write_json
 
 LOG = logging.getLogger(__name__)
@@ -51,10 +52,10 @@ def start(store, label, work, *, research_project=None):
                     result = work()
                     write_json(path, {**task, "status": "done", "finished": utc_now(), "result": result})
                 except (ValueError, TypeError, FileNotFoundError, OSError) as error:
-                    message = str(error) if isinstance(error, (ValueError, TypeError)) else "The task could not finish. Please retry."
+                    message = validation_message(error) if isinstance(error, (ValueError, TypeError)) else "The task could not finish. Please retry."
                     write_json(path, {**task, "status": "failed", "finished": utc_now(), "error": message})
                 except Exception:
-                    LOG.exception("Dashboard job failed")
+                    LOG.error("Dashboard job failed")
                     write_json(path, {**task, "status": "failed", "finished": utc_now(),
                                       "error": "The task could not finish. Please retry."})
 

@@ -64,7 +64,7 @@ test("researcher inclusion retains the original reason and author and offers an 
   assert.match(html, /Original screening decision[^<]*excluded/i);
   assert.match(html, /data-lc="undo-inclusion"/);
   assert.doesNotMatch(html, /data-lc="include-paper"/);
-  assert.match(html, /data-lc="start-extraction"[^>]*>[^<]*OpenAI/);
+  assert.match(html, /data-lc="start-extraction"[^>]*>[^<]*with AI/);
   assert.doesNotMatch(ui.screeningView(review([included]), done), /start-extraction/);
   const speciesRule = {...automatic, by: "EvoLab species eligibility check", ai_by: automatic.by,
     ai_status: "included", ai_reason: "The paper reported an outcome of interest."};
@@ -102,4 +102,19 @@ test("saving an inclusion and explicitly starting extraction send separate reque
   assert.equal(paths.length, 3);
   assert.equal(paths[2][0], "/api/research-projects/local/know/start");
   assert.equal(ui.location.hash, "#research/local/know");
+});
+
+test("pending abstracts can be screened manually when AI is unavailable, then edited using the source", () => {
+  const {ui} = dashboard();
+  const row = {...paper, status: "pending", manual_screening: true, abstract: "A public abstract", reason: "Awaiting screening."};
+  const result = {...review([row]), id: "review", screening_notice: "AI is turned off for this workspace."};
+  const html = ui.screeningView(result, {status: "needs attention", phases: []});
+  assert.match(html, /AI is turned off/);
+  assert.match(html, /Read the abstract/);
+  for (const status of ["included", "excluded", "uncertain"]) assert.match(html, new RegExp('data-status="' + status + '"'));
+  assert.match(html, /Retry AI screening/);
+  assert.match(ui.screenGroup(result, "pending", "Awaiting screening"), /data-standalone-screen="review"/);
+  const manual = {...row, status: "included", producer: "EvoLab researcher screening"};
+  assert.match(ui.screeningControls(manual, false), /Enter or review evidence/);
+  assert.match(ui.screeningControls(manual, true), /data-lc="manual-extract"[^>]* disabled/);
 });

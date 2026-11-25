@@ -44,7 +44,7 @@ test("a practice draft shows the synthetic label and protects generated Results 
   const view = ui.writeView(project, {draft:practice}, "/demo/write", "results", new Map());
   assert.match(view, /SYNTHETIC · practice manuscript/);
   assert.match(view, /name="text"[^>]+readonly/);
-  assert.doesNotMatch(view, /Save draft|Polish locally|Create private Zenodo draft|<img/);
+  assert.doesNotMatch(view, /Save draft|Suggest wording|Create private Zenodo draft|<img/);
   assert.doesNotMatch(ui.writeView(project, {draft:practice}, "/demo/write", "figures", new Map()), /<img/);
 });
 
@@ -85,12 +85,12 @@ test("the chart-review writer leads to Analyse and uses the locked protocol and 
   const methods = ui.writeView(chart, {draft:chartDraft}, "/write", "methods", new Map());
   assert.match(methods, /#research\/123456789abc\/design[^>]*>locked chart-review protocol/);
   assert.match(methods, /STROBE checklist.*Participants/);
-  assert.match(methods, /Local publication package/);
-  assert.doesNotMatch(methods, /name="housing"|Polish locally|Create private Zenodo draft/);
+  assert.match(methods, /Publication package/);
+  assert.doesNotMatch(methods, /name="housing"|Suggest wording|Create private Zenodo draft/);
   const discussion = {id:"discussion", outline:["Discuss confounding"], sections:[]};
   const outline = ui.writeSection("/write", chartDraft, discussion);
   assert.match(outline, /Discuss confounding/);
-  assert.doesNotMatch(outline, /Suggest outline locally/);
+  assert.doesNotMatch(outline, /Suggest an outline/);
 });
 
 test("opening Write from a chart analysis selects that run without replacing a draft", () => {
@@ -159,4 +159,13 @@ test("feedback records the page and stage and account-wide deletion is a separat
   assert.match(hosted, /Workspace storage used/);
   assert.match(hosted, /data-privacy-delete="all"/);
   assert.match(hosted, /pattern="DELETE ALL"/);
+});
+
+test("AI usage is shown to owners and renders hash and daily cost as text", () => {
+  assert.doesNotMatch(ui.privacyView({hosted:true}, null), /data-owner-usage/);
+  assert.match(ui.privacyView({hosted:true, ai_usage_available:true}, null), /data-owner-usage/);
+  const html = ui.ownerUsageView([{day:"2026-11-25", user_hash:"<hash>", calls:2, estimated_cost_usd:0.003}]);
+  assert.match(html, /2026-11-25 UTC/);
+  assert.match(html, /&lt;hash&gt;/);
+  assert.match(html, /2 calls · estimated \$0\.003000/);
 });

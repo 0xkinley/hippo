@@ -2,18 +2,17 @@
 
 Use a dedicated machine or service account, a domain managed in Cloudflare, and a new workspace for the pilot. Pilot users may work with the built-in synthetic project and public sources. Leave real lab measurements, patient records, confidential text and private files off the pilot. Direct file uploads are disabled in hosted mode.
 
-## Install the local services
+## Install the web service
 
-1. Set up a Mac with Apple Silicon and at least 16 GB of memory, or a Linux system with a GPU for Ollama. Keep EvoLab and Ollama on the same machine. Install Python 3.12 or 3.13, Ollama and `cloudflared`. [Ollama documentation](https://docs.ollama.com/) · [Cloudflare Tunnel installation](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/)
+1. Install Python 3.12 or 3.13 and `cloudflared` on the service host. [Cloudflare Tunnel installation](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/)
 2. Place the reviewed EvoLab release in a directory owned by the service account. Run the following commands in that directory.
 
    ```sh
    python3 -m venv .venv
    .venv/bin/python -m pip install -r requirements.txt
-   ollama pull qwen3:4b
    ```
 
-3. Start Ollama as its existing local service, or run `ollama serve` if it is not already running. Use a larger local model if the machine can run it comfortably. Keep Ollama on loopback. Reserve disk space separately for the model, backups and users' files.
+3. Start with AI turned off. To enable an AI provider, follow the [provider settings](ai-provider.md).
 4. Before setting up Cloudflare, start EvoLab against an empty workspace you can discard. Open the local address and walk through the synthetic project.
 
    ```sh
@@ -32,8 +31,7 @@ Use a dedicated machine or service account, a domain managed in Cloudflare, and 
    EVOLAB_TRUST_CF_ACCESS=1
    EVOLAB_CF_ACCESS_TEAM_DOMAIN=https://your-team.cloudflareaccess.com
    EVOLAB_CF_ACCESS_AUD=REPLACE_WITH_THE_APPLICATION_AUDIENCE_TAG
-   EVOLAB_PLANNER_MODEL=qwen3:4b
-   EVOLAB_OLLAMA_URL=http://127.0.0.1:11434
+   EVOLAB_AI_PROVIDER=off
    EVOLAB_UPLOAD_MAX_BYTES=67108864
    EVOLAB_STORAGE_MAX_BYTES=536870912
    EVOLAB_REQUESTS_PER_MINUTE=20
@@ -80,7 +78,7 @@ sudo systemctl status evolab
 
 ### macOS with launchd
 
-Save a launch agent as `~/Library/LaunchAgents/org.evolab.pilot.plist`. Replace `/Users/pilot` with the service account's home directory. Use the same verified environment settings for Access and Ollama as above. Omitted quota settings use the defaults.
+Save a launch agent as `~/Library/LaunchAgents/org.evolab.pilot.plist`. Replace `/Users/pilot` with the service account's home directory. Use the same Access and AI provider settings as above. Inject credentials through the service environment. Omitted quota settings use the defaults.
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -102,8 +100,7 @@ Save a launch agent as `~/Library/LaunchAgents/org.evolab.pilot.plist`. Replace 
     <key>EVOLAB_TRUST_CF_ACCESS</key><string>1</string>
     <key>EVOLAB_CF_ACCESS_TEAM_DOMAIN</key><string>https://your-team.cloudflareaccess.com</string>
     <key>EVOLAB_CF_ACCESS_AUD</key><string>REPLACE_WITH_THE_APPLICATION_AUDIENCE_TAG</string>
-    <key>EVOLAB_PLANNER_MODEL</key><string>qwen3:4b</string>
-    <key>EVOLAB_OLLAMA_URL</key><string>http://127.0.0.1:11434</string>
+    <key>EVOLAB_AI_PROVIDER</key><string>off</string>
   </dict>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><true/>
