@@ -86,7 +86,9 @@ def checklist(version, analysis):
 def publication_review(version, analysis):
     if analysis["data_kind"] != "real":
         return "reject", "Publication files require an analysis of observed chart-review data."
-    if analysis.get("reviewer", {}).get("verdict") == "reject" or not text._number(analysis.get("comparison", {}).get("test", {}).get("p")):
+    test = analysis.get("comparison", {}).get("test", {})
+    estimable = text._number(test.get("p")) or (test.get("protected") and test.get("p_band"))
+    if analysis.get("reviewer", {}).get("verdict") == "reject" or not estimable:
         return "reject", "Publication files require a checked between-group analysis with an estimable comparison."
     if not clinical_design.observed_allowed(version) or not analysis.get("attestation"):
         return "reject", "Record the ethics approval or waiver and attest before preparing publication files."
@@ -155,6 +157,37 @@ def _incidence(analysis):
     return paragraphs
 
 
+def protected_results(analysis):
+    """Instructions for completing an author's own copy from the exact Analyse view."""
+    if analysis["data_kind"] != "real":
+        return []
+    slots = []
+
+    def add(label, result, fields, *, paired=False):
+        if not result or not result.get("protected"):
+            return
+        summary = label + "."
+        if direction := result.get("direction"):
+            summary += f" The observed direction was {direction}."
+        if band := result.get("p_band"):
+            kind = "Holm-adjusted p-value band" if paired else "p-value band"
+            summary += f" The {kind} was {band}."
+        marker = f"[AUTHOR TO COMPLETE IN LOCAL COPY — {label}. Enter {fields} from the exact Analyse tab.]"
+        slots.append({"label": label, "marker": marker, "summary": summary})
+
+    comparison = analysis["comparison"]
+    groups = f"{_display_groups(analysis, 'exposed')} relative to {_display_groups(analysis, 'comparison')}"
+    ratios = "the estimable odds ratio and risk ratio" if not analysis.get("incidence_notice") else "the estimable odds ratio"
+    add(f"Primary outcome comparison ({groups})", comparison["test"], ratios + ", confidence intervals and p-value")
+    add(f"Adjusted outcome comparison ({groups})", comparison["adjusted"], "the estimable adjusted odds ratio, confidence interval and p-value")
+    for row in analysis.get("paired", ()):
+        label = f"Paired change from {row['baseline_label']} to {row['followup_label']} in {_display_groups(analysis, row['group'])}"
+        add(label, row, "the estimable change, confidence interval and Holm-adjusted p-value", paired=True)
+    for group, curve in (analysis.get("survival") or {}).get("groups", {}).items():
+        add(f"Event-free probability in {_display_groups(analysis, group)}", curve, "the estimable probability at the planned follow-up")
+    return slots
+
+
 def _results(analysis, group_rates):
     paragraphs = []
     flow = analysis.get("flow", {})
@@ -185,7 +218,7 @@ def _results(analysis, group_rates):
         if text._number(item.get("p_adjusted")):
             paragraph += f" (Holm-adjusted p = {item['p_adjusted']!r})"
         paragraphs.append(paragraph + ".")
-    return paragraphs or ["The saved chart-review analysis did not provide an estimable event proportion."]
+    return paragraphs
 
 
 def draft_text(version, analysis, records, rows, previous_versions, software):
@@ -213,12 +246,17 @@ def draft_text(version, analysis, records, rows, previous_versions, software):
     discussion.extend(item["message"] for item in analysis.get("reviewer", {}).get("findings", ()) if item.get("message"))
     observed = analysis["data_kind"] == "real"
     group_rates = _incidence(analysis) if observed else []
-    results = _results(analysis, group_rates) if observed else [text.PRACTICE_RESULTS]
+    results = [text.PRACTICE_RESULTS]
     abstract = [text.PRACTICE_ABSTRACT]
     if observed:
         outcome = analysis["outcome"].rstrip(". ")
+        slots = protected_results(analysis)
+        findings = _results(analysis, group_rates)
+        unavailable = "The saved chart-review analysis did not provide an estimable event proportion."
+        results = findings + [slot["summary"] + " " + slot["marker"] for slot in slots] or [unavailable]
+        overview = group_rates or ([slots[0]["summary"]] if analysis["comparison"]["test"].get("protected") else findings[:1])
         abstract = [f"A retrospective chart review assessed the primary outcome, {outcome}. " +
-                    " ".join(group_rates or results[:1]) +
+                    " ".join(overview or [unavailable]) +
                     " These observational estimates should be interpreted in light of missing data and residual confounding."]
     return {
         "figures": (["The figures summarise participant flow and estimates from the locked analysis."]
@@ -257,4 +295,8 @@ def check_result_numbers(paragraph, analysis):
     probabilities = {text._normal_number(variant) for item in items for key in ("p", "p_adjusted")
                      if text._number(value := item.get(key)) for variant in (value, text._format(value))}
     counts = {item[key] for item in items for key in ("total", "n") if type(item.get(key)) is int}
+    # A reported inequality authorizes that band only. Its bound is not an exact p-value or effect.
+    bands = {item["p_band"] for item in items if item.get("protected") and item.get("p_band")}
+    if bands:
+        paragraph = text.P_VALUE.sub(lambda match: " " if match.group().strip() in bands else match.group(), paragraph)
     text.check_numbers(paragraph, allowed, probabilities, counts)

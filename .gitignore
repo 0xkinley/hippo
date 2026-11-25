@@ -4,3 +4,4 @@ __pycache__/
 .evolab/
 .env*
 design/backup*
+/evolab/ui/vendor/pyodide/

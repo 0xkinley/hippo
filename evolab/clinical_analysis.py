@@ -109,6 +109,31 @@ def _risk_ratio(observed):
     return _ratio(rr.relative_risk, rr.confidence_interval(CONFIDENCE), "Katz log interval")
 
 
+def outcome_p_value(a, n_exposed, c, n_comparison, rule):
+    """The locked test, shared with the sparse-table disclosure check."""
+    observed = np.array([[a, n_exposed - a], [c, n_comparison - c]], dtype=int)
+    if min(observed.sum(axis=1)) == 0 or min(observed.sum(axis=0)) == 0:
+        return None
+    return _outcome_test(observed, rule)["p"]
+
+
+def _outcome_test(observed, rule):
+    test_result = {"rule": rule, "method": None, "p": None}
+    expected = stats.contingency.expected_freq(observed)
+    test_result["expected"] = expected.tolist()
+    sparse = bool(np.min(np.minimum(observed, expected)) < 5)
+    if rule == "fisher" or (rule == "auto" and sparse):
+        test = stats.fisher_exact(observed, alternative="two-sided")
+        test_result.update(method="Fisher’s exact test", statistic=None, p=float(test.pvalue))
+    elif sparse:
+        test_result["reason"] = "Some cells are sparse; the locked Pearson test needs at least 5 observed and 5 expected per cell."
+    else:
+        test = stats.chi2_contingency(observed, correction=False)
+        test_result.update(method="Pearson chi-square test", statistic=float(test.statistic), p=float(test.pvalue))
+
+    return test_result
+
+
 def _comparison(incidence, rule, cohort):
     observed = np.array([[item["events"], item["total"] - item["events"]] for item in incidence.values()], dtype=int)
     result = {"table": observed.tolist(), "risk_ratio": None, "odds_ratio": None,
@@ -120,17 +145,7 @@ def _comparison(incidence, rule, cohort):
                             if min(observed.sum(axis=1)) == 0 else
                             "All evaluable records have the same outcome; the comparison needs events and non-events.")
         return result
-    expected = stats.contingency.expected_freq(observed)
-    result["test"]["expected"] = expected.tolist()
-    sparse = bool(np.min(np.minimum(observed, expected)) < 5)
-    if rule == "fisher" or (rule == "auto" and sparse):
-        test = stats.fisher_exact(observed, alternative="two-sided")
-        result["test"].update(method="Fisher’s exact test", statistic=None, p=float(test.pvalue))
-    elif sparse:
-        result["test"]["reason"] = "Some cells are sparse; the locked Pearson test needs at least 5 observed and 5 expected per cell."
-    else:
-        test = stats.chi2_contingency(observed, correction=False)
-        result["test"].update(method="Pearson chi-square test", statistic=float(test.statistic), p=float(test.pvalue))
+    result["test"] = _outcome_test(observed, rule)
 
     # Keep the original counts for the test and report unbounded limits explicitly
     # when a zero cell makes a ratio non-finite.

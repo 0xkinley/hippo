@@ -15,17 +15,18 @@ The scientific wheels are verified against the official release lock. The publis
 
 ## Rebuild and verify
 
-Run these commands from the repository root with Python 3.11+ and Node installed. The fetch script also accepts a verified local release archive and wheel directory with `--archive` and `--wheels`.
+The repository tracks the versioned SHA-256 manifest. Build the runtime on a fresh checkout before running the dashboard tests or deploying the release. Use Python 3.12 or 3.13, Node.js and tar. The installer writes the verified assets under `evolab/ui/vendor/pyodide/0.29.4/`, an ignored directory. Include this directory in the deployed application. [Pinned runtime manifest](../evolab/pyodide-0.29.4.manifest.json)
 
 ```sh
 python3 scripts/fetch_pyodide.py
-python3 scripts/build_browser_bundle.py
 .venv/bin/python -m unittest discover -s tests -p test_browser_bundle.py
 .venv/bin/python tests/browser/clinical.py --workspace-copy .evolab
 ```
 
+The installer compares the complete staged file set and every SHA-256 digest, including precompiled assets, with the committed manifest before publishing files. Running it again verifies an existing installation and reuses matching assets. To verify an installed or copied runtime without downloading, run `python3 scripts/fetch_pyodide.py --verify-only`. For an offline rebuild, supply the official release tarball with `--archive PATH` and a directory of the three pinned universal wheels with `--wheels DIRECTORY`.
+
 The fetch script uses the release's own interpreter to compile the standard library and scientific Python modules. It packages the installed dependencies into a read-only distribution image with a filename and byte-offset index. At runtime the worker verifies the image digest, mounts its files in ephemeral WebAssembly memory and imports the statistics modules before reporting ready. This avoids compiling Python source and decompressing thousands of individual wheel entries on each visit. Each upstream or derived asset has a SHA-256 entry in the runtime manifest.
 
-The application bundle follows imports from `clinical_browser.Session`. Its builder rejects server, storage and operating-system dependencies. A rebuild test compares the zip and manifest byte for byte. When changing the package format or analytical methods, version both the producer and validator together. Publish updated runtime images at a new versioned path if any immutable runtime bytes change.
+The separate application bundle is tracked in Git. Rebuild it after a clinical Python change with `python3 scripts/build_browser_bundle.py`. Its builder follows imports from `clinical_browser.Session`. Its builder rejects server, storage and operating-system dependencies. A rebuild test compares the zip and manifest byte for byte. When changing the package format or analytical methods, version both the producer and validator together. Publish updated runtime images at a new versioned path if any immutable runtime bytes change.
 
 The Chrome check creates a temporary signed HTTPS pilot and an ephemeral browser profile. It captures requests from the page and dedicated workers, exercises the actual chart form, checks storage and logs, compares results with native Python and enforces timing targets. Set `CHROME_BIN` or pass `--chrome` to select a local Chrome/Chromium executable.

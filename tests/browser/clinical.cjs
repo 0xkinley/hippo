@@ -99,6 +99,59 @@ async function forget() {
   assert.ok(await evaluate("window.workerStops") > previous);
   assert.equal(await evaluate("!!document.querySelector('[data-chart-exact]')"),false);
 }
+async function protectedOutcome(base, revision) {
+  await fileReview("protected-outcome.csv");
+  await wait("!!document.querySelector('[data-chart-run]') && !document.querySelector('[data-chart-save]')");
+  await runRows();
+  const run = await evaluate("workerRuns.at(-1)");
+  const {risk_ratio, odds_ratio, test} = run.exact.comparison;
+  assert.equal(run.exact.incidence.exposed.events, 3);
+  assert.equal(run.exact.incidence.comparison.events, 12);
+  assert.equal(risk_ratio.estimate, 0.25);
+  assert.ok(Math.abs(risk_ratio.interval[0] - 0.07840836259403101) < 1e-9);
+  assert.ok(Math.abs(risk_ratio.interval[1] - 0.7971088533451651) < 1e-9);
+  assert.ok(await evaluate("document.querySelector('[data-chart-exact]').textContent.includes('0.25')"));
+
+  const privateTokens = [...risk_ratio.interval, odds_ratio.estimate, ...odds_ratio.interval, test.p]
+    .map(value => String(value).slice(0, 11));
+  await click("[data-chart-save]");
+  await wait("document.querySelector('[data-chart-results] h2')?.textContent==='Saved results'");
+  const post = network.filter(r => r.method === "POST" && r.url.endsWith("/clinical/results")).at(-1);
+  const {package: sent} = JSON.parse(post.body);
+  assert.deepEqual(sent, run.package, "Save must send precisely the reviewed package");
+  const agg = sent.aggregates;
+  assert.equal(agg.risk_ratio, null);
+  assert.equal(agg.odds_ratio, null);
+  // The release omits the pooled event total. This band admits ten different tables.
+  assert.deepEqual(agg.test, {direction:"lower", p_band:"p<0.05"});
+  assert.equal(agg.counts["adjusted/events"], "not reported");
+  const coarse = stat => assert.deepEqual(Object.keys(stat).sort(), ["direction", "p_band"]);
+  coarse(agg.adjusted);
+  for (const groups of Object.values(agg.paired)) Object.values(groups).forEach(coarse);
+  assert.ok(!Object.hasOwn(sent.figures, "effects") && !Object.hasOwn(sent.figures, "survival"));
+
+  const saved = (await api(base+"/clinical")).runs.find(item=>item.dataset_fingerprint === sent.dataset_fingerprint);
+  assert.ok(saved, "The protected dataset was saved");
+  const fetched = await api(base+"/clinical/result/"+saved.id);
+  assert.equal(fetched.comparison.test.protected, true);
+  assert.equal(fetched.comparison.risk_ratio, null);
+  for (const curve of Object.values(fetched.survival.groups)) {
+    assert.equal(curve.protected, true);
+    assert.ok(curve.points.every(point=>point.event_free === null));
+  }
+  const draft = (await api(base+"/write/generate", {run_id:saved.id, revision, new_draft:true})).draft;
+  const results = draft.sections.find(section=>section.id === "results");
+  assert.match(JSON.stringify(results), /AUTHOR TO COMPLETE IN LOCAL COPY/);
+  const exported = await evaluate("(async()=>{const r=await fetch(" +
+    JSON.stringify(base+"/write/export/md?revision="+draft.revision+"&acknowledge_originality=1") +
+    ");if(!r.ok)throw Error(r.status);return await r.text()})()");
+  assert.match(exported, /AUTHOR TO COMPLETE IN LOCAL COPY/);
+  for (const text of [post.body, JSON.stringify(fetched), JSON.stringify(draft), exported]) {
+    assert.ok(privateTokens.every(token=>!text.includes(token)), "Protected numerical effect left the tab");
+  }
+  return privateTokens;
+}
+
 async function snapshot() {
   for (const [width, height] of [[375,812],[1280,900]]) {
     await call("Emulation.setDeviceMetricsOverride", {width,height,deviceScaleFactor:1,mobile:false},page);
@@ -179,6 +232,7 @@ async function main() {
   const write=(await api(base+"/write/generate",{run_id:saved.id})).draft;
   assert.ok(await evaluate("(async()=>{const r=await fetch("+JSON.stringify(base+"/write/export/zip?revision="+write.revision+"&acknowledge_originality=1")+
     ");return r.ok && (await r.arrayBuffer()).byteLength>500;})()"));
+  const privateEffectTokens = await protectedOutcome(base, write.revision);
   await forget();await click("[data-chart-restart]");await ready();timings.warm=await evaluate("workMs.init/1000");
   await click("[data-chart-demo]");await wait("!!document.querySelector('[data-chart-run]')");await runRows();
   assert.equal(await evaluate("workerRuns.at(-1).package.data_kind"),"synthetic");
@@ -200,7 +254,7 @@ async function main() {
   }
   assert.ok(network.some(r=>r.url.endsWith("/clinical/results") && r.body.includes('"package"')));
   assert.deepEqual(errors.filter(s=>!s.includes("favicon.ico")),[]);
-  fs.writeFileSync(path.join(fixtureDir,"observations.json"),JSON.stringify({state,result,timings,
+  fs.writeFileSync(path.join(fixtureDir,"observations.json"),JSON.stringify({state,result,timings,privateEffectTokens,
     requests:network.filter(r=>r.url.startsWith(origin)).map(r=>({method:r.method,path:new URL(r.url).pathname,bytes:Buffer.byteLength(r.body)}))}));
 }
 main().catch(error=>{console.error(error);process.exitCode=1;}).finally(()=>browser.kill());

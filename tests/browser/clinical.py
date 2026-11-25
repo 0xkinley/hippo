@@ -40,7 +40,7 @@ from evolab.storage import Store
 MARKERS = re.compile(rb"CANARY-|61\.23457|2022-02-17|\.\d{3}23457")
 
 
-def fixtures(folder, n, name):
+def fixtures(folder, n, name, *, protected_outcome=False):
     rng = random.Random(105)
     start = date(2022, 2, 17)
     with (folder / name).open("w", newline="") as stream:
@@ -51,13 +51,15 @@ def fixtures(folder, n, name):
             severe = rng.random() < .4
             exposed = i % 2 == 0
             event = rng.random() < .23 + .07 * exposed + .13 * severe
+            if protected_outcome:
+                event = i // 2 < (3 if exposed else 12)
             baseline = 61.23457 if i == 9 else float(f"{rng.randint(10, 45)}.{i % 1000:03d}23457")
             age = rng.randint(30, 84)
             writer.writerow({"record_code": f"CANARY-code-{i}", "patient_name": f"CANARY-name-{i}", "notes": f"CANARY-note-{i}",
                 "group": "exposed" if exposed else "comparison", "outcome_event": int(event), "severity": int(severe),
                 "age": "invalid" if n == 200 and i == 0 else 92 if i in (2, 4, 6) else age,
-                "index_date": start, "event_date": start + timedelta(days=rng.randint(1, 7)) if event else "",
-                "followup_date": start + timedelta(days=7 + i % 28),
+                "index_date": start, "event_date": start + timedelta(days=3 if protected_outcome else rng.randint(1, 7)) if event else "",
+                "followup_date": start + timedelta(days=7 if protected_outcome else 7 + i % 28),
                 "measure_before": baseline, "measure_after": max(0, round(baseline + rng.normalvariate(1, 4), 6))})
 
 
@@ -111,6 +113,7 @@ def run(folder, workspace, args):
     store = Store(workspace)
     fixtures(folder, 200, "canaries.csv")
     fixtures(folder, 20_000, "large.csv")
+    fixtures(folder, 60, "protected-outcome.csv", protected_outcome=True)
     fields = {**dict.fromkeys(lifecycle.FIELDS, ""), "population":"adults", "exposure":"elevated marker",
               "comparison":"normal marker", "outcomes":"transfer", "time_frame":"seven days"}
     (folder / "study.json").write_text(json.dumps({"fields": fields, "protocol": APPROVED, "collection_fields": LOCKED["collection_fields"]}))
@@ -188,11 +191,15 @@ def run(folder, workspace, args):
             guard.assert_not_called()
         assert provider.called, "Missing test AI request for Ask"
     observations = json.loads((folder / "observations.json").read_text())
+    private_effects = [value.encode() for value in observations["privateEffectTokens"]]
     for candidate in [*bodies, *wire, access_logs.getvalue().encode()]:
         assert not MARKERS.search(candidate), "Canary in transport or log"
+        assert not any(token in candidate for token in private_effects), "Protected effect in transport or log"
     for file in workspace.rglob("*"):
         if file.is_file() and not file.is_symlink():
-            assert not MARKERS.search(file.read_bytes()), "Canary persisted in workspace"
+            data = file.read_bytes()
+            assert not MARKERS.search(data), "Canary persisted in workspace"
+            assert not any(token in data for token in private_effects), "Protected effect persisted in workspace"
     check_parity(folder, observations)
     timings = observations["timings"]
     print("Parity passed. CDP requests:", len(observations["requests"]), "HTTP bodies:", len(bodies), "Timings (seconds):", timings)

@@ -226,10 +226,17 @@ function chartResults(p, result, saved = true) {
       withheld && item.rate == null ? "Not shown (small numbers)" : escapeHTML(chartRate(item.rate)),
       withheld && item.interval == null ? "Not shown (small numbers)" : escapeHTML(chartInterval(item.interval, chartRate))];
   });
-  const stats = (comparison.test.method ? '<p>' + escapeHTML(comparison.test.method) + ' · ' + escapeHTML(chartP(comparison.test.p)) + '</p>' :
+  function protectedEffect(label, item) {
+    const summary = [item.direction, item.p_band].filter(Boolean);
+    return '<p><strong>' + escapeHTML(label) + '</strong> · ' +
+      escapeHTML(summary.length ? summary.join(" · ") : "Effect details withheld for small numbers") + '</p>';
+  }
+  const stats = (comparison.test.protected ? protectedEffect("Outcome in " + result.group_labels.exposed + " relative to " +
+    result.group_labels.comparison, comparison.test) : comparison.test.method ? '<p>' + escapeHTML(comparison.test.method) + ' · ' + escapeHTML(chartP(comparison.test.p)) + '</p>' :
     '<p>' + escapeHTML(comparison.test.reason || comparison.reason) + '</p>') + '<ul class="lc-list">' +
     effect("Risk ratio", comparison.risk_ratio) + effect("Odds ratio", comparison.odds_ratio) + effect("Adjusted odds ratio", comparison.adjusted) + '</ul>' +
-    (comparison.adjusted.reason ? '<p>' + escapeHTML(comparison.adjusted.reason) + '</p>' :
+    (comparison.adjusted.protected ? protectedEffect("Adjusted odds", comparison.adjusted) :
+      comparison.adjusted.reason ? '<p>' + escapeHTML(comparison.adjusted.reason) + '</p>' :
       '<p>Adjusted for ' + escapeHTML(comparison.adjusted.confounders.map(item => item.label).join(', ')) +
       ' · ' + escapeHTML(comparison.adjusted.n) + ' complete records.</p>');
   const t1 = result.table1.map(item => {
@@ -253,7 +260,11 @@ function chartResults(p, result, saved = true) {
         const value = item.groups[key]; return escapeHTML(value.missing) + ' of ' + escapeHTML(value.total);
       })])) + '<p>' + escapeHTML(result.flow.reason) + '</p>' : '<p>No missing values in any field</p>';
   const pairs = result.paired.map(item => [escapeHTML(item.followup_label + ' vs ' + item.baseline_label), escapeHTML(result.group_labels[item.group]),
-    escapeHTML(item.n), escapeHTML(chartNumber(item.estimate)), escapeHTML(chartP(item.p_adjusted) || item.reason)]);
+    escapeHTML(item.n), escapeHTML(item.protected ? item.direction || "Withheld" : chartNumber(item.estimate)),
+    escapeHTML(item.protected ? item.p_band || "Withheld" : chartP(item.p_adjusted) || item.reason)]);
+  const protectedCurves = chartGroups.filter(group => result.survival?.groups[group]?.protected);
+  const privateEffects = comparison.test.protected || comparison.adjusted.protected ||
+    result.paired.some(item => item.protected) || protectedCurves.length > 0;
   const later = chartGroups.flatMap((group, i) => {
     const interval = result.survival?.groups[group].later_followup;
     return interval ? [[groups[i], ...["from_day", "at_risk", "events", "censored"].map(key => escapeHTML(interval[key]))]] : [];
@@ -275,10 +286,14 @@ function chartResults(p, result, saved = true) {
   return lcPanel("Patient outcomes", '<p class="chart-stamp" data-kind="' + result.data_kind + '">' + escapeHTML(result.data_label) + '</p>' +
     '<p><strong>' + escapeHTML(result.outcome) + '</strong> · ' + escapeHTML(result.outcome_window) + '</p>' +
     (result.suppression_notice ? '<p>' + escapeHTML(result.suppression_notice) + '</p>' : '') +
+    (saved && result.flow.submitted === 'not reported' ?
+      '<p>All estimates in this package are withheld. Reopen the original file in Analyse to calculate a new protected summary.</p>' : '') +
     (result.incidence_notice ? '<p>' + escapeHTML(result.incidence_notice) + '</p>' : '') +
     chartTable(["Group", "Event count", "Observed event proportion", "95% Wilson CI"], rates) +
     '<p>Interpret group proportions in light of follow-up. Use the event-free curve when follow-up varies and time-to-event was planned.</p>' + stats +
-    (saved ? '<p><a class="primary" href="' + lcHref(p.id, "write/" + result.id) + '">' + (result.data_kind === "synthetic" ? 'Open practice manuscript' : 'Open Write') + '</a></p>' : '')) +
+    (saved ? '<p><a class="primary" href="' + lcHref(p.id, "write/" + result.id) + '"' +
+      (privateEffects && result.data_kind === "real" ? ' target="_blank" rel="noopener noreferrer">Open Write in a new tab' :
+        '>' + (result.data_kind === "synthetic" ? 'Open practice manuscript' : 'Open Write')) + '</a></p>' : '')) +
     lcPanel("Table 1 · Patient characteristics", chartTable(["Characteristic", ...chartGroups.map(key => result.group_labels[key])], t1)) +
     lcPanel("Compare with published rates", '<p>' + escapeHTML(result.literature.sentence) + '</p>' +
       chartTable(["Publication", "Matched group", "Count", "Published rate", "Agreement"], sources) +
@@ -286,6 +301,8 @@ function chartResults(p, result, saved = true) {
       '<a href="' + lcHref(p.id, "simulate") + '">Check or link published rates</a>') +
     (pairs.length ? lcPanel("Paired measurements", chartTable(["Measure", "Group", "Pairs", "Change", "Holm-adjusted p"], pairs)) : '') +
     (result.survival ? lcPanel("Time to event", '<p>' + escapeHTML(result.survival.caveat) + '</p>' +
+      (protectedCurves.length ? '<p>Event-free probability is withheld for ' +
+        protectedCurves.map(group => escapeHTML(result.group_labels[group])).join(" and ") + '.</p>' : '') +
       chartTable(["Group", "From day", "At risk", "Later events", "Later censoring"], later)) : '') +
     lcPanel("Missing data", missing) +
     (figures ? lcPanel("Figures", '<div class="chart-figures">' + figures + '</div>') : '') +

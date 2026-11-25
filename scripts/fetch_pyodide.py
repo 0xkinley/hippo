@@ -1,5 +1,6 @@
-"""Reproduce the checked-in clinical runtime from a verified official Pyodide release."""
+"""Install the build-time clinical runtime using the SHA-256 manifest in Git."""
 import argparse
+import errno
 import hashlib
 import json
 from pathlib import Path
@@ -12,14 +13,15 @@ from urllib.request import urlopen
 VERSION = "0.29.4"
 ARCHIVE = "pyodide-" + VERSION + ".tar.bz2"
 RELEASE = f"https://github.com/pyodide/pyodide/releases/download/{VERSION}/{ARCHIVE}"
-RELEASE_SHA = "10a44a5f851396bbd7bce73ebae7168aced12fed004dd9c3f92fa59f8887cfa6"
-DEST = Path(__file__).resolve().parents[1] / "evolab/ui/vendor/pyodide" / VERSION
+EVOLAB = Path(__file__).resolve().parents[1] / "evolab"
+MANIFEST = EVOLAB / f"pyodide-{VERSION}.manifest.json"
+DEST = EVOLAB / "ui/vendor/pyodide" / VERSION
 CORE = ("pyodide.js", "pyodide.asm.js", "pyodide.asm.wasm", "python_stdlib.zip")
 # These universal wheels are absent from the release's WebAssembly package index.
 PURE = {
-    "openpyxl": ("3.1.5", "openpyxl-3.1.5-py2.py3-none-any.whl", "5282c12b107bffeef825f4617dc029afaf41d0ea60823bbb665ef3079dc79de2", ["et-xmlfile"]),
-    "et-xmlfile": ("2.0.0", "et_xmlfile-2.0.0-py3-none-any.whl", "7a91720bc756843502c3b7504c77b8fe44217c85c537d85037f0f536151b2caa", []),
-    "defusedxml": ("0.7.1", "defusedxml-0.7.1-py2.py3-none-any.whl", "a352e7e428770286cc899e2542b6cdaedb2b4953ff269a210103ec58f6198a61", []),
+    "openpyxl": ("3.1.5", "openpyxl-3.1.5-py2.py3-none-any.whl", ["et-xmlfile"]),
+    "et-xmlfile": ("2.0.0", "et_xmlfile-2.0.0-py3-none-any.whl", []),
+    "defusedxml": ("0.7.1", "defusedxml-0.7.1-py2.py3-none-any.whl", []),
 }
 
 
@@ -29,7 +31,7 @@ def sha(path):
 
 
 def verified(path, expected):
-    if sha(path) != expected:
+    if path.is_symlink() or not path.is_file() or sha(path) != expected:
         raise ValueError(f"Checksum mismatch for {path.name}")
 
 
@@ -42,13 +44,53 @@ def download(url, file):
         shutil.copyfileobj(response, out)
 
 
-def fetch(archive, wheels, output):
-    with tempfile.TemporaryDirectory() as temporary:
+def verify_runtime(directory, pinned):
+    if directory.is_symlink() or not directory.is_dir():
+        raise ValueError("Clinical runtime directory is missing or invalid")
+    if {p.name for p in directory.iterdir()} != set(pinned["files"]) | {"manifest.json"}:
+        raise ValueError("Clinical runtime file set differs from the committed manifest")
+    local_manifest = directory / "manifest.json"
+    if not local_manifest.is_file() or local_manifest.is_symlink() or local_manifest.read_bytes() != MANIFEST.read_bytes():
+        raise ValueError("Installed clinical runtime manifest differs from the committed manifest")
+    for name, digest in pinned["files"].items():
+        verified(directory / name, digest)
+
+
+def install(stage, output, pinned):
+    # Verify the complete build before publishing even the first file.
+    verify_runtime(stage, pinned)
+    if output.is_symlink():
+        raise ValueError("Choose a runtime destination directory")
+    if not output.exists():
+        try:
+            stage.rename(output)
+            return
+        except OSError as error:
+            if error.errno not in (errno.EEXIST, errno.ENOTEMPTY):
+                raise
+            # A concurrent build just installed the same version.
+    installed = list(output.iterdir())
+    expected_names = set(pinned["files"]) | {"manifest.json"}
+    if any(path.name not in expected_names or path.is_dir() for path in installed):
+        raise ValueError("Runtime destination contains unlisted files. Choose a release directory.")
+    for name in (*pinned["files"], "manifest.json"):
+        (stage / name).replace(output / name)
+
+
+def fetch(archive, wheels, output, pinned):
+    if output.exists():
+        try:
+            verify_runtime(output, pinned)
+            return
+        except ValueError:
+            pass  # Rebuild missing or damaged assets from verified inputs.
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=output.parent) as temporary:
         tmp = Path(temporary)
         if archive is None:
             archive = tmp / ARCHIVE
             download(RELEASE, archive)
-        verified(archive, RELEASE_SHA)
+        verified(archive, pinned["archive_sha256"])
         # Request only explicitly named members. No archive-controlled path is extracted.
         lock = json.loads(subprocess.check_output(["tar", "-xOf", str(archive), "pyodide/pyodide-lock.json"]))
         chosen = {}
@@ -73,15 +115,17 @@ def fetch(archive, wheels, output):
             raise ValueError("Official release is missing a required runtime file")
         for filename, digest in expected.items():
             verified(stage / filename, digest)
-        for name, (version, filename, digest, deps) in PURE.items():
+        for name, (version, filename, deps) in PURE.items():
+            digest = pinned["files"][filename]
             dest = stage / filename
             if wheels is None:
                 with urlopen(f"https://pypi.org/pypi/{name}/{version}/json", timeout=30) as response:
                     metadata = json.load(response)
-                wheel = next(x for x in metadata["urls"] if x["filename"] == filename and x["digests"]["sha256"] == digest)
-                if not wheel["url"].startswith("https://files.pythonhosted.org/"):
-                    raise ValueError("Expected a published PyPI distribution")
-                download(wheel["url"], dest)
+                source = next((item["url"] for item in metadata["urls"]
+                               if item["filename"] == filename and item["digests"]["sha256"] == digest), "")
+                if not source.startswith("https://files.pythonhosted.org/"):
+                    raise ValueError(f"PyPI has no matching pinned distribution for {filename}")
+                download(source, dest)
             else:
                 shutil.copyfile(wheels / filename, dest)
             verified(dest, digest)
@@ -89,14 +133,14 @@ def fetch(archive, wheels, output):
                             "file_name":filename, "install_dir":"site", "package_type":"package",
                             "unvendored_tests":False, "sha256":digest}
         document(stage / "pyodide-lock.json", {**lock, "packages":chosen})
-        document(stage / "manifest.json", {"version":VERSION, "archive_sha256":RELEASE_SHA,
-                                           "files":{file.name:sha(file) for file in stage.iterdir()}})
-        subprocess.run(["node", str(Path(__file__).with_name("precompile_clinical_runtime.cjs")), str(stage)], check=True)
-        output.mkdir(parents=True, exist_ok=True)
+        source_hashes = {}
         for file in stage.iterdir():
-            shutil.copyfile(file, output / file.name)
-        if {p.name for p in output.iterdir()} != {p.name for p in stage.iterdir()}:
-            raise ValueError("Unlisted files in destination. Rebuild into an empty runtime directory.")
+            digest = pinned["files"][file.name]
+            verified(file, digest)
+            source_hashes[file.name] = digest
+        document(stage / "manifest.json", {**pinned, "files": source_hashes})
+        subprocess.run(["node", str(Path(__file__).with_name("precompile_clinical_runtime.cjs")), str(stage)], check=True)
+        install(stage, output, pinned)
 
 
 if __name__ == "__main__":
@@ -104,5 +148,16 @@ if __name__ == "__main__":
     parser.add_argument("--archive", type=Path, help="Use a local copy of the pinned Pyodide release")
     parser.add_argument("--wheels", type=Path, help="Use locally cached copies of the three pinned universal wheels")
     parser.add_argument("--output", type=Path, default=DEST)
+    parser.add_argument("--verify-only", action="store_true", help="Check an existing installation offline")
     args = parser.parse_args()
-    fetch(args.archive, args.wheels, args.output)
+    pinned = json.loads(MANIFEST.read_text())
+    if pinned["version"] != VERSION:
+        parser.error("Clinical runtime version differs from the committed manifest")
+    try:
+        if args.verify_only:
+            verify_runtime(args.output, pinned)
+        else:
+            fetch(args.archive, args.wheels, args.output, pinned)
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        parser.exit(1, f"Clinical runtime verification or installation failed. {error}\n")
+    print(f"Verified Pyodide {VERSION} ({len(pinned['files'])} assets).")

@@ -1,10 +1,13 @@
 """The same strict package contract is exercised by native Python and the worker."""
 from copy import deepcopy
 import json
+from math import exp, isclose, log, sqrt
+from pathlib import Path
 import random
 import unittest
 
-from evolab import clinical_analysis, clinical_figures, clinical_results as results, clinical_schema
+from evolab import clinical_analysis, clinical_figures, clinical_results as results, clinical_schema, experiment_design
+from clinical_fixtures import APPROVED, reference
 
 
 LOCKED = {
@@ -56,11 +59,152 @@ class ClinicalPackageTests(unittest.TestCase):
             self.assertEqual(wire[group + "/age/positive"], "<5")
             self.assertTrue(any(type(wire[group + "/age/" + k]) is str for k in ("present", "other")))
         for key in ("risk_ratio", "odds_ratio"):
-            self.assertEqual(exact["comparison"][key], saved["comparison"][key])
+            self.assertIsNotNone(exact["comparison"][key])
+            self.assertIsNone(saved["comparison"][key])
+        self.assertTrue(saved["comparison"]["test"]["protected"])
+        self.assertIsNone(saved["comparison"]["test"]["p"])
         self.assertEqual(wire["duplicates"], 0)
         self.assertEqual(saved["flow"]["excluded"], 0)
         self.assertNotIn("incidence", package["figures"])
         self.assertNotIn("expected", saved["comparison"]["test"])
+
+    def test_saved_package_does_not_identify_the_three_vs_twelve_event_table(self):
+        # Hold the group totals and all baseline data fixed. The project HMAC
+        # identifies the source file and cannot be evaluated without its secret.
+        old = json.loads((Path(__file__).parent / "fixtures/clinical-results-v1.json").read_text())
+        plan = {"version": 1, "parent": None, "protocol": APPROVED, "analysis_plan": {"adjust": False}}
+        plan["fingerprint"] = experiment_design._hash(plan)
+        salt = "42" * 32
+        package, exact = reference(plan, salt, kind="real", n=30, events=(3, 12))
+        self.assertEqual(package["dataset_fingerprint"], old["dataset_fingerprint"])
+        with self.assertRaises(ValueError):
+            results.validate_package(old, plan, 5)
+        ratio = old["aggregates"]["risk_ratio"]
+        self.assertEqual(ratio["estimate"], .25)
+        self.assertEqual([round(v, 6) for v in ratio["interval"]], [.078408, .797109])
+        self.assertEqual(exact["comparison"]["risk_ratio"]["interval"], ratio["interval"])
+        n = package["aggregates"]["counts"]["exposed/analysed"]
+        self.assertEqual(n, package["aggregates"]["counts"]["comparison/analysed"])
+        old_matches, matches = [], []
+        for a in range(n + 1):
+            for c in range(n + 1):
+                if not any(0 < v < package["min_cell"] for v in (a, n-a, c, n-c)):
+                    continue
+                if a and c and isclose(a/c, ratio["estimate"]):
+                    delta = 1.959963984540054 * sqrt(1/a + 1/c - 2/n)
+                    if all(isclose(exp(log(a/c) + sign*delta), bound)
+                           for sign, bound in zip((-1, 1), ratio["interval"])):
+                        old_matches.append((a, c))
+                # An explicit primary suppression range rules out other counts
+                # before the more expensive comparison of every released field.
+                counts = package["aggregates"]["counts"]
+                if any(counts[key] == "<5" and not 0 < value < 5 for key, value in (
+                        ("exposed/events", a), ("exposed/non_events", n-a),
+                        ("comparison/events", c), ("comparison/non_events", n-c))):
+                    continue
+                candidate, _ = reference(plan, salt, kind="real", n=n, events=(a, c))
+                if candidate["aggregates"] == package["aggregates"] and candidate["figures"] == package["figures"]:
+                    matches.append((a, c))
+        self.assertEqual(old_matches, [(3, 12)])
+        self.assertIn((3, 12), matches)
+        self.assertGreater(len(matches), 1, "The saved package identifies a unique protected table.")
+        self.assertGreater(len({a for a, c in matches}), 1, "The saved package identifies the protected count.")
+        self.assertEqual(package["aggregates"]["test"], {"direction": "lower", "p_band": "p<0.05"})
+        self.assertEqual(results.upgrade_package(old, plan, 5), package)
+        for key in ("risk_ratio", "odds_ratio", "test"):
+            altered = deepcopy(package)
+            altered["aggregates"][key] = old["aggregates"][key]
+            with self.assertRaises(ValueError):
+                results.validate_package(altered, plan, 5)
+
+    def test_p_band_is_withheld_when_it_alone_would_identify_a_sparse_table(self):
+        protocol = {**LOCKED, "time_to_event": False, "collection_fields": []}
+        def outcome(a, c):
+            rows = [{"group": group, "age": 40, "age_90_plus": False, "outcome_event": int(i < events),
+                     "event_days": None, "followup_days": 7}
+                    for group, n, events in (("exposed", 10, a), ("comparison", 12, c)) for i in range(n)]
+            return pack(rows, locked=protocol)
+        target, _, _ = outcome(1, 7)
+        matches, significant = [], []
+        for a in range(1, 5):
+            for c in range(5, 8):
+                candidate, _, exact = outcome(a, c)
+                if exact["comparison"]["test"]["p"] < .05:
+                    significant.append((a, c))
+                if candidate == target:
+                    matches.append((a, c))
+        self.assertEqual(significant, [(1, 7)])
+        self.assertGreater(len({a for a, _ in matches}), 1)
+        self.assertEqual(target["aggregates"]["test"], {"direction": "lower", "p_band": None})
+        target["aggregates"]["test"]["p_band"] = "p<0.05"
+        with self.assertRaises(ValueError):
+            results.validate_package(target, protocol, 5)
+
+    def test_v1_masks_on_baseline_counts_require_a_browser_rerun(self):
+        old = json.loads((Path(__file__).parent / "fixtures/clinical-results-v1.json").read_text())
+        plan = {"version": 1, "parent": None, "protocol": APPROVED, "analysis_plan": {"adjust": False}}
+        plan["fingerprint"] = experiment_design._hash(plan)
+        # Previously, baseline counts of 12 and 18 could both be masked just
+        # because they matched the comparison group's two outcome cells.
+        counts = old["aggregates"]["counts"]
+        counts["exposed/age/positive"] = counts["exposed/age/other"] = results.HIDDEN
+        upgraded = results.upgrade_package(old, plan, 5)
+        self.assertEqual(upgraded["dataset_fingerprint"], old["dataset_fingerprint"])
+        shared = upgraded["aggregates"]
+        self.assertEqual(set(shared["counts"].values()), {results.UNREPORTED})
+        self.assertEqual(shared["test"], {"direction": None, "p_band": None})
+        self.assertIsNone(shared["quartiles"]["age"]["exposed"])
+        self.assertNotIn("effects", upgraded["figures"])
+        results.validate_package(upgraded, plan, 5)
+
+    def test_a_group_of_twice_the_threshold_with_two_complements_withholds_the_table(self):
+        plan = {"version": 1, "fingerprint": "a" * 64, "protocol": APPROVED, "analysis_plan": {"adjust": False}}
+        package, _ = reference(plan, "42" * 32, n=10, events=(1, 5))
+        results.validate_package(package, plan, 5)
+        counts = package["aggregates"]["counts"]
+        for g in results.GROUPS:
+            for key in ("events", "non_events"):
+                self.assertEqual(counts[g + "/" + key], results.UNREPORTED)
+        self.assertEqual(package["aggregates"]["test"], {"direction": None, "p_band": None})
+
+    def test_p_bands_have_strict_boundaries(self):
+        for p, band in ((0, "p<0.001"), (.001, "p<0.01"), (.01, "p<0.05"), (.05, "p≥0.05"), (1, "p≥0.05"), (None, None)):
+            self.assertEqual(results._p_band(p), band)
+
+    def test_adjusted_paired_and_survival_estimates_are_checked_independently(self):
+        from test_clinical_analysis import LOCKED as regression_plan, _rows
+        protocol = {**regression_plan, "fingerprint": "a" * 64, "analysis_plan": {"adjust": True},
+                    "time_to_event": True}
+        rows = _rows()
+        # Primary outcomes are reportable. The complete-case model, paired
+        # family and survival risk sets each have their own small subgroups.
+        for row in rows:
+            if row["outcome_event"]:
+                row["event_days"] = 6
+        next(row for row in rows if row["outcome_event"])["event_days"] = 10
+        package, saved, exact = pack(rows, locked=protocol)
+        self.assertEqual(saved["comparison"]["risk_ratio"], exact["comparison"]["risk_ratio"])
+        a = package["aggregates"]
+        self.assertIsNotNone(exact["comparison"]["adjusted"]["estimate"])
+        self.assertEqual(set(a["adjusted"]), {"direction", "p_band"})
+        for item in saved["paired"]:
+            self.assertTrue(item["protected"])
+            self.assertIsNone(item["estimate"])
+            self.assertIsNone(item["p_adjusted"])
+        curve = saved["survival"]["groups"]["exposed"]
+        self.assertTrue(curve["protected"])
+        self.assertTrue(all(point["event_free"] is None for point in curve["points"]))
+        for target in ("adjusted", "paired", "survival"):
+            changed = deepcopy(package)
+            aggregates = changed["aggregates"]
+            if target == "adjusted":
+                aggregates["adjusted"]["interval"] = exact["comparison"]["adjusted"]["interval"]
+            elif target == "paired":
+                aggregates["paired"]["0"]["exposed"]["p"] = exact["paired"][0]["p"]
+            else:
+                aggregates["survival"] = {"event_free": .99}
+            with self.assertRaises(ValueError):
+                results.validate_package(changed, protocol, 5)
 
     def test_primary_threshold_zero_and_bound_reconstruction(self):
         for n in range(1, 5):
@@ -100,8 +244,8 @@ class ClinicalPackageTests(unittest.TestCase):
             row.update(outcome_event=1, event_days=(i % 4) * 7 + 1, age=40, age_90_plus=False)
         package, _, _ = pack(rows)
         c = package["aggregates"]["counts"]
-        self.assertEqual([c[f"exposed/week/{i}/events"] for i in range(4)], ["<5"] * 4)
-        self.assertEqual(c["exposed/survival/events"], results.WITHHELD)
+        self.assertTrue(all(isinstance(c[f"exposed/week/{i}/events"], str) for i in range(4)))
+        self.assertIn(c["exposed/survival/events"], (results.WITHHELD, results.UNREPORTED))
         c["exposed/survival/events"] = "<5"
         with self.assertRaises(ValueError):
             results.validate_package(package, LOCKED, 5)
@@ -129,7 +273,11 @@ class ClinicalPackageTests(unittest.TestCase):
     def test_incomplete_adjustment_and_overprecise_paired_effect_are_rejected(self):
         from test_clinical_analysis import LOCKED as regression_plan, _rows
         protocol = {**regression_plan, "fingerprint": "a" * 64, "analysis_plan": {"adjust": True}}
-        package, _, _ = pack(_rows(), locked=protocol)
+        rows = _rows()
+        for row in rows:
+            if row["severity"] is None:
+                row.update(severity=0, measure_after=row["measure_before"] + 1)
+        package, _, _ = pack(rows, locked=protocol)
         self.assertIsNotNone(package["aggregates"]["adjusted"]["estimate"])
         for slot in ("interval", "p"):
             corrupted = deepcopy(package)

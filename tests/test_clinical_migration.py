@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from evolab import clinical_migration, experiment_design, server
+from evolab import clinical_disclosure_migration, clinical_migration, clinical_results, clinical_workflow, experiment_design, lifecycle, manuscript, paper_export, server
 from evolab.storage import Store, read_json, write_json
 from clinical_fixtures import APPROVED, reference
 
@@ -74,6 +74,103 @@ class ClinicalMigrationTests(unittest.TestCase):
                 self.assertNotIn(self.canary.encode(), path.read_bytes(), path.name)
         self.assertEqual(clinical_migration.migrate(self.root, 5), {"row_files": 0, "old_analyses": 0, "aggregate_archives": 0})
         self.assertEqual(read_json(retained[0]), archive)
+
+    def test_v1_estimates_and_draft_history_are_upgraded_before_serving_and_survive_a_restart(self):
+        store = Store(self.root)
+        project = lifecycle.create(store, "Is the outcome associated with exposure?", "clinical_retrospective")
+        folder = lifecycle.project_dir(store, project["id"])
+        locked = {"version": 1, "parent": None, "protocol": APPROVED, "analysis_plan": {"adjust": False}}
+        locked["fingerprint"] = experiment_design._hash(locked)
+        project["clinical_design"] = {"revision": 1, "versions": [locked]}
+        old = read_json(Path(__file__).parent / "fixtures/clinical-results-v1.json")
+        self.assertEqual(old["protocol_fingerprint"], locked["fingerprint"])
+        account, when = "ab" * 32, "2026-05-08T00:00:00+00:00"
+        receipt = {"text": clinical_workflow.ATTESTATION, "user_hash": account,
+                   "time": when, "protocol_fingerprint": locked["fingerprint"]}
+        envelope = {"attestation": receipt, "package": old, "literature": []}
+        identifier = experiment_design._hash([old, [], account])[:16]
+        run = {"id": identifier, "digest": experiment_design._hash(envelope), "created": when,
+               "data_kind": "real", "fingerprint": locked["fingerprint"], "min_cell": 5,
+               "dataset_fingerprint": old["dataset_fingerprint"]}
+        project["clinical_runs"] = [run]
+        write_json(folder / "project.json", project)
+        path = folder / "clinical-results" / (identifier + ".json")
+        write_json(path, envelope)
+        archive = folder / "clinical-aggregate-archive/old.json"
+        write_json(archive, {"aggregates": old["aggregates"], "data_kind": "real", "min_cell": 5, "figures": old["figures"],
+                             "protocol_fingerprint": locked["fingerprint"], "provenance": "Pre-browser aggregate archive"})
+
+        def read_v1(pkg, protocol, k):
+            return clinical_results._validate_package(pkg, protocol, k, legacy=True)
+        with patch.object(clinical_results, "validate_package", side_effect=read_v1):
+            draft = manuscript.generate(store, project, {"run_id": identifier})["draft"]
+        draft_path = folder / "manuscripts" / (draft["id"] + ".json")
+        section = next(s for s in draft["sections"] if s["id"] == "results")
+        self.assertIn("0.25", str(section["paragraphs"]))
+        section["history"].append({"paragraphs": copy.deepcopy(section["paragraphs"])})
+        author_text = "The risk ratio was 0.25 (95% CI 0.078408–0.797109). Check ascertainment."
+        researcher = manuscript._paragraph(author_text, "researcher", manuscript.RESEARCHER)
+        section["paragraphs"].append(researcher)
+        section["history"][0]["paragraphs"].append(copy.deepcopy(researcher))
+        section["status"] = "accepted"
+        write_json(draft_path, draft)
+        replace = Path.replace
+        def interrupt_install(source, target):
+            if source.suffix == ".upgrade":
+                raise InterruptedError
+            return replace(source, target)
+        with patch.object(Path, "replace", interrupt_install), self.assertRaises(InterruptedError):
+            clinical_migration.migrate(store.root, 5)
+        clinical_migration.migrate(store.root, 5)
+        self.assertFalse(path.with_suffix(".upgrade").exists())
+        saved = read_json(path)
+        safe, _ = reference(locked, "42" * 32, kind="real", n=30, events=(3, 12))
+        self.assertEqual(saved, {**envelope, "package": safe})
+        self.assertEqual(read_json(archive)["aggregates"], safe["aggregates"])
+        self.assertNotIn("figures", read_json(archive))
+        self.assertNotIn("dataset_fingerprint", read_json(archive))
+        current = lifecycle.load(store, project["id"])
+        self.assertEqual(current["stages"]["write"]["status"], "in progress")
+        self.assertEqual(clinical_workflow.result_view(store, current, identifier)["attestation"], receipt)
+        upgraded = manuscript.state(store, current)["draft"]
+        section = next(s for s in upgraded["sections"] if s["id"] == "results")
+        self.assertEqual(section["status"], "draft")
+        self.assertEqual(upgraded["analysis_digest"], current["clinical_runs"][0]["digest"])
+        self.assertIn("Check ascertainment.", str(section["paragraphs"]))
+        self.assertNotIn("0.25", str(upgraded["sections"]))
+        self.assertNotIn("0.078408", str(upgraded["sections"]))
+        self.assertNotIn("0.797109", str(upgraded["sections"]))
+        for revision in (section, section["history"][0]):
+            kept = next(p for p in revision["paragraphs"] if p["id"] == researcher["id"])
+            self.assertEqual(kept["by"], manuscript.RESEARCHER)
+            self.assertEqual(kept["text"], "The risk ratio was {complete in local copy} (95% CI "
+                             "{complete in local copy}–{complete in local copy}). Check ascertainment.")
+        marker = upgraded["private_result_placeholders"][0]["marker"]
+        self.assertIn(marker, str(section["paragraphs"]))
+        self.assertNotIn("effects", [figure["id"] for figure in upgraded["figures"]])
+        self.assertEqual(clinical_workflow.save_result(store, current, {"package": safe, "attested": True},
+                                                     min_cell=5, account=account)["id"], identifier)
+        self.assertEqual(len(lifecycle.load(store, project["id"])["clinical_runs"]), 1)
+        clinical_migration.migrate(store.root, 5)
+        self.assertEqual(manuscript.state(store, current)["draft"], upgraded)
+        markdown, _ = paper_export.export(store, current, "md", upgraded["revision"], acknowledge_originality=True)
+        self.assertIn(marker.encode(), markdown)
+        self.assertNotIn(b"0.25", markdown)
+        body = "\n\n".join(p["text"] for p in section["paragraphs"])
+        with self.assertRaisesRegex(ValueError, "Keep the protected result placeholders"):
+            manuscript.save(store, current, {"revision": upgraded["revision"], "section": "results", "text": body.replace(marker, "0.25")})
+        manuscript.save(store, current, {"revision": upgraded["revision"], "section": "results", "text": body + " Check follow-up."})
+
+    def test_withdrawn_numbers_keep_protocol_terms_and_pinned_citations_in_prose(self):
+        labels = {"exposed": "Dose 0.25 mg", "comparison": "Control"}
+        old = {"group_labels": labels, "comparison": {"test": {"p": .25}, "risk_ratio": {"estimate": 95}},
+               "paired": [{"estimate": -.23456789}], "survival": {"points": [{"event_free": .725}]}}
+        safe = {"comparison": {"test": {"p": None}, "risk_ratio": None}, "paired": [{"estimate": None}],
+                "survival": {"points": [{"event_free": None}]}}
+        redact = clinical_disclosure_migration._redactor(old, safe, self.lock)
+        self.assertEqual(redact("Dose 0.25 mg [PMID 95]. p=0.25. Change −0.23457. Survival 72.5%."),
+                         "Dose 0.25 mg [PMID 95]. p={complete in local copy}. Change {complete in local copy}. "
+                         "Survival {complete in local copy}%.")
 
     def test_symlinks_cannot_remove_files_outside_a_project_and_browser_results_remain_usable(self):
         folder = self.root / "research" / ("e" * 12)

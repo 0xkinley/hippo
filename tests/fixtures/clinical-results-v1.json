@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "code_version": "clinical-browser-1",
+  "protocol_fingerprint": "2aa358c56f73f2ca7ac76e0bf20a676c3fcab99816027d478c666ded8b94f457",
+  "dataset_fingerprint": "dc5b56cb7477780322556a1f717cb3d2fff2a4b5ed43f7490d9787ee7d13659f",
+  "min_cell": 5,
+  "data_kind": "real",
+  "aggregates": {
+    "counts": {
+      "submitted": 60,
+      "excluded": 0,
+      "duplicates": 0,
+      "included": 60,
+      "exposed/included": 30,
+      "exposed/analysed": 30,
+      "exposed/unknown": 0,
+      "exposed/events": "<5",
+      "exposed/non_events": "suppressed",
+      "exposed/age/present": 30,
+      "exposed/age/missing": 0,
+      "exposed/age/positive": 0,
+      "exposed/age/other": 30,
+      "exposed/followup_days/present": 30,
+      "exposed/followup_days/missing": 0,
+      "exposed/event_days/present": 0,
+      "exposed/event_days/missing": "<5",
+      "comparison/included": 30,
+      "comparison/analysed": 30,
+      "comparison/unknown": 0,
+      "comparison/events": "suppressed",
+      "comparison/non_events": "suppressed",
+      "comparison/age/present": 30,
+      "comparison/age/missing": 0,
+      "comparison/age/positive": 0,
+      "comparison/age/other": 30,
+      "comparison/followup_days/present": 30,
+      "comparison/followup_days/missing": 0,
+      "comparison/event_days/present": 0,
+      "comparison/event_days/missing": "suppressed"
+    },
+    "wilson": {
+      "exposed": null,
+      "comparison": null
+    },
+    "quartiles": {
+      "age": {
+        "exposed": [
+          32.2,
+          39.5,
+          46.8
+        ],
+        "comparison": [
+          32.2,
+          39.5,
+          46.8
+        ]
+      }
+    },
+    "paired": {},
+    "adjusted": {
+      "estimate": null,
+      "interval": null,
+      "p": null,
+      "reason": 0,
+      "checks": {}
+    },
+    "risk_ratio": {
+      "estimate": 0.25,
+      "interval": [
+        0.07840836259403101,
+        0.7971088533451651
+      ],
+      "unbounded": {
+        "estimate": false,
+        "lower": false,
+        "upper": false
+      },
+      "method": "Katz log interval"
+    },
+    "odds_ratio": {
+      "estimate": 0.17177081946296882,
+      "interval": [
+        0.027275152038490152,
+        0.7586051933999196
+      ],
+      "unbounded": {
+        "estimate": false,
+        "lower": false,
+        "upper": false
+      },
+      "method": "Exact conditional odds ratio and interval"
+    },
+    "test": {
+      "method": "Fisher’s exact test",
+      "p": 0.01533162169738991
+    }
+  },
+  "figures": {
+    "flow": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 480 180\" role=\"img\"><title>Participant flow · Observed</title><rect width=\"480\" height=\"180\" fill=\"white\"/><text x=\"16\" y=\"25\" font-size=\"18\">Participant flow · Observed</text><text x=\"16\" y=\"55\">Included: 60 of 60 reviewed</text><text x=\"16\" y=\"83\">Excluded: 0 · duplicates flagged: 0</text><text x=\"16\" y=\"111\">Exposed: 30 included, 30 evaluable</text><text x=\"16\" y=\"139\">Comparison: 30 included, 30 evaluable</text></svg>",
+    "effects": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 480 180\" role=\"img\"><title>Effects and 95% intervals · Observed</title><rect width=\"480\" height=\"180\" fill=\"white\"/><text x=\"16\" y=\"25\" font-size=\"18\">Effects and 95% intervals · Observed</text><path d=\"M455.00 38v98\" stroke=\"gray\" stroke-dasharray=\"3 3\"/><text x=\"16\" y=\"56\">Risk ratio: 0.25</text><path d=\"M303.03 56H441.46\" stroke=\"#26588a\"/><circle cx=\"372.25\" cy=\"56\" r=\"4\" fill=\"#26588a\"/><text x=\"16\" y=\"92\">Odds ratio: 0.172</text><path d=\"M240.00 92H438.51\" stroke=\"#26588a\"/><circle cx=\"349.85\" cy=\"92\" r=\"4\" fill=\"#26588a\"/></svg>"
+  }
+}

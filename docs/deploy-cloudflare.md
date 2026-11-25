@@ -4,13 +4,16 @@ Use a dedicated machine or service account, a domain managed in Cloudflare, and 
 
 ## Install the web service
 
-1. Install Python 3.12 or 3.13 and `cloudflared` on the service host. [Cloudflare Tunnel installation](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/)
+1. Install Python 3.12 or 3.13 and `cloudflared` on the service host. The release build also needs Node.js and tar to prepare the browser runtime. [Cloudflare Tunnel installation](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/)
 2. Place the reviewed EvoLab release in a directory owned by the service account. Run the following commands in that directory.
 
    ```sh
    python3 -m venv .venv
    .venv/bin/python -m pip install -r requirements.txt
+   .venv/bin/python scripts/fetch_pyodide.py
    ```
+
+   Run the fetch step for each release before starting or restarting the service. It verifies the browser runtime against the SHA-256 manifest in Git and installs it under `evolab/ui/vendor/pyodide/0.29.4/`. When building on another machine, include that generated directory in the release artifact and run `.venv/bin/python scripts/fetch_pyodide.py --verify-only` on the service host. The deployed dashboard serves those assets from its own origin. [Offline build and version details](pyodide.md)
 
 3. Start with AI turned off. To enable an AI provider, follow the [provider settings](ai-provider.md).
 4. Before setting up Cloudflare, start EvoLab against an empty workspace you can discard. Open the local address and walk through the synthetic project.

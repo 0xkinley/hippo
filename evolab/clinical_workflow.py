@@ -109,8 +109,10 @@ def save_result(store, project, payload, *, min_cell, account):
         identifier = experiment_design._hash([package, matches, user_hash if real else None])[:16]
         path = _run_path(store, current, identifier)
         runs = current.setdefault("clinical_runs", [])
-        previous = next((entry for entry in runs if entry["id"] == identifier), None)
-        if previous is None:
+        previous = next((entry for entry in runs if entry.get("package_key", entry["id"]) == identifier), None)
+        if previous:
+            identifier = previous["id"]
+        else:
             created = utc_now()
             receipt = {"text": ATTESTATION, "time": created, "user_hash": user_hash,
                        "protocol_fingerprint": locked["fingerprint"]} if real else None

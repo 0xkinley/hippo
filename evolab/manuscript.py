@@ -355,6 +355,8 @@ def generate(store, project, payload):
             review_verdict, publication_note = clinical_manuscript.publication_review(version, result)
             reporting = {"reporting_checklist": "STROBE", "strobe": clinical_manuscript.checklist(version, result),
                          "local_ai_available": False, "remote_release_available": False, "publication_note": publication_note}
+            reporting["private_result_placeholders"] = [
+                {"label": slot["label"], "marker": slot["marker"]} for slot in clinical_manuscript.protected_results(result)]
         else:
             software = _software()
             paragraphs = text.draft_text(version, result, records, rows, translation, versions, software, details)
@@ -426,6 +428,10 @@ def save(store, project, payload):
         edited = "text" in payload or "methods_details" in payload
         original = [row["text"] for row in section["paragraphs"]]
         values = _split(payload["text"]) if "text" in payload else list(original)
+        if key == "results" and "text" in payload:
+            if any(not any(slot["marker"] in paragraph for paragraph in values)
+                   for slot in draft.get("private_result_placeholders", ())):
+                raise ValueError("Keep the protected result placeholders in the saved draft. Complete them in your private copy.")
         updated_methods = None
         if "methods_details" in payload:
             if key != "methods" or project.get("study_type") == study_types.CLINICAL:

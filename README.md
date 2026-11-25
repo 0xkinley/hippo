@@ -35,7 +35,7 @@ The [research report](.evolab/projects/50cb36a64a4b/report.md), [manifest](.evol
 
 ## Start a research project
 
-Clinical Analyse runs in a dedicated worker in the browser. You can practise with synthetic chart records on the hosted pilot. Observed records require a locked approval or waiver, its date and the researcher’s attestation. Keep the original or downloaded de-identified CSV on your hospital computer. EvoLab saves only the result package after small-cell and complementary suppression. The default threshold is 5 and is configured with `EVOLAB_MIN_CELL`. Lab practice and public-source imports remain available on the pilot.
+For clinical Analyse on a fresh checkout, first install its pinned browser runtime with `python3 scripts/fetch_pyodide.py` from the repository root. The analysis then runs in a dedicated worker in the browser. You can practise with synthetic chart records on the hosted pilot. Observed records require a locked approval or waiver, its date and the researcher’s attestation. Keep the original or downloaded de-identified CSV on your hospital computer. EvoLab saves only the result package after small-cell and complementary suppression. The default threshold is 5 and is configured with `EVOLAB_MIN_CELL`. Lab practice and public-source imports remain available on the pilot.
 
 Choose **New research**, enter a question, and open **Ask**. Edit the population, exposure, comparison, outcomes, time frame and animal details. You can fill these in yourself or request an AI draft. Review the exact PubMed query before confirming.
 

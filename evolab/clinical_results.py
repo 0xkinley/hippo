@@ -5,15 +5,20 @@ records. Counts that occur in several views share a disclosure decision.
 """
 
 from datetime import date
+from functools import lru_cache
 import math
 import re
 
 from . import clinical_schema
 
 
-VERSION = 1
-CODE_VERSION = "clinical-browser-1"
+VERSION = 2
+CODE_VERSION = "clinical-browser-2"
+DIRECTIONS = ("higher", "lower", "unchanged")
+P_BANDS = ("p<0.001", "p<0.01", "p<0.05", "p≥0.05")
+UNREPORTED = "not reported"
 GROUPS = ("exposed", "comparison")
+PRIMARY_CELLS = tuple(g + "/" + key for g in GROUPS for key in ("events", "non_events"))
 MAX_RECORDS = 25_000
 MAX_BINS = 260
 HIDDEN = "suppressed"
@@ -186,12 +191,12 @@ def _collect_counts(exact, fields, table, pairs, width, bins):
     return counts
 
 
-def _suppress(counts, sums, k):
+def _suppress(counts, sums, k, *, hidden=()):
     marker = _threshold(k)
-    protected = {n for n in counts.values() if 0 < n < k}
+    protected = {n for n in counts.values() if 0 < n < k} | set(hidden)
     # Publishing the other group's 2×2 and exact fitted ratios can identify
     # the hidden cell. Suppress positive outcome cells across the entire table.
-    outcomes = [counts[g + "/" + key] for g in GROUPS for key in ("events", "non_events")]
+    outcomes = [n for key, n in counts.items() if key in PRIMARY_CELLS]
     if protected.intersection(outcomes):
         protected.update(n for n in outcomes if n)
     # Numeric aliases also occur across views (e.g. event-day eligibility,
@@ -251,6 +256,181 @@ def _rates_visible(c, g):
     return all(type(c[g + "/" + key]) is int for key in ("analysed", "events", "non_events"))
 
 
+def _direction(value, reference):
+    if value is None:
+        return None
+    return "higher" if value > reference else "lower" if value < reference else "unchanged"
+
+
+def _p_band(value):
+    if value is None:
+        return None
+    for limit, band in zip((.001, .01, .05), P_BANDS):
+        if value < limit:
+            return band
+    return P_BANDS[-1]
+
+
+def _coarse(value, reference, p):
+    return {"direction": _direction(value, reference), "p_band": _p_band(p)}
+
+
+def _validate_coarse(stats):
+    _keys(stats, ("direction", "p_band"))
+    _require(stats["direction"] in (*DIRECTIONS, None) and stats["p_band"] in (*P_BANDS, None))
+
+
+def _outcome_protected(counts):
+    return any(not _rates_visible(counts, g) for g in GROUPS)
+
+
+def _two_person_arm(counts, k):
+    # With k=2, a protected table in a lone two-person arm would announce
+    # exactly one event. Use the same wire format for zero, one and two events.
+    totals = tuple(counts[g + "/analysed"] for g in GROUPS)
+    return k == 2 and totals in ((0, 2), (2, 0))
+
+
+def _model_protected(counts, fields):
+    if "adjusted/n" not in counts:
+        return False
+    if _outcome_protected(counts) or counts["adjusted/excluded"] != 0:
+        # A subset can have sparse group-specific outcomes even when its pooled
+        # event count and both marginal outcome tables look large enough.
+        return True
+    keys = {key for key, field in fields.items() if field["role"] == "confounder"}
+    return (any(type(n) is str for key, n in counts.items() if key.startswith("adjusted/")) or
+            any(type(n) is str for key, n in counts.items()
+                if len(parts := key.split("/")) == 3 and parts[1] in keys))
+
+
+def _pairs_protected(counts, pairs):
+    if not pairs:
+        return False
+    keys = {field["key"] for fields in pairs.values() for field in fields}
+    # Holm adjustment uses every planned comparison in the family. An exact
+    # adjusted p in a different group can be a multiple of a protected p.
+    return (_outcome_protected(counts) or
+            any(type(n) is str for key, n in counts.items()
+                if "/pair/" in key or key.endswith("/included") or (len(key.split("/")) == 3 and key.split("/")[1] in keys)))
+
+
+def _survival_protected(counts, group):
+    return _outcome_protected(counts) or any(
+        type(n) is str for key, n in counts.items()
+        if key.startswith((group + "/survival/", group + "/week/")))
+
+
+def _outcome_detail(key):
+    # These secondary partitions are linked to event status. Even the number
+    # of nonempty time bins can identify an otherwise protected outcome count.
+    return (key in {"adjusted/events", "adjusted/non_events"} or
+            any(part in key for part in ("/event_days/", "/survival/", "/week/")))
+
+
+def _isolated_counts(raw, equations, k):
+    # In the old shared count map an unrelated baseline count disappeared
+    # whenever it happened to equal an outcome cell. Suppress the independent
+    # margins separately so their masks cannot identify the protected table.
+    margins = {key: n for key, n in raw.items() if key not in PRIMARY_CELLS and not _outcome_detail(key)}
+    independent = [(total, parts) for total, parts in equations if total in margins and all(p in margins for p in parts)]
+    # Keep the combined cohort size protected when both groups are small.
+    small_groups = all(0 < raw[g + "/included"] < k for g in GROUPS)
+    counts = _suppress(margins, independent, k, hidden=[raw["included"]] if small_groups else [])
+    counts.update({key: raw[key] for key in raw if key not in margins})
+    _mask_outcome_counts(counts, k)
+    return counts
+
+
+def _mask_outcome_counts(counts, k):
+    marker = _threshold(k)
+    for key in counts:
+        if _outcome_detail(key):
+            counts[key] = UNREPORTED
+    for key in PRIMARY_CELLS:
+        n = counts[key]
+        if type(n) is int and n > 0:
+            counts[key] = marker if n < k else HIDDEN
+    # Small or masked denominators and k=2 can make a range identify a
+    # singleton before an effect is published. Withhold the entire table in
+    # this public size class, including the locations of zero cells.
+    if (k == 2 or any(type(n := counts[g + "/analysed"]) is not int or n < 2*k for g in GROUPS) or
+            any(counts[g + "/analysed"] == 2*k and
+                counts[g + "/events"] == counts[g + "/non_events"] == HIDDEN for g in GROUPS) or
+            marker not in (counts[key] for key in PRIMARY_CELLS) or
+            any(counts[key] in (0, WITHHELD) for key in PRIMARY_CELLS)):
+        counts.update(dict.fromkeys(PRIMARY_CELLS, UNREPORTED))
+
+
+def _event_range(n, events, non_events, k):
+    lo, hi = _count_range(events, k)
+    other_lo, other_hi = _count_range(non_events, k)
+    return range(max(lo, n - other_hi), min(hi, n - other_lo) + 1)
+
+
+@lru_cache(maxsize=64)
+def _safe_signals(totals, cells, k, rule):
+    """Partition tables by public inputs only. Omission itself must be ambiguous.
+
+    Retain each qualitative classification only when every protected event
+    or non-event count still varies within every resulting class. An expensive
+    classification is withheld uniformly for all tables in its public class.
+    The cache keys contain only public marker ranges, margins and test rules.
+    """
+    if UNREPORTED in cells:
+        return {}
+    left, right = totals
+    a_range = _event_range(left, *cells[:2], k)
+    c_range = _event_range(right, *cells[2:], k)
+    if len(a_range) * len(c_range) > 512:
+        return {}
+    from .clinical_analysis import outcome_p_value
+    by_direction, by_band = {}, {}
+    for a in a_range:
+        for c in c_range:
+            direction = _direction(a * right, c * left)
+            band = _p_band(outcome_p_value(a, left, c, right, rule))
+            by_direction.setdefault(direction, []).append((a, c))
+            by_band.setdefault((direction, band), []).append((a, c))
+
+    def ambiguous(tables):
+        # A known zero or known complement fixes an entire group publicly.
+        # Check each group that has a primary small count independently.
+        for i in (0, 1):
+            if _threshold(k) in cells[2*i:2*i+2] and len({pair[i] for pair in tables}) < 2:
+                return False
+        return len(tables) >= 2
+
+    if not all(ambiguous(tables) for tables in by_direction.values()):
+        return {}
+    suppress_band = {d for (d, band), tables in by_band.items() if not ambiguous(tables)}
+    return {(d, band): (d, None) if d in suppress_band else (d, band) for d, band in by_band}
+
+
+def _allowed_signals(counts, k, rule):
+    return _safe_signals(tuple(counts[g + "/analysed"] for g in GROUPS),
+                         tuple(counts[key] for key in PRIMARY_CELLS), k, rule)
+
+
+def _protect_effects(a, counts, schema, fields, pairs, k, outcome_direction):
+    protected = _outcome_protected(counts)
+    if protected:
+        reported = (outcome_direction, _p_band(a["test"]["p"]))
+        allowed = _allowed_signals(counts, k, schema["analysis_plan"]["comparison_test"])
+        direction, band = allowed.get(reported, (None, None))
+        a.update(test={"direction": direction, "p_band": band},
+                 risk_ratio=None, odds_ratio=None, wilson=dict.fromkeys(GROUPS))
+    # Independent directions and p bands can intersect and identify the
+    # primary table. Retain only its ambiguity-checked comparison in that case.
+    if _model_protected(counts, fields):
+        model = a["adjusted"]
+        a["adjusted"] = _coarse(None, 1, None) if protected else _coarse(model["estimate"], 1, model["p"])
+    if _pairs_protected(counts, pairs):
+        for groups in a["paired"].values():
+            for g, stat in groups.items():
+                groups[g] = _coarse(None, 0, None) if protected else _coarse(stat["estimate"], 0, stat["p_adjusted"])
+
+
 def _quartiles(raw):
     return [_published(raw[key]) for key in ("q1", "median", "q3")]
 
@@ -265,6 +445,8 @@ def make_package(exact, locked, dataset_fingerprint, min_cell):
     raw = _collect_counts(exact, fields, table, pairs, width, bins)
     _, equations = _count_plan(fields, table, pairs, bins, "adjusted/n" in raw)
     counts = _suppress(raw, equations, min_cell)
+    if _outcome_protected(counts) or _two_person_arm(raw, min_cell):
+        counts = _isolated_counts(raw, equations, min_cell)
     rates = {}
     for g, item in exact["incidence"].items():
         rates[g] = item["interval"] if _rates_visible(counts, g) else None
@@ -288,6 +470,15 @@ def make_package(exact, locked, dataset_fingerprint, min_cell):
     aggregates = {"counts": counts, "wilson": rates, "quartiles": continuous, "paired": paired, "adjusted": adjusted,
                   "risk_ratio": _ratio_wire(comparison["risk_ratio"]), "odds_ratio": _ratio_wire(comparison["odds_ratio"]),
                   "test": {key: comparison["test"].get(key) for key in ("method", "p")}}
+    exposed, other = (exact["incidence"][g] for g in GROUPS)
+    direction = (_direction(exposed["events"] * other["total"], other["events"] * exposed["total"])
+                 if exposed["total"] and other["total"] else None)
+    # Use the exact paired change for direction even when its sample size is suppressed.
+    if _pairs_protected(counts, pairs):
+        for item in exact["paired"]:
+            stat = paired[slots[item["pair"]]][item["group"]]
+            stat.update(estimate=item["estimate"], p_adjusted=item["p_adjusted"])
+    _protect_effects(aggregates, counts, schema, fields, pairs, min_cell, direction)
     package = {"version": VERSION, "code_version": CODE_VERSION, "protocol_fingerprint": locked["fingerprint"],
                "dataset_fingerprint": dataset_fingerprint, "min_cell": min_cell, "data_kind": exact["data_kind"],
                "aggregates": aggregates}
@@ -296,6 +487,8 @@ def make_package(exact, locked, dataset_fingerprint, min_cell):
 
 
 def _count_range(value, k):
+    if value == UNREPORTED:
+        return 0, MAX_RECORDS
     if type(value) is int:
         return value, value
     if value == HIDDEN:
@@ -389,11 +582,12 @@ def validate_package(package, locked, min_cell):
         raise ValueError(INVALID) from None
 
 
-def _validate_package(package, locked, min_cell):
+def _validate_package(package, locked, min_cell, *, legacy=False, archive=False):
     marker = _threshold(min_cell)
     _keys(package, ("version", "code_version", "protocol_fingerprint", "dataset_fingerprint", "min_cell", "data_kind",
                     "aggregates", "figures"))
-    _require(type(package["version"]) is int and package["version"] == VERSION and package["code_version"] == CODE_VERSION)
+    version, code = (1, "clinical-browser-1") if legacy else (VERSION, CODE_VERSION)
+    _require(type(package["version"]) is int and package["version"] == version and package["code_version"] == code)
     _require(type(package["min_cell"]) is int and package["min_cell"] == min_cell and package["data_kind"] in ("real", "synthetic"))
     _require(package["protocol_fingerprint"] == locked["fingerprint"] and re.fullmatch("[0-9a-f]{64}", package["dataset_fingerprint"]))
     schema, fields, table, pairs, width, bins = _layout(locked)
@@ -404,18 +598,35 @@ def _validate_package(package, locked, min_cell):
     adjust = plan["adjust"] and any(f["role"] == "confounder" for f in fields.values())
     keys, equations = _count_plan(fields, table, pairs, bins, adjust)
     _keys(c, keys)
-    for n in c.values():
-        _require((type(n) is int and (n == 0 or min_cell <= n <= MAX_RECORDS)) or (type(n) is str and n in (marker, HIDDEN, WITHHELD)))
+    if not legacy and _two_person_arm(c, min_cell):
+        _require(all(c[key] == UNREPORTED for key in PRIMARY_CELLS))
+    protect_outcome = not legacy and _outcome_protected(c)
+    all_withheld = protect_outcome and all(n == UNREPORTED for n in c.values())
+    if protect_outcome:
+        cells = [c[key] for key in PRIMARY_CELLS]
+        if cells != [UNREPORTED] * 4:
+            _require(min_cell > 2 and all(type(n := c[g + "/analysed"]) is int and n >= 2*min_cell for g in GROUPS))
+            _require(marker in cells and all(n in (HIDDEN, marker) for n in cells))
+        _require(all(c[key] == UNREPORTED for key in keys if _outcome_detail(key)))
+        equations = [(total, parts) for total, parts in equations
+                     if c[total] != UNREPORTED and all(c[p] != UNREPORTED for p in parts)]
+    for key, n in c.items():
+        if protect_outcome and n == UNREPORTED and (all_withheld or key in PRIMARY_CELLS or _outcome_detail(key)):
+            continue
+        _require((type(n) is int and (n == 0 or min_cell <= n <= MAX_RECORDS)) or
+                 (type(n) is str and n in (marker, HIDDEN, WITHHELD)))
     for total, parts in equations:
         _visible_sum(c, total, parts, min_cell)
     _require(_linked_bounds_safe(c, equations, min_cell))
     cells = [c[g + "/" + key] for g in GROUPS for key in ("events", "non_events")]
     if any(type(n) is str for n in cells):
         _require(all(type(n) is str or n == 0 for n in cells))
+    protect_pairs = not legacy and _pairs_protected(c, pairs)
+    protect_model = not legacy and _model_protected(c, fields)
     _keys(a["wilson"], GROUPS)
     for g, interval in a["wilson"].items():
         _interval(interval, 0, 1)
-        has_rate = plan["sampling"] == "cohort" and _rates_visible(c, g) and _safe_n(c[g + "/analysed"])
+        has_rate = not protect_outcome and plan["sampling"] == "cohort" and _rates_visible(c, g) and _safe_n(c[g + "/analysed"])
         _require(has_rate == (interval is not None))
     _keys(a["quartiles"], [key for key in table if fields[key]["type"] != "binary"])
     for key, groups in a["quartiles"].items():
@@ -426,6 +637,10 @@ def _validate_package(package, locked, min_cell):
     for pair, groups in a["paired"].items():
         _keys(groups, GROUPS)
         for g, stats in groups.items():
+            if protect_pairs:
+                _validate_coarse(stats)
+                _require(not protect_outcome or all(v is None for v in stats.values()))
+                continue
             _keys(stats, ("estimate", "interval", "p", "p_adjusted", "baseline", "followup"))
             n = c[f"{g}/pair/{pair}/n"]
             if not _safe_n(n):
@@ -438,28 +653,44 @@ def _validate_package(package, locked, min_cell):
                 _require(value == _published(value))
             for key in ("p", "p_adjusted"):
                 _number(stats[key], 0, 1)
-    _validate_ratio(a["risk_ratio"], RR_METHODS)
-    _require(plan["sampling"] == "cohort" or a["risk_ratio"] is None)
-    _validate_ratio(a["odds_ratio"], (OR_METHOD,))
-    test = a["test"]
-    _keys(test, ("method", "p"))
-    _require(test["method"] in (*TESTS, None))
-    _number(test["p"], 0, 1)
-    _require((test["p"] is None) == (test["method"] is None))
-    model = a["adjusted"]
-    _keys(model, ("estimate", "interval", "p", "checks", "reason"))
-    _number(model["estimate"], 0)
-    _interval(model["interval"], 0)
-    _number(model["p"], 0, 1)
-    fitted = model["estimate"] is not None
-    _require((model["interval"] is not None) == fitted and (model["p"] is not None) == fitted)
-    if fitted:
-        _require(model["interval"][0] <= model["estimate"] <= model["interval"][1] and model["reason"] is None)
-    _require(model["reason"] is None or type(model["reason"]) is int and 0 <= model["reason"] < len(ADJUSTMENT_REASONS))
-    _require(type(model["checks"]) is dict and model["checks"].keys() <= set(CHECKS)
-             and all(type(v) is bool for v in model["checks"].values()))
-    _require(adjust or (model["estimate"] is None and not model["checks"]))
-    result = _materialize(package, locked, schema, fields, table, pairs, width, bins)
+    if protect_outcome:
+        _require(a["risk_ratio"] is None and a["odds_ratio"] is None)
+        summary = a["test"]
+        _validate_coarse(summary)
+        if any(v is not None for v in summary.values()):
+            allowed = _allowed_signals(c, min_cell, plan["comparison_test"])
+            _require((summary["direction"], summary["p_band"]) in allowed.values())
+    else:
+        _validate_ratio(a["risk_ratio"], RR_METHODS)
+        _require(plan["sampling"] == "cohort" or a["risk_ratio"] is None)
+        _validate_ratio(a["odds_ratio"], (OR_METHOD,))
+        test = a["test"]
+        _keys(test, ("method", "p"))
+        _require(test["method"] in (*TESTS, None))
+        _number(test["p"], 0, 1)
+        _require((test["p"] is None) == (test["method"] is None))
+    if protect_model:
+        _validate_coarse(a["adjusted"])
+        _require(not protect_outcome or all(v is None for v in a["adjusted"].values()))
+    else:
+        model = a["adjusted"]
+        _keys(model, ("estimate", "interval", "p", "checks", "reason"))
+        _number(model["estimate"], 0)
+        _interval(model["interval"], 0)
+        _number(model["p"], 0, 1)
+        fitted = model["estimate"] is not None
+        _require((model["interval"] is not None) == fitted and (model["p"] is not None) == fitted)
+        if fitted:
+            _require(model["interval"][0] <= model["estimate"] <= model["interval"][1] and model["reason"] is None)
+        _require(model["reason"] is None or type(model["reason"]) is int and 0 <= model["reason"] < len(ADJUSTMENT_REASONS))
+        _require(type(model["checks"]) is dict and model["checks"].keys() <= set(CHECKS)
+                 and all(type(v) is bool for v in model["checks"].values()))
+        _require(adjust or (model["estimate"] is None and not model["checks"]))
+    result = _materialize(package, locked, schema, fields, table, pairs, width, bins, legacy=legacy)
+    if archive:
+        # The earlier archive format discarded all figure markup on write.
+        _require(legacy and package["figures"] == {})
+        return result
     # Re-derive every SVG byte from validated aggregates. No client-supplied markup,
     # bitmap, metadata, filename or opaque binary attachment crosses this boundary.
     expected = _figures(result)
@@ -468,12 +699,48 @@ def _validate_package(package, locked, min_cell):
     return result
 
 
+def upgrade_package(package, locked, min_cell, *, archive=False):
+    """Reproject an authenticated v1 envelope or aggregate archive during offline migration."""
+    from copy import deepcopy
+
+    previous = _validate_package(package, locked, min_cell, legacy=True, archive=archive)
+    upgraded = deepcopy(package)
+    upgraded.update(version=VERSION, code_version=CODE_VERSION)
+    schema, fields, table, pairs, width, bins = _layout(locked)
+    a = upgraded["aggregates"]
+    # Older packages can contain a boundary RR and a finite OR, or only OR
+    # under outcome-selected sampling. Both have the same direction.
+    ratio = previous["comparison"]["odds_ratio"] or previous["comparison"]["risk_ratio"]
+    direction = (_direction(ratio["estimate"], 1) if ratio and ratio["estimate"] is not None else
+                 "higher" if ratio and ratio["unbounded"]["estimate"] else None)
+    counts = a["counts"]
+    if _outcome_protected(counts) or _two_person_arm(counts, min_cell):
+        totals = [counts[g + "/analysed"] for g in GROUPS]
+        margins = [n for key, n in counts.items() if key not in PRIMARY_CELLS and not _outcome_detail(key)]
+        # A v1 baseline margin (or the fact that it was masked) can be an
+        # equality clue about a protected cell. Rows do not exist server-side
+        # to undo that coupling. Preserve the summary only when every margin
+        # lies outside all positive candidate cells. Otherwise keep provenance
+        # and the planned slots, withholding their values until a browser rerun.
+        if (all(type(n) is int for n in totals) and
+                all(type(n) is int and (n == 0 or n >= max(totals)) for n in margins)):
+            _mask_outcome_counts(counts, min_cell)
+        else:
+            counts.update(dict.fromkeys(counts, UNREPORTED))
+            for groups in a["quartiles"].values():
+                groups.update(dict.fromkeys(GROUPS))
+    _protect_effects(a, a["counts"], schema, fields, pairs, min_cell, direction)
+    upgraded["figures"] = _figures(_materialize(upgraded, locked, schema, fields, table, pairs, width, bins))
+    validate_package(upgraded, locked, min_cell)
+    return upgraded
+
+
 def _dist(quantiles):
     q1, median, q3 = quantiles if quantiles is not None else (None, None, None)
     return {"q1": q1, "median": median, "q3": q3}
 
 
-def _materialize(package, locked, schema, fields, table, pairs, width, bins):
+def _materialize(package, locked, schema, fields, table, pairs, width, bins, *, legacy=False):
     """Create the presentation model. Labels, group definitions and methods come from code or the lock."""
     a, protocol = package["aggregates"], locked["protocol"]
     c, kind = a["counts"], package["data_kind"]
@@ -523,18 +790,22 @@ def _materialize(package, locked, schema, fields, table, pairs, width, bins):
 
     confounders = [{"key": key, "label": field["label"]} for key, field in fields.items() if field["role"] == "confounder"]
     model = a["adjusted"]
-    adjusted = {key: model[key] for key in ("estimate", "interval", "p")}
+    adjusted = {key: model.get(key) for key in ("estimate", "interval", "p")}
+    if "p_band" in model:
+        adjusted.update(protected=True, **model)
     adjusted.update(method="Complete-case logistic regression", confounders=confounders, confidence_level=95,
-                    checks=[{"check": check, "passed": passed} for check, passed in model["checks"].items()])
+                    checks=[{"check": check, "passed": passed} for check, passed in model.get("checks", {}).items()])
     if "adjusted/n" in c:
         adjusted.update({key: c["adjusted/" + key] for key in ("n", "events", "excluded")})
-    if model["reason"] is not None:
+    if model.get("reason") is not None:
         adjusted["reason"] = ADJUSTMENT_REASONS[model["reason"]]
     comparison = {"test": {**a["test"], "rule": schema["analysis_plan"]["comparison_test"]},
                   "table": [[c[g + "/events"], c[g + "/non_events"]] for g in GROUPS], "adjusted": adjusted}
     for key in ("risk_ratio", "odds_ratio"):
         comparison[key] = None if a[key] is None else {**a[key], "confidence_level": 95}
-    if comparison["test"]["method"] is None:
+    if "p_band" in comparison["test"]:
+        comparison["test"].update(method=None, p=None, protected=True)
+    elif comparison["test"]["method"] is None:
         comparison["test"]["reason"] = "The locked between-group test was not estimable."
     paired = []
     wilcoxon = schema["analysis_plan"]["paired_test"] == "wilcoxon"
@@ -542,6 +813,8 @@ def _materialize(package, locked, schema, fields, table, pairs, width, bins):
         for g in GROUPS:
             stat = a["paired"][str(slot)][g]
             n = c[f"{g}/pair/{slot}/n"]
+            if "p_band" in stat:
+                stat = {**stat, "protected": True, **dict.fromkeys(("p", "p_adjusted", "interval", "estimate", "baseline", "followup"))}
             paired.append({**stat, "pair": pair, "group": g, "n": n, "excluded": c[f"{g}/pair/{slot}/excluded"],
                            "unit": baseline.get("unit", ""), "baseline_label": baseline["label"],
                            "followup_label": followup["label"], "baseline": _dist(stat["baseline"]),
@@ -554,11 +827,12 @@ def _materialize(package, locked, schema, fields, table, pairs, width, bins):
         curves = {}
         for g in GROUPS:
             summary = {key: c[g + "/survival/" + key] for key in ("n", "events", "censored", "excluded")}
-            probability, points, later = 1., [], None
+            protected = not legacy and _survival_protected(c, g)
+            probability, points, later = None if protected else 1., [], None
             for i in range(bins):
                 risk = summary["n"] if not i else c[f"{g}/week/{i}/risk"]
                 events, censored = (c[f"{g}/week/{i}/{x}"] for x in ("events", "censored"))
-                if risk == 0:
+                if risk == 0 or risk == UNREPORTED:
                     break
                 if i == bins - 1:
                     # This interval has no planned upper endpoint. Report the
@@ -572,6 +846,8 @@ def _materialize(package, locked, schema, fields, table, pairs, width, bins):
                 points.append({"day": (i + 1) * width, "at_risk": risk, "events": events,
                                "censored": censored, "event_free": probability})
             curves[g] = {**summary, "points": points, "later_followup": later}
+            if protected:
+                curves[g]["protected"] = True
         survival = {"groups": curves, "binned_days": width,
                     "method": "Grouped product-limit event-free probability",
                     "caveat": f"Follow-up is grouped into {width}-day intervals. Within a bin events precede censoring. "

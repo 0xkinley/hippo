@@ -1,10 +1,11 @@
 import io
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 from unittest.mock import Mock
 from zipfile import ZipFile
 
-from evolab import clinical_design, clinical_figures, clinical_workflow, lifecycle, manuscript, manuscript_text, paper_export
+from evolab import clinical_design, clinical_figures, clinical_manuscript, clinical_workflow, lifecycle, manuscript, manuscript_text, paper_export
 from evolab.storage import Store, read_json, write_json
 from clinical_fixtures import APPROVED, reference
 from test_clinical_design import PROTOCOL
@@ -127,3 +128,54 @@ class ClinicalManuscriptTests(unittest.TestCase):
         self.assertFalse(manuscript.state(self.store, self.current())["available"])
         _, state = self.run_draft(locked)
         self.assertFalse(state["draft"]["publication_ready"])
+
+    def test_protected_effect_in_write_and_both_exports_has_a_local_completion_placeholder(self):
+        locked = self.lock(**APPROVED, exposed_label="High marker", comparison_label="Normal marker")
+        salt = clinical_workflow.state(self.store, self.current())["salt"]
+        package, exact = reference(locked, salt, kind="real", n=30, events=(3, 12))
+        self.assertEqual(exact["comparison"]["risk_ratio"]["estimate"], .25)
+        run = clinical_workflow.save_result(self.store, self.current(), {"package": package, "attested": True},
+                                            min_cell=5, account="test-editor")
+        state = manuscript.generate(self.store, self.current(), {"run_id": run["id"]})
+        draft = state["draft"]
+        marker = draft["private_result_placeholders"][0]["marker"]
+        self.assertIn("[AUTHOR TO COMPLETE IN LOCAL COPY", marker)
+        self.assertIn("risk ratio", marker)
+        self.assertIn("from the exact Analyse tab", marker)
+        body = "\n\n".join(p["text"] for p in section(state, "results")["paragraphs"])
+        self.assertIn("High marker relative to Normal marker", body)
+        self.assertIn("direction was lower", body)
+        self.assertIn(run["comparison"]["test"]["p_band"], body)
+        self.assertEqual(body.count(marker), 1)
+        self.assertEqual(draft["review_verdict"], "accept with caveats")
+        payload = {"section": "results", "revision": draft["revision"]}
+        with self.assertRaisesRegex(ValueError, "Keep the protected result placeholders"):
+            manuscript.save(self.store, self.current(), {**payload, "text": body.replace(marker, "Risk ratio 0.25.")})
+        with self.assertRaisesRegex(ValueError, "p-value could not be traced"):
+            manuscript.save(self.store, self.current(), {**payload, "text": body + " The exact p = 0.05."})
+        updated = manuscript.save(self.store, self.current(), {**payload, "text": body + " Findings require author review."})
+        revision = updated["draft"]["revision"]
+        archive, _ = paper_export.export(self.store, self.current(), "zip", revision, acknowledge_originality=True)
+        with ZipFile(io.BytesIO(archive)) as bundle, ZipFile(io.BytesIO(bundle.read("paper.docx"))) as word:
+            markdown = bundle.read("paper.md").decode()
+            document = "".join(ET.fromstring(word.read("word/document.xml")).itertext())
+        for content in (body, markdown, document):
+            self.assertEqual(content.count(marker), 1)
+            self.assertNotIn("0.25", content)
+            self.assertNotIn("0.078408", content)
+            self.assertNotIn("0.797109", content)
+
+    def test_adjusted_paired_and_survival_placeholders_are_specific_to_protected_results(self):
+        private = {"protected": True, "direction": "higher", "p_band": "p<0.01"}
+        result = {"data_kind": "real", "group_labels": {"exposed": "Group A", "comparison": "Group B"},
+                  "comparison": {"test": {}, "adjusted": private},
+                  "paired": [{**private, "group": "exposed", "baseline_label": "Entry score", "followup_label": "Exit score"}],
+                  "survival": {"groups": {"exposed": {"protected": True}, "comparison": {}}}}
+        slots = clinical_manuscript.protected_results(result)
+        self.assertEqual(len(slots), 3)
+        self.assertIn("adjusted odds ratio, confidence interval and p-value", slots[0]["marker"])
+        self.assertIn("Exit score in Group A", slots[1]["marker"])
+        self.assertIn("Holm-adjusted p-value band was p<0.01", slots[1]["summary"])
+        self.assertIn("Event-free probability in Group A", slots[2]["marker"])
+        self.assertNotIn("p-value", slots[2]["summary"])
+        self.assertEqual(clinical_manuscript.protected_results({**result, "data_kind": "synthetic"}), [])

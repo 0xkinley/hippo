@@ -105,6 +105,31 @@ test("opening Write from a chart analysis selects that run without replacing a d
   assert.match(replacement, /data-write-form/);
 });
 
+test("private completions go only into the local Markdown download", async t => {
+  const slots = [{label:"Primary outcome", marker:"[AUTHOR TO COMPLETE primary]"},
+    {label:"Adjusted outcome", marker:"[AUTHOR TO COMPLETE adjusted]"}];
+  const clinical = {...draft, study_type:"clinical_retrospective", private_result_placeholders:slots};
+  const shared = slots.map(slot => slot.marker).join("\n\n");
+  const section = {id:"results", paragraphs:[{text:shared}]};
+  const view = ui.writeSection("/write", clinical, section);
+  assert.match(view.slice(view.indexOf("</form>")), /<textarea data-private-estimate="0"[^>]+autocomplete="off"/);
+  assert.doesNotMatch(view.match(/<form data-write-form>[\s\S]*?<\/form>/)[0], /data-private-estimate/);
+  assert.doesNotMatch(view.match(/<textarea data-private-estimate[^>]*>/)[0], / name=/);
+  const originalDownload = ui.writeDownloadBlob;
+  t.after(() => { delete ui.fetch; delete ui.Blob; ui.writeDownloadBlob = originalDownload; });
+  const requests = [], downloads = [];
+  ui.Blob = Blob;
+  ui.fetch = async (...args) => { requests.push(args); return {ok:true, text:async () => shared}; };
+  ui.writeDownloadBlob = (blob, name) => downloads.push({blob, name});
+  const values = ["private RR 0.25 " + slots[1].marker, "private adjusted OR 0.31"];
+  await ui.writePrivateMarkdown("/write", clinical, values.map((value, i) => ({value, dataset:{privateEstimate:String(i)}})), true);
+  assert.deepEqual(requests, [["/write/export/md?revision=4&acknowledge_originality=1"]]);
+  assert.equal(downloads.length, 1);
+  assert.equal(downloads[0].name, "manuscript-private.md");
+  assert.equal(await downloads[0].blob.text(), values.join("\n\n"));
+  assert.equal(ui.writeText(section), shared);
+});
+
 test("Evo selects a manuscript section or focuses an action within the current editor", () => {
   const calls = [];
   const tabs = sections.map(id => ({dataset:{writeSection:id}, click:() => calls.push(id)}));

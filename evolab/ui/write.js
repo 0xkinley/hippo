@@ -78,6 +78,16 @@ function writeReferencesStyle(value) {
     '</select></label>';
 }
 
+function writePrivateResults(slots) {
+  if (!slots?.length) return "";
+  return '<details class="lc-disclosure"><summary>Complete protected estimates in a private copy</summary>' +
+    '<p>Keep the Analyse tab open to its exact results. You can fill the marked placeholders in your downloaded Word document, ' +
+    'or enter them here for a private Markdown copy. Download it before saving shared edits or leaving Results. These fields clear when the section reloads.</p>' +
+    slots.map(({label}, i) => '<label>' + escapeHTML(label) +
+      '<textarea data-private-estimate="' + i + '" rows="2" maxlength="2000" autocomplete="off" spellcheck="false"></textarea></label>').join("") +
+    '<button type="button" class="secondary" data-write-private-copy>Download private Markdown copy</button></details>';
+}
+
 function writeSection(base, draft, section, edit, projectId) {
   const id = section.id;
   const accepted = section.status === "accepted";
@@ -101,6 +111,8 @@ function writeSection(base, draft, section, edit, projectId) {
     (id === "figures" ? writeFigures(base, draft) : "") + outline +
     (id === "methods" && clinical && projectId ? '<p>This draft starts from the ' +
       '<a href="' + escapeHTML(lcHref(projectId, "design")) + '">locked chart-review protocol</a>. Check it against how you collected and analysed the records.</p>' : "") +
+    (id === "results" && draft.private_result_placeholders?.length ?
+      '<p>Leave the marked placeholders in this saved draft. Use the private copy option below to fill them from Analyse.</p>' : "") +
     '<form data-write-form><label>' + label + '<textarea name="text" rows="10" spellcheck="true" maxlength="28000"' +
     (section.read_only ? ' readonly' : '') + '>' +
     escapeHTML(edit?.text ?? writeText(section)) + '</textarea></label>' + methods +
@@ -110,6 +122,7 @@ function writeSection(base, draft, section, edit, projectId) {
       '<button type="submit" class="secondary" data-write-action="save">Save draft</button>' : "") +
     (accepted || !section.paragraphs?.length ? "" : '<button type="submit" class="primary" data-write-action="accept">Accept section</button>') +
     '</div><p class="form-hint" data-write-edit-note></p></form>' +
+    (id === "results" ? writePrivateResults(draft.private_result_placeholders) : "") +
     writeSources(section.read_only ? (section.sources || []).map(({pmid, url, ...other}) =>
       ({...other, url: url || (pmid ? "https://pubmed.ncbi.nlm.nih.gov/" + pmid + "/" : "")})) : section.sources) +
     (id === "methods" ? (clinical ? writeChecklist(draft.strobe, "STROBE") : writeChecklist(draft.arrive)) : "") +
@@ -207,22 +220,49 @@ function writeEditorInput(form) {
   return {text, style, methods};
 }
 
+function writeDownloadBlob(blob, filename) {
+  const href = URL.createObjectURL(blob);
+  try {
+    const link = document.createElement("a");
+    link.href = href;
+    link.download = filename;
+    link.click();
+  } finally {
+    setTimeout(() => URL.revokeObjectURL(href), 1000);
+  }
+}
+
 async function writePublicationDownload(path, payload) {
   const response = await fetch(path, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(payload)});
   if (!response.ok) {
     const error = await response.json();
     throw new Error(error.error || "The publication package could not be downloaded.");
   }
-  const href = URL.createObjectURL(await response.blob());
-  try {
-    const link = document.createElement("a");
-    link.href = href;
-    link.download = "manuscript-publication.zip";
-    link.click();
-  } finally {
-    setTimeout(() => URL.revokeObjectURL(href), 1000);
-  }
+  writeDownloadBlob(await response.blob(), "manuscript-publication.zip");
   return {};
+}
+
+async function writePrivateMarkdown(base, draft, fields, acknowledged) {
+  const url = base + "/export/md?revision=" + draft.revision + (acknowledged ? "&acknowledge_originality=1" : "");
+  const response = await fetch(url);
+  if (!response.ok) throw new Error("Review the draft and its originality notes before downloading.");
+  const markdown = await response.text();
+  const edits = [];
+  const offsets = new Map();
+  for (const field of fields) {
+    const value = field.value.trim();
+    const marker = draft.private_result_placeholders[Number(field.dataset.privateEstimate)].marker;
+    const start = markdown.indexOf(marker, offsets.get(marker) || 0);
+    if (start < 0) throw new Error("Reopen the current draft to match its protected result placeholders.");
+    const end = start + marker.length;
+    offsets.set(marker, end);
+    if (value) edits.push({start, end, value});
+  }
+  let completed = markdown;
+  for (const {start, end, value} of edits.sort((a, b) => b.start - a.start)) {
+    completed = completed.slice(0, start) + value + completed.slice(end);
+  }
+  writeDownloadBlob(new Blob([completed], {type:"text/markdown;charset=utf-8"}), "manuscript-private.md");
 }
 
 function openWriteTarget(target) {
@@ -349,10 +389,17 @@ async function openWriteStage(project, live, requestedRun) {
     if (form && event.target.name !== "acknowledge_originality") updateEditing(form);
   });
 
-  host.addEventListener("click", event => {
+  host.addEventListener("click", async event => {
     const control = event.target.closest("button, [data-write-export]");
     if (!control) return;
-    if (control.matches("[data-write-export]")) {
+    if (control.matches("[data-write-private-copy]")) {
+      if (edits.has(selected)) { error.textContent = "Save your shared draft edits before downloading."; return; }
+      const fields = view.querySelectorAll("[data-private-estimate]");
+      const ack = view.querySelector("[data-write-export-ack]");
+      if (ack && !ack.checked) { error.textContent = "Review the originality notes before downloading."; ack.focus(); return; }
+      try { await writePrivateMarkdown(base, state.draft, fields, ack?.checked); }
+      catch (problem) { if (viewing()) error.textContent = problem.message; }
+    } else if (control.matches("[data-write-export]")) {
       const ack = view.querySelector("[data-write-export-ack]");
       if (ack && !ack.checked) {
         event.preventDefault();
@@ -416,6 +463,10 @@ async function openWriteStage(project, live, requestedRun) {
         if (data.has("acknowledge_originality")) payload.acknowledge_originality = true;
       } else {
         const edit = writeEditorInput(form);
+        if (selected === "results" && state.draft.private_result_placeholders?.some(slot => !edit.text.includes(slot.marker))) {
+          error.textContent = "Keep each placeholder in the shared draft. Enter exact estimates in the private copy below.";
+          return;
+        }
         if (!section().read_only) payload.text = edit.text;
         if (edit.style) payload.citation_style = edit.style;
         if (edit.methods) payload.methods_details = edit.methods;

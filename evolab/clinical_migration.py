@@ -47,7 +47,7 @@ def _archive_aggregate(file, folder, catalogue, versions, min_cell):
         # Reuse the bounded aggregate projection. No old dataset digest becomes a browser HMAC.
         safe = clinical_results.make_package(previous, locked, "0" * 64, min_cell)
         clinical_results.validate_package(safe, locked, min_cell)
-        archive = {"provenance": "Pre-browser aggregate archive", "protocol_fingerprint": locked["fingerprint"],
+        archive = {"version": safe["version"], "provenance": "Pre-browser aggregate archive", "protocol_fingerprint": locked["fingerprint"],
                    "min_cell": min_cell, "data_kind": safe["data_kind"], "aggregates": safe["aggregates"]}
     except (ValueError, KeyError, TypeError, IndexError, OverflowError, RecursionError):
         return False
@@ -79,7 +79,8 @@ def migrate(root, min_cell):
             if folder.is_symlink() or not folder.is_dir():
                 continue
             rows, old = folder / "clinical-data", folder / "clinical-analysis"
-            if not any(p.exists() or p.is_symlink() for p in (rows, old)):
+            artifacts = (rows, old, folder / "clinical-results", folder / "clinical-aggregate-archive")
+            if not any(p.exists() or p.is_symlink() for p in artifacts):
                 continue
             with file_lock(folder / "project.lock", blocking=True):
                 if rows.exists() or rows.is_symlink():
@@ -116,6 +117,8 @@ def migrate(root, min_cell):
                     write_json(project_file, project)
                 if old.exists() or old.is_symlink():
                     counts["old_analyses"] += _unlink_tree(old)
+                from . import clinical_disclosure_migration
+                clinical_disclosure_migration.upgrade(folder, project)
     if any(counts.values()):
         _LOG.warning("Clinical migration removed %d record files and %d old analysis files; retained %d aggregate archives.",
                      counts["row_files"], counts["old_analyses"], counts["aggregate_archives"])

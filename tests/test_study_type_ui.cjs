@@ -57,12 +57,23 @@ test("clinical results format ratios, Table 1 and complete missingness without r
   result.table1[0].groups.exposed = {n:"<5", median:null, q1:null, q3:null};
   result.table1[2].groups.exposed = {n:20, positive:"suppressed", proportion:null};
   result.suppression_notice = "Counts below 5 and related totals are protected.";
+  result.comparison = {test:{protected:true, direction:"lower", p_band:"p<0.05"}, risk_ratio:null, odds_ratio:null,
+    adjusted:{protected:true, direction:"higher", p_band:"p≥0.05"}};
+  result.paired = [{group:"comparison", followup_label:"Day seven", baseline_label:"Day one", n:"suppressed",
+    protected:true, direction:"unchanged", p_band:"p≥0.05"}];
+  result.survival = {groups:{exposed:{protected:true}, comparison:{}}};
   const protectedView = render();
   assert.match(protectedView, /Counts below 5 and related totals are protected/);
   assert.match(protectedView, /&lt;5 of suppressed/);
   assert.match(protectedView, /Not shown \(small numbers\) · n=&lt;5/);
   assert.match(protectedView, /suppressed of 20 · Not shown \(small numbers\)/);
   assert.doesNotMatch(protectedView, /null%|No missing values in any field/);
+  assert.match(protectedView, /Outcome in Study group relative to Study group<\/strong> · lower · p&lt;0.05/);
+  assert.match(protectedView, /Adjusted odds<\/strong> · higher · p≥0.05/);
+  assert.match(protectedView, /<span>unchanged<\/span>/);
+  assert.match(protectedView, /Event-free probability is withheld for Study group/);
+  assert.match(protectedView, /target="_blank" rel="noopener noreferrer">Open Write in a new tab/);
+  assert.doesNotMatch(protectedView, /Risk ratio<\/strong>|Odds ratio<\/strong>/);
 });
 
 test("only available study type cards can start a question", () => {
