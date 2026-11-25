@@ -37,3 +37,21 @@
   .chart-table td { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: .5rem; overflow-wrap: anywhere; }
   .chart-cell-label { display: block; font-size: .9rem; color: var(--muted); }
 }
+
+.chart-engine {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem .85rem;
+  margin: .85rem 0;
+}
+.chart-engine > p { flex: 1 1 20rem; }
+.chart-engine > button, [data-chart-collection] button { max-width: 100%; }
+[data-chart-controls], [data-chart-entry] { border: 0; padding: 0; margin: 1rem 0; min-width: 0; }
+[data-chart-controls] > legend, [data-chart-entry] > legend { font-weight: 700; margin-bottom: .6rem; }
+[data-chart-controls] > button { margin-top: .7rem; }
+[data-chart-entry] > details { border-top: 1px solid var(--line); padding: .7rem 0; }
+[data-chart-fix] { align-items: end; display: flex; flex-wrap: wrap; gap: .5rem; margin: .5rem 0; }
+[data-chart-fix] label, [data-chart-collection] input { min-width: 0; max-width: 100%; }
+[data-chart-collection], [data-chart-results], [data-chart-saved] { min-width: 0; overflow-wrap: anywhere; }
+.chart-save, [data-chart-exact] { margin-bottom: .85rem; }

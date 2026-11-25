@@ -11,8 +11,7 @@ from statsmodels.discrete.discrete_model import Logit
 from statsmodels.stats.proportion import proportion_confint
 from statsmodels.tools.sm_exceptions import ConvergenceWarning, PerfectSeparationError, PerfectSeparationWarning, HessianInversionWarning
 
-from . import delong
-from .lab_analysis import CONFIDENCE, _interval
+from .statistics_core import CONFIDENCE, _interval, holm_adjust
 
 GROUPS = ("exposed", "comparison")
 GROUP_LABELS = {"exposed": "Exposed", "comparison": "Comparison"}
@@ -294,7 +293,7 @@ def _paired(rows, fields, method):
                            "baseline": _distribution(first), "followup": _distribution(second),
                            "excluded": len(rows[group]) - len(pairs), **_paired_test(first, second, method)})
     # Failed tests retain their place in the prespecified family, conservatively.
-    adjusted = delong.holm_adjust([item["p"] if item["p"] is not None else 1 for item in result])
+    adjusted = holm_adjust([item["p"] if item["p"] is not None else 1 for item in result])
     for item, p_value in zip(result, adjusted, strict=True):
         item["p_adjusted"] = p_value if item["p"] is not None else None
     return result

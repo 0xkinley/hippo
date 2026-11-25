@@ -1,9 +1,15 @@
-"""Provenance-checked aggregate runs for the locked chart-review workflow."""
+"""Store and serve only validated, disclosure-controlled browser results."""
 
+import hashlib
 import re
+import secrets
 
-from . import clinical_data, clinical_design, clinical_rates, experiment_design, lifecycle
+from . import clinical_design, clinical_rates, clinical_schema, experiment_design, lifecycle
+from .public_errors import PublicValidationError
 from .storage import file_lock, read_json, utc_now, write_json
+
+
+ATTESTATION = "I confirm this study has the approval stated above and I am authorised to access these records."
 
 
 def _lock(project):
@@ -25,33 +31,47 @@ def _folder(store, project):
 def _run_path(store, project, identifier):
     if not isinstance(identifier, str) or not re.fullmatch(r"[a-f0-9]{16}", identifier):
         raise ValueError("Choose a saved chart-review analysis.")
-    return _folder(store, project) / "clinical-analysis" / (identifier + ".json")
+    return _folder(store, project) / "clinical-results" / (identifier + ".json")
 
 
-def state(store, project):
-    collection = clinical_data.state(store, project)
-    datasets = {entry["id"]: entry for entry in collection["datasets"]}
-    runs = []
-    for run in reversed(project.get("clinical_runs", [])):
-        if run["fingerprint"] == collection.get("fingerprint"):
-            source = datasets.get(run["dataset_id"], {})
-            runs.append({**run, **{key: source.get(key) for key in ("filename", "source", "row_count")}})
-    runs.sort(key=lambda run: run["created"], reverse=True)
-    return {**collection, "runs": runs}
+def state(store, project, min_cell=5):
+    locked = _lock(project)
+    if not locked:
+        return {"available": False, "reason": "Lock the chart-review protocol in Design to start practice or analyse records.",
+                "fingerprint": None, "runs": []}
+    folder = _folder(store, project)
+    salt_file = folder / "clinical-salt.json"
+    with file_lock(folder / "project.lock", blocking=True):
+        if not salt_file.exists():
+            write_json(salt_file, secrets.token_hex(32))
+        salt = read_json(salt_file)
+    if not isinstance(salt, str) or not re.fullmatch(r"[0-9a-f]{64}", salt):
+        raise ValueError("The project's dataset fingerprint key is unavailable.")
+    runs = [entry for entry in reversed(project.get("clinical_runs", []))
+            if entry["fingerprint"] == locked["fingerprint"]]
+    return {"available": True, "locked": locked, "fingerprint": locked["fingerprint"],
+            "protocol_version": locked["version"], "schema": clinical_schema.describe(locked),
+            "salt": salt, "min_cell": min_cell, "observed_allowed": clinical_design.observed_allowed(locked),
+            "attestation_text": ATTESTATION, "literature": clinical_rates.state(store, project)["matches"], "runs": runs}
 
 
 def manuscript_result(store, project, run):
-    _selected(project, run["fingerprint"])
+    from . import clinical_analysis, clinical_results
+
+    locked = _selected(project, run["fingerprint"])
     if run not in project.get("clinical_runs", []):
         raise ValueError("Choose a saved chart-review analysis.")
-    result = read_json(_run_path(store, project, run["id"]))
-    digest = experiment_design._hash(result)
-    if digest != run["digest"]:
+    saved = read_json(_run_path(store, project, run["id"]))
+    if experiment_design._hash(saved) != run["digest"]:
         raise ValueError("This analysis failed its integrity check. Re-run the locked analysis.")
-    dataset = clinical_data.load_dataset(store, project, run["dataset_id"])
-    if result["source"]["dataset_fingerprint"] != dataset["seal"]:
-        raise ValueError("This analysis no longer matches its saved chart records. Re-run the locked analysis.")
-    return digest, result
+    package = saved["package"]
+    result = clinical_results.validate_package(package, locked, package["min_cell"])
+    if (package["data_kind"] != run["data_kind"] or package["dataset_fingerprint"] != run["dataset_fingerprint"]
+            or (package["data_kind"] == "real" and not saved["attestation"])):
+        raise ValueError("This analysis failed its integrity check. Re-run the locked analysis.")
+    result["attestation"] = saved["attestation"]
+    result["literature"] = clinical_analysis._compare_literature(result["incidence"], saved["literature"])
+    return run["digest"], result
 
 
 def result_view(store, project, identifier):
@@ -61,33 +81,47 @@ def result_view(store, project, identifier):
     if not run:
         raise ValueError("Choose a saved chart-review analysis.")
     _, result = manuscript_result(store, project, run)
-    return {**result, "id": identifier, "figures": clinical_figures.available(result)}
+    return {**result, "id": identifier, "created": run["created"], "dataset_fingerprint": run["dataset_fingerprint"],
+            "min_cell": run["min_cell"], "figures": clinical_figures.available(result)}
 
 
-def run(store, project, payload):
-    from . import clinical_analysis
+def save_result(store, project, payload, *, min_cell, account):
+    from . import clinical_results
 
-    locked = _selected(project, payload.get("fingerprint"))
-    dataset = clinical_data.load_dataset(store, project, payload.get("dataset_id"))
-    rates = clinical_rates.state(store, project)["matches"]
-    result = clinical_analysis.analyse(locked, dataset, literature=rates)
-    digest = experiment_design._hash(result)
-    identifier = digest[:16]
-    metadata = {"id": identifier, "fingerprint": locked["fingerprint"], "data_kind": dataset["data_kind"],
-                "dataset_id": dataset["id"], "created": utc_now(), "digest": digest}
+    if set(payload) != {"package", "attested"} or type(payload["attested"]) is not bool or not isinstance(payload["package"], dict):
+        raise ValueError("Submit only the browser's aggregate result package and attestation choice.")
+    package = payload["package"]
     folder = _folder(store, project)
     with file_lock(folder / "project.lock", blocking=True):
         current = lifecycle.load(store, project["id"])
-        _selected(current, metadata["fingerprint"])
+        locked = _selected(current, package.get("protocol_fingerprint"))
+        real = package.get("data_kind") == "real"
+        if real and (not clinical_design.observed_allowed(locked) or not payload["attested"]):
+            raise ValueError("Observed records require a locked ethics approval or waiver and your attestation.")
+        if not real and payload["attested"]:
+            raise ValueError("Synthetic practice does not require an ethics attestation.")
+        try:
+            clinical_results.validate_package(package, locked, min_cell)
+        except (ValueError, TypeError, KeyError, IndexError, OverflowError, RecursionError):
+            raise PublicValidationError("The package does not match the locked aggregate schema or its small-cell rules.") from None
+        matches = clinical_rates.state(store, current)["matches"]
+        user_hash = account if re.fullmatch(r"[a-f0-9]{64}", account) else hashlib.sha256(account.encode()).hexdigest()
+        identifier = experiment_design._hash([package, matches, user_hash if real else None])[:16]
+        path = _run_path(store, current, identifier)
         runs = current.setdefault("clinical_runs", [])
         previous = next((entry for entry in runs if entry["id"] == identifier), None)
-        if previous and previous["digest"] != digest:
-            raise ValueError("This analysis conflicts with a saved result.")
-        write_json(_run_path(store, current, identifier), result)
         if previous is None:
+            created = utc_now()
+            receipt = {"text": ATTESTATION, "time": created, "user_hash": user_hash,
+                       "protocol_fingerprint": locked["fingerprint"]} if real else None
+            saved = {"package": package, "literature": matches, "attestation": receipt}
+            metadata = {"id": identifier, "fingerprint": locked["fingerprint"], "data_kind": package["data_kind"],
+                        "dataset_fingerprint": package["dataset_fingerprint"], "min_cell": min_cell,
+                        "created": created, "digest": experiment_design._hash(saved)}
+            write_json(path, saved)
             runs.append(metadata)
-            if dataset["data_kind"] == "real":
-                current["stages"]["analyse"] = {"status": "done", "summary": "Analysis saved for the locked chart-review protocol."}
+            if real:
+                current["stages"]["analyse"] = {"status": "done", "summary": "Disclosure-controlled chart-review results saved."}
             write_json(folder / "project.json", current)
     return result_view(store, current, identifier)
 

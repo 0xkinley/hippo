@@ -16,6 +16,13 @@ def _fields(protocol, details):
     return " ".join(f"{label} — {protocol[field].rstrip('. ')}." for field, label in details if protocol.get(field))
 
 
+def attestation_paragraph(analysis):
+    receipt = analysis.get("attestation")
+    if not receipt:
+        return ""
+    return f'Researcher attestation recorded {receipt["time"]} for the locked protocol. “{receipt["text"]}”'
+
+
 def methods(version, previous_versions, software, analysis):
     protocol = version["protocol"]
     outcome_selected = version.get("analysis_plan", {}).get("sampling") == "outcome_selected"
@@ -41,7 +48,8 @@ def methods(version, previous_versions, software, analysis):
         "Statistical methods. " + _fields(protocol, (("primary_analysis", "Primary analysis"),
                                                    ("secondary_analyses", "Secondary analyses"),
                                                    ("missing_data", "Missing-data plan"))),
-        "Ethics. " + _fields(protocol, (("ethics_status", "Review status"), ("ethics_approval", "Approval or exemption reference"),
+        "Ethics. " + _fields(protocol, (("ethics_status", "Review status"), ("ethics_committee", "Committee"),
+                                       ("ethics_approval", "Approval or waiver reference"), ("ethics_date", "Approval date"),
                                        ("consent_status", "Consent status"), ("consent_waiver", "Waiver details"))),
     ]
     comparison = analysis.get("comparison", {})
@@ -57,6 +65,8 @@ def methods(version, previous_versions, software, analysis):
     if analysis["data_kind"] == "real" and text._number(adjusted.get("estimate")) and adjusted.get("confounders"):
         labels = ", ".join(item["label"] for item in adjusted["confounders"])
         methods_report.insert(-1, f"The logistic model adjusted for {labels} in {adjusted['n']} complete records.")
+    if receipt := attestation_paragraph(analysis):
+        methods_report.append(receipt)
     amendments = [item for item in previous_versions if item.get("reason")]
     if amendments:
         methods_report.extend(f"Protocol amendment {item['version']}. {item['reason']}" for item in amendments)
@@ -78,9 +88,8 @@ def publication_review(version, analysis):
         return "reject", "Publication files require an analysis of observed chart-review data."
     if analysis.get("reviewer", {}).get("verdict") == "reject" or not text._number(analysis.get("comparison", {}).get("test", {}).get("p")):
         return "reject", "Publication files require a checked between-group analysis with an estimable comparison."
-    protocol = version["protocol"]
-    if protocol["ethics_status"] not in {"approved", "exempt"} or not protocol["ethics_approval"]:
-        return "reject", "Record the ethics approval or exemption reference in Design before preparing publication files."
+    if not clinical_design.observed_allowed(version) or not analysis.get("attestation"):
+        return "reject", "Record the ethics approval or waiver and attest before preparing publication files."
     return "accept with caveats", "Review the observational limitations, model checks and STROBE checklist before sharing publication files."
 
 

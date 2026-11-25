@@ -23,7 +23,8 @@ def _group_label(analysis, group):
 
 
 def _boxes(analysis):
-    return [item for item in analysis["paired"] if item["n"]]
+    return [item for item in analysis["paired"] if type(item["n"]) is int and item["n"]
+            and item["baseline"]["median"] is not None and item["followup"]["median"] is not None]
 
 
 def _effects(analysis):
@@ -41,7 +42,8 @@ def available(analysis):
     eligible = {
         "flow": True, "incidence": measured, "boxes": bool(_boxes(analysis)),
         "effects": bool(_effects(analysis)), "literature": measured and bool(analysis["literature"]["records"]),
-        "survival": any(item["n"] for item in (analysis["survival"] or {}).get("groups", {}).values()),
+        "survival": any(p["event_free"] is not None for item in (analysis["survival"] or {}).get("groups", {}).values()
+                        for p in item["points"]),
     }
     return [{"id": identifier, "title": TITLES[identifier]} for identifier, ready in eligible.items() if ready]
 
@@ -99,7 +101,8 @@ def _incidence(figure, analysis):
     ax.set_xticks(range(len(GROUPS)), [fill(_group_label(analysis, group), 31) for group in GROUPS])
     if len(groups) < len(GROUPS):
         for group in set(GROUPS) - set(groups):
-            ax.text(GROUPS.index(group), 4, "No evaluable outcomes", ha="center", va="bottom", fontsize=8)
+            reason = analysis["incidence"][group].get("reason") or "No evaluable outcomes"
+            ax.text(GROUPS.index(group), 4, reason, ha="center", va="bottom", fontsize=8)
     return ("Bars show the outcome count divided by the number of evaluable records in each group. "
             "Error bars show 95% Wilson score confidence intervals.")
 
@@ -116,7 +119,8 @@ def _boxplot(figure, analysis):
             for key in ("baseline", "followup"):
                 dist = item[key]
                 boxes.append({"med": dist["median"], "q1": dist["q1"], "q3": dist["q3"],
-                              "whislo": dist["whisker_low"], "whishi": dist["whisker_high"], "fliers": []})
+                              "whislo": dist.get("whisker_low", dist["q1"]),
+                              "whishi": dist.get("whisker_high", dist["q3"]), "fliers": []})
                 labels.append(f"{fill(group, 23)}\n{fill(shorten(item[key + '_label'], width=46, placeholder='…'), 23)}\nn = {item['n']}")
                 fills.append(_COLOURS[GROUPS.index(item["group"])])
         artists = ax.bxp(boxes, showfliers=False, patch_artist=True, medianprops={"color": "#17181B"})
@@ -125,8 +129,10 @@ def _boxplot(figure, analysis):
         ax.set_xticks(range(1, len(boxes) + 1), labels)
         if records[0]["unit"]:
             ax.set_ylabel(records[0]["unit"])
-    return ("Each panel includes complete pairs for the labelled measurement. Boxes show medians and interquartile ranges. "
-            "Whiskers use the Tukey rule. Individual outliers are omitted.")
+    description = "Each panel includes complete pairs for the labelled measurement. Boxes show medians and interquartile ranges."
+    if "min_cell" not in analysis:
+        description += " Whiskers use the Tukey rule. Individual outliers are omitted."
+    return description
 
 
 def _effect_forest(figure, analysis):
@@ -175,18 +181,19 @@ def _kaplan_meier(figure, analysis):
     ax = figure.subplots()
     for index, group in enumerate(GROUPS):
         item = analysis["survival"]["groups"][group]
-        if not item["n"]:
+        points = [p for p in item["points"] if p["event_free"] is not None]
+        if not points:
             continue
-        points = item["points"]
         colour = _COLOURS[index]
         ax.step([0, *(point["day"] for point in points)], [1, *(point["event_free"] for point in points)],
                 where="post", color=colour, label=_group_label(analysis, group))
-        censored = [point for point in points if point["censored"]]
-        ax.plot([point["day"] for point in censored], [point["event_free"] for point in censored],
-                linestyle="none", marker="|", color=colour, markersize=5)
+        if "binned_days" not in analysis["survival"]:
+            censored = [point for point in points if point["censored"]]
+            ax.plot([point["day"] for point in censored], [point["event_free"] for point in censored],
+                    linestyle="none", marker="|", color=colour, markersize=5)
     ax.set(xlabel="Days from index", ylabel="Event-free probability", ylim=(-0.02, 1.05))
     ax.legend(loc="best", frameon=False)
-    return ("Kaplan–Meier estimates by group. Marks indicate censoring. " + analysis["survival"]["caveat"])
+    return analysis["survival"]["method"] + ". " + analysis["survival"]["caveat"]
 
 
 def render(analysis, plot, *, figure_number=1, formats=("svg", "png", "pdf")):

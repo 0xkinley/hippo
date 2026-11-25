@@ -12,6 +12,7 @@ from tempfile import NamedTemporaryFile
 from urllib.parse import parse_qs, unquote, urlsplit
 
 from . import ai_gateway, hosting, lifecycle, request_jobs, study_types
+from .clinical_assets import PYODIDE_BASE, runtime_assets
 from .evolution import POLICIES
 from .public_errors import validation_message
 from .research import create_project, run_project
@@ -23,8 +24,6 @@ CONTENT_SECURITY_POLICY = (
     "connect-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; "
     "font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
 )
-PATIENT_PILOT_MESSAGE = ("Patient-record import opens in the next update. You can practise with synthetic records. "
-                         "In this pilot, open the synthetic lab project in the practice tour.")
 _KNOW_PURPOSES = ("Screen published paper", "Extract published evidence")
 _STUDY_PURPOSES = ("Select prediction experiment", "Suggest prediction feature", "Review prediction study",
                    "hypothesis generation", "experiment code generation")
@@ -67,8 +66,18 @@ STATIC = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascri
           "/lifecycle.js": ("lifecycle.js", "text/javascript"), "/lifecycle.css": ("lifecycle.css", "text/css")}
 
 
+STATIC.update({
+    "/clinical-worker.js": ("clinical-worker.js", "text/javascript"),
+    "/py/evolab_clinical.zip": ("py/evolab_clinical.zip", "application/zip"),
+    "/py/manifest.json": ("py/manifest.json", "application/json"),
+})
+
+
 def serve(store, port, *, hosting_options=None):
+    from . import clinical_migration
+
     host = hosting.Hosting(store, port, **(hosting_options or {}))
+    clinical_migration.migrate(store.root, host.min_cell)
     jobs = {}
     lock = threading.Lock()
 
@@ -87,13 +96,15 @@ def serve(store, port, *, hosting_options=None):
             self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
             self.send_header("Cross-Origin-Opener-Policy", "same-origin")
             self.send_header("X-Content-Type-Options", "nosniff")
-            self.send_header("Cache-Control", "no-store")
+            self.send_header("Cache-Control", "private, max-age=31536000, immutable" if getattr(self, "immutable", False) else "no-store")
             super().end_headers()
 
         def send(self, data, content_type, status=200, filename=None):
             self.send_response(status)
             self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(data)))
+            if getattr(self, "content_encoding", None):
+                self.send_header("Content-Encoding", self.content_encoding)
             if filename:
                 self.send_header("Content-Disposition", f'attachment; filename="{filename}"')
             self.end_headers()
@@ -154,6 +165,19 @@ def serve(store, port, *, hosting_options=None):
         def dispatch(self, method):
             path = unquote(urlsplit(self.path).path)
             parts = path.strip("/").split("/")
+            if method == "GET" and path.startswith("/" + PYODIDE_BASE + "/"):
+                asset = runtime_assets().get(path)
+                if not asset:
+                    raise FileNotFoundError(path)
+                file, mime = asset
+                data = file.read_bytes()
+                self.immutable = True
+                if file.name.endswith(".gz"):
+                    self.content_encoding = "gzip"
+                    if file.name.endswith(".zip.gz"):
+                        mime = "application/zip"
+                self.send(data, mime)
+                return
             if method == "GET" and path in STATIC:
                 filename, mime = STATIC[path]
                 content_type = f"{mime}; charset=utf-8" if mime.startswith("text/") else mime
@@ -773,7 +797,7 @@ def serve(store, port, *, hosting_options=None):
             self.json_response(result)
 
         def clinical_project(self, method, identifier, action):
-            from . import clinical_data, clinical_rates, clinical_workflow
+            from . import clinical_data, clinical_design, clinical_rates, clinical_workflow
 
             project = lifecycle.load(self.store, identifier)
             if project["study_type"] != study_types.CLINICAL:
@@ -784,16 +808,11 @@ def serve(store, port, *, hosting_options=None):
             if action == ["rates", "match"] and method == "POST":
                 self.json_response(clinical_rates.save_match(self.store, identifier, self.read_payload()))
                 return
-            if self.request_context.policy.access:
-                if not action and method == "GET":
-                    self.json_response({"available": False, "reason": PATIENT_PILOT_MESSAGE, "practice_tour": True})
-                    return
-                raise hosting.RequestError(HTTPStatus.FORBIDDEN, PATIENT_PILOT_MESSAGE)
             if method == "GET":
                 if not action:
-                    result = clinical_workflow.state(self.store, project)
+                    result = clinical_workflow.state(self.store, project, self.request_context.policy.min_cell)
                 elif len(action) == 2 and action[0] == "template":
-                    filename, mime, data = clinical_data.template(self.store, project, action[1])
+                    filename, mime, data = clinical_data.template(clinical_design.locked_version(project), action[1], project["question"])
                     self.send(data, mime, filename=filename)
                     return
                 elif len(action) == 2 and action[0] == "result":
@@ -814,14 +833,10 @@ def serve(store, port, *, hosting_options=None):
                     return
                 else:
                     raise FileNotFoundError(self.path)
-            elif method == "POST" and action in (["preview"], ["confirm"], ["run"]):
-                payload = self.read_payload(max_bytes=12 * 1024 * 1024 if action != ["run"] else None)
-                if action == ["preview"]:
-                    result = clinical_data.preview(self.store, project, payload)
-                elif action == ["confirm"]:
-                    result = clinical_data.confirm(self.store, identifier, payload)
-                else:
-                    result = clinical_workflow.run(self.store, project, payload)
+            elif method == "POST" and action == ["results"]:
+                payload = self.read_payload(max_bytes=4 * 1024 * 1024, strict=True)
+                result = clinical_workflow.save_result(self.store, project, payload, min_cell=self.request_context.policy.min_cell,
+                                                       account=self.request_context.account)
             else:
                 raise FileNotFoundError(self.path)
             self.json_response(result)
@@ -868,7 +883,7 @@ def serve(store, port, *, hosting_options=None):
             else:
                 raise FileNotFoundError(self.path)
 
-        def read_payload(self, *, max_bytes=None):
+        def read_payload(self, *, max_bytes=None, strict=False):
             if self.headers.get_content_type() != "application/json":
                 raise ValueError("Use application/json for project changes.")
             self.require_origin()
@@ -880,7 +895,21 @@ def serve(store, port, *, hosting_options=None):
             limit = max_bytes or (2 * 1024 * 1024 if large_payload else 32_768)
             if not 1 <= length <= limit:
                 raise ValueError("Request body is empty or exceeds the size limit.")
-            payload = json.loads(self.rfile.read(length))
+            raw = self.rfile.read(length)
+            if strict:
+                def unique_fields(pairs):
+                    fields = dict(pairs)
+                    if len(fields) != len(pairs):
+                        raise ValueError("The aggregate package contains duplicate fields.")
+                    return fields
+                def invalid_number(_):
+                    raise ValueError("The aggregate package contains an invalid number.")
+                try:
+                    payload = json.loads(raw, object_pairs_hook=unique_fields, parse_constant=invalid_number)
+                except (ValueError, RecursionError):
+                    raise ValueError("Use a valid, unambiguous aggregate JSON package.") from None
+            else:
+                payload = json.loads(raw)
             if not isinstance(payload, dict):
                 raise ValueError("Expected a JSON object.")
             return payload
@@ -889,6 +918,8 @@ def serve(store, port, *, hosting_options=None):
             return bool(host.access and ai_gateway.is_owner(self.request_context.account))
 
         def handle_request(self, method):
+            self.immutable = False
+            self.content_encoding = None
             try:
                 with host.request(method, self.path, self.headers) as request_context:
                     self.request_context = request_context

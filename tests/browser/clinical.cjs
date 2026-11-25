@@ -1,0 +1,206 @@
+// Chrome DevTools pipe, including a paused-on-start network recorder for every dedicated worker.
+const assert = require("node:assert/strict");
+const {spawn} = require("node:child_process");
+const fs = require("node:fs");
+const debug = process.env.CLINICAL_CDP_DEBUG === "1";
+const path = require("node:path");
+const {setTimeout: delay} = require("node:timers/promises");
+const [fixtureDir, origin, chrome, evidence] = process.argv.slice(2);
+const input = JSON.parse(fs.readFileSync(path.join(fixtureDir, "study.json")));
+const browser = spawn(chrome, ["--headless", "--remote-debugging-pipe", "--ignore-certificate-errors",
+  "--no-first-run", "--no-default-browser-check", "--disable-extensions", "--disable-background-networking",
+  "--disable-component-update", "--disable-sync", "--no-proxy-server",
+  "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1",
+  "--user-data-dir=" + path.join(fixtureDir, "profile"), "about:blank"],
+  {stdio:["ignore","ignore","ignore","pipe","pipe"]});
+const pending = new Map(), network = [], workers = new Set(), errors = [], timings = {};
+let serial = 0, buffer = Buffer.alloc(0), page;
+function call(method, params = {}, sessionId) {
+  return new Promise((resolve, reject) => {
+    const id = ++serial;
+    pending.set(id, {resolve, reject});
+    browser.stdio[3].write(JSON.stringify({id,method,params,sessionId}) + "\0");
+  });
+}
+browser.on("exit", () => { for (const {reject} of pending.values()) reject(new Error("Chrome closed")); });
+browser.stdio[4].on("data", data => {
+  buffer = Buffer.concat([buffer, data]);
+  let pos;
+  while ((pos = buffer.indexOf(0)) !== -1) {
+    const msg = JSON.parse(buffer.subarray(0, pos).toString());
+    buffer = buffer.subarray(pos + 1);
+    if (msg.id) {
+      const task = pending.get(msg.id); pending.delete(msg.id);
+      if (msg.error) task.reject(new Error(msg.error.message)); else task.resolve(msg.result);
+    } else if (msg.method === "Network.requestWillBeSent") {
+      const {request, type} = msg.params;
+      network.push({session:msg.sessionId, url:request.url, body:request.postData || "", method:request.method,
+        hasBody:!!request.hasPostData, type});
+    } else if (msg.method === "Target.attachedToTarget" && msg.params.targetInfo.type === "worker") {
+      const session = msg.params.sessionId;
+      workers.add(session);
+      const diagnostics = debug ? call("Debugger.enable",{},session).then(() => call("Debugger.setBreakpointByUrl",{
+        urlRegex:"/clinical-worker\\.js$",lineNumber:fs.readFileSync(path.join(__dirname,"../../evolab/ui/clinical-worker.js"),"utf8")
+          .split("\n").findIndex(line=>line.includes("const fatal ="))},session)) : Promise.resolve();
+      Promise.all([diagnostics,call("Network.enable", {maxPostDataSize:4194304}, session), call("Runtime.enable", {}, session),
+        call("Log.enable", {}, session)]).then(() => call("Runtime.runIfWaitingForDebugger", {}, session)).catch(e => errors.push(e.message));
+    } else if (debug && msg.method === "Debugger.paused") {
+      call("Debugger.evaluateOnCallFrame",{callFrameId:msg.params.callFrames[0].callFrameId,
+        expression:"String(error?.message).slice(0,1500)",returnByValue:true},msg.sessionId)
+        .then(r=>console.error("Synthetic fixture worker diagnostic:",r.result.value))
+        .finally(()=>call("Debugger.resume",{},msg.sessionId));
+    } else if (msg.method === "Runtime.exceptionThrown") {
+      errors.push(msg.params.exceptionDetails.exception?.description || msg.params.exceptionDetails.text);
+    } else if (msg.method === "Log.entryAdded" && msg.params.entry.level === "error") {
+      if (!msg.params.entry.url?.endsWith("/favicon.ico")) errors.push(msg.params.entry.text);
+    }
+  }
+});
+async function evaluate(expression) {
+  const result = await call("Runtime.evaluate", {expression, awaitPromise:true, returnByValue:true}, page);
+  if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text);
+  return result.result.value;
+}
+async function wait(expression, ms=30000) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    const failure=await evaluate("document.querySelector('[data-chart-status]')?.textContent || ''");
+    if (/could not start|could not be processed|could not prepare|does not match the locked aggregate schema/.test(failure)) throw Error(failure+" "+errors.slice(-2));
+    const found = await evaluate(expression);
+    if (found) return found;
+    await delay(70);
+  }
+  throw new Error("Timed out waiting for " + expression + " (" +
+    await evaluate("document.querySelector('[data-chart-status]')?.textContent || document.title") + "). " + errors.slice(-3));
+}
+const click = selector => evaluate("document.querySelector(" + JSON.stringify(selector) + ").click()");
+async function api(suffix, body) {
+  const options = body === undefined ? {} : {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)};
+  return evaluate("(async()=>{const r=await fetch(" + JSON.stringify(suffix) + "," + JSON.stringify(options) +
+    "); if(!r.ok) throw Error(r.status+' '+await r.text()); return r.json()})()");
+}
+async function fileReview(filename) {
+  const {root} = await call("DOM.getDocument", {}, page);
+  const {nodeId} = await call("DOM.querySelector", {nodeId:root.nodeId, selector:"[data-chart-input=file] input[type=file]"}, page);
+  await call("DOM.setFileInputFiles", {nodeId, files:[path.join(fixtureDir,filename)]}, page);
+  await click("[data-chart-input=file] button");
+}
+async function runRows() {
+  const form = "[data-chart-run]";
+  await wait("document.querySelector('[data-chart-run] button[type=submit]')");
+  await evaluate("document.querySelector('[data-chart-run] input[name=acknowledge]')?.click()");
+  await click(form + " button[type=submit]");
+  await wait("!!document.querySelector('[data-chart-save]')",60000);
+}
+async function ready() { await wait("document.querySelector('[data-chart-status]')?.textContent.includes('ready in this tab')",90000); }
+async function forget() {
+  const previous = await evaluate("window.workerStops");
+  await click("[data-chart-forget]");
+  assert.ok(await evaluate("window.workerStops") > previous);
+  assert.equal(await evaluate("!!document.querySelector('[data-chart-exact]')"),false);
+}
+async function snapshot() {
+  for (const [width, height] of [[375,812],[1280,900]]) {
+    await call("Emulation.setDeviceMetricsOverride", {width,height,deviceScaleFactor:1,mobile:false},page);
+    for (const theme of ["light","dark"]) {
+      await evaluate("document.querySelector('#theme-choice').value=" + JSON.stringify(theme) +
+        ";document.querySelector('#theme-choice').dispatchEvent(new Event('change'));document.querySelector('[data-chart-results]').scrollIntoView()");
+      await delay(70);
+      assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth"), "Unexpected page overflow at " + width);
+      if (evidence) {
+        const {data} = await call("Page.captureScreenshot",{format:"png"},page);
+        fs.writeFileSync(path.join(evidence, "clinical-"+width+"-"+theme+".png"),Buffer.from(data,"base64"));
+      }
+    }
+  }
+}
+async function main() {
+  const {targetInfos} = await call("Target.getTargets");
+  ({sessionId:page} = await call("Target.attachToTarget", {targetId:targetInfos.find(t => t.type === "page").targetId, flatten:true}));
+  await Promise.all([call("Page.enable",{},page),call("Runtime.enable",{},page),call("Log.enable",{},page),
+    call("Network.enable",{maxPostDataSize:4194304},page),
+    call("Target.setAutoAttach",{autoAttach:true,waitForDebuggerOnStart:true,flatten:true},page)]);
+  await call("Page.addScriptToEvaluateOnNewDocument",{source:`
+    window.workerStops=0;window.workerRuns=[];window.workMs={};
+    window.Worker=class extends Worker {
+      constructor(...args){super(...args);const outstanding=new Map();
+        const send=this.postMessage.bind(this);
+        this.postMessage=(msg,...args)=>{outstanding.set(msg.id,[msg.action,performance.now()]);send(msg,...args)};
+        this.addEventListener("message",({data})=>{const [action,start]=outstanding.get(data.id);
+          window.workMs[action]=performance.now()-start;if(action==="run" && data.result)window.workerRuns.push(data.result);});}
+      terminate(){window.workerStops++;return super.terminate();}
+    };`},page);
+  await call("Network.setCookie",{name:"ClinicalFixture",value:fs.readFileSync(path.join(fixtureDir,"test.cookie"),"utf8"),
+    url:origin,secure:true,httpOnly:true,sameSite:"Strict"},page);
+  await call("Browser.setDownloadBehavior",{behavior:"allow",downloadPath:fixtureDir});
+  await call("Page.navigate",{url:origin},page);
+  await wait("document.readyState==='complete' && typeof lcHref==='function'");
+  assert.equal(workers.size,0);
+  const root="/api/research-projects";
+  const project=await api(root,{study_type:"clinical_retrospective",question:"Is an admission marker associated with transfer?"});
+  const base=root+"/"+project.id;
+  const draft = await api(base+"/ask/draft",{});
+  if(draft.background_job) await wait("(async()=>{const j=await fetch("+JSON.stringify("/api/jobs/"+draft.background_job.id)+
+    ");return (await j.json()).status==='done'})()");
+  await api(base+"/ask/confirm",{fields:input.fields,query:"admission marker"});
+  await api(base+"/know/start",{});
+  await wait("(async()=>{const r=await fetch("+JSON.stringify(base+"/know")+");const s=await r.json();return s.job?.status==='done'||s.status==='done';})()",35000);
+  const design=await api(base+"/design");
+  await api(base+"/design/lock",{revision:design.revision,review_id:design.review_id,question_fingerprint:design.question_fingerprint,
+    protocol:input.protocol,collection_fields:input.collection_fields,time_to_event:true,analysis_plan:{adjust:true,adjust_age:true}});
+  await api(base+"/clinical/rates");
+  assert.ok(await evaluate("(async()=> (await fetch("+JSON.stringify(base+"/clinical/template/chart-pull")+")).ok)()"));
+  const state=await api(base+"/clinical");
+  await evaluate("location.hash="+JSON.stringify("#research/"+project.id+"/analyse"));
+  await ready(); timings.cold = await evaluate("workMs.init/1000");
+  await evaluate("const k=document.querySelector('[data-chart-kind]');k.value='real';k.dispatchEvent(new Event('change'))");
+  assert.ok(await evaluate("document.querySelector('[data-chart-input=file] input[type=file]').matches(':disabled')"));
+  await click("[data-chart-attest]");
+  await fileReview("canaries.csv");
+  await wait("!!document.querySelector('[data-chart-fix][data-field=age]')");
+  await evaluate("const f=document.querySelector('[data-chart-fix][data-field=age]');f.elements.value.value='45';f.requestSubmit()");
+  await wait("!document.querySelector('[data-chart-fix][data-field=age]') && !!document.querySelector('[data-chart-run]')");
+  await runRows();
+  timings.n200=await evaluate("workMs.run/1000");
+  const result=await evaluate("workerRuns.at(-1)");
+  await click("[data-chart-save]");
+  await wait("document.querySelector('[data-chart-results] h2')?.textContent==='Saved results'");
+  await snapshot();
+  await click("[data-chart-export]");
+  const ownFile = path.join(fixtureDir,"de-identified-records.csv");
+  for (let i=0;i<100 && !fs.existsSync(ownFile);i++) await delay(50);
+  assert.ok(fs.existsSync(ownFile), "Browser did not produce the de-identified CSV");
+  assert.ok(!/CANARY-|2022-02-17/.test(fs.readFileSync(ownFile,"utf8")), "Identifier or calendar date in local export");
+  await fileReview(path.basename(ownFile));
+  await wait("!!document.querySelector('[data-chart-run]') && !document.querySelector('[data-chart-save]')");
+  await runRows();
+  assert.ok(await evaluate("document.querySelector('[data-chart-results]').textContent.includes('Same dataset as your saved analysis')"));
+  const saved=(await api(base+"/clinical")).runs[0];
+  const write=(await api(base+"/write/generate",{run_id:saved.id})).draft;
+  assert.ok(await evaluate("(async()=>{const r=await fetch("+JSON.stringify(base+"/write/export/zip?revision="+write.revision+"&acknowledge_originality=1")+
+    ");return r.ok && (await r.arrayBuffer()).byteLength>500;})()"));
+  await forget();await click("[data-chart-restart]");await ready();timings.warm=await evaluate("workMs.init/1000");
+  await click("[data-chart-demo]");await wait("!!document.querySelector('[data-chart-run]')");await runRows();
+  assert.equal(await evaluate("workerRuns.at(-1).package.data_kind"),"synthetic");
+  assert.ok(await evaluate("document.querySelector('[data-chart-results]').textContent.includes('This file differs')"));
+  await click("[data-chart-save]");await wait("document.querySelector('[data-chart-results] h2')?.textContent==='Saved results'");
+  await fileReview("large.csv");await wait("!!document.querySelector('[data-chart-run]')");
+  await runRows();timings.n20000=await evaluate("workMs.run/1000");
+  await forget();
+  const storage=await evaluate("(async()=>[...Object.entries(localStorage),...Object.entries(sessionStorage),...await indexedDB.databases(),...await caches.keys()])()");
+  assert.ok(!/CANARY-|61\.23457/.test(JSON.stringify(storage)));
+  assert.equal((await evaluate("indexedDB.databases()")).length,0);
+  assert.equal((await evaluate("caches.keys()")).length,0);
+  assert.ok(workers.size>=2 && network.some(r=>workers.has(r.session) && r.url.includes(".wasm")), "Worker traffic missing from CDP");
+  for (const r of network) {
+    if (r.url.startsWith("blob:") || r.url.startsWith("data:")) continue;
+    assert.equal(new URL(r.url).origin,origin);
+    if (r.method !== "GET") {assert.ok(new URL(r.url).pathname.startsWith("/api/"));assert.ok(r.body);}
+    assert.ok(!/CANARY-|61\.23457|2022-02-17|\.\d{3}23457/.test(r.body + r.url), "Private fixture data in browser request");
+  }
+  assert.ok(network.some(r=>r.url.endsWith("/clinical/results") && r.body.includes('"package"')));
+  assert.deepEqual(errors.filter(s=>!s.includes("favicon.ico")),[]);
+  fs.writeFileSync(path.join(fixtureDir,"observations.json"),JSON.stringify({state,result,timings,
+    requests:network.filter(r=>r.url.startsWith(origin)).map(r=>({method:r.method,path:new URL(r.url).pathname,bytes:Buffer.byteLength(r.body)}))}));
+}
+main().catch(error=>{console.error(error);process.exitCode=1;}).finally(()=>browser.kill());

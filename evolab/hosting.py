@@ -137,7 +137,7 @@ def _upload(path):
     return (parts[:3] == ["api", "research", "upload"]
             or (parts[:2] == ["api", "datasets"] and len(parts) == 4)
             or (parts[:2] == ["api", "research-projects"] and parts[3:] in (
-                ["analyse", "inspect"], ["analyse", "confirm"], ["clinical", "preview"], ["clinical", "confirm"])))
+                ["analyse", "inspect"], ["analyse", "confirm"])))
 
 
 def _metered(path, method):
@@ -223,6 +223,9 @@ class Hosting:
         if not self.access and self.allowed_hosts - self.local_hosts:
             raise ValueError("Enable Cloudflare Access validation before allowing non-local hosts.")
         self.upload_limit = _positive(env, "EVOLAB_UPLOAD_MAX_BYTES", 64 * 1024 ** 2, 1024 ** 3)
+        self.min_cell = _positive(env, "EVOLAB_MIN_CELL", 5, 25_000)
+        if self.min_cell < 2:
+            raise ValueError("EVOLAB_MIN_CELL must be at least 2.")
         self.storage_limit = _positive(env, "EVOLAB_STORAGE_MAX_BYTES", 512 * 1024 ** 2, 1024 ** 4)
         self.rate_limit = _positive(env, "EVOLAB_REQUESTS_PER_MINUTE", 20, 600)
         self.clock = now
@@ -256,6 +259,8 @@ class Hosting:
         request = WorkspaceRequest(self, store, host, headers, account)
         if method == "POST":
             request.require_origin()
+            if re.fullmatch(r"/api/research-projects/[^/]+/clinical/(preview|confirm|run)", path):
+                raise RequestError(HTTPStatus.GONE, "Patient records are now processed in your browser.")
             if _header(headers, "Transfer-Encoding") is not None:
                 raise RequestError(HTTPStatus.BAD_REQUEST, "Use a request with a Content-Length header.")
             length = _header(headers, "Content-Length")

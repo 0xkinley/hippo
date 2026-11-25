@@ -2,7 +2,7 @@
 
 import re
 
-from . import lifecycle
+from .text_fields import text_field
 
 
 BASE_FIELDS = (
@@ -72,7 +72,7 @@ def collection_fields(raw):
         key = item.get("key")
         if not _slug(key) or key in keys or _private(key):
             raise ValueError("Use a unique lower-case field code with underscores. Patient identifiers, dates and notes are excluded.")
-        label = lifecycle.text_field(item.get("label"), "Field label", 70, 1)
+        label = text_field(item.get("label"), "Field label", 70, 1)
         label_key = header_key(label)
         if not label_key or label_key in labels or header_key(key) in labels or _private(label):
             raise ValueError("Use a unique measurement label. Patient identifiers, dates and notes are excluded.")
@@ -82,7 +82,7 @@ def collection_fields(raw):
         minimum, maximum = _limit(item, "minimum"), _limit(item, "maximum")
         if minimum is not None and maximum is not None and minimum > maximum:
             raise ValueError("The lower allowed value must be at or below the upper value.")
-        unit = lifecycle.text_field(item.get("unit", ""), "Measurement unit", 30)
+        unit = text_field(item.get("unit", ""), "Measurement unit", 30)
         if value_type == "binary":
             if role != "confounder" or minimum is not None or maximum is not None or unit:
                 raise ValueError("Use binary fields for yes/no confounders, with no unit or limits.")

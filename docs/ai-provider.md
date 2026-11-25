@@ -1,6 +1,6 @@
 # AI provider settings
 
-EvoLab starts with AI off. Set the chosen provider and its credentials in the server process environment. Keep secrets outside the repository and workspace. The hosted pilot accepts demo and public data. Patient-record import is scheduled for the next update.
+EvoLab starts with AI off. Set the chosen provider and its credentials in the server process environment. Keep secrets outside the repository and workspace. Chart records are processed in the browser. Clinical analysis and clinical manuscript generation use local calculations and templates.
 
 | Setting | Value for hosting |
 | --- | --- |

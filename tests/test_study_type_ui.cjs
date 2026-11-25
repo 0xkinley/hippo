@@ -13,13 +13,11 @@ const ui = vm.createContext({
 vm.runInContext(readFileSync(path.join(__dirname, "../evolab/ui/lifecycle.js"), "utf8"), ui);
 vm.runInContext(readFileSync(path.join(__dirname, "../evolab/ui/clinical.js"), "utf8"), ui);
 
-test("clinical saved-item labels include the filename, count, and local time", () => {
+test("clinical saved-item labels identify the aggregate analysis and its local time", () => {
   const created = "2026-11-24T10:25:00+00:00";
   const clock = new Date(created).toLocaleString(undefined, {dateStyle:"medium", timeStyle:"short"});
-  assert.equal(ui.chartDatasetName({filename:"chart pull.csv", row_count:9, created, data_kind:"real"}),
-    `chart pull.csv · 9 rows · ${clock} · Observed`);
-  assert.equal(ui.chartDatasetName({row_count:1, created, data_kind:"real", source:"file"}),
-    `Imported chart file · 1 row · ${clock} · Observed`);
+  assert.equal(ui.chartRunLabel({filename:"unused.csv", row_count:9, created, data_kind:"real"}), `Observed chart review · ${clock}`);
+  assert.equal(ui.chartRunLabel({created, data_kind:"synthetic"}), `Synthetic practice · ${clock}`);
 });
 
 test("clinical results format ratios, Table 1 and complete missingness without rounding saved statistics", () => {
@@ -54,6 +52,17 @@ test("clinical results format ratios, Table 1 and complete missingness without r
   result.missingness[0].groups.comparison = {missing:1,total:100};
   assert.match(render(), /<span>1 of 100<\/span>/);
   assert.doesNotMatch(render(), /No missing values in any field/);
+  result.missingness[0].groups.comparison = {missing:"<5", total:"suppressed"};
+  result.incidence.exposed = {events:"<5", total:"suppressed", rate:null, interval:null};
+  result.table1[0].groups.exposed = {n:"<5", median:null, q1:null, q3:null};
+  result.table1[2].groups.exposed = {n:20, positive:"suppressed", proportion:null};
+  result.suppression_notice = "Counts below 5 and related totals are protected.";
+  const protectedView = render();
+  assert.match(protectedView, /Counts below 5 and related totals are protected/);
+  assert.match(protectedView, /&lt;5 of suppressed/);
+  assert.match(protectedView, /Not shown \(small numbers\) · n=&lt;5/);
+  assert.match(protectedView, /suppressed of 20 · Not shown \(small numbers\)/);
+  assert.doesNotMatch(protectedView, /null%|No missing values in any field/);
 });
 
 test("only available study type cards can start a question", () => {

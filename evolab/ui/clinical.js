@@ -147,65 +147,73 @@ async function openClinicalExpected(p, live) {
 function chartCaseField(field, schema) {
   const name = ' name="' + escapeHTML(field.key) + '"' + (field.required ? ' required' : '');
   const help = (field.unit ? field.unit + ' · ' : '') + (field.description || '');
-  const input = field.options ? '<select' + name + '>' + clinicalOption("", field.required ? "Choose one" : "Leave blank", "") +
-    field.options.map(value => clinicalOption(value, field.type === "binary" ? (value === 1 ? "Yes" : "No") : schema.group_labels[value])).join("") + '</select>' :
+  const choices = field.options || (field.type === "binary" ? [0, 1] : null);
+  const input = choices ? '<select' + name + '>' + clinicalOption("", field.required ? "Choose one" : "Leave blank", "") +
+    choices.map(value => clinicalOption(value, field.type === "binary" ? (value === 1 ? "Yes" : "No") : schema.group_labels[value])).join("") + '</select>' :
     '<input' + name + ' type="' + ({date:"date", number:"number", integer:"number", record_code:"text"}[field.type] || "text") + '"' +
     (field.type === "number" ? ' step="any"' : '') + (field.min == null ? '' : ' min="' + field.min + '"') +
-    (field.max == null ? '' : ' max="' + field.max + '"') + (field.type === "record_code" ? ' maxlength="80" autocomplete="off"' : '') + '>';
+    (field.max == null ? '' : ' max="' + field.max + '"') + (field.type === "record_code" ? ' maxlength="80" spellcheck="false" autocomplete="off"' : '') + '>';
   return '<label>' + escapeHTML(field.label) + (field.required ? ' <small>Required</small>' : '') +
     '<small class="cd-help">' + escapeHTML(help) + '</small>' + input + '</label>';
 }
 
-function chartDatasetName(data) {
-  const stamp = data.data_kind === "synthetic" ? "SYNTHETIC" : "Observed";
-  const created = new Date(data.created).toLocaleString(undefined, {dateStyle:"medium", timeStyle:"short"});
-  const source = data.filename || ({file:"Imported chart file", form:"Case form entry", demo:"Generated practice records"}[data.source] || "Chart records");
-  const count = Number.isInteger(data.row_count) ? data.row_count + (data.row_count === 1 ? " row" : " rows") : "Row count unavailable";
-  return [source, count, created, stamp].join(" · ");
+function chartRunLabel(run) {
+  const date = new Date(run.created).toLocaleString(undefined, {dateStyle:"medium", timeStyle:"short"});
+  return (run.data_kind === "synthetic" ? "Synthetic practice" : "Observed chart review") + " · " + date;
 }
 
-function chartKind() {
-  return '<label>Record type<select name="data_kind" required>' + clinicalOption("", "Choose the source of the records", "") +
-    clinicalOption("real", "Observed chart records") + clinicalOption("synthetic", "SYNTHETIC demonstration") + '</select></label>';
-}
-
-function chartParent() {
-  return '<label>Save into<select name="append_to"><option value="">Start a new dataset</option></select></label>';
-}
+const chartEngineHelp = "The browser analysis engine could not start or ran out of memory. Use a current version of Chrome, Edge, Firefox or Safari with WebAssembly and Web Workers enabled. Your records stay in this tab.";
 
 function chartCollection(p, state) {
-  return lcPanel("Collect patient records", '<p>Protocol version ' + state.protocol_version + ' · ' + escapeHTML(state.schema.outcome) + ' · ' +
-    escapeHTML(state.schema.outcome_window) + '</p><p>Use synthetic practice records in this development workspace. This version checks records on the server. It keeps the fields in the locked form, stores days from index, and groups ages 90 and over.</p>' +
+  const observed = state.observed_allowed;
+  return lcPanel("Collect patient records", '<p>Protocol version ' + state.protocol_version + ' · ' +
+    escapeHTML(state.schema.outcome) + ' · ' + escapeHTML(state.schema.outcome_window) + '</p>' +
+    '<p>EvoLab never stores patient records. Keep this file on your hospital computer and choose it again to re-run.</p>' +
     chartLinks(p, [["csv", "CSV template"], ["xlsx", "Excel template"], ["codebook", "Codebook"], ["forms", "Google Forms layout"]]) +
-    '<details class="lc-disclosure" open><summary>Import a spreadsheet</summary><form data-chart-input="file" class="chart-form">' +
-    '<div class="lc-fields">' + chartKind() + chartParent() + '<label>CSV or Excel file<input name="file" type="file" accept=".csv,.xlsx" required></label>' +
-    '<label>Saved filename <small class="cd-help">Optional study-level filename for the saved list. Omit patient identifiers.</small>' +
-    '<input name="display_filename" maxlength="160" placeholder="chart-pull.csv" autocomplete="off"></label></div>' +
-    '<button type="submit" class="primary">Check file before saving</button></form></details>' +
-    '<details class="lc-disclosure"><summary>Enter one record</summary><form data-chart-input="record" class="chart-form" autocomplete="off">' +
-    '<div class="lc-fields">' + chartKind() + chartParent() + state.schema.fields.map(field => chartCaseField(field, state.schema)).join("") +
-    '</div><button type="submit" class="primary">Check record before saving</button></form></details>' +
-    '<details class="lc-disclosure"><summary>Practise with 200 synthetic records</summary><p>Try import and analysis with generated demonstration records.</p>' +
-    '<button type="button" class="secondary" data-chart-demo>Prepare synthetic records</button></details>' +
+    '<fieldset data-chart-controls disabled><legend>Data source</legend>' +
+    '<label>Which records will you use?<select name="data_kind" data-chart-kind>' +
+    '<option value="">Choose a source</option><option value="synthetic">Synthetic practice records</option>' +
+    '<option value="real"' + (observed ? '' : ' disabled') + '>Observed chart records</option></select></label>' +
+    (observed ? '' : '<p>To use observed records, lock an approval or waiver with its reference and date in <a href="' +
+      lcHref(p.id, "design") + '">Design</a>. Approval also requires the committee name.</p>') +
+    '<div data-chart-ethics hidden><p>' + (state.locked.protocol.ethics_status === "waiver" ? 'Waiver granted · ' : 'Approval · ') + escapeHTML([state.locked.protocol.ethics_committee,
+      state.locked.protocol.ethics_approval, state.locked.protocol.ethics_date].filter(Boolean).join(" · ")) +
+    '</p><label class="chart-check"><input type="checkbox" data-chart-attest> ' + escapeHTML(state.attestation_text) + '</label></div>' +
+    '<button type="button" class="secondary" data-chart-demo>Practise with 200 synthetic records</button>' +
+    '<fieldset data-chart-entry disabled><legend>Collect in this tab</legend>' +
+    '<details open><summary>Import a spreadsheet</summary><form method="dialog" autocomplete="off" data-chart-input="file" class="chart-form">' +
+    '<label>CSV or Excel file<input name="file" type="file" accept=".csv,.xlsx" required></label>' +
+    '<button type="submit" class="primary">Check file in this tab</button></form></details>' +
+    '<details><summary>Enter one record</summary><form method="dialog" autocomplete="off" data-chart-input="record" class="chart-form">' +
+    '<div class="lc-fields">' + state.schema.fields.map(field => chartCaseField(field, state.schema)).join("") +
+    '</div><button type="submit" class="primary">Add record to this tab</button></form></details></fieldset></fieldset>' +
     '<div data-chart-preview></div>');
 }
 
 function chartPreview(review) {
-  const issues = review.issues.map(issue => '<li><strong>' + (issue.severity === "error" ? "Fix" : "Check") + ' · Row ' + escapeHTML(issue.row) +
-    ' · ' + escapeHTML(issue.field) + '</strong> ' + escapeHTML(issue.message) + '</li>').join("");
-  return '<section class="chart-preview" aria-labelledby="chart-preview-title"><h3 id="chart-preview-title" tabindex="-1">' +
-    (review.stamp ? escapeHTML(review.stamp) + ' · ' : '') + 'Validation results</h3><p>' + review.row_count + ' rows passed validation. ' +
-    review.error_count + ' errors and ' + review.warning_count + ' warnings.</p>' +
-    review.notices.map(notice => '<p>' + escapeHTML(notice) + '</p>').join("") +
-    (review.age_90_plus ? '<p>Ages grouped as 90+ · ' + review.age_90_plus + '</p>' : '') +
+  const issues = review.issues.map(issue => {
+    const fix = issue.severity === "error" && issue.field && Number.isInteger(issue.row) ?
+      '<form method="dialog" autocomplete="off" data-chart-fix data-row="' + issue.row + '" data-field="' + escapeHTML(issue.field) +
+      '"><label>Corrected value for row ' + issue.row + ', ' + escapeHTML(issue.field) +
+      '<input name="value" autocomplete="off" spellcheck="false"></label>' +
+      '<button class="secondary" type="submit">Apply correction</button></form>' : '';
+    return '<li><strong>' + (issue.severity === "error" ? "Fix" : "Check") + ' · Row ' + escapeHTML(issue.row) +
+      (issue.field ? ' · ' + escapeHTML(issue.field) : '') + '</strong> ' + escapeHTML(issue.message) + fix + '</li>';
+  }).join("");
+  return '<section class="chart-preview"><h3 tabindex="-1">Validation results</h3><p>' +
+    escapeHTML(review.row_count) + ' records passed validation. ' + escapeHTML(review.error_count) + ' errors and ' +
+    escapeHTML(review.warning_count) + ' warnings.</p>' + (review.notices || []).map(notice => '<p>' + escapeHTML(notice) + '</p>').join("") +
+    (review.age_90_plus ? '<p>Ages grouped as 90+ · ' + escapeHTML(review.age_90_plus) + '</p>' : '') +
     (issues ? '<ul class="lc-list chart-fixes">' + issues + '</ul>' : '') +
     (review.issue_count > review.issues.length ? '<p>Showing the first ' + review.issues.length + ' issues.</p>' : '') +
-    (review.can_save ? '<form data-chart-confirm>' + (review.warnings_require_ack ?
-      '<label class="chart-check"><input name="acknowledge_warnings" type="checkbox" required> I reviewed the warnings and confirmed the records are correct.</label>' : '') +
-      '<button type="submit" class="primary">Save de-identified records</button></form>' : '<p>Fix these issues, then check the corrected records again.</p>') + '</section>';
+    (review.can_save ? '<form method="dialog" data-chart-run>' + (review.warnings_require_ack ?
+      '<label class="chart-check"><input name="acknowledge" type="checkbox" required> I reviewed the warnings and confirmed the records are correct.</label>' : '') +
+      '<div class="chart-actions"><button type="submit" class="primary">Run the locked analysis</button>' +
+      '<button type="button" class="secondary" data-chart-export>Download my de-identified records (CSV)</button></div></form>' :
+      '<p>Apply a correction or choose a corrected file and check it again.</p>') + '</section>';
 }
 
-function chartResults(p, result) {
+function chartResults(p, result, saved = true) {
   const groups = chartGroups.map(key => escapeHTML(result.group_labels[key]));
   const comparison = result.comparison;
   const effect = (label, value) => value?.estimate != null || value?.unbounded?.estimate ? '<li><strong>' + label + '</strong> ' +
@@ -213,14 +221,17 @@ function chartResults(p, result) {
     escapeHTML(chartInterval(value.interval, chartRatio, value.unbounded)) + ')</li>' : '';
   const rates = chartGroups.map((key, i) => {
     const item = result.incidence[key];
-    return [groups[i], item.events + ' of ' + item.total, escapeHTML(chartRate(item.rate)), escapeHTML(chartInterval(item.interval, chartRate))];
+    const withheld = item.reason === "not shown (small numbers)" || typeof item.events === "string" || typeof item.total === "string";
+    return [groups[i], escapeHTML(item.events) + ' of ' + escapeHTML(item.total),
+      withheld && item.rate == null ? "Not shown (small numbers)" : escapeHTML(chartRate(item.rate)),
+      withheld && item.interval == null ? "Not shown (small numbers)" : escapeHTML(chartInterval(item.interval, chartRate))];
   });
   const stats = (comparison.test.method ? '<p>' + escapeHTML(comparison.test.method) + ' · ' + escapeHTML(chartP(comparison.test.p)) + '</p>' :
     '<p>' + escapeHTML(comparison.test.reason || comparison.reason) + '</p>') + '<ul class="lc-list">' +
     effect("Risk ratio", comparison.risk_ratio) + effect("Odds ratio", comparison.odds_ratio) + effect("Adjusted odds ratio", comparison.adjusted) + '</ul>' +
     (comparison.adjusted.reason ? '<p>' + escapeHTML(comparison.adjusted.reason) + '</p>' :
       '<p>Adjusted for ' + escapeHTML(comparison.adjusted.confounders.map(item => item.label).join(', ')) +
-      ' · ' + comparison.adjusted.n + ' complete records.</p>');
+      ' · ' + escapeHTML(comparison.adjusted.n) + ' complete records.</p>');
   const t1 = result.table1.map(item => {
     const continuous = item.type !== "binary";
     const show = item.key === "age" ? value => Math.round(value).toLocaleString() : chartNumber;
@@ -228,20 +239,26 @@ function chartResults(p, result) {
     return [label + (continuous ? '<small>median (IQR)</small>' : ''), ...chartGroups.map(key => {
       const v = item.groups[key];
       if (!v.n) return "—";
-      if (!continuous) return v.positive + ' of ' + v.n + ' (' + escapeHTML(chartRate(v.proportion)) + ')';
-      return escapeHTML(show(v.median) + ' (' + show(v.q1) + ' to ' + show(v.q3) + ')') + ' · n=' + v.n +
-        (v.age_90_plus ? ' · ' + v.age_90_plus + ' aged 90+' : '');
+      if (!continuous) return escapeHTML(v.positive) + ' of ' + escapeHTML(v.n) +
+        (v.proportion == null ? ' · Not shown (small numbers)' : ' (' + escapeHTML(chartRate(v.proportion)) + ')');
+      if (v.median == null) return 'Not shown (small numbers) · n=' + escapeHTML(v.n);
+      return escapeHTML(show(v.median) + ' (' + show(v.q1) + ' to ' + show(v.q3) + ')') + ' · n=' + escapeHTML(v.n) +
+        (v.age_90_plus ? ' · ' + escapeHTML(v.age_90_plus) + ' aged 90+' : '');
     })];
   });
-  const hasMissing = result.missingness.some(item => chartGroups.some(key => item.groups[key].missing > 0));
+  const hasMissing = result.missingness.some(item => chartGroups.some(key => item.groups[key].missing !== 0));
   const missing = hasMissing ? '<p>' + escapeHTML(result.missing_data_plan) + '</p>' +
     chartTable(["Field", ...chartGroups.map(key => result.group_labels[key])],
       result.missingness.map(item => [escapeHTML(item.label), ...chartGroups.map(key => {
-        const value = item.groups[key]; return value.missing + ' of ' + value.total;
+        const value = item.groups[key]; return escapeHTML(value.missing) + ' of ' + escapeHTML(value.total);
       })])) + '<p>' + escapeHTML(result.flow.reason) + '</p>' : '<p>No missing values in any field</p>';
   const pairs = result.paired.map(item => [escapeHTML(item.followup_label + ' vs ' + item.baseline_label), escapeHTML(result.group_labels[item.group]),
-    String(item.n), escapeHTML(chartNumber(item.estimate)), escapeHTML(chartP(item.p_adjusted) || item.reason)]);
-  const figures = result.figures.map(item => {
+    escapeHTML(item.n), escapeHTML(chartNumber(item.estimate)), escapeHTML(chartP(item.p_adjusted) || item.reason)]);
+  const later = chartGroups.flatMap((group, i) => {
+    const interval = result.survival?.groups[group].later_followup;
+    return interval ? [[groups[i], ...["from_day", "at_risk", "events", "censored"].map(key => escapeHTML(interval[key]))]] : [];
+  });
+  const figures = (saved ? result.figures || [] : []).map(item => {
     const base = chartBase(p) + '/figure/' + result.id + '/' + item.id + '/';
     return '<figure><h3>' + escapeHTML(item.title) + '</h3><img loading="lazy" src="' + base +'svg?preview=1" alt="' +
       escapeHTML(result.data_label + ' · ' + item.title) + '"><figcaption class="chart-actions">' +
@@ -257,157 +274,330 @@ function chartResults(p, result) {
   });
   return lcPanel("Patient outcomes", '<p class="chart-stamp" data-kind="' + result.data_kind + '">' + escapeHTML(result.data_label) + '</p>' +
     '<p><strong>' + escapeHTML(result.outcome) + '</strong> · ' + escapeHTML(result.outcome_window) + '</p>' +
+    (result.suppression_notice ? '<p>' + escapeHTML(result.suppression_notice) + '</p>' : '') +
     (result.incidence_notice ? '<p>' + escapeHTML(result.incidence_notice) + '</p>' : '') +
     chartTable(["Group", "Event count", "Observed event proportion", "95% Wilson CI"], rates) +
     '<p>Interpret group proportions in light of follow-up. Use the event-free curve when follow-up varies and time-to-event was planned.</p>' + stats +
-    '<p><a class="primary" href="' + lcHref(p.id, "write/" + result.id) + '">' + (result.data_kind === "synthetic" ? 'Open practice manuscript' : 'Open Write') + '</a></p>') +
+    (saved ? '<p><a class="primary" href="' + lcHref(p.id, "write/" + result.id) + '">' + (result.data_kind === "synthetic" ? 'Open practice manuscript' : 'Open Write') + '</a></p>' : '')) +
     lcPanel("Table 1 · Patient characteristics", chartTable(["Characteristic", ...chartGroups.map(key => result.group_labels[key])], t1)) +
     lcPanel("Compare with published rates", '<p>' + escapeHTML(result.literature.sentence) + '</p>' +
       chartTable(["Publication", "Matched group", "Count", "Published rate", "Agreement"], sources) +
       '<ul class="lc-list">' + result.literature.caveats.map(line => '<li>' + escapeHTML(line) + '</li>').join("") + '</ul>' +
       '<a href="' + lcHref(p.id, "simulate") + '">Check or link published rates</a>') +
     (pairs.length ? lcPanel("Paired measurements", chartTable(["Measure", "Group", "Pairs", "Change", "Holm-adjusted p"], pairs)) : '') +
+    (result.survival ? lcPanel("Time to event", '<p>' + escapeHTML(result.survival.caveat) + '</p>' +
+      chartTable(["Group", "From day", "At risk", "Later events", "Later censoring"], later)) : '') +
     lcPanel("Missing data", missing) +
-    lcPanel("Figures", '<div class="chart-figures">' + figures + '</div>') +
+    (figures ? lcPanel("Figures", '<div class="chart-figures">' + figures + '</div>') : '') +
     '<details class="panel lc-panel chart-exact"><summary>Show statistics</summary><p>' + result.caveats.map(escapeHTML).join(' ') +
-    '</p><a class="secondary" href="' + chartBase(p) + '/result/' + result.id + '/statistics">Download statistics</a>' +
+    '</p>' + (saved ? '<a class="secondary" href="' + chartBase(p) + '/result/' + result.id + '/statistics">Download statistics</a>' : '') +
     '<pre>' + escapeHTML(JSON.stringify(result, null, 2)) + '</pre></details>';
 }
 
+function chartLocalFigures(figures, urls) {
+  const titles = {flow:"Participant flow", incidence:"Event proportions", effects:"Effects and 95% intervals",
+    boxes:"Paired measurements", survival:"Event-free probability in grouped intervals"};
+  const images = [];
+  for (const [id, title] of Object.entries(titles)) {
+    if (!figures[id]) continue;
+    const url = URL.createObjectURL(new Blob([figures[id]], {type:"image/svg+xml"}));
+    urls.push(url);
+    images.push('<figure><figcaption>' + title + '</figcaption><img src="' + escapeHTML(url) + '" alt="' + title + '"></figure>');
+  }
+  return images.length ? lcPanel("Figures to save", '<div class="chart-figures" data-chart-local-figures>' + images.join("") + '</div>') : '';
+}
+
+function chartWorker(onFailure) {
+  if (typeof Worker !== "function" || typeof WebAssembly === "undefined") throw new Error(chartEngineHelp);
+  const worker = new Worker("/clinical-worker.js");
+  const pending = new Map();
+  let next = 0;
+  function terminate() {
+    worker.terminate();
+    for (const request of pending.values()) request.reject(new Error("The records in this tab were cleared."));
+    pending.clear();
+  }
+  function failed(event) {
+    event.preventDefault?.();
+    terminate();
+    onFailure();
+  }
+  worker.onerror = worker.onmessageerror = failed;
+  worker.onmessage = ({data}) => {
+    if (data.fatal) { terminate(); onFailure(); return; }
+    const request = pending.get(data.id);
+    if (!request) return;
+    pending.delete(data.id);
+    if (data.error) request.reject(new Error(data.error));
+    else request.resolve(data.result);
+  };
+  return {terminate, call(action, fields = {}, transfer = []) {
+    const id = ++next;
+    return new Promise((resolve, reject) => {
+      pending.set(id, {resolve, reject});
+      try { worker.postMessage({id, action, ...fields}, transfer); }
+      catch (error) { pending.delete(id); reject(error); }
+    });
+  }};
+}
+
+function chartDatasetMatch(fingerprint, runs) {
+  if (!runs.length || !fingerprint) return "";
+  if (runs.some(run => run.dataset_fingerprint === fingerprint)) return "Same dataset as your saved analysis.";
+  const date = new Date(runs[0].created).toLocaleDateString(undefined, {day:"numeric", month:"short", year:"numeric"});
+  return "This file differs from the one you analysed on " + date + ".";
+}
+
+function chartDownload(data) {
+  const url = URL.createObjectURL(new Blob([data], {type:"text/csv;charset=utf-8"}));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "de-identified-records.csv";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+let closeChartSession = null;
+
 async function openClinicalAnalyse(p, live, selectedRun) {
+  closeChartSession?.();
   const base = chartBase(p);
-  let state = await api(base);
+  const state = await api(base);
   if (!live()) return;
   if (!state.available) {
-    const locked = p.clinical_design?.versions?.at(-1);
-    content.innerHTML = lcHeader(p, "Collect and analyse chart records", "analyse") + lcPanel("Data collection", '<p>' +
-      escapeHTML(state.reason) + '</p>' + (state.practice_tour ? '<a class="primary" href="#tour">Open the practice tour</a> ' : '') +
-      '<a class="secondary" href="' + lcHref(p.id, locked ? "project" : "design") + '">' + (locked ? 'Return to project' : 'Open Design') + '</a>');
+    content.innerHTML = lcHeader(p, "Collect and analyse chart records", "analyse") + lcPanel("Data collection",
+      '<p>' + escapeHTML(state.reason) + '</p><a class="primary" href="' + lcHref(p.id, "design") + '">Open Design</a>');
     return;
   }
-  content.innerHTML = lcHeader(p, "Collect and analyse chart records", "analyse") + '<p role="status" data-chart-status tabindex="-1"></p>' +
-    '<div data-chart-collection>' + chartCollection(p, state) + '</div><div data-chart-datasets></div><div data-chart-results></div>';
-  const host = content.querySelector("[data-chart-collection]");
-  const datasets = content.querySelector("[data-chart-datasets]");
-  const resultHost = content.querySelector("[data-chart-results]");
+  content.innerHTML = lcHeader(p, "Collect and analyse chart records", "analyse") +
+    '<div class="chart-engine"><p role="status" data-chart-status tabindex="-1"></p>' +
+    '<button type="button" class="secondary" data-chart-restart hidden>Prepare the engine again</button>' +
+    '<button type="button" class="secondary" data-chart-forget>Forget the records in this tab</button></div>' +
+    '<div data-chart-collection>' + chartCollection(p, state) + '</div><div data-chart-results></div><div data-chart-saved></div>';
+  const collection = content.querySelector("[data-chart-collection]");
+  const preview = collection.querySelector("[data-chart-preview]");
+  const controls = collection.querySelector("[data-chart-controls]");
+  const entry = controls.querySelector("[data-chart-entry]");
+  const kind = controls.querySelector("[data-chart-kind]");
+  const attest = controls.querySelector("[data-chart-attest]");
+  const ethics = controls.querySelector("[data-chart-ethics]");
+  const forget = content.querySelector("[data-chart-forget]");
+  const restart = content.querySelector("[data-chart-restart]");
+  const results = content.querySelector("[data-chart-results]");
+  const savedList = content.querySelector("[data-chart-saved]");
   const status = content.querySelector("[data-chart-status]");
-  const previewHost = host.querySelector("[data-chart-preview]");
-  let input, checked, busy = false, inputRevision = 0;
-  function refresh() {
-    const current = state.datasets.filter(item => item.current);
-    datasets.innerHTML = lcPanel("Run the locked analysis", current.length ? '<form data-chart-run>' +
-      '<label>Saved dataset<select name="dataset_id">' + current.map(item => clinicalOption(item.id, chartDatasetName(item))).join("") + '</select></label>' +
-      '<button type="submit" class="primary">Run analysis</button></form>' : '<p>Validate and save a dataset to run the analysis.</p>') +
-      (state.runs.length ? '<details class="panel chart-saved"><summary>Saved analyses</summary><ul class="lc-list">' +
-        state.runs.map(run => '<li><a href="' + lcHref(p.id, 'analyse/' + run.id) + '">' +
-          escapeHTML(chartDatasetName(run)) + '</a></li>').join("") + '</ul></details>' : '');
-    for (const form of host.querySelectorAll("[data-chart-input]")) {
-      const select = form.elements.append_to;
-      const choice = select.value;
-      const parents = current.filter(item => item.data_kind === form.elements.data_kind.value);
-      select.innerHTML = clinicalOption("", "Start a new dataset", "") + parents.map(item => clinicalOption(item.id, chartDatasetName(item), choice)).join("");
-    }
+  let engine = null, proposal = null, ready = false, busy = false, hasInput = false, epoch = 0;
+  const figureURLs = [];
+  const listeners = new AbortController();
+  function permitted() {
+    return kind.value === "synthetic" || (kind.value === "real" && state.observed_allowed && attest.checked);
   }
-  function showResult(result) {
-    resultHost.innerHTML = chartResults(p, result);
-    const headline = content.querySelector("h1");
-    headline.textContent = result.data_kind === "synthetic" ? "Synthetic chart-review results" : "Results from your chart review";
+  function sync() {
+    controls.disabled = !ready || busy;
+    ethics.hidden = kind.value !== "real";
+    entry.disabled = !permitted();
+    preview.inert = busy;
+    results.querySelectorAll("[data-chart-save]").forEach(button => { button.disabled = busy || !permitted(); });
+    forget.disabled = !engine;
   }
-  async function work(control, message, callback) {
-    if (busy || !live()) return;
-    busy = true;
-    control.disabled = true;
+  function clearResults() {
+    proposal = null;
+    results.replaceChildren();
+    for (const url of figureURLs.splice(0)) URL.revokeObjectURL(url);
+  }
+  function forgetRows(message) {
+    epoch++;
+    ready = busy = hasInput = false;
+    engine?.terminate();
+    engine = null;
+    for (const form of collection.querySelectorAll("form")) form.reset();
+    kind.value = "";
+    attest.checked = false;
+    preview.replaceChildren();
+    clearResults();
+    restart.hidden = false;
     status.textContent = message;
-    try { await callback(); }
-    catch (error) { if (live()) { status.textContent = error.message; status.focus(); } }
-    finally { control.disabled = false; busy = false; }
+    sync();
   }
-  async function check(payload, revision = inputRevision) {
-    checked = input = null;
-    previewHost.replaceChildren();
-    const preview = await api(base + "/preview", payload);
-    if (!live()) return;
-    if (revision !== inputRevision) {
-      status.textContent = "Check the edited input again before saving.";
-      return;
+  function leave() {
+    forgetRows("");
+    listeners.abort();
+    closeChartSession = null;
+  }
+  closeChartSession = leave;
+  window.addEventListener("hashchange", leave, {once:true, signal:listeners.signal});
+  window.addEventListener("pagehide", leave, {once:true, signal:listeners.signal});
+
+  async function start() {
+    const current = ++epoch;
+    restart.hidden = true;
+    status.textContent = "Preparing the analysis engine in your browser (first time takes ~15 s)";
+    try {
+      engine = chartWorker(() => {
+        if (live() && current === epoch) forgetRows(chartEngineHelp);
+      });
+      sync();
+      await engine.call("init", {locked:state.locked, salt:state.salt, min_cell:state.min_cell, literature:state.literature || []});
+      if (live() && current === epoch) {
+        ready = true;
+        status.textContent = "The analysis engine is ready in this tab.";
+        sync();
+      }
+    } catch {
+      if (live() && current === epoch) forgetRows(chartEngineHelp);
     }
-    input = payload;
-    checked = preview;
+  }
+  function showRuns() {
+    savedList.innerHTML = state.runs.length ? lcPanel("Saved analyses", '<ul class="lc-list">' +
+      state.runs.map(run => '<li><a href="' + lcHref(p.id, "analyse/" + run.id) + '">' +
+        escapeHTML(chartRunLabel(run)) + '</a></li>').join("") + '</ul>') : '';
+  }
+  function showCheck(review) {
+    hasInput = true;
+    clearResults();
+    preview.innerHTML = chartPreview(review);
+    preview.querySelector("h3").focus();
     status.textContent = "";
-    previewHost.innerHTML = chartPreview(preview);
-    previewHost.querySelector("h3").focus();
   }
-  host.addEventListener("change", event => { if (event.target.name === "data_kind") refresh(); });
-  host.addEventListener("input", event => {
-    if (event.target.closest("[data-chart-input]")) {
-      inputRevision++;
-      if (!checked) return;
-      checked = input = null;
-      previewHost.replaceChildren();
-      status.textContent = "Check the edited input again before saving.";
+  async function work(message, callback) {
+    if (!ready || busy || !live()) return;
+    busy = true;
+    const current = epoch;
+    const active = () => live() && current === epoch;
+    sync();
+    status.textContent = message;
+    try { await callback(active); }
+    catch (error) {
+      if (active()) { status.textContent = error.message; status.focus(); }
+    } finally {
+      if (active()) { busy = false; sync(); }
+    }
+  }
+  async function changeSource() {
+    const nextKind = kind.value;
+    if (hasInput) {
+      forgetRows("");
+      kind.value = nextKind;
+      await start();
+    }
+    attest.checked = false;
+    sync();
+  }
+  kind.addEventListener("change", changeSource);
+  collection.addEventListener("input", event => {
+    const form = event.target.closest("[data-chart-input], [data-chart-fix]");
+    if (!form) return;
+    hasInput = true;
+    clearResults();
+    if (form.dataset.chartInput) preview.replaceChildren();
+  });
+  attest.addEventListener("change", () => {
+    if (!attest.checked && hasInput) {
+      forgetRows("Your attestation was withdrawn. The records in this tab have been cleared.");
+    }
+    sync();
+  });
+  forget.addEventListener("click", () => {
+    forgetRows("The records and exact results in this tab have been cleared.");
+    status.focus();
+  });
+  restart.addEventListener("click", start);
+  collection.addEventListener("click", async event => {
+    if (event.target.closest("[data-chart-demo]")) {
+      if (kind.value !== "synthetic") {
+        kind.value = "synthetic";
+        await changeSource();
+      }
+      await work("Generating synthetic practice records in this tab…", async active => {
+        clearResults();
+        preview.replaceChildren();
+        for (const form of entry.querySelectorAll("form")) form.reset();
+        const review = await engine.call("demo");
+        if (active()) showCheck(review);
+      });
+    }
+    if (event.target.closest("[data-chart-export]")) {
+      const form = event.target.closest("form");
+      if (!permitted() || !form.reportValidity()) return;
+      await work("Preparing your de-identified CSV…", async active => {
+        const data = await engine.call("csv", {acknowledge_warnings:!!form.elements.acknowledge?.checked});
+        if (active()) { chartDownload(data); status.textContent = "Your de-identified CSV is ready to download."; }
+      });
     }
   });
-  host.addEventListener("click", event => {
-    const button = event.target.closest("[data-chart-demo]");
-    if (button) work(button, "Generating demonstration records…", () => check({demo:true, data_kind:"synthetic", fingerprint:state.fingerprint}));
-  });
-  host.addEventListener("submit", event => {
-    const form = event.target;
+  collection.addEventListener("submit", async event => {
     event.preventDefault();
-    const control = event.submitter || form.querySelector("button");
-    if (form.matches("[data-chart-confirm]")) {
-      if (!checked) return;
-      work(control, "Saving the checked records…", async () => {
-        const saved = await api(base + "/confirm", {...input, preview_token:checked.preview_token,
-          acknowledge_warnings:form.elements.acknowledge_warnings?.checked === true});
-        if (!live()) return;
-        checked = input = null;
-        previewHost.replaceChildren();
-        for (const entry of host.querySelectorAll("[data-chart-input]")) entry.reset();
-        state = await api(base);
-        if (!live()) return;
-        refresh();
-        datasets.querySelector('[name="dataset_id"]').value = saved.id;
-        status.textContent = (saved.stamp ? saved.stamp + ' · ' : '') + saved.row_count + " de-identified records saved. Run the locked analysis below.";
-        status.focus();
+    if (!permitted()) return;
+    const form = event.target;
+    if (form.matches("[data-chart-run]")) {
+      await work("Running the locked analysis in your browser…", async active => {
+        clearResults();
+        const run = await engine.call("run", {attested:attest.checked, acknowledge_warnings:!!form.elements.acknowledge?.checked});
+        if (!active()) return;
+        proposal = run.package;
+        const match = chartDatasetMatch(proposal.dataset_fingerprint, state.runs);
+        results.innerHTML = '<section class="panel lc-panel chart-save"><h2 tabindex="-1">Results to save</h2>' +
+          '<p>Counts below ' + escapeHTML(state.min_cell) + ' and related cells are suppressed before saving. Review the figures and tables below.</p>' +
+          (match ? '<p>' + escapeHTML(match) + '</p>' : '') +
+          '<button type="button" class="primary" data-chart-save>Save aggregate results</button></section>' +
+          chartResults(p, run.safe, false) +
+          chartLocalFigures(proposal.figures, figureURLs) +
+          '<details class="panel lc-panel" data-chart-exact><summary>Exact results in this tab</summary>' +
+          '<p>Visible only to you in this tab. Not saved.</p>' + chartResults(p, run.exact, false) + '</details>';
+        results.querySelector("h2").focus();
+        status.textContent = "Analysis complete. Review the results before saving.";
       });
       return;
     }
-    work(control, "Checking the records…", async () => {
-      const revision = inputRevision;
-      const fields = new FormData(form);
-      const payload = {fingerprint:state.fingerprint, data_kind:fields.get("data_kind")};
-      if (fields.get("append_to")) payload.append_to = fields.get("append_to");
-      if (form.dataset.chartInput === "file") {
-        const file = fields.get("file");
-        if (!file?.size || file.size > 8 * 1024 * 1024) throw new Error("Choose a CSV or Excel file up to 8 MB.");
-        payload.filename = "chart-records." + (file.name.toLowerCase().endsWith(".xlsx") ? "xlsx" : "csv");
-        payload.display_filename = fields.get("display_filename");
-        payload.data = await labEncode(file);
-      } else payload.records = [Object.fromEntries(state.schema.fields.map(field => [field.key, fields.get(field.key)]))];
-      await check(payload, revision);
+    const fix = form.matches("[data-chart-fix]");
+    await work("Checking records in this tab…", async active => {
+      clearResults();
+      hasInput = true;
+      if (!fix) preview.replaceChildren();
+      const context = {data_kind:kind.value, attested:attest.checked};
+      let review;
+      if (fix) {
+        review = await engine.call("fix", {row:Number(form.dataset.row), field:form.dataset.field, value:form.elements.value.value});
+      } else if (form.dataset.chartInput === "file") {
+        const file = form.elements.file.files[0];
+        if (!file || !file.size || file.size > 8 * 1024 * 1024 || !/\.(csv|xlsx)$/i.test(file.name)) {
+          throw new Error("Choose a CSV or Excel file up to 8 MB.");
+        }
+        const buffer = await file.arrayBuffer();
+        if (!active()) return;
+        review = await engine.call("file", {...context, format:file.name.toLowerCase().endsWith(".xlsx") ? "xlsx" : "csv", buffer}, [buffer]);
+      } else if (form.dataset.chartInput === "record") {
+        const record = Object.fromEntries(state.schema.fields.map(field => [field.key, form.elements.namedItem(field.key).value]));
+        review = await engine.call("record", {...context, record});
+      } else { return; }
+      if (active()) {
+        form.reset();
+        showCheck(review);
+      }
     });
   });
-  datasets.addEventListener("submit", event => {
-    event.preventDefault();
-    const id = event.target.elements.dataset_id.value;
-    work(event.submitter || event.target.querySelector("button"), "Running the locked analysis…", async () => {
-      const result = await api(base + "/run", {dataset_id:id, fingerprint:state.fingerprint});
-      if (!live()) return;
-      state = await api(base);
-      if (!live()) return;
-      refresh();
-      showResult(result);
-      if (result.data_kind === "real") stampStageDone("analyse");
-      status.textContent = "Analysis saved. Open the figures or continue to Write.";
-      content.querySelector("h1").scrollIntoView({block:"start"});
-      status.focus({preventScroll:true});
+  results.addEventListener("click", event => {
+    if (!event.target.closest("[data-chart-save]") || !proposal || !permitted()) return;
+    work("Saving the protected aggregate results…", async active => {
+      const saved = await api(base + "/results", {package:proposal, attested:kind.value === "real" && attest.checked});
+      if (!active()) return;
+      proposal = null;
+      state.runs = [saved, ...state.runs.filter(run => run.id !== saved.id)];
+      showRuns();
+      const exact = results.querySelector("[data-chart-exact]");
+      clearResults();
+      results.innerHTML = '<h2 tabindex="-1">Saved results</h2>' + chartResults(p, saved);
+      if (exact) results.append(exact);
+      if (saved.data_kind === "real") stampStageDone("analyse");
+      status.textContent = "Aggregate results saved. You can open Write or forget the records in this tab.";
+      results.querySelector("h2").focus();
     });
   });
-  refresh();
-  const latest = selectedRun || state.runs[0]?.id;
-  if (latest) {
-    const result = await api(base + "/result/" + encodeURIComponent(latest));
-    if (live()) showResult(result);
+  showRuns();
+  start();
+  if (selectedRun || state.runs.length) {
+    const current = epoch;
+    const saved = await api(base + "/result/" + encodeURIComponent(selectedRun || state.runs[0].id));
+    if (live() && current === epoch && !hasInput) results.innerHTML = '<h2>Saved results</h2>' + chartResults(p, saved);
   }
 }

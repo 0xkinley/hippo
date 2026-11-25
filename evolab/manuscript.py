@@ -123,7 +123,8 @@ def _analysis(store, project, choice):
         digest, result = clinical_workflow.manuscript_result(store, project, choice)
         source = result.get("source", {})
         if (result.get("data_kind") != choice["data_kind"] or source.get("data_kind") != choice["data_kind"] or
-                source.get("dataset_id") != choice["dataset_id"] or source.get("design_fingerprint") != choice["fingerprint"]):
+                source.get("dataset_fingerprint") != choice["dataset_fingerprint"] or
+                source.get("design_fingerprint") != choice["fingerprint"]):
             raise ValueError("Choose a verified aggregate analysis from this project's locked chart-review protocol.")
         return digest, {**result, "study_type": study_types.CLINICAL}
     path = lab_workflow._path(store, project, choice["data_kind"], "runs", choice["id"])
@@ -345,14 +346,17 @@ def generate(store, project, payload):
             translation = {**translation, "outcomes": [
                 {**item, "evidence": [entry for entry in item["evidence"] if entry.get("id") in records]}
                 for item in translation["outcomes"]]}
-        details, software = ({} if clinical else _housing(store)), _software()
+        details = {} if clinical else _housing(store)
         if clinical:
+            from . import clinical_assets
+            software = clinical_assets.software(result["source"]["code_version"])
             paragraphs = clinical_manuscript.draft_text(version, result, records, rows, versions, software)
             title, figures, outlines = project["question"], clinical_manuscript.figure_plan(result), clinical_manuscript.OUTLINES
             review_verdict, publication_note = clinical_manuscript.publication_review(version, result)
             reporting = {"reporting_checklist": "STROBE", "strobe": clinical_manuscript.checklist(version, result),
                          "local_ai_available": False, "remote_release_available": False, "publication_note": publication_note}
         else:
+            software = _software()
             paragraphs = text.draft_text(version, result, records, rows, translation, versions, software, details)
             title, figures, outlines = version["design"]["title"], text.figure_plan(result), OUTLINES
             reporting = {"arrive": version["design"].get("arrive", [])}
@@ -437,6 +441,9 @@ def save(store, project, payload):
                         values[values.index(old_text)] = new_text
                     else:
                         values.append(new_text)
+        if (section["id"] == "methods" and draft.get("study_type") == study_types.CLINICAL
+                and (receipt := clinical_manuscript.attestation_paragraph(analysis)) and receipt not in values):
+            values.append(receipt)
         if edited and values != original:
             _archive(section)
             section.update(paragraphs=_replace_paragraphs(section, values), status="draft")

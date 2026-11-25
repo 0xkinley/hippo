@@ -69,6 +69,20 @@ class DashboardProtectionTests(unittest.TestCase):
                 self.assertEqual(headers["Cross-Origin-Opener-Policy"], "same-origin")
                 self.assertEqual(headers["Cache-Control"], "no-store")
 
+    def test_clinical_runtime_has_versioned_cache_and_private_state_uses_no_store(self):
+        base = "/" + server.PYODIDE_BASE
+        for path, mime in [("/manifest.json", "application/json"), ("/pyodide.asm.wasm", "application/wasm"),
+                           ("/clinical-stdlib.zip.gz", "application/zip")]:
+            status, headers, _, _ = self.request(base + path)
+            self.assertEqual(status, 200)
+            self.assertEqual(headers["Content-Type"], mime)
+            self.assertIn("immutable", headers["Cache-Control"])
+            if path.endswith(".gz"):
+                self.assertEqual(headers["Content-Encoding"], "gzip")
+        for path in ("/clinical-worker.js", "/py/manifest.json", "/py/evolab_clinical.zip", base + "/../private"):
+            _, headers, _, _ = self.request(path)
+            self.assertEqual(headers["Cache-Control"], "no-store")
+
     def test_api_errors_and_access_logs_omit_private_values(self):
         secret = "CANARY-private-file-name"
         for exception, code in [(RuntimeError, 500), (ValueError, 400), (TypeError, 400)]:
@@ -137,7 +151,8 @@ class DashboardProtectionTests(unittest.TestCase):
                     self.assertNotRegex(attrs[key], r"(?:https?:)?//")
         external = r"(?:https?:)?//"
         for asset in server.UI.rglob("*"):
-            if asset.suffix not in {".js", ".css", ".html"}:
+            # Upstream distribution files are byte-verified separately and exercised under CSP in Chrome.
+            if "vendor" in asset.relative_to(server.UI).parts or asset.suffix not in {".js", ".css", ".html"}:
                 continue
             with self.subTest(asset=asset.name):
                 source = asset.read_text()

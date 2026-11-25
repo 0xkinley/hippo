@@ -10,8 +10,9 @@ function privacyView(state, project) {
     (Number.isFinite(state.storage_limit) ? " of " + escapeHTML(formatStorageSize(state.storage_limit)) : "") + '.</p>' : "";
   const information = lcPanel("Where your research is stored",
     '<p>' + (state.hosted ?
-      "Projects, drafts, and feedback are stored on the server in your own workspace. The hosted pilot uses demo and public data." :
+      "Projects, drafts, and feedback are stored on the server in your own workspace." :
       "Projects, drafts, and feedback are stored in the EvoLab workspace on this computer.") + '</p>' +
+    '<p>Clinical records and exact results stay in the open browser tab. Saving sends only a disclosure-controlled result package. Keep your own file to re-run the analysis.</p>' +
     '<p>When you request AI help, Evo can share relevant research text, public sources and eligible summary results. ' +
     'Lab and patient rows are excluded. Open “What Evo shared with AI” in a project to review its requests.</p>' +
     usage);

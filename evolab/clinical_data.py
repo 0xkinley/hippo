@@ -1,30 +1,21 @@
-"""Review chart records in memory and persist only the structured, de-identified values."""
+"""Validate, de-identify and parse clinical records entirely in memory."""
 
-import base64
-import binascii
 import csv
-import hashlib
-import hmac
 import io
 import math
 import random
 import re
-import secrets
 from collections import Counter
 from datetime import date, timedelta
 
-from . import clinical_design, clinical_schema, experiment_design, lab_data, lifecycle
+from . import clinical_protocol, clinical_schema, spreadsheet
 from .spreadsheet import csv_cell, literal_cell
-from .storage import file_lock, read_json, utc_now, write_json
 
 
 DEMO_STAMP = "SYNTHETIC – chart-review demonstration"
 DATA_KINDS = ("real", "synthetic")
-DATASET_ID = re.compile(r"[0-9a-f]{24}")
 MAX_ISSUES = 250
 MAX_PATIENTS = 25_000
-PARSER_VERSION = 1
-_PREVIEW_KEY = secrets.token_bytes(32)
 _BINARY = {"0": 0, "no": 0, "false": 0, "1": 1, "yes": 1, "true": 1}
 _AGE_LABEL = r"\b(?:age|aged|ages)\b\s*(?:at\s+index\s*)?(?:range\s*|is\s+)?(?:\(years\)\s*)?:?\s*"
 _AGE_VALUE = r"[0-9]{1,3}(?![0-9]|\.[0-9])"
@@ -41,59 +32,6 @@ _AGE_BOUNDS = re.compile(
     rf"(?:{_AGE_LABEL})?(?P<upper><=|≤|<)\s*(?P<last>{_AGE_VALUE}){_YEAR_AGE}",
     re.IGNORECASE,
 )
-
-
-def _directory(store, project):
-    return lifecycle.project_dir(store, project["id"]) / "clinical-data"
-
-
-def _metadata(dataset):
-    result = {key: dataset[key] for key in (
-        "id", "fingerprint", "protocol_version", "data_kind", "row_count", "source", "created", "parent_id", "stamp", "flow",
-    )}
-    result["filename"] = dataset.get("filename")
-    return result
-
-
-def _verified_dataset(path, dataset_id):
-    if not path.is_file():
-        raise ValueError("Choose a saved chart-review dataset.")
-    try:
-        dataset = read_json(path)
-        seal = experiment_design._hash({key: val for key, val in dataset.items() if key != "seal"})
-        if dataset["seal"] != seal or dataset["id"] != dataset_id or dataset["row_count"] != len(dataset["rows"]):
-            raise ValueError()
-        return dataset
-    except (AttributeError, KeyError, TypeError, ValueError) as error:
-        raise ValueError("A saved chart-review dataset failed its fingerprint check.") from error
-
-
-def load_dataset(store, project, dataset_id, *, current=True):
-    """Open a sealed snapshot for local statistical analysis. Routes should return only metadata."""
-    version = clinical_design.locked_version(project)
-    if not isinstance(dataset_id, str) or not DATASET_ID.fullmatch(dataset_id):
-        raise ValueError("Choose a saved chart-review dataset.")
-    dataset = _verified_dataset(_directory(store, project) / f"{dataset_id}.json", dataset_id)
-    if current and dataset["fingerprint"] != version["fingerprint"]:
-        raise ValueError("This dataset uses an earlier protocol. Validate records against the currently locked protocol.")
-    return dataset
-
-
-def state(store, project):
-    if not clinical_design._verified(project)["versions"]:
-        return {"available": False, "reason": "Lock the chart-review protocol in Design before collecting records.",
-                "fingerprint": None, "protocol_version": None, "schema": None, "datasets": []}
-    version = clinical_design.locked_version(project)
-    datasets = []
-    for path in _directory(store, project).glob("*.json"):
-        if not DATASET_ID.fullmatch(path.stem):
-            continue
-        metadata = _metadata(_verified_dataset(path, path.stem))
-        metadata["current"] = metadata["fingerprint"] == version["fingerprint"]
-        datasets.append(metadata)
-    datasets.sort(key=lambda item: (item["created"], item["id"]), reverse=True)
-    return {"available": True, "reason": "", "fingerprint": version["fingerprint"], "protocol_version": version["version"],
-            "schema": clinical_schema.describe(version), "datasets": datasets}
 
 
 def _codebook(schema):
@@ -140,9 +78,8 @@ def _workbook(columns, codebook):
     return stream.getvalue()
 
 
-def template(store, project, format):
+def template(version, format, question=""):
     """Export a blank form, its codebook or the questions for an independently configured form."""
-    version = clinical_design.locked_version(project)
     schema = clinical_schema.describe(version)
     name = f"chart-review-v{schema['protocol_version']}"
     columns = [field["key"] for field in schema["fields"]]
@@ -154,7 +91,7 @@ def template(store, project, format):
         return f"{name}-codebook.csv", "text/csv; charset=utf-8", _csv(_codebook(schema))
     if format == "forms":
         notes = ["Google Forms question layout", "Use the locked definitions in Design and the field codes below as question titles.",
-                 "Use demo data in Google Forms through this workflow. Use EvoLab's local form or spreadsheet for patient data.",
+                 "Use demo data in Google Forms through this workflow. Use the EvoLab browser form or a hospital-managed spreadsheet for patient data.",
                  "Export Form responses as CSV or XLSX. EvoLab ignores columns outside the locked case form.", ""]
         for key, label, kind, required, unit, low, high, choices, instructions in list(_codebook(schema))[1:]:
             parts = [label, f"{kind}; required: {required.lower()}", instructions]
@@ -170,64 +107,52 @@ def template(store, project, format):
         protocol = version["protocol"]
         titles = {"protocol": "Locked chart-review protocol", "chart-pull": "Chart-pull checklist",
                   "ethics": "DRAFT · Ethics review application"}
-        fields = clinical_design.FIELDS if format == "protocol" else (
+        fields = clinical_protocol.FIELDS if format == "protocol" else (
             ("inclusion", "exclusion", "study_start", "study_end", "exposure", "comparison", "outcome", "outcome_window")
             if format == "chart-pull" else ("inclusion", "study_start", "study_end", "exposure", "outcome", "ethics_status",
-                                            "ethics_approval", "consent_status", "consent_waiver"))
-        lines = [titles[format], project["question"], f"Version {version['version']} · {version['fingerprint']}", ""]
+                                            "ethics_committee", "ethics_approval", "ethics_date", "consent_status", "consent_waiver"))
+        lines = [titles[format], question, f"Version {version['version']} · {version['fingerprint']}", ""]
         if format == "chart-pull":
             lines += ["Check eligibility and deduplicate the chart pull. Record counts before import.",
                       "Use one record per patient and the locked case form. Reconcile dates and missing fields locally.", ""]
         if format == "ethics":
             lines += ["For investigator review. Requires approval before use as an application.",
                       "Complete the data access, retention, security and institutional requirements locally.", ""]
-        lines += [f"{clinical_design.FIELDS[field]}\n{protocol[field] or 'To be documented'}\n" for field in fields]
+        lines += [f"{clinical_protocol.FIELDS[field]}\n{protocol.get(field) or 'To be documented'}\n" for field in fields]
         return f"{name}-{format}.txt", "text/plain; charset=utf-8", ("\n".join(lines) + "\n").encode()
     raise ValueError("Choose the CSV, Excel, codebook or Google Forms layout.")
 
 
-def _file_records(payload):
-    filename, data = payload.get("filename"), payload.get("data")
-    if not isinstance(filename, str) or not filename.lower().endswith((".csv", ".xlsx")):
-        raise ValueError("Select a CSV or .xlsx file. Export old Excel files to one of those formats first.")
-    if not isinstance(data, str) or len(data) > (lab_data.MAX_BYTES + 2) // 3 * 4:
-        raise ValueError("Choose a chart file under 8 MB.")
+def file_records(contents, format):
+    if format not in ("csv", "xlsx") or not isinstance(contents, bytes) or not 0 < len(contents) <= spreadsheet.MAX_BYTES:
+        raise ValueError("Choose a CSV or Excel file up to 8 MB.")
     try:
-        contents = base64.b64decode(data, validate=True)
-    except (binascii.Error, ValueError) as error:
-        raise ValueError("The file could not be decoded. Choose it again.") from error
-    if len(contents) > lab_data.MAX_BYTES:
-        raise ValueError("Choose a chart file under 8 MB.")
-    try:
-        if filename.lower().endswith(".csv"):
-            headings, rows = lab_data._csv_table(contents)
+        if format == "csv":
+            headings, rows = spreadsheet._csv_table(contents)
         else:
-            headings, rows, _, _ = lab_data._excel_table(contents, None)
+            headings, rows, _, _ = spreadsheet._excel_table(contents, None)
     except (csv.Error, OverflowError, IndexError) as error:
         raise ValueError("The chart file could not be parsed. Export a clean CSV or .xlsx file.") from error
-    return [(line, dict(zip(headings, cells))) for line, cells in rows], "file"
+    if len(rows) > MAX_PATIENTS:
+        raise ValueError(f"Use at most {MAX_PATIENTS:,} chart records per dataset.")
+    return [(number, dict(zip(headings, cells))) for number, cells in rows]
 
 
-def _form_records(raw):
-    if not isinstance(raw, list) or not 1 <= len(raw) <= MAX_PATIENTS:
-        raise ValueError(f"Enter between 1 and {MAX_PATIENTS:,} chart records.")
-    if any(not isinstance(row, dict) or len(row) > lab_data.MAX_COLUMNS for row in raw):
-        raise ValueError("Each chart record must use the fields in the case form.")
-    return list(enumerate(raw, 1)), "form"
-
-
-def _synthetic(schema):
+def _synthetic(schema, inclusion):
     generator = random.Random(42251)
     start = date.fromisoformat(schema["study_period"]["start"])
-    period = (date.fromisoformat(schema["study_period"]["end"]) - start).days
+    end = date.fromisoformat(schema["study_period"]["end"])
+    period = (end - start).days
+    ages = _inclusion_age_range(inclusion) or (18, 98)
     records = []
     for i in range(200):
         group = "exposed" if i < 100 else "comparison"
         event = int(generator.random() < (0.35 if group == "exposed" else 0.25))
-        index = start + timedelta(days=min(generator.randrange(120), period))
-        followup = index + timedelta(days=min(generator.randint(7, 180), (date.max - index).days))
+        index = start + timedelta(days=generator.randrange(min(120, period + 1)))
+        available = (end - index).days
+        followup = index + timedelta(days=generator.randint(min(7, available), min(180, available)))
         outcome = index + timedelta(days=generator.randint(0, (followup - index).days)) if event else None
-        row = {"record_code": f"demo-{i + 1}", "group": group, "outcome_event": event, "age": generator.randint(18, 98),
+        row = {"record_code": None, "group": group, "outcome_event": event, "age": generator.randint(*ages),
                "index_date": index.isoformat(), "followup_date": followup.isoformat(),
                "event_date": outcome.isoformat() if outcome else None}
         for field in schema["fields"]:
@@ -241,21 +166,9 @@ def _synthetic(schema):
                 high = high if high is not None else max(low + 10, 100)
                 value = generator.randint(math.ceil(low), math.floor(high)) if field["type"] == "integer" else generator.uniform(low, high)
             row[field["key"]] = value
+        del row["record_code"]
         records.append(row)
-    return list(enumerate(records, 1)), "demo"
-
-
-def _input(payload, schema):
-    sources = ["records" in payload, "filename" in payload or "data" in payload, "demo" in payload]
-    if sum(sources) != 1:
-        raise ValueError("Choose one input: the case form, a file, or the synthetic demonstration.")
-    if sources[0]:
-        return _form_records(payload["records"])
-    if sources[1]:
-        return _file_records(payload)
-    if payload["demo"] is not True or payload.get("data_kind") != "synthetic" or payload.get("append_to"):
-        raise ValueError("The demonstration creates a separate labelled synthetic dataset.")
-    return _synthetic(schema)
+    return list(enumerate(records, 1))
 
 
 def _lookup(schema):
@@ -387,6 +300,7 @@ def _validate(records, schema, prior, protocol):
     issues, codes, dropped, missing, rows = {"error": [], "warning": []}, {}, set(), Counter(), []
     duplicates, counts = 0, Counter()
     seen = {tuple(sorted(row.items())) for row in prior}
+    header_fields = {}
     for number, record in records:
         before = counts["error"]
 
@@ -397,7 +311,9 @@ def _validate(records, schema, prior, protocol):
 
         mapped, values = {}, {}
         for key, value in record.items():
-            field = lookup.get(clinical_schema.header_key(key))
+            if key not in header_fields:
+                header_fields[key] = lookup.get(clinical_schema.header_key(key))
+            field = header_fields[key]
             if not field:
                 dropped.add(key)
                 continue
@@ -409,7 +325,7 @@ def _validate(records, schema, prior, protocol):
             key = field["key"]
             value = mapped.get(key)
             values[key] = None
-            if value is None or isinstance(value, str) and value.casefold() in lab_data.MISSING:
+            if value is None or isinstance(value, str) and value.casefold() in spreadsheet.MISSING:
                 if field["required"]:
                     issue(key, "missing", f"Enter {field['label'].lower()}.")
                 elif field["role"] != "temporary":
@@ -447,76 +363,3 @@ def _validate(records, schema, prior, protocol):
         seen.add(signature)
         rows.append(row)
     return rows, (issues["error"] + issues["warning"])[:MAX_ISSUES], counts, len(dropped), dict(missing), duplicates
-
-
-def _prepare(store, project, payload):
-    version = clinical_design.locked_version(project)
-    if payload.get("fingerprint") != version["fingerprint"]:
-        raise ValueError("The locked protocol changed. Reopen the case form before validating records.")
-    kind = payload.get("data_kind")
-    if kind not in DATA_KINDS:
-        raise ValueError("Choose whether these are real chart records or synthetic demo data.")
-    schema = clinical_schema.describe(version)
-    raw, source = _input(payload, schema)
-    parent_id = payload.get("append_to")
-    prior = []
-    if parent_id is not None:
-        parent = load_dataset(store, project, parent_id)
-        if parent["data_kind"] != kind:
-            raise ValueError("Real and synthetic records must be saved in separate datasets.")
-        prior = parent["rows"]
-    if len(raw) + len(prior) > MAX_PATIENTS:
-        raise ValueError(f"Use at most {MAX_PATIENTS:,} chart records per dataset.")
-    rows, issues, counts, dropped, missing, duplicates = _validate(raw, schema, prior, version["protocol"])
-    notices = [f"EvoLab will discard {dropped} column{'s' if dropped != 1 else ''} outside the locked form."] if dropped else []
-    chosen = {"project": project["id"], "fingerprint": version["fingerprint"], "data_kind": kind,
-              "source": source, "flow": {"submitted": len(raw) + len(prior), "included": len(rows) + len(prior),
-                                          "excluded": len(raw) - len(rows), "duplicates": duplicates},
-              "parent_id": parent_id, "rows": [*prior, *rows], "parser_version": PARSER_VERSION}
-    if source == "file":
-        filename = lifecycle.text_field(payload.get("display_filename", ""), "Saved filename", 160)
-        if any(mark in filename for mark in ("/", "\\")):
-            raise ValueError("Enter a filename without a folder path.")
-        if filename:
-            chosen["filename"] = filename
-    # The token is transient and keyed. It binds the exact input and parent without persisting a digest of identifiers.
-    preview_hash = experiment_design._hash({**chosen, "raw": raw, "file": payload.get("data"), "upload_filename": payload.get("filename")})
-    token = hmac.new(_PREVIEW_KEY, preview_hash.encode(), hashlib.sha256).hexdigest()
-    review = {"fingerprint": version["fingerprint"], "data_kind": kind, "row_count": len(rows),
-              "total_row_count": len(rows) + len(prior), "issues": issues,
-              "issue_count": sum(counts.values()), "error_count": counts["error"], "warning_count": counts["warning"],
-              "can_save": bool(rows) and not counts["error"], "warnings_require_ack": bool(counts["warning"]),
-              "preview_token": token, "notices": notices, "missing": missing, "dropped_columns": dropped,
-              "age_90_plus": sum(row["age_90_plus"] is True for row in rows), "source": source,
-              "stamp": DEMO_STAMP if kind == "synthetic" else ""}
-    return review, chosen, schema
-
-
-def preview(store, project, payload):
-    """Return a fix list and anonymization counts without writing records or returning values."""
-    return _prepare(store, project, payload)[0]
-
-
-def confirm(store, project_id, payload):
-    """Require a matching completed preview and write a new sealed de-identified snapshot."""
-    folder = lifecycle.project_dir(store, project_id)
-    with file_lock(folder / "project.lock", blocking=True):
-        project = lifecycle.load(store, project_id)
-        review, snapshot, schema = _prepare(store, project, payload)
-        token = payload.get("preview_token")
-        if not isinstance(token, str) or not hmac.compare_digest(token, review["preview_token"]):
-            raise ValueError("Validate this exact input again before saving it.")
-        if not review["can_save"]:
-            raise ValueError("Fix the listed validation errors before saving.")
-        if review["warnings_require_ack"] and payload.get("acknowledge_warnings") is not True:
-            if review["warning_count"] == snapshot["flow"]["duplicates"]:
-                raise ValueError("Check the possible duplicate rows and confirm that they are different people.")
-            raise ValueError("Review and acknowledge the validation warnings before saving.")
-        identifier = experiment_design._hash(snapshot)[:24]
-        path = _directory(store, project) / f"{identifier}.json"
-        if path.exists():
-            return _metadata(_verified_dataset(path, identifier))
-        dataset = {**snapshot, "schema": schema, "id": identifier, "row_count": len(snapshot["rows"]),
-                   "protocol_version": schema["protocol_version"], "stamp": review["stamp"], "created": utc_now()}
-        write_json(path, {**dataset, "seal": experiment_design._hash(dataset)})
-        return _metadata(dataset)

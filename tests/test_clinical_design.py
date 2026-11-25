@@ -116,7 +116,7 @@ class ClinicalDesignTests(unittest.TestCase):
             ({"study_start": "2022-02-29"}, "valid date"),
             ({"study_end": "20231231"}, "year-month-day"),
             ({"outcome_window": ""}, "measurement window"),
-            ({"ethics_status": "approved"}, "Approval or exemption reference"),
+            ({"ethics_status": "approved"}, "Approval or waiver reference"),
             ({"consent_status": "waived"}, "Consent waiver reference"),
             ({"consent_status": "unknown"}, "consent status"),
             ({"patient_rows": []}, "protocol fields"),
@@ -136,6 +136,25 @@ class ClinicalDesignTests(unittest.TestCase):
                       question_fingerprint=draft["question_fingerprint"])
         self.assertEqual(self.current()["versions"], [])
         self.assertIn("draft", self.current()["notice"])
+
+    def test_only_complete_dated_approval_or_waiver_enables_observed_records(self):
+        self.confirm_question()
+        for status, committee in (("approved", "Example Review Committee"), ("waiver", "")):
+            protocol = {**PROTOCOL, "ethics_status": status, "ethics_committee": committee,
+                        "ethics_date": "2025-01-09", "ethics_approval": "TEST-007"}
+            with self.subTest(status=status):
+                self.assertTrue(clinical_design.observed_allowed({"protocol": protocol}))
+                for key in ("ethics_date", "ethics_approval", *(["ethics_committee"] if committee else [])):
+                    self.assertFalse(clinical_design.observed_allowed({"protocol": {**protocol, key: ""}}))
+                for date in ("2099-03-26", "2024-02-31", "20250109"):
+                    self.assertFalse(clinical_design.observed_allowed({"protocol": {**protocol, "ethics_date": date}}))
+                for old_status in ("exempt", "pending", ""):
+                    self.assertFalse(clinical_design.observed_allowed({"protocol": {**protocol, "ethics_status": old_status}}))
+        saved = self.save(protocol, 0, locking=True)["versions"][0]
+        self.assertTrue(clinical_design.observed_allowed(saved))
+        pending = self.save(PROTOCOL, 1, locking=True, reason="Approval changed.")["versions"][-1]
+        self.assertFalse(clinical_design.observed_allowed(pending))
+        self.assertTrue(clinical_design.observed_allowed(saved))
 
     def test_amendments_preserve_versions_and_reject_stale_edits(self):
         self.confirm_question()

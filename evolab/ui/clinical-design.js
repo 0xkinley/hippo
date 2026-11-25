@@ -23,13 +23,15 @@ const clinicalProtocolSections = [
   ]},
   {title:"Ethics and consent", fields:[
     ["ethics_status", "Ethics review status", "", "select"],
-    ["ethics_approval", "Ethics or IRB reference", "Record the approval or exemption reference if available.", "text"],
+    ["ethics_committee", "Reviewing ethics committee", "Required for approved studies.", "text"],
+    ["ethics_approval", "Approval or waiver reference", "", "text"],
+    ["ethics_date", "Approval or waiver date", "Enter the date the committee issued its decision.", "date"],
     ["consent_status", "Consent status", "", "select"],
     ["consent_waiver", "Consent and waiver details", "Record the waiver reference or how consent will be handled."],
   ]},
 ];
 const clinicalProtocolChoices = {
-  ethics_status:{pending:"Pending", approved:"Approved", exempt:"Exempt"},
+  ethics_status:{pending:"Pending", approved:"Approved", waiver:"Waiver granted", exempt:"Earlier exemption (synthetic practice only)"},
   consent_status:{pending:"Pending", waived:"Waiver granted", required:"Consent required", not_applicable:"Not applicable"},
 };
 const clinicalRequiredFields = new Set(["inclusion", "exclusion", "study_start", "study_end", "exposure", "comparison",
@@ -46,7 +48,8 @@ function clinicalField([key, label, help, kind, limit = 1200], values) {
   let field;
   if (kind === "select") {
     field = '<select' + name + '>' + clinicalOption("", "Choose a status", value) +
-      Object.entries(clinicalProtocolChoices[key]).map(([id, text]) => clinicalOption(id, text, value)).join("") + '</select>';
+      Object.entries(clinicalProtocolChoices[key]).filter(([id]) => id !== "exempt" || value === "exempt")
+        .map(([id, text]) => clinicalOption(id, text, value)).join("") + '</select>';
   } else if (kind) {
     field = '<input type="' + kind + '"' + name + (kind === "text" ? ' maxlength="' + limit + '"' : '') +
       ' value="' + escapeHTML(value) + '">';
@@ -432,7 +435,10 @@ async function openClinicalDesign(p, live) {
       render("Amendment opened. Give a reason before saving changes.");
     } else if (button.hasAttribute("data-cd-lock")) {
       const form = button.form;
-      form.elements.ethics_approval.required = ["approved", "exempt"].includes(form.elements.ethics_status.value);
+      const ethics = form.elements.ethics_status.value;
+      form.elements.ethics_approval.required = ["approved", "waiver", "exempt"].includes(ethics);
+      form.elements.ethics_committee.required = ethics === "approved";
+      form.elements.ethics_date.required = ["approved", "waiver"].includes(ethics);
       form.elements.consent_waiver.required = form.elements.consent_status.value === "waived";
       if (form.reportValidity()) dialog.showModal();
     }

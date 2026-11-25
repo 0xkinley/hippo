@@ -147,8 +147,8 @@ class HostingTests(unittest.TestCase):
         self.deny("POST", "/api/research/upload/study.csv", status=403)
         self.deny("POST", "/api/datasets/icu/train.csv", status=403)
         self.deny("POST", "/api/research-projects/" + "a" * 12 + "/analyse/confirm", status=403)
-        for action in ("preview", "confirm", "%70review", "%63onfirm"):
-            self.deny("POST", "/api/research-projects/" + "a" * 12 + "/clinical/" + action, status=403)
+        for action in ("preview", "confirm", "run", "%70review", "%63onfirm"):
+            self.deny("POST", "/api/research-projects/" + "a" * 12 + "/clinical/" + action, status=410)
         for _ in range(2):
             with self.request("POST", "/api/research/fetch"):
                 pass

@@ -1,34 +1,16 @@
 """Editable chart-review protocols and immutable planning snapshots."""
 
-from datetime import date
+from datetime import datetime, timezone
 
 from . import clinical_power, clinical_schema, experiment_design, lifecycle, study_types
+from .clinical_protocol import FIELDS, GROUP_LABEL_FIELDS, _dated, observed_allowed
 from .storage import file_lock, utc_now, write_json
 
 
 GROUP_LABEL_LIMIT = 40
-GROUP_LABEL_FIELDS = {"exposed_label": "Exposure group label", "comparison_label": "Comparison group label"}
-FIELDS = {
-    "inclusion": "Inclusion criteria",
-    "exclusion": "Exclusion criteria",
-    "study_start": "Study start",
-    "study_end": "Study end",
-    "exposure": "Exposure definition",
-    "comparison": "Comparison group",
-    **GROUP_LABEL_FIELDS,
-    "outcome": "Primary outcome definition",
-    "outcome_window": "Outcome measurement window",
-    "confounders": "Confounders",
-    "primary_analysis": "Primary analysis",
-    "secondary_analyses": "Secondary analyses",
-    "missing_data": "Missing-data plan",
-    "ethics_status": "Ethics status",
-    "ethics_approval": "Approval or exemption reference",
-    "consent_status": "Consent status",
-    "consent_waiver": "Consent waiver reference or details",
-}
-CORE_FIELDS = tuple(name for name in FIELDS if name not in {"secondary_analyses", "ethics_approval", "consent_waiver", *GROUP_LABEL_FIELDS})
-ETHICS = ("", "pending", "approved", "exempt")
+CORE_FIELDS = tuple(name for name in FIELDS if name not in {"secondary_analyses", "ethics_approval", "ethics_committee",
+                                                         "ethics_date", "consent_waiver", *GROUP_LABEL_FIELDS})
+ETHICS = ("", "pending", "approved", "waiver", "exempt")
 CONSENT = ("", "pending", "waived", "required", "not_applicable")
 PREFILL_FIELDS = {"inclusion": "population", "exposure": "exposure", "comparison": "comparison",
                   "outcome": "outcomes", "outcome_window": "time_frame"}
@@ -118,16 +100,6 @@ def locked_version(project):
     return versions[-1]
 
 
-def _dated(value, label):
-    try:
-        parsed = date.fromisoformat(value)
-    except ValueError as error:
-        raise ValueError(f"Enter {label.lower()} as a valid date.") from error
-    if parsed.isoformat() != value:
-        raise ValueError(f"Enter {label.lower()} in year-month-day format.")
-    return parsed
-
-
 def _protocol(raw, locking, label_defaults):
     if not isinstance(raw, dict) or set(raw) - FIELDS.keys():
         raise ValueError("Provide the chart-review protocol fields.")
@@ -140,6 +112,9 @@ def _protocol(raw, locking, label_defaults):
             continue
         value = raw.get(key, "")
         lifecycle.text_field(value, label, 1200)
+        # Preserve the shape of earlier pending protocols and their fingerprints.
+        if key in {"ethics_date", "ethics_committee"} and not value.strip():
+            continue
         protocol[key] = value.strip().replace("\r\n", "\n").replace("\r", "\n")
     if protocol["ethics_status"] not in ETHICS:
         raise ValueError("Choose the protocol's ethics status.")
@@ -149,10 +124,16 @@ def _protocol(raw, locking, label_defaults):
     end = _dated(protocol["study_end"], FIELDS["study_end"]) if protocol["study_end"] else None
     if start and end and end < start:
         raise ValueError("The study end must be on or after the study start.")
+    if protocol.get("ethics_date") and _dated(protocol["ethics_date"], FIELDS["ethics_date"]) > datetime.now(timezone.utc).date():
+        raise ValueError("The approval or waiver date cannot be in the future.")
     if locking:
         missing = [FIELDS[name] for name in CORE_FIELDS if not protocol[name]]
-        if protocol["ethics_status"] in {"approved", "exempt"} and not protocol["ethics_approval"]:
+        if protocol["ethics_status"] in {"approved", "waiver", "exempt"} and not protocol["ethics_approval"]:
             missing.append(FIELDS["ethics_approval"])
+        if protocol["ethics_status"] == "approved" and not protocol.get("ethics_committee"):
+            missing.append(FIELDS["ethics_committee"])
+        if protocol["ethics_status"] in {"approved", "waiver"} and not protocol.get("ethics_date"):
+            missing.append(FIELDS["ethics_date"])
         if protocol["consent_status"] == "waived" and not protocol["consent_waiver"]:
             missing.append(FIELDS["consent_waiver"])
         if missing:

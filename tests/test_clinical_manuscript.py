@@ -4,8 +4,9 @@ import unittest
 from unittest.mock import Mock
 from zipfile import ZipFile
 
-from evolab import clinical_data, clinical_design, clinical_figures, clinical_workflow, lifecycle, manuscript, manuscript_text, paper_export
+from evolab import clinical_design, clinical_figures, clinical_workflow, lifecycle, manuscript, manuscript_text, paper_export
 from evolab.storage import Store, read_json, write_json
+from clinical_fixtures import APPROVED, reference
 from test_clinical_design import PROTOCOL
 from test_manuscript import section
 
@@ -31,24 +32,11 @@ class ClinicalManuscriptTests(unittest.TestCase):
         }, locking=True)["versions"][-1]
 
     def run_draft(self, version, observed=False):
-        if observed:
-            # Made-up rows exercise the local observed-data path in this isolated test.
-            schema = clinical_data.state(self.store, self.current())["schema"]
-            records = [{"record_code": f"private-fixture-code-{group}-{i}",
-                        "group": schema["group_labels"][group] if i % 2 else schema["group_definitions"][group],
-                        "outcome_event": int(i < events), "age": 27 + i, "index_date": "2022-02-11",
-                        "patient_name": "private fixture patient marker"}
-                       for group, events in (("exposed", 6), ("comparison", 2)) for i in range(12)]
-            source = {"records": records, "data_kind": "real"}
-        else:
-            source = {"demo": True, "data_kind": "synthetic"}
-        options = {**source, "fingerprint": version["fingerprint"]}
-        preview = clinical_data.preview(self.store, self.current(), options)
-        self.assertTrue(preview["can_save"], preview["issues"])
-        saved = clinical_data.confirm(self.store, self.project["id"], {
-            **options, "preview_token": preview["preview_token"], "acknowledge_warnings": True,
-        })
-        analysis = clinical_workflow.run(self.store, self.current(), {"fingerprint": version["fingerprint"], "dataset_id": saved["id"]})
+        state = clinical_workflow.state(self.store, self.current())
+        package, _ = reference(version, state["salt"], kind="real" if observed else "synthetic",
+                               n=20 if observed else 100, events=(10, 6) if observed else (35, 20))
+        analysis = clinical_workflow.save_result(self.store, self.current(), {"package": package, "attested": observed},
+                                                min_cell=5, account="test-editor")
         return analysis, manuscript.generate(self.store, self.current(), {"run_id": analysis["id"]})
 
     def test_200_synthetic_charts_reach_a_local_practice_draft_without_ai_or_figures(self):
@@ -90,15 +78,15 @@ class ClinicalManuscriptTests(unittest.TestCase):
             self.assertNotIn(b"200 chart-review records", bundle.read("paper.md"))
 
     def test_observed_writer_uses_verified_aggregates_and_explicit_section_acceptance(self):
-        version = self.lock(ethics_status="exempt", ethics_approval="Fixture approval reference", consent_status="not_applicable",
+        version = self.lock(**APPROVED,
                             exposed_label="High marker", comparison_label="Normal marker")
         analysis, state = self.run_draft(version, observed=True)
         self.assertEqual(analysis["group_labels"], {"exposed": "High marker", "comparison": "Normal marker"})
         draft = state["draft"]
         self.assertFalse(draft["publication_ready"])
         results = " ".join(part["text"] for part in section(state, "results")["paragraphs"])
-        self.assertIn("High marker had 6 events among 12 analysed records", results)
-        self.assertIn("Normal marker had 2 events among 12 analysed records", results)
+        self.assertIn("High marker had 10 events among 20 analysed records", results)
+        self.assertIn("Normal marker had 6 events among 20 analysed records", results)
         variables = section(state, "methods")["paragraphs"][3]["text"]
         self.assertIn(f"Exposure (High marker) — {PROTOCOL['exposure']}", variables)
         self.assertIn(f"Comparison group (Normal marker) — {PROTOCOL['comparison']}", variables)
@@ -106,6 +94,7 @@ class ClinicalManuscriptTests(unittest.TestCase):
         self.assertIn(b"High marker", svg)
         self.assertIn(b"Normal marker", svg)
         self.assertIn("p =", results)
+        self.assertIn(clinical_workflow.ATTESTATION, str(section(state, "methods")))
         self.assertNotIn("private fixture patient marker", str(draft))
         self.assertNotIn("private-fixture-code", str(draft))
         with self.assertRaisesRegex(ValueError, "could not be traced"):
@@ -122,6 +111,7 @@ class ClinicalManuscriptTests(unittest.TestCase):
                                        "authors": [{"name": "Fixture Author"}], "license": "cc-by-4.0"})
         with ZipFile(io.BytesIO(archive)) as bundle:
             self.assertIn("CITATION.cff", bundle.namelist())
+            self.assertIn(clinical_workflow.ATTESTATION.encode(), bundle.read("paper.md"))
             self.assertIn("figures/figure-1.png", bundle.namelist())
             self.assertNotIn(b"private fixture patient marker", bundle.read("paper.md"))
         path = clinical_workflow._run_path(self.store, self.current(), analysis["id"])
@@ -130,13 +120,10 @@ class ClinicalManuscriptTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "integrity check"):
             manuscript.for_export(self.store, self.current(), state["draft"]["revision"])
 
-    def test_pending_ethics_leaves_local_draft_and_explains_citation_package_gate(self):
-        _, state = self.run_draft(self.lock(), observed=True)
-        self.assertIn("ethics approval or exemption", state["draft"]["publication_note"])
-        for key, _ in manuscript_text.LAYOUT:
-            state = manuscript.accept(self.store, self.current(), {
-                "section": key, "revision": state["draft"]["revision"], "acknowledge_originality": True,
-            })
+    def test_pending_ethics_blocks_observed_but_allows_synthetic_practice(self):
+        locked = self.lock()
+        with self.assertRaisesRegex(ValueError, "ethics approval or waiver"):
+            self.run_draft(locked, observed=True)
+        self.assertFalse(manuscript.state(self.store, self.current())["available"])
+        _, state = self.run_draft(locked)
         self.assertFalse(state["draft"]["publication_ready"])
-        with self.assertRaisesRegex(ValueError, "Publication packages require"):
-            paper_export.package(self.store, self.current(), {"revision": state["draft"]["revision"]})

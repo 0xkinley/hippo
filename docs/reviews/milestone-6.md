@@ -84,3 +84,50 @@ Headless Chrome opened the hosted build on loopback using a temporary copy of th
 ### Limits and owner decisions
 
 Browser extensions can read the page. Even aggregate results can reveal sensitive information in very small studies. The pilot remains limited to demonstration and public data. Select the provider and processing region, verify its retention controls, set its billing limit and confirm the pilot Access membership before enabling paid AI. The institutional and legal review, backup keys, retention policy and restore drill remain open for hosting readiness.
+
+## 6.2 · Patient records in the browser
+
+Clinical Analyse now accepts a CSV, XLSX, manual entries or a browser-generated 200-record practice cohort. The hosted path uses the same worker and disclosure rules for observed and synthetic records. The researcher can correct validation errors, compare exact and protected results, save the aggregate package and generate a manuscript. Forget and leaving the clinical page terminate the worker. The local CSV download can be re-imported, including its relative dates and top-coded ages.
+
+| Data | Where it travels and who can read it | Retention |
+| --- | --- | --- |
+| Chart file, manual values and corrections | The selected file buffer moves from the page to a dedicated Pyodide worker. Identifiers in unplanned columns are discarded. Duplicate checks use a keyed token for the temporary record code. | Worker memory for this tab. The researcher controls the original file and any explicitly downloaded de-identified CSV. |
+| Exact results | The worker returns an exact aggregate view to the page, labelled “Visible only to you in this tab. Not saved.” | Cleared on Forget, navigation or tab close. Browser storage contains only ordinary interface preferences and cached application assets. |
+| Locked protocol, ethics decision, per-project salt and threshold | The signed-in researcher's workspace sends these to its own page. The worker computes an HMAC-SHA-256 over canonical de-identified rows. | The workspace retains the random project key. A result carries its keyed digest so a re-import can be recognised. |
+| Protected results, figures and ethics attestation | The browser posts one fixed-schema package on Save. The server revalidates it against the current protocol and configured threshold, checks the SVGs against its own rendering, and stamps an observed result with UTC time, account hash and protocol fingerprint. | In the owner's project until deletion. Write, downloads and figure renderers read the verified package. Methods and exports include the attestation. |
+
+### Disclosure and ethics
+
+The default threshold is five. Counts 1–4 receive `<5` wherever that range can safely be shown. A second cell or total is protected when subtraction would reveal the primary cell. When even the range of a total would reveal one of its parts, the total is labelled “withheld.” Shared totals are checked across Table 1, missingness, outcome groups, complete cases and survival intervals. Zero remains visible. Rates and their intervals are omitted where an input count is protected. Prespecified effects and p-values remain available. Continuous summaries use median and IQR, rounded to three significant figures. Formal disclosure protection across repeated or overlapping studies remains a limitation. Choosing a threshold of two makes the label `<2` identify one person.
+
+Saved survival curves use whole-week bins, widened for long protocols. Follow-up beyond the planned grid goes into a final open-ended interval. Each saved curve stops when a protected risk set or interval prevents a probability calculation. Exact event days stay in the tab.
+
+Observed records require a locked approval with committee and reference, or a waiver with reference. Both require an approval date and the researcher's attestation. The server verifies eligibility and stamps the signed-in identity itself. Historical “exempt” selections require an explicit qualifying amendment before a new observed analysis. Synthetic practice remains available with a pending ethics decision.
+
+### Migration on startup
+
+Before opening the HTTP listener, the server removes legacy `clinical-data/` directories from the local workspace and hosted account workspaces. It reports counts without opening row snapshots or logging filenames. A verified historical analysis can survive as a suppressed aggregate archive. Unknown, row-shaped, tampered or individual-time analyses are discarded. Archives carry their original protocol provenance. They cannot supply a new browser fingerprint or ethics receipt. Old analyses are removed from the active catalog and associated drafts are detached from Write. Existing authors' draft files are preserved. A new analysis requires the researcher to choose the source file again. The migration is idempotent. Verification ran against temporary workspaces and a temporary copy of the development workspace. [Migration tests](../../tests/test_clinical_migration.py)
+
+### Review findings and fixes
+
+| Perspective | Finding and verification |
+| --- | --- |
+| Integrity | Arbitrary image bytes or SVG text could carry rows past a table-only validator. The package permits only the figure slots defined by the protocol and requires an exact match to the canonical aggregate rendering. Saved envelopes have digests. The server checks project ownership and protocol provenance on reads and exports. [Package tests](../../tests/test_clinical_results.py) · [Two signed accounts](../../tests/test_clinical_accounts.py) |
+| Statistics | A visible total of six, a primary cell below five and a complementary cell known to be at least five disclose a count of one. Linked small totals can do the same across views. The producer and validator now check the possible range of each hidden count across linked partitions. The tests include these cases, incomplete adjusted estimates, overprecise continuous summaries and weekly event/risk counts. [Suppression tests](../../tests/test_clinical_results.py) |
+| Researcher experience | The worker and page both gate observed records, the form shows row and field corrections, and the local CSV can reproduce the saved fingerprint. The screen distinguishes results the researcher can keep locally from results shared on Save. Screenshots cover Paper and Dark at 375 and 1280 px. [Phone, Paper](milestone-6/clinical-375-light.png) · [Phone, Dark](milestone-6/clinical-375-dark.png) · [Desktop, Paper](milestone-6/clinical-1280-light.png) · [Desktop, Dark](milestone-6/clinical-1280-dark.png) |
+| Tests and deployment | Browser traffic capture attaches to each worker before execution. The fixture separately inspects HTTP bodies at ingress, provider and public-source requests, account files and server logs. The runtime is self-hosted, hash-pinned and reproducible. Precompiling public Python code addressed a 5.6-second repeat initialization. The release omits openpyxl, so the build verifies and vendors its upstream universal wheel and XML dependencies. [Runtime provenance](../pyodide.md) · [Browser harness](../../tests/browser/clinical.py) |
+
+### Verification
+
+All **373 Python tests** and **123 JavaScript tests** passed. The application bundle rebuilt byte for byte. A second build from the verified Pyodide release and cached upstream wheels reproduced the entire vendor SHA-256 manifest, including the precompiled runtime assets.
+
+Headless Chrome ran against a temporary copy of the workspace over HTTPS with a signed Access fixture. The journey covered Ask with a fixture provider, Know with fixture public sources, protocol lock, chart-pull materials, Analyse, Write and ZIP export. The browser corrected a planted error in a 200-record CSV, saved observed results, downloaded and re-imported the de-identified CSV, confirmed the matching HMAC, then generated and saved a different synthetic practice cohort. All **106 HTTP requests** were same-origin. The **eight POST bodies**, including the two results submissions, carried no chart canaries. No chart canary appeared in the provider requests, public-source requests, workspace files, server log or browser storage checks. Forget terminated the worker. Browser and native Python matched for counts before suppression, Table 1, RR, OR, aOR, intervals, p-values, paired changes, survival and the protected package. Float comparisons used an absolute tolerance of `1e-9`. [Captured request paths, methods and body sizes](milestone-6/clinical-network.json)
+
+| Measured in Chrome on the verification machine | Result | Target |
+| --- | ---: | ---: |
+| First worker initialization | 2.44 s | ≤20 s |
+| Fresh worker using cached assets | 2.30 s | ≤3 s |
+| Locked analysis, 200 records | 0.07 s | ≤3 s |
+| Locked analysis, 20,000 records | 1.63 s | ≤15 s |
+
+The worker reported ready only after it had loaded the scientific modules. Analysis timings include the dataset HMAC, exact statistics, suppression, figure creation and package validation. Two separate signed identities tested isolation of the saved result, figure, statistics, Write and export routes. This session used synthetic charts throughout and made no deployment or migration against the live pilot. Browser extensions, local downloads and disclosure across overlapping cohorts remain relevant to an institution deciding whether to permit this workflow.

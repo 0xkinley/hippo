@@ -1,15 +1,13 @@
-import base64
-import csv
 import io
-import json
+import copy
 import tempfile
 import unittest
-from datetime import date, timedelta
 from unittest.mock import patch
 from zipfile import ZipFile
 
-from evolab import clinical_data, clinical_workflow, lifecycle, server
+from evolab import clinical_workflow, lifecycle, server
 from evolab.storage import Store, read_json, write_json
+from clinical_fixtures import APPROVED, reference
 from test_clinical_design import PROTOCOL
 import test_lifecycle
 
@@ -52,78 +50,26 @@ class ClinicalWorkflowHTTPTests(unittest.TestCase):
         current = {key: state[key] for key in ("revision", "review_id", "question_fingerprint")}
         return self.result(self.route + "/design/lock", {**current, "protocol": protocol, **options})["versions"][-1]
 
-    def csv_payload(self, version, rows, *, data_kind):
-        headers, template = self.artifact("/clinical/template/csv")
-        self.assertIn("text/csv", headers)
-        columns = next(csv.reader(io.StringIO(template.decode())))
-        columns.extend(key for key in rows[0] if key not in columns)
-        buffer = io.StringIO(newline="")
-        writer = csv.DictWriter(buffer, fieldnames=columns)
-        writer.writeheader()
-        writer.writerows(rows)
-        return {"fingerprint": version["fingerprint"], "data_kind": data_kind, "filename": "test-chart-records.csv",
-                "data": base64.b64encode(buffer.getvalue().encode()).decode()}
+    def test_templates_remain_available_and_row_routes_are_retired(self):
+        self.lock()
+        for extension in ("csv", "xlsx", "codebook", "forms"):
+            with self.subTest(extension=extension):
+                headers, data = self.artifact("/clinical/template/" + extension)
+                self.assertTrue(data)
+        for action in ("preview", "confirm", "run"):
+            reply = self.result(self.route + "/clinical/" + action, {"records": ["CANARY-private"]}, expected=410)
+            self.assertIn("processed in your browser", reply["error"])
+        self.assertFalse((self.folder / "clinical-data").exists())
 
-    def preview(self, payload):
-        preview = self.result(self.route + "/clinical/preview", payload)
-        self.assertTrue(preview["can_save"], preview["issues"])
-        self.assertNotIn("rows", preview)
-        return preview
-
-    def save(self, payload, preview):
-        saved = self.result(self.route + "/clinical/confirm", {**payload, "preview_token": preview["preview_token"],
-                                                               "acknowledge_warnings": True})
-        self.assertNotIn("rows", saved)
-        return saved
-
-    def run_payload(self, dataset):
-        return {"fingerprint": dataset["fingerprint"], "dataset_id": dataset["id"]}
-
-    def test_saved_lists_show_newest_name_row_count_and_time_without_using_private_source_name(self):
+    def test_two_hundred_synthetic_records_reach_labelled_figures_and_a_practice_draft(self):
         version = self.lock()
-        first = {"group": "exposed", "outcome_event": 1, "index_date": "2022-04-16"}
-        second = {"group": "comparison", "outcome_event": 0, "index_date": "2022-04-16"}
-        all_runs = []
-        for index, (rows, display) in enumerate([([first, second], "Baseline chart pull.csv"), ([first], "")], 1):
-            stamp = f"2026-01-0{index}T01:02:03+00:00"
-            payload = {**self.csv_payload(version, rows, data_kind="real"), "filename": "private-file-name.csv",
-                       "display_filename": display}
-            preview = self.preview(payload)
-            self.result(self.route + "/clinical/confirm", {**payload, "display_filename": "changed.csv",
-                        "preview_token": preview["preview_token"]}, expected=400)
-            with (patch.object(clinical_data, "utc_now", return_value=stamp),
-                  patch.object(clinical_workflow, "utc_now", return_value=stamp)):
-                saved = self.save(payload, preview)
-                all_runs.append(self.result(self.route + "/clinical/run", self.run_payload(saved))["id"])
-            persisted = (self.folder / "clinical-data" / f"{saved['id']}.json").read_text()
-            self.assertNotIn("private-file-name", persisted)
-
-        lists = self.result(self.route + "/clinical")
-        expected = [(None, 1, "2026-01-02T01:02:03+00:00"),
-                    ("Baseline chart pull.csv", 2, "2026-01-01T01:02:03+00:00")]
-        for key in ("datasets", "runs"):
-            self.assertEqual([(item["filename"], item["row_count"], item["created"]) for item in lists[key]], expected)
-        self.assertEqual([run["id"] for run in lists["runs"]], all_runs[::-1])
-        self.assertNotIn("private-file-name", json.dumps(lists))
-
-    def test_two_hundred_synthetic_csv_records_reach_labelled_figures_and_a_practice_draft(self):
-        version = self.lock()
-        index = date(2022, 4, 16)
-        rows = [{"record_code": f"synthetic-csv-{group}-{number}", "group": group, "outcome_event": int(number < events),
-                 "age": 92 if number == 0 else 18 + number % 70, "index_date": index.isoformat(),
-                 "followup_date": (index + timedelta(days=number + 7)).isoformat()}
-                for group, events in (("exposed", 35), ("comparison", 20)) for number in range(100)]
-        upload = self.csv_payload(version, rows, data_kind="synthetic")
-        preview = self.preview(upload)
-        self.assertEqual(preview["row_count"], 200)
-        self.assertEqual(preview["age_90_plus"], 2)
-        self.assertIn("SYNTHETIC", preview["stamp"])
-        self.assertEqual(self.result(self.route + "/clinical")["datasets"], [])
-        dataset = self.save(upload, preview)
-        self.assertEqual(dataset["source"], "file")
-        self.assertEqual(dataset, self.save(upload, preview))
-
-        analysis = self.result(self.route + "/clinical/run", self.run_payload(dataset))
+        state = self.result(self.route + "/clinical")
+        self.assertFalse(state["observed_allowed"])
+        package, _ = reference(version, state["salt"])
+        body = {"package": package, "attested": False}
+        analysis = self.result(self.route + "/clinical/results", body)
+        self.assertEqual(analysis, self.result(self.route + "/clinical/results", body))
+        self.assertEqual(len(self.result(self.route + "/clinical")["runs"]), 1)
         self.assertEqual(analysis["flow"]["included"], 200)
         self.assertEqual([analysis["incidence"][group]["events"] for group in ("exposed", "comparison")], [35, 20])
         self.assertEqual(self.result(self.route + "/clinical/result/" + analysis["id"]), analysis)
@@ -152,49 +98,36 @@ class ClinicalWorkflowHTTPTests(unittest.TestCase):
             self.assertIn(b"SYNTHETIC", text)
             self.assertNotIn(b"35 events among 100", text)
 
-    def test_observed_records_stay_out_of_http_responses_and_reject_tampering_or_stale_lock(self):
-        version = self.lock()
-        records = [{"record_code": f"UNIQUE-RECORD-HTTP-{group}-{number}", "group": group, "outcome_event": int(number < events),
-                    "age": 97 if number == 0 else 40 + number, "index_date": "2022-11-23", "followup_date": "2022-11-30",
-                    "Patient name": "Private Fixture Name", "Free notes": "<img src=x onerror=fixtureMarker()>"}
-                   for group, events in (("exposed", 3), ("comparison", 1)) for number in range(5)]
-        upload = self.csv_payload(version, records, data_kind="real")
-        preview = self.preview(upload)
-        self.assertEqual(preview["dropped_columns"], 2)
-        saved = self.save(upload, preview)
-        data_path = self.folder / "clinical-data" / f"{saved['id']}.json"
-        original = read_json(data_path)
-        self.assertEqual(original["rows"][0]["age"], 90)
-        self.assertEqual(original["rows"][0]["followup_days"], 7)
-
-        write_json(data_path, {**original, "rows": [{**original["rows"][0], "age": 12}, *original["rows"][1:]]})
-        error = self.result(self.route + "/clinical/run", self.run_payload(saved), expected=400)
-        self.assertIn("fingerprint", error["error"])
-        write_json(data_path, original)
-        analysis = self.result(self.route + "/clinical/run", self.run_payload(saved))
-        browser = [preview, saved, self.result(self.route + "/clinical"), analysis,
-                   self.result(self.route), self.result(self.route + "/evo")]
-        edit = self.result(self.route + "/write/generate", {"run_id": analysis["id"]})
-        browser.append(edit)
-        revision = edit["draft"]["revision"]
-        self.result(self.route + "/write/polish", {"revision": revision, "section": "discussion", "mode": "outline"}, expected=400)
-        contents = json.dumps(browser) + data_path.read_text()
-        for private in ("UNIQUE-RECORD-HTTP", "Private Fixture Name", "fixtureMarker", "2022-11-23", "2022-11-30"):
-            self.assertNotIn(private, contents)
-
-        run_path = self.folder / "clinical-analysis" / f"{analysis['id']}.json"
-        aggregate = read_json(run_path)
-        write_json(run_path, {**aggregate, "flow": {**aggregate["flow"], "included": 999}})
-        error = self.result(self.route + "/clinical/result/" + analysis["id"], expected=400)
-        self.assertIn("integrity check", error["error"])
-        self.result(self.route + f"/write/export/md?revision={revision}&acknowledge_originality=1", expected=400)
-        write_json(run_path, aggregate)
-
-        amended = self.lock({**PROTOCOL, "outcome_window": "Within three days of the index admission."},
-                            reason="Check a shorter predefined window.")
-        self.assertNotEqual(amended["fingerprint"], version["fingerprint"])
-        for route, data in (("/clinical/confirm", {**upload, "preview_token": preview["preview_token"]}),
-                            ("/clinical/run", self.run_payload(saved)), ("/clinical/result/" + analysis["id"], None),
-                            (f"/write/export/md?revision={revision}&acknowledge_originality=1", None)):
-            self.result(self.route + route, data, expected=400)
+    def test_results_reject_wrong_gate_extra_fields_unsafe_counts_tampering_and_stale_lock(self):
+        version = self.lock(APPROVED)
+        state = self.result(self.route + "/clinical")
+        self.assertTrue(state["observed_allowed"])
+        package, _ = reference(version, state["salt"], kind="real")
+        endpoint = self.route + "/clinical/results"
+        self.result(endpoint, {"package": package, "attested": False}, expected=400)
+        bad = copy.deepcopy(package)
+        bad["aggregates"]["counts"]["included"] = 3
+        for candidate in (bad, {**package, "record_code": "CANARY-private"}, {**package, "rows": [{"age": 42}]},
+                          {**package, "min_cell": 2}):
+            reply = self.result(endpoint, {"package": candidate, "attested": True}, expected=400)
+            self.assertNotIn("CANARY", str(reply))
+        analysis = self.result(endpoint, {"package": package, "attested": True})
+        receipt = analysis["attestation"]
+        self.assertEqual(receipt["text"], clinical_workflow.ATTESTATION)
+        self.assertRegex(receipt["user_hash"], r"^[a-f0-9]{64}$")
+        self.assertEqual(receipt["protocol_fingerprint"], version["fingerprint"])
+        self.assertTrue(receipt["time"])
+        revision = self.result(self.route + "/write/generate", {"run_id": analysis["id"]})["draft"]["revision"]
+        export = f"/write/export/md?revision={revision}&acknowledge_originality=1"
+        self.assertIn(clinical_workflow.ATTESTATION.encode(), self.artifact(export)[1])
+        path = self.folder / "clinical-results" / (analysis["id"] + ".json")
+        original = read_json(path)
+        write_json(path, {**original, "attestation": None})
+        self.result(self.route + "/clinical/result/" + analysis["id"], expected=400)
+        self.result(self.route + export, expected=400)
+        write_json(path, original)
+        self.lock({**APPROVED, "outcome_window": "Within three days of the index admission."},
+                  reason="Check a shorter predefined window.")
+        self.result(endpoint, {"package": package, "attested": True}, expected=400)
+        self.result(self.route + export, expected=400)
         self.assertEqual(self.result(self.route + "/write")["runs"], [])

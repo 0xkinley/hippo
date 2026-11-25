@@ -10,6 +10,7 @@ from scipy import optimize, special, stats
 
 from . import delong, reviewer, study_types
 from .experiment_design import FIGURE_SUMMARIES
+from .statistics_core import CONFIDENCE, _finite, _interval
 from .storage import VIRTUAL_MOUSE_STAMP
 
 DATA_LABELS = {
@@ -33,14 +34,9 @@ METHOD_LAYOUT = {
     "welch_anova_games_howell": "one_way", "anova_tukey": "one_way",
     "factorial_anova": "factorial_2x2", "linear_mixed_model": "repeated",
 }
-CONFIDENCE = .95
 ANIMAL_UNITS = {"animal", "animals", "individual animal", "individual animals", "single animal", "one animal",
                 "mouse", "mice", "individual mouse", "individual mice", "single mouse", "one mouse",
                 "rat", "rats", "individual rat", "individual rats", "single rat", "one rat"}
-
-
-def _finite(value):
-    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
 
 
 def animal_level_supported(design):
@@ -165,13 +161,6 @@ def _test(label, method, statistic=None, p=None, *, effect=None, interval=None, 
             "statistic": float(statistic) if _finite(statistic) else None,
             "p": float(p) if _finite(p) else None, "p_adjusted": None,
             "effect": float(effect) if _finite(effect) else None, "interval": interval, "confidence_level": 95, **details}
-
-
-def _interval(estimate, se, distribution):
-    if not _finite(se) or se <= 0:
-        return None
-    width = float(distribution.isf((1 - CONFIDENCE) / 2)) * se
-    return [float(estimate - width), float(estimate + width)]
 
 
 def _minimum_animals(counts):

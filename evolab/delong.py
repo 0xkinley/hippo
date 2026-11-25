@@ -7,6 +7,7 @@ from statistics import NormalDist
 
 import numpy as np
 
+from .statistics_core import holm_adjust
 from .storage import read_json, write_json
 
 
@@ -48,17 +49,6 @@ def paired_delong(outcomes, candidate, baseline):
     half = NormalDist().inv_cdf(.975) * se
     return {**result, "standard_error": se, "interval": [gain - half, gain + half],
             "p": math.erfc(abs(gain) / (se * math.sqrt(2)))}
-
-
-def holm_adjust(p_values):
-    """Holm adjusted p-values in input order, counting every planned site in the family."""
-    adjusted = [None] * len(p_values)
-    ordered = sorted((p, i) for i, p in enumerate(p_values) if p is not None)
-    previous = 0.
-    for rank, (p, index) in enumerate(ordered):
-        previous = max(previous, min(1., (len(p_values) - rank) * p))
-        adjusted[index] = previous
-    return adjusted
 
 
 def _site_result(rows, site, mode, site_number):

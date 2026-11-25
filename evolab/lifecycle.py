@@ -5,6 +5,7 @@ from uuid import uuid4
 
 from . import openai_review, review_plan, search_concepts, study_types
 from .public_errors import validation_message
+from .text_fields import text_field
 from .storage import file_lock, read_json, utc_now, write_json
 
 STAGES = tuple(study_types.get(study_types.DEFAULT)["stages"])
@@ -16,12 +17,6 @@ FIELD_SCHEMA = {
     "properties": {key: {"type": "string", "maxLength": 300} for key in FIELDS},
     "required": list(FIELDS),
 }
-
-
-def text_field(value, label, maximum, minimum=0):
-    if not isinstance(value, str) or not minimum <= len(value.strip()) <= maximum:
-        raise ValueError(f"{label} must be text between {minimum} and {maximum} characters.")
-    return " ".join(value.split())
 
 
 def project_dir(store, identifier):

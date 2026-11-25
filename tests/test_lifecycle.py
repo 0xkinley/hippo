@@ -34,11 +34,13 @@ class LifecycleTests(unittest.TestCase):
             mock.start()
             self.addCleanup(mock.stop)
 
-    def request(self, route="", data=None, origin="http://localhost:8765", *, attachment=False):
+    def request(self, route="", data=None, origin="http://localhost:8765", *, attachment=False,
+                host="localhost:8765", headers=()):
         method = "GET" if data is None else "POST"
         body = json.dumps(data).encode() if data is not None else b""
         path = route if route.startswith("/api/") else "/api/research-projects" + route
-        header = (f"{method} {path} HTTP/1.0\r\nHost: localhost:8765\r\nOrigin: {origin}\r\n"
+        extras = "".join(f"{name}: {value}\r\n" for name, value in headers)
+        header = (f"{method} {path} HTTP/1.0\r\nHost: {host}\r\nOrigin: {origin}\r\n{extras}"
                   f"Content-Type: application/json\r\nContent-Length: {len(body)}\r\n\r\n")
         request = io.BytesIO(header.encode() + body)
         response = io.BytesIO()

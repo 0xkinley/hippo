@@ -1,6 +1,6 @@
 # Run an EvoLab pilot behind Cloudflare Access
 
-Use a dedicated machine or service account, a domain managed in Cloudflare, and a new workspace for the pilot. Pilot users may work with the built-in synthetic project and public sources. Leave real lab measurements, patient records, confidential text and private files off the pilot. Direct file uploads are disabled in hosted mode.
+Use a dedicated machine or service account, a domain managed in Cloudflare, and a new workspace for the pilot. Pilot users may work with synthetic projects and public sources. Clinical Analyse reads CSV and XLSX in the browser and posts suppressed results. Observed chart review requires an eligible locked protocol and attestation. Hosted lab file uploads remain closed. Keep confidential text out of project descriptions and drafts. At startup, the server removes legacy clinical row snapshots from all workspaces and retains eligible historical analyses as suppressed aggregate archives. See the [migration review](reviews/milestone-6.md).
 
 ## Install the web service
 
