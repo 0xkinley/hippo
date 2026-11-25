@@ -196,3 +196,45 @@ test("kit point forecasts show held-out error without looking like intervals", (
   assert.match(both, /Pooled evidence · 95% prediction interval/);
   assert.match(both, /Estimated effect -6\.4 percentage points/);
 });
+
+test("the consent card offers practice before the first file picker", () => {
+  const card = ctx.labConsentCard("ae123");
+  for (const label of ["encrypted server", "never your rows", "Authorised service operators", "Where your data goes",
+                        'data-lab-action="consent"', 'data-lab-action="practice"', "Use practice data"]) assert.ok(card.includes(label));
+  assert.doesNotMatch(card, /type="file"/);
+});
+
+test("Continue records consent before enabling file selection; practice opens the seeded project without consent", async () => {
+  for (const action of ["consent", "practice"]) {
+    const calls = [], handlers = {}, workspace = {querySelector:() => null}, location = {};
+    const host = {addEventListener:(event, handler) => { handlers[event] = handler; },
+      querySelector:key => key === "[data-lab-workspace]" ? workspace : {focus:() => {}},
+      setAttribute:() => {}, removeAttribute:() => {}};
+    let accepted = false;
+    const mounted = vm.createContext({escapeHTML, content:{}, document:{querySelector:() => host}, location,
+      lcHeader:() => "", lcPanel:ctx.lcPanel, lcPath:id => "/api/" + id, lcHref:(id, stage) => "#research/" + id + "/" + stage,
+      api:async (path, payload) => {
+        calls.push({path, payload});
+        if (path === "/api/privacy/lab-consent") { accepted = true; return {lab_consent_at:"2026-11-25T10:00:00Z"}; }
+        if (path === "/api/research-projects/demo") return {id:"demo-id",data_kind:"synthetic"};
+        return {can_upload:true, lab_consent_required:!accepted, datasets:[], runs:[],
+          version:{version:1, title:"Locked design", fields:{fields:{continuous:{}}}}};
+      }});
+    vm.runInContext(fs.readFileSync(path.join(__dirname, "../evolab/ui/lab.js"), "utf8"), mounted);
+    await mounted.openLabStage({id:"study"}, () => true);
+    assert.doesNotMatch(workspace.innerHTML, /type="file"/);
+    handlers.click({target:{closest:() => ({dataset:{labAction:action}})}});
+    await new Promise(setImmediate);
+    assert.equal(accepted, action === "consent");
+    if (accepted) {
+      assert.match(workspace.innerHTML, /type="file"/);
+      assert.deepEqual(calls.map(call => call.path), ["/api/study","/api/privacy/lab-consent","/api/study"]);
+      assert.equal(calls[1].payload.consent, true);
+    } else {
+      assert.equal(location.hash, "#research/demo-id/analyse");
+      assert.deepEqual(calls.map(call => call.path), ["/api/study","/api/research-projects/demo"]);
+      await mounted.openLabStage({id:"demo-id", demo:true}, () => true);
+      assert.doesNotMatch(workspace.innerHTML, /type="file"|Before your first lab upload/);
+    }
+  }
+});

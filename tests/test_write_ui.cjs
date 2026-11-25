@@ -180,10 +180,20 @@ test("feedback records the page and stage and account-wide deletion is a separat
   assert.match(local, /data-privacy-delete="project"/);
   assert.match(local, /pattern="DELETE"/);
   assert.doesNotMatch(local, /data-privacy-delete="all"/);
-  const hosted = ui.privacyView({hosted:true, storage_used:512, storage_limit:100000, deletion_available:true}, null);
+  const hosted = ui.privacyView({hosted:true, storage_used:512, storage_limit:100000, deletion_available:true, export_available:true}, null);
   assert.match(hosted, /Workspace storage used/);
+  assert.match(hosted, /data-account-export>Download all my data/);
+  assert.match(hosted, /Delete my account/);
   assert.match(hosted, /data-privacy-delete="all"/);
   assert.match(hosted, /pattern="DELETE ALL"/);
+});
+
+test("the credential diagram marks the service environment as origin and excludes browser and AI prompts", () => {
+  const html = ui.dataFlowView({classes:[{server_origin:true, to_server:false, to_ai:false,
+    browser:"Never sent to the browser", server:"Service environment only", ai:"Never included in AI prompts"}]});
+  assert.match(html, /×<\/span> <strong>Browser<\/strong>Never sent to the browser/);
+  assert.match(html, /<li><strong>EvoLab server \(origin\)<\/strong>Service environment only/);
+  assert.match(html, /×<\/span> <strong>AI provider<\/strong>Never included in AI prompts/);
 });
 
 test("AI usage is shown to owners and renders hash and daily cost as text", () => {

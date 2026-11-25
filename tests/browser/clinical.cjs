@@ -14,7 +14,7 @@ const browser = spawn(chrome, ["--headless", "--remote-debugging-pipe", "--ignor
   "--user-data-dir=" + path.join(fixtureDir, "profile"), "about:blank"],
   {stdio:["ignore","ignore","ignore","pipe","pipe"]});
 const pending = new Map(), network = [], workers = new Set(), errors = [], timings = {};
-let serial = 0, buffer = Buffer.alloc(0), page;
+let serial = 0, buffer = Buffer.alloc(0), page, dialogHandler;
 function call(method, params = {}, sessionId) {
   return new Promise((resolve, reject) => {
     const id = ++serial;
@@ -29,6 +29,7 @@ browser.stdio[4].on("data", data => {
   while ((pos = buffer.indexOf(0)) !== -1) {
     const msg = JSON.parse(buffer.subarray(0, pos).toString());
     buffer = buffer.subarray(pos + 1);
+    if (dialogHandler) dialogHandler(msg);
     if (msg.id) {
       const task = pending.get(msg.id); pending.delete(msg.id);
       if (msg.error) task.reject(new Error(msg.error.message)); else task.resolve(msg.result);
@@ -152,6 +153,61 @@ async function protectedOutcome(base, revision) {
   return privateTokens;
 }
 
+async function labAccountJourney() {
+  const lab = JSON.parse(fs.readFileSync(path.join(fixtureDir, "lab.json")));
+  await call("Network.setCookie", {name:"ClinicalFixture", value:fs.readFileSync(path.join(fixtureDir, "lab.cookie"), "utf8"),
+    url:origin, secure:true, httpOnly:true, sameSite:"Strict"}, page);
+  // A new document discards the first researcher's in-memory UI state.
+  await call("Page.navigate", {url:origin + "/#research/" + lab.id + "/analyse"}, page);
+  await wait("!!document.querySelector('[data-lab-action=consent]')");
+  assert.equal(await evaluate("!!document.querySelector('[data-lab-files]')"), false);
+  await click("[data-lab-action=consent]");
+  await wait("!!document.querySelector('[data-lab-files]')");
+  const select = async (selector, value) => {
+    await evaluate("((el) => {el.value=" + JSON.stringify(value) + ";el.dispatchEvent(new Event('change',{bubbles:true}));})" +
+      "(document.querySelector(" + JSON.stringify(selector) + "))");
+  };
+  await select("[data-lab-data-kind]", "real");
+  const {root} = await call("DOM.getDocument", {}, page);
+  const {nodeId} = await call("DOM.querySelector", {nodeId:root.nodeId, selector:"[data-lab-files]"}, page);
+  await call("DOM.setFileInputFiles", {nodeId, files:[path.join(fixtureDir, lab.filename)]}, page);
+  await wait("!!document.querySelector('[data-lab-kind]')");
+  await select("[data-lab-kind]", "continuous");
+  await click("[data-lab-action=inspect]");
+  await wait("!!document.querySelector('[data-lab-reviewed]')");
+  await evaluate("document.querySelectorAll('[data-lab-warning]').forEach(box=>box.click())");
+  await click("[data-lab-action=confirm]");
+  await wait("!!document.querySelector('[data-lab-action=run]')");
+  await click("[data-lab-action=run]");
+  await wait("!!document.querySelector('[data-lab-action=result]')");
+  const base = "/api/research-projects/" + lab.id;
+  const analysis = await api(base + "/analyse");
+  assert.equal(analysis.lab_consent_required, false);
+  assert.ok(analysis.lab_consent_at);
+  const draft = (await api(base + "/write/generate", {run_id:analysis.runs[0].id})).draft;
+  assert.ok(draft.id);
+  await evaluate("location.hash=" + JSON.stringify("#data-flow/" + lab.id));
+  await wait("document.querySelectorAll('.data-steps').length === 8 && !!document.querySelector('[data-ai-log]')");
+  if (evidence) {
+    const {cssContentSize} = await call("Page.getLayoutMetrics", {}, page);
+    const {data} = await call("Page.captureScreenshot", {format:"png", captureBeyondViewport:true,
+      clip:{x:0, y:0, width:cssContentSize.width, height:cssContentSize.height, scale:1}}, page);
+    fs.writeFileSync(path.join(evidence, "data-flow.png"), Buffer.from(data,"base64"));
+  }
+  await evaluate("location.hash='privacy'");
+  await wait("!!document.querySelector('[data-account-export]')");
+  // Accept the browser confirmation as the investigator in this fixture.
+  const acceptDialog = msg => {
+    if (msg.method === "Page.javascriptDialogOpening") call("Page.handleJavaScriptDialog", {accept:true}, page);
+  };
+  dialogHandler = acceptDialog;
+  try { await click("[data-account-export]"); } finally { dialogHandler = null; }
+  for (let i=0; i<200 && !fs.existsSync(path.join(fixtureDir, "evolab-account.zip")); i++) await delay(50);
+  assert.ok(fs.existsSync(path.join(fixtureDir, "evolab-account.zip")), "Account export missing");
+  await evaluate("(()=>{const form=document.querySelector('[data-privacy-delete=all]');form.elements.confirm.value='DELETE ALL';form.requestSubmit()})()");
+  await wait("location.pathname === '/cdn-cgi/access/logout'");
+}
+
 async function snapshot() {
   for (const [width, height] of [[375,812],[1280,900]]) {
     await call("Emulation.setDeviceMetricsOverride", {width,height,deviceScaleFactor:1,mobile:false},page);
@@ -246,6 +302,7 @@ async function main() {
   assert.equal((await evaluate("indexedDB.databases()")).length,0);
   assert.equal((await evaluate("caches.keys()")).length,0);
   assert.ok(workers.size>=2 && network.some(r=>workers.has(r.session) && r.url.includes(".wasm")), "Worker traffic missing from CDP");
+  await labAccountJourney();
   for (const r of network) {
     if (r.url.startsWith("blob:") || r.url.startsWith("data:")) continue;
     assert.equal(new URL(r.url).origin,origin);

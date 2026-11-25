@@ -1,17 +1,20 @@
 """Loopback dashboard and project API."""
 
+import hashlib
+import http.server
 import json
 import re
-import sys
+import shutil
 import threading
 from functools import partial
 from http import HTTPStatus
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from tempfile import NamedTemporaryFile
+from time import monotonic
 from urllib.parse import parse_qs, unquote, urlsplit
 
-from . import ai_gateway, hosting, lifecycle, request_jobs, study_types
+from . import __version__, ai_gateway, hosting, http_monitoring, lifecycle, request_jobs, study_types
 from .clinical_assets import PYODIDE_BASE, runtime_assets
 from .evolution import POLICIES
 from .public_errors import validation_message
@@ -73,11 +76,18 @@ STATIC.update({
 })
 
 
+class ThreadingHTTPServer(http.server.ThreadingHTTPServer):
+    def handle_error(self, request, client_address):
+        # The stdlib fallback prints the peer address and arbitrary exception text.
+        http_monitoring.write_connection_error()
+
+
 def serve(store, port, *, hosting_options=None):
     from . import clinical_migration
 
-    host = hosting.Hosting(store, port, **(hosting_options or {}))
-    clinical_migration.migrate(store.root, host.min_cell)
+    with hosting.snapshot_activity(store.root):
+        host = hosting.Hosting(store, port, **(hosting_options or {}))
+        clinical_migration.migrate(store.root, host.min_cell)
     jobs = {}
     lock = threading.Lock()
 
@@ -165,6 +175,15 @@ def serve(store, port, *, hosting_options=None):
         def dispatch(self, method):
             path = unquote(urlsplit(self.path).path)
             parts = path.strip("/").split("/")
+            if method == "GET" and path in ("/privacy", "/terms", "/api/data-policy"):
+                from . import privacy_pages
+
+                if path == "/api/data-policy":
+                    self.json_response({"classes": privacy_pages.flows(), "provider": privacy_pages.provider(),
+                                        "installation": privacy_pages.installation(host)})
+                else:
+                    self.send(privacy_pages.page(path, host), "text/html; charset=utf-8")
+                return
             if method == "GET" and path.startswith("/" + PYODIDE_BASE + "/"):
                 asset = runtime_assets().get(path)
                 if not asset:
@@ -192,13 +211,26 @@ def serve(store, port, *, hosting_options=None):
             if method == "GET" and path == "/api/privacy":
                 self.json_response({**self.request_context.privacy(), "ai_usage_available": self.is_owner()})
                 return
+            if method == "POST" and path == "/api/privacy/export":
+                with self.request_context.export(self.read_payload()) as archive:
+                    size = archive.seek(0, 2)
+                    archive.seek(0)
+                    self.send_response(HTTPStatus.OK)
+                    self.send_header("Content-Type", "application/zip")
+                    self.send_header("Content-Length", str(size))
+                    self.send_header("Content-Disposition", 'attachment; filename="evolab-account.zip"')
+                    self.end_headers()
+                    shutil.copyfileobj(archive, self.wfile, 1024 * 1024)
+                return
             if method == "GET" and path == "/api/owner/ai-usage":
                 if not self.is_owner():
                     raise hosting.RequestError(HTTPStatus.FORBIDDEN, "This view is available to the workspace owner.")
                 self.json_response(ai_gateway.owner_usage(host.base_store.root, self.request_context.account))
                 return
-            if method == "POST" and path in {"/api/feedback", "/api/privacy/delete-project", "/api/privacy/delete-all"}:
+            if method == "POST" and path in {"/api/feedback", "/api/privacy/delete-project", "/api/privacy/delete-all",
+                                             "/api/privacy/lab-consent"}:
                 operations = {"/api/feedback": self.request_context.feedback,
+                              "/api/privacy/lab-consent": self.request_context.accept_lab_consent,
                               "/api/privacy/delete-project": self.request_context.delete_project,
                               "/api/privacy/delete-all": self.request_context.delete_all}
                 self.json_response(operations[path](self.read_payload()))
@@ -474,8 +506,10 @@ def serve(store, port, *, hosting_options=None):
 
                 if method == "GET" and len(action) == 1:
                     result = run_kit.state(self.store, project)
-                elif method == "GET" and len(action) == 4 and action[1] == "download":
-                    raw, mime = run_kit.download(self.store, project, action[2], action[3])
+                elif len(action) == 4 and action[1] == "download" and (
+                        method == "GET" or method == "POST" and action[3] in run_kit.UNBLINDING_FILES):
+                    confirmed = method == "POST" and set(payload) == {"confirm"} and payload["confirm"] is True
+                    raw, mime = run_kit.download(self.store, project, action[2], action[3], confirmed=confirmed)
                     self.send(raw, mime, filename=action[3])
                     return
                 elif method == "POST" and len(action) == 2:
@@ -756,7 +790,7 @@ def serve(store, port, *, hosting_options=None):
             if method == "GET":
                 if not action:
                     result = {**lab_workflow.state(self.store, project),
-                              "can_upload": not self.request_context.policy.access}
+                              **self.request_context.lab_permissions()}
                 elif len(action) == 2 and action[0] == "template":
                     data = lab_workflow.template(self.store, project, action[1])
                     self.send(data, "text/csv; charset=utf-8", filename=f"evolab-{action[1]}-template.csv")
@@ -921,7 +955,11 @@ def serve(store, port, *, hosting_options=None):
             self.immutable = False
             self.content_encoding = None
             try:
-                with host.request(method, self.path, self.headers) as request_context:
+                if method == "GET" and self.path == "/healthz":
+                    host.check_host(self.headers)
+                    self.json_response({"status": "ok", "version": __version__})
+                    return
+                with host.request(method, self.path, self.headers, identified=self.identified) as request_context:
                     self.request_context = request_context
                     self.store = request_context.store
                     path = unquote(urlsplit(self.path).path)
@@ -969,9 +1007,25 @@ def serve(store, port, *, hosting_options=None):
         def do_POST(self):
             self.handle_request("POST")
 
+        def identified(self, account):
+            # Hosted account folder names are verified SHA-256 hashes.
+            self.workspace_hash = hashlib.sha256(b"local").hexdigest() if account == "local" else account
+
+        def handle_one_request(self):
+            started = monotonic()
+            self.response_status = self.workspace_hash = None
+            self.path = ""
+            try:
+                super().handle_one_request()
+            except (BrokenPipeError, ConnectionResetError):
+                self.close_connection = True
+            finally:
+                if self.response_status is not None:
+                    route = http_monitoring.route_template(self.path, STATIC, PYODIDE_BASE)
+                    http_monitoring.write_record(self.command, route, self.response_status, started, self.workspace_hash)
+
         def log_request(self, code="-", size="-"):
-            if self.command == "POST":
-                sys.stderr.write(f"{self.log_date_time_string()} POST {code}\n")
+            self.response_status = code
 
         def log_message(self, format_string, *args):
             # HTTP parser diagnostics may contain untrusted request lines.

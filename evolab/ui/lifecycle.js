@@ -237,8 +237,23 @@ function journeyView(p, summary = {}) {
     '<section class="lc-level-map" data-evo-anchor aria-label="Project stages"><ol>' + cards + '</ol></section>' +
     (design ? '<div data-run-kit></div>' : clinical && chart ? clinicalPreparation(p, chart) : '') +
     (receipts || plan ? '<section class="lc-project-receipts" aria-label="Project findings and design">' + receipts + plan + '</section>' : '') +
-    pieces + '<details class="lc-disclosure" data-ai-log><summary>What Evo shared with AI</summary>' +
-    '<div aria-live="polite"></div></details><p><a class="quiet" href="#privacy/' + encodeURIComponent(p.id) + '">Project data controls</a></p>';
+    pieces + aiLogDrawer() + '<p><a class="quiet" href="#privacy/' + encodeURIComponent(p.id) + '">Project data controls</a></p>';
+}
+
+function aiLogDrawer() {
+  return '<details class="lc-disclosure" data-ai-log><summary>What Evo shared with AI</summary><div aria-live="polite"></div></details>';
+}
+
+function mountAiLog(drawer, path) {
+  drawer.addEventListener("toggle", async () => {
+    if (!drawer.open) return;
+    const list = drawer.querySelector("div");
+    list.textContent = "Loading AI activity…";
+    try {
+      const entries = await api(path + "/ai-log");
+      if (drawer.isConnected) list.innerHTML = aiLogView(entries);
+    } catch (error) { if (drawer.isConnected) list.textContent = error.message; }
+  });
 }
 
 function aiLogView(entries) {
@@ -580,16 +595,7 @@ async function openLifecycle(id, stage) {
       const findings = p.review_id ? await api(path + "/findings").catch(() => ({})) : {};
       if (live()) {
         content.innerHTML = journeyView(p, findings);
-        const drawer = content.querySelector("[data-ai-log]");
-        drawer.addEventListener("toggle", async () => {
-          if (!drawer.open) return;
-          const list = drawer.querySelector("div");
-          list.textContent = "Loading AI activity…";
-          try {
-            const entries = await api(path + "/ai-log");
-            if (live()) list.innerHTML = aiLogView(entries);
-          } catch (error) { if (live()) list.textContent = error.message; }
-        });
+        mountAiLog(content.querySelector("[data-ai-log]"), path);
       }
     }
     if (live()) {

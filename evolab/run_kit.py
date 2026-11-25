@@ -8,10 +8,9 @@ import logging
 import math
 import re
 import secrets
-from contextvars import copy_context
-import threading
 
 from . import experiment_design, lifecycle, project_agent, study_types
+from . import hosting
 from .public_errors import validation_message
 from .storage import VIRTUAL_MOUSE_STAMP, file_lock, read_json, utc_now, write_bytes, write_json
 
@@ -43,6 +42,7 @@ TYPES = {
     "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     "pdf": "application/pdf", "json": "application/json; charset=utf-8",
 }
+UNBLINDING_FILES = {"restricted-allocation-key.csv", "restricted-dose-worksheet.xlsx"}
 LOG = logging.getLogger(__name__)
 
 
@@ -185,9 +185,8 @@ def _step_by_id(run, identifier):
 
 
 def _launch(store, project, folder, version, run, owner, selected=None):
-    worker = threading.Thread(target=copy_context().run, args=(_worker, store, project, folder, version, run["id"], owner, selected),
-                              name=f"run-kit-{run['id']}", daemon=True)
-    worker.start()
+    hosting.start_worker(store, _worker, store, project, folder, version, run["id"], owner, selected,
+                         name=f"run-kit-{run['id']}")
 
 
 def start(store, project, payload):
@@ -295,7 +294,7 @@ def template_record(store, project, kit_id):
             "dry_run": {**result, "finished": dry["finished"]} if result is not None else None}
 
 
-def download(store, project, identifier, filename):
+def download(store, project, identifier, filename, *, confirmed=False):
     folder = _folder(store, project)
     run = _read(folder, identifier)
     for step in run["steps"]:
@@ -303,7 +302,12 @@ def download(store, project, identifier, filename):
             if step["status"] != "done":
                 raise ValueError("Release the local ethics draft before downloading it.")
             path = _run_file(folder, identifier).parent / "files" / filename
-            return path.read_bytes(), TYPES[filename.rsplit(".", 1)[-1]]
+            if filename in UNBLINDING_FILES and confirmed is not True:
+                raise ValueError("Confirm the investigator-only allocation key download in the run kit.")
+            raw = path.read_bytes()
+            if filename in UNBLINDING_FILES:
+                project_agent.record_allocation_download(store, project["id"], identifier)
+            return raw, TYPES[filename.rsplit(".", 1)[-1]]
     raise FileNotFoundError("Run kit output")
 
 

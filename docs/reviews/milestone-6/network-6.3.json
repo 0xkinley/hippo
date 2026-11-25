@@ -1,0 +1,660 @@
+{
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/styles.css",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/lifecycle.css",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/dox-ef.css",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/lab.css",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/run-kit.css",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/clinical-design.css",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/clinical.css",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/write.css",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/methods.js",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/review.js",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/evo.js",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/lifecycle.js",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/power.js",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/design.js",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/clinical-design.js",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/clinical.js",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/measurements.js",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/playback-figure.js",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/playback.js",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/simulate.js",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/dox-ef.js",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/lab.js",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/run-kit.js",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/write.js",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/demo-tour.js",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/privacy.js",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/app.js",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/multisite.js",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/workflows",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/research/review-plans",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/research-projects",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/favicon.ico",
+      "bytes": 0
+    },
+    {
+      "method": "POST",
+      "path": "/api/research-projects",
+      "bytes": 101
+    },
+    {
+      "method": "POST",
+      "path": "/api/research-projects/d3cf129b8df9/ask/draft",
+      "bytes": 2
+    },
+    {
+      "method": "GET",
+      "path": "/api/jobs/10f07afa5df12589e08709ca",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/jobs/10f07afa5df12589e08709ca",
+      "bytes": 0
+    },
+    {
+      "method": "POST",
+      "path": "/api/research-projects/d3cf129b8df9/ask/confirm",
+      "bytes": 201
+    },
+    {
+      "method": "POST",
+      "path": "/api/research-projects/d3cf129b8df9/know/start",
+      "bytes": 2
+    },
+    {
+      "method": "GET",
+      "path": "/api/research-projects/d3cf129b8df9/know",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/research-projects/d3cf129b8df9/know",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/research-projects/d3cf129b8df9/design",
+      "bytes": 0
+    },
+    {
+      "method": "POST",
+      "path": "/api/research-projects/d3cf129b8df9/design/lock",
+      "bytes": 1619
+    },
+    {
+      "method": "GET",
+      "path": "/api/research-projects/d3cf129b8df9/clinical/rates",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/research-projects/d3cf129b8df9/clinical/template/chart-pull",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/research-projects/d3cf129b8df9/clinical",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/research-projects/d3cf129b8df9",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/research-projects/d3cf129b8df9/clinical",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/clinical-worker.js",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/research-projects/d3cf129b8df9/evo/analyse",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/vendor/pyodide/0.29.4/pyodide.js",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/py/manifest.json",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/py/evolab_clinical.zip",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/vendor/pyodide/0.29.4/clinical-packages.json",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/vendor/pyodide/0.29.4/clinical-packages.data.gz",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/vendor/pyodide/0.29.4/pyodide-lock.json",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/vendor/pyodide/0.29.4/clinical-stdlib.zip.gz",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/vendor/pyodide/0.29.4/pyodide.asm.wasm",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/vendor/pyodide/0.29.4/pyodide.asm.js",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/workflows",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/research/review-plans",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/research-projects",
+      "bytes": 0
+    },
+    {
+      "method": "POST",
+      "path": "/api/research-projects/d3cf129b8df9/clinical/results",
+      "bytes": 24307
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/workflows",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/research/review-plans",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/research-projects",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/research-projects/d3cf129b8df9/clinical/figure/7c125e9a63fd9257/flow/svg",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/research-projects/d3cf129b8df9/clinical/figure/7c125e9a63fd9257/incidence/svg",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/research-projects/d3cf129b8df9/clinical/figure/7c125e9a63fd9257/boxes/svg",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/research-projects/d3cf129b8df9/clinical/figure/7c125e9a63fd9257/effects/svg",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/research-projects/d3cf129b8df9/clinical/figure/7c125e9a63fd9257/survival/svg",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/research-projects/d3cf129b8df9/clinical",
+      "bytes": 0
+    },
+    {
+      "method": "POST",
+      "path": "/api/research-projects/d3cf129b8df9/write/generate",
+      "bytes": 29
+    },
+    {
+      "method": "GET",
+      "path": "/api/research-projects/d3cf129b8df9/write/export/zip",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/workflows",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/research/review-plans",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/research-projects",
+      "bytes": 0
+    },
+    {
+      "method": "POST",
+      "path": "/api/research-projects/d3cf129b8df9/clinical/results",
+      "bytes": 29527
+    },
+    {
+      "method": "GET",
+      "path": "/api/research-projects/d3cf129b8df9/clinical/figure/6458f0cfc9b26732/flow/svg",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/research-projects/d3cf129b8df9/clinical",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/research-projects/d3cf129b8df9/clinical/result/6458f0cfc9b26732",
+      "bytes": 0
+    },
+    {
+      "method": "POST",
+      "path": "/api/research-projects/d3cf129b8df9/write/generate",
+      "bytes": 59
+    },
+    {
+      "method": "GET",
+      "path": "/api/research-projects/d3cf129b8df9/write/export/md",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/clinical-worker.js",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/vendor/pyodide/0.29.4/pyodide.js",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/py/manifest.json",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/py/evolab_clinical.zip",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/vendor/pyodide/0.29.4/clinical-packages.json",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/vendor/pyodide/0.29.4/clinical-packages.data.gz",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/vendor/pyodide/0.29.4/pyodide-lock.json",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/vendor/pyodide/0.29.4/clinical-stdlib.zip.gz",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/vendor/pyodide/0.29.4/pyodide.asm.wasm",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/vendor/pyodide/0.29.4/pyodide.asm.js",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/workflows",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/research/review-plans",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/research-projects",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/workflows",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/research/review-plans",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/research-projects",
+      "bytes": 0
+    },
+    {
+      "method": "POST",
+      "path": "/api/research-projects/d3cf129b8df9/clinical/results",
+      "bytes": 29550
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/workflows",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/research/review-plans",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/research-projects",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/workflows",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/research/review-plans",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/research-projects",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/research-projects/693dc3dbe193",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/research-projects/693dc3dbe193/analyse",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/research-projects/693dc3dbe193/evo/analyse",
+      "bytes": 0
+    },
+    {
+      "method": "POST",
+      "path": "/api/privacy/lab-consent",
+      "bytes": 16
+    },
+    {
+      "method": "GET",
+      "path": "/api/research-projects/693dc3dbe193/analyse",
+      "bytes": 0
+    },
+    {
+      "method": "POST",
+      "path": "/api/research-projects/693dc3dbe193/analyse/inspect",
+      "bytes": 8001
+    },
+    {
+      "method": "POST",
+      "path": "/api/research-projects/693dc3dbe193/analyse/confirm",
+      "bytes": 8349
+    },
+    {
+      "method": "POST",
+      "path": "/api/research-projects/693dc3dbe193/analyse/run",
+      "bytes": 114
+    },
+    {
+      "method": "GET",
+      "path": "/api/research-projects/693dc3dbe193/analyse",
+      "bytes": 0
+    },
+    {
+      "method": "POST",
+      "path": "/api/research-projects/693dc3dbe193/write/generate",
+      "bytes": 29
+    },
+    {
+      "method": "GET",
+      "path": "/api/data-policy",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/research-projects",
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/privacy",
+      "bytes": 0
+    },
+    {
+      "method": "POST",
+      "path": "/api/privacy/export",
+      "bytes": 16
+    },
+    {
+      "method": "POST",
+      "path": "/api/privacy/delete-all",
+      "bytes": 24
+    },
+    {
+      "method": "GET",
+      "path": "/cdn-cgi/access/logout",
+      "bytes": 0
+    }
+  ],
+  "seconds": {
+    "cold": 2.41970000000298,
+    "n200": 0.06580000000447035,
+    "warm": 2.3145,
+    "n20000": 1.65760000000149
+  }
+}

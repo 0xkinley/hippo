@@ -488,6 +488,14 @@ function labResult(base, result, projectId) {
     labRunKitComparison(result) + sealedForecasts + labTranslation(result.translation) + '</section>';
 }
 
+function labConsentCard(projectId) {
+  return lcPanel("Before your first lab upload",
+    '<p>When you confirm a lab upload, EvoLab saves the checked measurements, filename and column mapping privately in your account on an encrypted server. Keep your original spreadsheet. Other researchers cannot open your account. Authorised service operators can access stored data when maintaining the server and its encrypted backups.</p>' +
+    '<p>When you request AI help, it may see your results (averages and statistics), never your rows.</p>' +
+    '<p><a href="#data-flow/' + encodeURIComponent(projectId) + '" target="_blank" rel="noopener">Where your data goes</a></p>' +
+    '<div class="lab-tools">' + labButton("consent", "Continue", "", "primary") + labButton("practice", "Use practice data") + '</div>');
+}
+
 async function openLabStage(p, live) {
   const base = lcPath(p.id, "/analyse");
   let state = await api(base);
@@ -511,7 +519,7 @@ async function openLabStage(p, live) {
     const {version, virtual} = state;
     workspace.innerHTML = '<p class="lab-design-reference">Locked design ' + version.version + ' · ' +
       escapeHTML(version.title) + '</p>' +
-      (state.can_upload === true ? labImport(base, version, drafts, preview, kind, observedAt, acknowledged, dirty) :
+      (state.lab_consent_required === true ? (p.demo ? "" : labConsentCard(p.id)) : state.can_upload === true ? labImport(base, version, drafts, preview, kind, observedAt, acknowledged, dirty) :
         lcPanel("Lab measurements", '<p>Use demo or public data in this pilot. Lab file uploads are closed.</p>' +
           '<a class="secondary" href="#tour">Open the practice tour</a>')) +
       labSaved(state) + labResult(base, result, p.id) +
@@ -702,7 +710,21 @@ async function openLabStage(p, live) {
     const button = event.target.closest("button[data-lab-action]");
     if (!button || busy || button.disabled) return;
     const action = button.dataset.labAction;
-    if (action === "remove") {
+    if (action === "consent") {
+      work("Saving your consent…", async () => {
+        await api("/api/privacy/lab-consent", {consent:true});
+        state = await api(base);
+        if (!live()) return;
+        status.textContent = "Your lab upload consent was recorded.";
+        paint();
+        host.querySelector("[data-lab-data-kind]")?.focus();
+      });
+    } else if (action === "practice") {
+      work("Opening synthetic practice data…", async () => {
+        const practice = await api("/api/research-projects/demo", {});
+        if (live()) location.hash = lcHref(practice.id, "analyse");
+      });
+    } else if (action === "remove") {
       drafts.splice(Number(button.value), 1);
       preview = null;
       markDirty(true);

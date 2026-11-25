@@ -24,9 +24,15 @@ function runKitButton(action, label, step = "", primary = false) {
 
 function runKitDownloads(files, base) {
   if (!files.length) return "";
-  return '<ul class="kit-downloads">' + files.map(file =>
-    '<li><a href="' + escapeHTML(base + "/" + encodeURIComponent(file.filename)) + '" download>' +
-    escapeHTML(file.label || file.filename) + '</a></li>').join("") + '</ul>';
+  return '<ul class="kit-downloads">' + files.map(file => {
+    const url = escapeHTML(base + "/" + encodeURIComponent(file.filename));
+    if (["restricted-allocation-key.csv", "restricted-dose-worksheet.xlsx"].includes(file.filename)) {
+      const label = file.filename.endsWith(".csv") ? "allocation key" : "dose worksheet with allocation key";
+      return '<li><button type="button" class="secondary" data-kit-key="' + url + '" value="' + escapeHTML(file.filename) +
+        '">Download investigator-only ' + label + '</button></li>';
+    }
+    return '<li><a href="' + url + '" download>' + escapeHTML(file.label || file.filename) + '</a></li>';
+  }).join("") + '</ul>';
 }
 
 function runKitDownloadCards(steps, base, analyseHref) {
@@ -317,7 +323,18 @@ function mountRunKit(project, live) {
       {run_id:state.run.id, step_id:control.value, start_date:form.elements.start_date.value};
     void action(control, payload);
   });
-  host.addEventListener("click", event => {
+  host.addEventListener("click", async event => {
+    const key = event.target.closest("button[data-kit-key]");
+    if (key) {
+      if (key.disabled || !window.confirm("Download the investigator-only allocation key? It reveals blinded group assignments. This download will be recorded in the project notebook.")) return;
+      key.disabled = true;
+      try {
+        await downloadConfirmedFile(key.dataset.kitKey, key.value);
+        if (viewing()) void refreshEvoNotebook(project, viewing);
+      } catch (problem) { if (viewing()) error.textContent = problem.message; }
+      finally { key.disabled = false; }
+      return;
+    }
     const control = event.target.closest('button[data-kit-action]:not([type="submit"])');
     if (!control) return;
     const run = state?.run;

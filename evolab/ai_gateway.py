@@ -441,7 +441,30 @@ def _ledger(path):
                 raise ValueError()
     except (KeyError, ValueError, TypeError, AttributeError):
         raise GatewayRefused("ledger", "AI accounting is unavailable. You can continue without AI.") from None
+    totals = data.get("deleted_account_spend", {})
+    if not isinstance(totals, dict) or any(not re.fullmatch(r"[0-9]{4}-[0-9]{2}", month) or
+                                          type(cost) is not int or cost < 0 for month, cost in totals.items()):
+        raise GatewayRefused("ledger", "AI accounting is unavailable. You can continue without AI.")
     return data
+
+
+def delete_account_usage(hosting_root, identity):
+    """Erase the account's entries, retaining only unidentifiable monthly spend for the pilot cap."""
+    path = _global_path(hosting_root)
+    with file_lock(path.with_suffix(".lock"), blocking=True):
+        if not path.exists():
+            return
+        data = _ledger(path)
+        data["recent"].pop(identity, None)
+        for day, users in list(data["days"].items()):
+            entry = users.pop(identity, None)
+            if entry and entry["nano_usd"]:
+                totals = data.setdefault("deleted_account_spend", {})
+                month = day[:7]
+                totals[month] = totals.get(month, 0) + entry["nano_usd"]
+            if not users:
+                del data["days"][day]
+        write_json(path, data)
 
 
 def _write_ledgers(ctx, document, identity):
@@ -462,6 +485,7 @@ def _reserve(ctx, estimate):
         row = ledger["days"].setdefault(day, {}).setdefault(identity, {"calls": 0, "nano_usd": 0})
         month_cost = sum(entry["nano_usd"] for date, users in ledger["days"].items()
                          if date[:7] == day[:7] for entry in users.values())
+        month_cost += ledger.get("deleted_account_spend", {}).get(day[:7], 0)
         if row["nano_usd"] + estimate > _decimal("EVOLAB_AI_DAILY_USD_PER_USER", 1) * 10**9:
             raise GatewayRefused("daily_cap", DAILY_MESSAGE)
         if month_cost + estimate > _decimal("EVOLAB_AI_MONTHLY_USD_TOTAL", 20) * 10**9:

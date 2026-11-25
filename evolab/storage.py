@@ -5,6 +5,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import stat
 import threading
 import zipfile
@@ -18,6 +19,13 @@ from uuid import uuid4
 VIRTUAL_MOUSE_STAMP = "SIMULATED – virtual mouse"
 _QUOTAS = {}
 _QUOTA_LOCK = threading.Lock()
+ALLOCATION_RECEIPTS = "allocation-downloads.json"
+
+
+def _audit_receipt(path, root):
+    parts = path.relative_to(root).parts
+    return (len(parts) == 3 and parts[0] == "research" and re.fullmatch("[a-f0-9]{12}", parts[1])
+            and parts[2] == ALLOCATION_RECEIPTS)
 
 
 class QuotaExceeded(ValueError):
@@ -29,12 +37,20 @@ def register_quota(root, limit, mutex):
         _QUOTAS[root] = (limit, mutex)
 
 
+def unregister_quota(root):
+    with _QUOTA_LOCK:
+        _QUOTAS.pop(root, None)
+
+
 def storage_used(root):
     total = 0
     for folder, _, filenames in os.walk(root, followlinks=False):
         for name in filenames:
             try:
-                info = (Path(folder) / name).lstat()
+                path = Path(folder) / name
+                if name == ALLOCATION_RECEIPTS and _audit_receipt(path, root):
+                    continue
+                info = path.lstat()
             except FileNotFoundError:
                 continue
             if stat.S_ISREG(info.st_mode):
@@ -53,7 +69,12 @@ def reserve_write(path, size):
     root, limit, mutex = registration
     with file_lock(mutex, blocking=True):
         old_size = target.stat().st_size if target.is_file() else 0
-        if size > old_size and storage_used(root) - old_size + size > limit:
+        # One fixed-size investigator download receipt remains writable at quota.
+        # Its project-owned file is outside the user-data allowance.
+        if _audit_receipt(target, root):
+            if size > old_size + 512:
+                raise QuotaExceeded("The investigator download receipt exceeded its size limit.")
+        elif size > old_size and storage_used(root) - old_size + size > limit:
             raise QuotaExceeded("Workspace storage is full. Delete unused projects or ask the pilot owner for more space.")
         yield
 
@@ -110,7 +131,7 @@ def file_lock(path, blocking=False, *, shared=False):
     with path.open("a") as lock:
         mode = fcntl.LOCK_SH if shared else fcntl.LOCK_EX
         fcntl.flock(lock, mode | (0 if blocking else fcntl.LOCK_NB))
-        yield
+        yield lock
 
 
 DEFAULT_REGISTRY = {

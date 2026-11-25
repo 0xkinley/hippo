@@ -7,12 +7,11 @@ from importlib.metadata import PackageNotFoundError, version as package_version
 import json
 import re
 import sys
-from contextvars import copy_context
-import threading
 from uuid import uuid4
 
 from . import (ai_gateway, openai_review, clinical_design, clinical_manuscript, design_workflow, evidence, experiment_design, lab_workflow,
                lifecycle, manuscript_text as text, orthology, study_types)
+from . import hosting
 from .storage import file_lock, read_json, utc_now, write_json
 
 AUTHOR = "EvoLab template"
@@ -678,8 +677,8 @@ def polish(store, project, payload, *, send=None):
                                               "paragraph": paragraph["id"] if paragraph else None, "started": utc_now(),
                                               "message": "Suggesting an outline with the AI model." if mode == "outline" else
                                               "Polishing wording with the AI model."})
-            threading.Thread(target=copy_context().run, args=(_polish_worker, store, project, folder, draft, key, paragraph, owner, send),
-                             name=f"manuscript-{draft['id']}", daemon=True).start()
+            hosting.start_worker(store, _polish_worker, store, project, folder, draft, key, paragraph, owner, send,
+                                 name=f"manuscript-{draft['id']}")
     except BaseException:
         owner.close()
         raise

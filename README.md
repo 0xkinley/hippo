@@ -25,6 +25,18 @@ python -m evolab activate ordered-v1
 
 Projects and the workflow registry are stored under `.evolab/`. Use `--root PATH` before the subcommand to change that location. An interrupted run can continue with `python -m evolab resume PROJECT_ID` while its original deadline is active.
 
+## Hosted pilot
+
+The pilot runs behind Cloudflare Access on an encrypted Linux VM. AI is off by default. Researchers can practise with synthetic lab files and clinical records. Private lab uploads open after the owner verifies the storage and each researcher accepts the consent card. Researchers can export their saved work or delete their account under **Account and data controls**. **Where your data goes** shows what each feature can send to AI. [Deployment and monthly recovery drill](docs/deploy-cloudflare.md) · [Monitoring](docs/monitoring.md)
+
+To run the regression suites, install Node.js, `age` and `age-keygen` on your PATH and prepare the pinned browser runtime. The backup tests encrypt and restore a temporary workspace.
+
+```sh
+python scripts/fetch_pyodide.py
+python -m unittest discover -s tests
+node --test tests/test_*.cjs
+```
+
 ## Reference run
 
 Project `50cb36a64a4b` completed 16 candidate experiments. A 1-nearest-neighbor classifier with normalized ink intensity achieved **97.66%** held-out accuracy. The nearest-centroid baseline achieved **88.15%** on the same 242 test images. The paired 95% bootstrap interval for the gain was **+6.06 to +13.22 percentage points**. Validation and test predictions replayed exactly.

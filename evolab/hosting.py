@@ -5,17 +5,19 @@ import json
 import os
 import re
 import shutil
-from contextvars import copy_context
+from contextvars import ContextVar, copy_context
 import threading
 import time
 from collections import deque
 from contextlib import ExitStack, contextmanager
 from http import HTTPStatus
+from sys import platform
+from tempfile import TemporaryFile
 from urllib.parse import unquote, urlsplit
 from functools import partial
 from uuid import uuid4
 
-from . import egress, lifecycle, storage
+from . import account_data, egress, lifecycle, storage
 
 
 _TEAM = re.compile(r"https://[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.cloudflareaccess\.com")
@@ -23,6 +25,8 @@ _HOST = re.compile(r"[a-z0-9](?:[a-z0-9.-]{0,251}[a-z0-9])?(?::[1-9][0-9]{0,4})?
 _EMAIL = re.compile(r"[^\s@\x00-\x1f\x7f]+@[^\s@\x00-\x1f\x7f]+\.[^\s@\x00-\x1f\x7f]+")
 _KID = re.compile(r"[a-zA-Z0-9_-]{1,128}")
 _ACTIVE_LOCKS = {"know-worker.lock", "design-worker.lock", "worker.lock", "write-worker.lock", "run.lock"}
+_FEEDBACK_PAGES = frozenset(("home", "library", "research", "tour", "privacy", "data-flow", "review", "scientist",
+                             "memory", "methods", "overview", "timeline", "experiments", "workflow", "evidence", "publish"))
 _DELETION_PATHS = {"/api/privacy/delete-project", "/api/privacy/delete-all"}
 
 
@@ -106,7 +110,7 @@ class _Access:
             self.expires = now + 600
             return keys.get(identifier)
 
-    def account(self, headers):
+    def email(self, headers):
         import jwt
 
         assertion = _header(headers, "Cf-Access-Jwt-Assertion")
@@ -129,7 +133,7 @@ class _Access:
                 raise ValueError("Access did not identify a signed-in user.")
         except (ValueError, TypeError, jwt.PyJWTError) as error:
             raise RequestError(HTTPStatus.UNAUTHORIZED, message) from error
-        return hashlib.sha256(email.lower().encode()).hexdigest()
+        return email.lower()
 
 
 def _upload(path):
@@ -148,6 +152,8 @@ def _metered(path, method):
         return parts[4] == "trials" or (method == "POST" and parts[4] in {"pubmed", "screen", "trial-results"})
     if method != "POST":
         return False
+    if path == "/api/privacy/export" or (parts[:2] == ["api", "research-projects"] and parts[3:5] == ["run-kit", "download"]):
+        return True
     if path in {"/api/projects", "/api/feedback", "/api/research/plan", "/api/research/suggest",
                 "/api/research/fetch", "/api/research-projects/demo"}:
         return True
@@ -180,17 +186,38 @@ def worker_lease(store):
             yield
 
 
-def start_worker(store, target, *, name=None):
+_SNAPSHOT_LEASE = ContextVar("evolab_snapshot_lease", default=None)
+
+
+@contextmanager
+def snapshot_activity(root):
+    """A backup takes the exclusive side of this lock before reading the workspace."""
+    with storage.file_lock(root / ".backup.lock", blocking=True, shared=True) as lease:
+        token = _SNAPSHOT_LEASE.set(lease)
+        try:
+            yield
+        finally:
+            _SNAPSHOT_LEASE.reset(token)
+
+
+def start_worker(store, target, *args, name=None):
     """Pass an already-held request lease to a background thread."""
     owner = ExitStack()
-    owner.enter_context(worker_lease(store))
+    context = copy_context()
 
     def run():
         with owner:
-            target()
+            target(*args)
 
-    thread = threading.Thread(target=copy_context().run, args=(run,), name=name, daemon=True)
     try:
+        # dup shares the parent's flock until the last descriptor closes. A
+        # queued exclusive backup cannot deadlock a request launching a child.
+        parent = _SNAPSHOT_LEASE.get()
+        if parent is not None:
+            child = owner.enter_context(os.fdopen(os.dup(parent.fileno()), "a"))
+            context.run(_SNAPSHOT_LEASE.set, child)
+        owner.enter_context(worker_lease(store))
+        thread = threading.Thread(target=context.run, args=(run,), name=name, daemon=True)
         thread.start()
     except BaseException:
         owner.close()
@@ -222,6 +249,10 @@ class Hosting:
             self.access = _Access(team, audience, fetch_keys or partial(_download_keys, issuer=team), now)
         if not self.access and self.allowed_hosts - self.local_hosts:
             raise ValueError("Enable Cloudflare Access validation before allowing non-local hosts.")
+        encrypted = env.get("EVOLAB_ENCRYPTED_LAB_STORAGE", "0")
+        if encrypted not in {"0", "1"} or (encrypted == "1" and (not self.access or platform != "linux")):
+            raise ValueError("Enable EVOLAB_ENCRYPTED_LAB_STORAGE=1 only on the signed Linux pilot with verified encrypted storage.")
+        self.lab_uploads = bool(not self.access or encrypted == "1")
         self.upload_limit = _positive(env, "EVOLAB_UPLOAD_MAX_BYTES", 64 * 1024 ** 2, 1024 ** 3)
         self.min_cell = _positive(env, "EVOLAB_MIN_CELL", 5, 25_000)
         if self.min_cell < 2:
@@ -231,6 +262,38 @@ class Hosting:
         self.clock = now
         self.recent = {}
         self.rate_mutex = threading.Lock()
+        # A rename durably records an account deletion before either the global
+        # ledger or the workspace is erased. Finish interrupted deletions before sign-in.
+        if self.access:
+            for pending in (self.controls / "deleting").glob("*"):
+                if re.fullmatch("[a-f0-9]{64}", pending.name):
+                    with storage.file_lock(self._lease(pending.name), blocking=True):
+                        self._finish_deletion(pending.name)
+
+    def _lease(self, account):
+        # Stable lock stripes synchronize processes without keeping a permanent
+        # per-account filename outside the deleted workspace.
+        return self.controls / "leases" / (account[:4] + ".lock")
+
+    def _finish_deletion(self, account):
+        from . import ai_gateway
+
+        pending = self.controls / "deleting" / account
+        if pending.exists():
+            ai_gateway.delete_account_usage(self.base_store.root, account)
+            profile = self.controls / "accounts" / (account + ".json")
+            profile.unlink(missing_ok=True)
+            profile.with_suffix(".lock").unlink(missing_ok=True)
+            (self.controls / "quota" / (account + ".lock")).unlink(missing_ok=True)
+            # Previous releases used full-length filenames for their inactive leases.
+            (self.controls / "leases" / (account + ".lock")).unlink(missing_ok=True)
+            with self.rate_mutex:
+                self.recent.pop(account, None)
+            root = self.base_store.root / "users" / account
+            storage.unregister_quota(root)
+            with _WORKSPACE_MUTEX:
+                _WORKSPACES.pop(root, None)
+            shutil.rmtree(pending)
 
     def _rate(self, account):
         with self.rate_mutex:
@@ -245,18 +308,26 @@ class Hosting:
                 raise RequestError(HTTPStatus.TOO_MANY_REQUESTS, "Too many pilot requests. Wait a minute and try again.")
             history.append(now)
 
-    @contextmanager
-    def request(self, method, raw_path, headers):
+    def check_host(self, headers):
         host = (_header(headers, "Host") or "").casefold()
         if host not in self.allowed_hosts:
             raise RequestError(HTTPStatus.FORBIDDEN, "Use the configured EvoLab address.")
-        account = self.access.account(headers) if self.access else "local"
+        return host
+
+    @contextmanager
+    def request(self, method, raw_path, headers, *, identified=None):
+        host = self.check_host(headers)
+        email = self.access.email(headers) if self.access else None
+        account = hashlib.sha256(email.encode()).hexdigest() if email else "local"
+        if identified:
+            identified(account)
         workspace = self.base_store.root / "users" / account
         if self.access and workspace.resolve() != workspace:
             raise RequestError(HTTPStatus.FORBIDDEN, "The configured workspace path is unavailable.")
         store = storage.Store(workspace) if self.access else self.base_store
         path = "/" + unquote(urlsplit(raw_path).path).strip("/")
         request = WorkspaceRequest(self, store, host, headers, account)
+        lab_upload = False
         if method == "POST":
             request.require_origin()
             if re.fullmatch(r"/api/research-projects/[^/]+/clinical/(preview|confirm|run)", path):
@@ -270,25 +341,35 @@ class Hosting:
                 if int(length) > self.upload_limit:
                     raise RequestError(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, "This request exceeds the workspace upload limit.")
             if self.access and _upload(path):
-                raise RequestError(HTTPStatus.FORBIDDEN, "Direct uploads are unavailable in the hosted pilot. Use the practice project or a public source.")
+                lab_upload = bool(re.fullmatch(r"/api/research-projects/[a-f0-9]{12}/analyse/(inspect|confirm)", path))
+                if not lab_upload or not self.lab_uploads:
+                    raise RequestError(HTTPStatus.FORBIDDEN, "This upload is closed on this pilot. Use practice data or a public source.")
         if self.access and _metered(path, method):
             self._rate(account)
-        mutex = self.controls / "leases" / f"{account}.lock"
-        with _WORKSPACE_MUTEX:
-            _WORKSPACES[store.root] = mutex
-        if self.access:
-            storage.register_quota(store.root, self.storage_limit, self.controls / "quota" / f"{account}.lock")
-        deleting = method == "POST" and path in _DELETION_PATHS
+        mutex = self._lease(account)
+        exclusive = method == "POST" and (path in _DELETION_PATHS or path == "/api/privacy/export")
         try:
-            with ExitStack() as lease:
-                lease.enter_context(storage.file_lock(mutex, blocking=not deleting, shared=not deleting))
+            with snapshot_activity(self.base_store.root), ExitStack() as lease:
+                lease.enter_context(storage.file_lock(mutex, blocking=not exclusive, shared=not exclusive))
                 if self.access:
+                    pending = self.controls / "deleting" / account
+                    while pending.exists():
+                        lease.close()
+                        with storage.file_lock(mutex, blocking=True):
+                            self._finish_deletion(account)
+                        lease.enter_context(storage.file_lock(mutex, blocking=not exclusive, shared=not exclusive))
+                    storage.register_quota(store.root, self.storage_limit, self.controls / "quota" / f"{account}.lock")
                     store.root.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
                     store.root.mkdir(mode=0o700, exist_ok=True)
+                    request.profile = account_data.touch(request.profile_path, email)
+                    if lab_upload and not request.profile["lab_consent_at"]:
+                        raise RequestError(HTTPStatus.FORBIDDEN, "Review the lab file consent card before uploading.")
+                with _WORKSPACE_MUTEX:
+                    _WORKSPACES[store.root] = mutex
                 yield request
         except BlockingIOError as error:
-            if deleting:
-                raise RequestError(HTTPStatus.CONFLICT, "Wait for active workspace work to finish before deleting data.") from error
+            if exclusive:
+                raise RequestError(HTTPStatus.CONFLICT, "Wait for active workspace work to finish before exporting or deleting data.") from error
             raise
 
 
@@ -299,6 +380,31 @@ class WorkspaceRequest:
         self.account = account
         self.host = host
         self.headers = headers
+        self.profile = {}
+        self.profile_path = policy.controls / "accounts" / (account + ".json")
+
+    def lab_permissions(self):
+        consent = self.profile.get("lab_consent_at")
+        return {"can_upload": self.policy.lab_uploads, "lab_consent_at": consent,
+                "lab_consent_required": bool(self.policy.access and self.policy.lab_uploads and not consent)}
+
+    def accept_lab_consent(self, payload):
+        if not self.policy.access or not self.policy.lab_uploads:
+            raise RequestError(HTTPStatus.FORBIDDEN, "Lab upload consent is available on the encrypted pilot.")
+        if set(payload) != {"consent"} or payload["consent"] is not True:
+            raise ValueError("Choose Continue to consent to private lab file storage.")
+        self.profile = account_data.touch(self.profile_path, self.profile["email"], consent=True)
+        return {"lab_consent_at": self.profile["lab_consent_at"]}
+
+    @contextmanager
+    def export(self, payload):
+        if not self.policy.access:
+            raise RequestError(HTTPStatus.FORBIDDEN, "Account exports require a signed-in account.")
+        if set(payload) != {"confirm"} or payload["confirm"] is not True:
+            raise RequestError(HTTPStatus.BAD_REQUEST, "Confirm this account export, including investigator-only allocation keys.")
+        with _idle(self.store.root), TemporaryFile(dir=self.policy.controls) as archive:
+            account_data.export(self.store, self.profile_path, archive)
+            yield archive
 
     def require_origin(self):
         origin = _header(self.headers, "Origin")
@@ -317,13 +423,18 @@ class WorkspaceRequest:
     def privacy(self):
         return {"hosted": bool(self.policy.access), "storage_used": storage.storage_used(self.store.root),
                 "storage_limit": self.policy.storage_limit if self.policy.access else None,
-                "upload_limit": self.policy.upload_limit, "deletion_available": bool(self.policy.access)}
+                "upload_limit": self.policy.upload_limit, "deletion_available": bool(self.policy.access),
+                "export_available": bool(self.policy.access), **self.lab_permissions()}
 
     def feedback(self, payload):
         comment = lifecycle.text_field(payload.get("comment"), "Feedback", 2_000, 1)
         page = lifecycle.text_field(payload.get("page", ""), "Page", 250)
         stage = lifecycle.text_field(payload.get("stage", ""), "Stage", 40)
-        record = {"saved_at": storage.utc_now(), "page": page, "stage": stage, "comment": comment}
+        # The feedback control supplies only screen labels. Do not collect identifiers,
+        # URLs, free text or signed claims through the contextual metadata fields.
+        page = page.removeprefix("#")
+        record = {"saved_at": storage.utc_now(), "page": page if page in _FEEDBACK_PAGES else "",
+                  "stage": stage if stage in (*lifecycle.STAGES, "project") else "", "comment": comment}
         storage.write_json(self.store.root / "feedback" / f"{uuid4().hex}.json", record)
         return {"saved": True}
 
@@ -345,9 +456,10 @@ class WorkspaceRequest:
             raise ValueError("Type DELETE ALL to remove this workspace's data.")
         root = self.store.root
         with _idle(root):
-            removed = self.policy.controls / f"delete-{uuid4().hex}"
-            root.rename(removed)
-            shutil.rmtree(removed)
+            pending = self.policy.controls / "deleting" / self.account
+            pending.parent.mkdir(exist_ok=True, mode=0o700)
+            root.rename(pending)
+            self.policy._finish_deletion(self.account)
         return {"deleted": True}
 
 
@@ -355,11 +467,11 @@ class WorkspaceRequest:
 def _idle(root):
     with ExitStack() as owner:
         for path in root.rglob("*.lock"):
-            if path.name in _ACTIVE_LOCKS:
+            if path.name in _ACTIVE_LOCKS and not path.is_symlink():
                 try:
                     owner.enter_context(storage.file_lock(path))
                 except BlockingIOError as error:
-                    raise RequestError(HTTPStatus.CONFLICT, "Wait for the active project job to finish before deleting data.") from error
+                    raise RequestError(HTTPStatus.CONFLICT, "Wait for the active project job to finish before exporting or deleting data.") from error
         yield
 
 

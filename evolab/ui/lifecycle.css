@@ -581,3 +581,17 @@ button.lc-intake-card:is(:hover,:focus-visible) { background:var(--soft); }
   .lc-map-current .lc-sticker,.lc-stamp-in { animation:none; }
 }
 .privacy-hash { overflow-wrap: anywhere; }
+
+.policy-page { max-width:54rem; margin:0 auto; padding:clamp(1.2rem,4vw,3rem); line-height:1.6; }
+.policy-page h2 { margin-top:1.75rem; }
+.data-flows { list-style:none; padding:0; }
+.data-flows > li + li { border-top:1px solid var(--muted); margin-top:1rem; }
+.data-flows h3 { margin-bottom:.25rem; }
+.data-flows p { margin:0 0 .6rem; }
+.data-flow-project { display:grid; gap:.5rem; }
+.data-flow-project select { max-width:100%; width:fit-content; }
+.data-steps { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); padding:0; list-style:none; gap:.6rem; }
+.data-steps li { border-left:2px solid var(--muted); padding-left:.65rem; overflow-wrap:anywhere; }
+.data-steps strong { display:inline; }
+.data-steps strong::after { content:""; display:block; }
+@media (max-width:540px) { .data-steps { grid-template-columns:1fr; } }

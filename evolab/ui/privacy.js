@@ -1,5 +1,7 @@
 "use strict";
 
+let deletingAccount = false;
+
 function formatStorageSize(bytes) {
   if (!Number.isFinite(bytes)) return "";
   return new Intl.NumberFormat(undefined, {maximumFractionDigits: 1}).format(bytes / (1024 * 1024)) + " MiB";
@@ -12,10 +14,11 @@ function privacyView(state, project) {
     '<p>' + (state.hosted ?
       "Projects, drafts, and feedback are stored on the server in your own workspace." :
       "Projects, drafts, and feedback are stored in the EvoLab workspace on this computer.") + '</p>' +
-    '<p>Clinical records and exact results stay in the open browser tab. Saving sends only a disclosure-controlled result package. Keep your own file to re-run the analysis.</p>' +
+    '<p>Clinical records and the exact estimates for protected counts stay in the open browser tab. Saving sends only a disclosure-controlled result package. Keep your own file to re-run the analysis.</p>' +
     '<p>When you request AI help, Evo can share relevant research text, public sources and eligible summary results. ' +
     'Lab and patient rows are excluded. Open “What Evo shared with AI” in a project to review its requests.</p>' +
-    usage);
+    usage + '<p><a href="/privacy">Privacy notice</a> · <a href="/terms">Pilot terms</a> · <a href="#data-flow' +
+    (project ? "/" + encodeURIComponent(project.id) : "") + '">Where your data goes</a></p>');
   const controls = [];
   if (project) {
     controls.push('<form data-privacy-delete="project"><h3>Delete this project</h3><p>' + escapeHTML(project.question) +
@@ -23,10 +26,14 @@ function privacyView(state, project) {
       '<label>Type DELETE to confirm<input name="confirm" autocomplete="off" required pattern="DELETE"></label>' +
       '<button class="secondary" type="submit">Delete project</button></form>');
   }
+  if (state.export_available) {
+    controls.push('<section><h3>Export your workspace</h3><p>The ZIP contains your projects, saved lab measurements and file metadata, results, drafts, AI activity and account information. Keep it in a private location.</p>' +
+      '<button class="secondary" type="button" data-account-export>Download all my data</button></section>');
+  }
   if (state.deletion_available) {
-    controls.push('<form data-privacy-delete="all"><h3>Delete all my data</h3><p>This clears your workspace, including projects and feedback.</p>' +
+    controls.push('<form data-privacy-delete="all"><h3>Delete my account</h3><p>This immediately removes your live workspace, feedback and AI ledger entries. Your next sign-in starts empty. Encrypted backups expire within 14 days.</p>' +
       '<label>Type DELETE ALL to confirm<input name="confirm" autocomplete="off" required pattern="DELETE ALL"></label>' +
-      '<button class="secondary" type="submit">Delete all my data</button></form>');
+      '<button class="secondary" type="submit">Delete my account</button></form>');
   }
   const deletion = controls.length ? lcPanel("Data controls", '<div class="privacy-controls">' + controls.join("") + '</div>') : "";
   const owner = state.ai_usage_available ? '<details class="lc-disclosure" data-owner-usage><summary>AI usage by day and account</summary>' +
@@ -64,6 +71,19 @@ async function openPrivacy(id) {
         if (host.isConnected) details.innerHTML = ownerUsageView(rows);
       } catch (problem) { if (host.isConnected) details.textContent = problem.message; }
     });
+    host.querySelector("[data-account-export]")?.addEventListener("click", async event => {
+      if (!window.confirm("Download your complete private workspace, including any investigator-only allocation keys? Each included key download is recorded in its project notebook.")) return;
+      const button = event.currentTarget;
+      button.disabled = true;
+      error.textContent = "";
+      status.textContent = "Preparing your account download…";
+      try {
+        await downloadConfirmedFile("/api/privacy/export", "evolab-account.zip");
+      } catch (problem) { if (host.isConnected) error.textContent = problem.message; }
+      finally {
+        if (host.isConnected) { status.textContent = ""; button.disabled = false; }
+      }
+    });
     host.addEventListener("submit", async event => {
       const form = event.target.closest("[data-privacy-delete]");
       if (!form) return;
@@ -74,14 +94,20 @@ async function openPrivacy(id) {
       error.textContent = "";
       button.disabled = true;
       status.textContent = "Deleting the selected data…";
+      if (mode === "all") deletingAccount = true;
       try {
         await api("/api/privacy/delete-" + mode, {confirm, ...(mode === "project" ? {id: project.id} : {})});
-        if (!host.isConnected) return;
-        if (mode === "all") sessionStorage.removeItem("evolab-tour-step");
-        void refresh();
-        location.hash = "home";
-        noticeText(mode === "all" ? "Your workspace was cleared." : "The project was deleted.");
+        if (mode === "all") {
+          sessionStorage.removeItem("evolab-tour-step");
+          localStorage.removeItem("evolab-project");
+          location.replace("/cdn-cgi/access/logout");
+        } else if (host.isConnected) {
+          void refresh();
+          location.hash = "home";
+          noticeText("The project was deleted.");
+        }
       } catch (problem) {
+        if (mode === "all") deletingAccount = false;
         if (host.isConnected) error.textContent = problem.message;
       } finally {
         if (host.isConnected) {
@@ -96,6 +122,52 @@ async function openPrivacy(id) {
       error.textContent = problem.message;
     }
   }
+}
+
+async function downloadConfirmedFile(url, filename) {
+  const response = await fetch(url, {method:"POST", headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({confirm:true})});
+  if (!response.ok) {
+    const detail = await response.json().catch(() => ({}));
+    throw new Error(detail.error || "The download could not be prepared.");
+  }
+  writeDownloadBlob(await response.blob(), filename);
+}
+
+function dataFlowView(policy) {
+  const classes = policy.classes.map(row => {
+    const steps = [
+      ["Browser", row.browser, row.server_origin ? "×" : ""],
+      [row.server_origin ? "EvoLab server (origin)" : "EvoLab server", row.server,
+        row.server_origin ? "" : (row.to_server ? "→" : "×")],
+      ["AI provider", row.ai, row.to_ai ? "→" : "×"],
+    ];
+    return '<li><h3>' + escapeHTML(row.name) + '</h3><p>' + escapeHTML(row.description) + '</p>' +
+      '<ol class="data-steps" aria-label="Data flow">' + steps.map(([place, rule, symbol]) => '<li>' +
+        (symbol ? '<span aria-hidden="true">' + symbol + '</span> ' : '') +
+        '<strong>' + place + '</strong>' + escapeHTML(rule) + '</li>').join("") + '</ol></li>';
+  });
+  return '<p>' + escapeHTML(policy.installation) + '</p><p>' + escapeHTML(policy.provider) +
+    '</p><ol class="data-flows">' + classes.join("") + '</ol>';
+}
+
+async function openDataFlow(id) {
+  content.innerHTML = '<header class="home-head"><h1 class="section-title">Where your data goes</h1>' +
+    '<a class="quiet" href="/privacy">Privacy notice</a></header><div data-flow-view><p role="status">Loading data policy…</p></div>';
+  const host = content.querySelector("[data-flow-view]");
+  try {
+    const [policy, projects] = await Promise.all([api("/api/data-policy"), api("/api/research-projects")]);
+    if (!host.isConnected) return;
+    const project = projects.find(p => p.id === id);
+    const choose = projects.length ? '<label class="data-flow-project">Project<select data-flow-project><option value="">Choose a project</option>' +
+      projects.map(p => '<option value="' + escapeHTML(p.id) + '"' + (project?.id === p.id ? ' selected' : '') + '>' +
+        escapeHTML(p.question) + '</option>').join("") + '</select></label>' : '<p>Create a project to see its AI activity here.</p>';
+    host.innerHTML = lcPanel("Data policy", dataFlowView(policy)) + lcPanel("Project AI activity", choose + (project ? aiLogDrawer() : ""));
+    host.querySelector("[data-flow-project]")?.addEventListener("change", event => {
+      location.hash = "data-flow/" + encodeURIComponent(event.target.value);
+    });
+    if (project) mountAiLog(host.querySelector("[data-ai-log]"), lcPath(project.id));
+  } catch (error) { if (host.isConnected) host.textContent = error.message; }
 }
 
 function feedbackLocation(hash) {

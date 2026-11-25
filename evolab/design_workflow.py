@@ -3,11 +3,10 @@ import csv
 import io
 import math
 import re
-from contextvars import copy_context
-import threading
 from uuid import uuid4
 
 from . import dox_ef_model, evidence, experiment_design, know_job, lifecycle, opportunity_plan, study_types, virtual_mouse
+from . import hosting
 from .public_errors import PublicValidationError, validation_message
 from .spreadsheet import csv_cell as _csv_cell
 from .storage import file_lock, read_json, utc_now, write_bytes, write_json
@@ -98,7 +97,7 @@ def start_proposal(store, project, payload):
                     write_json(file, {**job, **done, "finished": utc_now()})
                 finally:
                     owner.__exit__(None, None, None)
-            threading.Thread(target=copy_context().run, args=(run,), name="design-proposals", daemon=True).start()
+            hosting.start_worker(store, run, name="design-proposals")
         except BaseException:
             owner.__exit__(None, None, None)
             raise

@@ -3,6 +3,7 @@ import argparse
 from contextlib import ExitStack, redirect_stderr
 import csv
 from datetime import date, timedelta, datetime, timezone
+import hashlib
 from http.server import ThreadingHTTPServer
 import io
 import json
@@ -21,6 +22,7 @@ import tempfile
 import threading
 import time
 from unittest.mock import patch
+from zipfile import ZipFile
 from urllib.parse import urlsplit
 
 import jwt
@@ -32,9 +34,10 @@ from cryptography.x509.oid import NameOID
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
 from clinical_fixtures import APPROVED
+import lab_demo
 from test_clinical_analysis import LOCKED
 from test_hosting import TEAM, AUDIENCE, signing_keys, access_environment
-from evolab import ai_gateway, egress, lifecycle, server
+from evolab import ai_gateway, egress, hosting, lifecycle, server
 from evolab.storage import Store
 
 MARKERS = re.compile(rb"CANARY-|61\.23457|2022-02-17|\.\d{3}23457")
@@ -117,26 +120,47 @@ def run(folder, workspace, args):
     fields = {**dict.fromkeys(lifecycle.FIELDS, ""), "population":"adults", "exposure":"elevated marker",
               "comparison":"normal marker", "outcomes":"transfer", "time_frame":"seven days"}
     (folder / "study.json").write_text(json.dumps({"fields": fields, "protocol": APPROVED, "collection_fields": LOCKED["collection_fields"]}))
+    # A second signed researcher exercises export and deletion without wiping
+    # the clinical researcher's files before we inspect them for canaries.
+    lab_email = "lab-fixture@example.test"
+    lab_store = Store(workspace / "users" / hashlib.sha256(lab_email.encode()).hexdigest())
+    lab, _ = lab_demo.prepare(lab_store)
+    filename, (_, contents) = next(iter(lab_demo.raw_files(data_kind="real").items()))
+    (folder / filename).write_bytes(contents)
+    (folder / "lab.json").write_text(json.dumps({"id": lab["id"], "filename": filename}))
     key, ssl_context = certificates(folder)
     token = jwt.encode({"email":"clinical-fixture@example.test","aud":[AUDIENCE],"iss":TEAM,
                         "exp":int(time.time()) + 600, "type":"app"}, key, algorithm="RS256", headers={"kid":"fixture"})
+    lab_token = jwt.encode({"email": lab_email, "aud": [AUDIENCE], "iss": TEAM, "exp": int(time.time()) + 600,
+                            "type": "app"}, key, algorithm="RS256", headers={"kid": "fixture"})
     # Reserve the actual listening socket so selection of a free port cannot race another process.
     http = ThreadingHTTPServer(("127.0.0.1",0), None)
     http.socket = ssl_context.wrap_socket(http.socket, server_side=True)
     port = http.server_port
-    env = access_environment(EVOLAB_ALLOWED_HOSTS=f"127.0.0.1:{port}", EVOLAB_REQUESTS_PER_MINUTE="500")
+    env = access_environment(EVOLAB_ALLOWED_HOSTS=f"127.0.0.1:{port}", EVOLAB_REQUESTS_PER_MINUTE="500",
+                             EVOLAB_ENCRYPTED_LAB_STORAGE="1")
     bodies, wire, access_logs = [], [], io.StringIO()
     edge_cookie = secrets.token_hex(20)
     (folder/"test.cookie").write_text(edge_cookie)
+    lab_cookie = secrets.token_hex(20)
+    (folder/"lab.cookie").write_text(lab_cookie)
     started = threading.Event()
 
     def fixture_server(address, handler):
         class SignedEdge(handler):
+            def do_GET(self):
+                if self.path == "/cdn-cgi/access/logout":
+                    self.send(b"Fixture signed out.", "text/plain")
+                else:
+                    super().do_GET()
+
             def parse_request(self):
                 if not super().parse_request():
                     return False
                 if self.headers.get("Cookie") == "ClinicalFixture=" + edge_cookie:
                     self.headers["Cf-Access-Jwt-Assertion"] = token
+                elif self.headers.get("Cookie") == "ClinicalFixture=" + lab_cookie:
+                    self.headers["Cf-Access-Jwt-Assertion"] = lab_token
                 if self.command == "POST":
                     raw = self.rfile.read(int(self.headers.get("Content-Length", "0")))
                     bodies.append(raw)
@@ -176,8 +200,10 @@ def run(folder, workspace, args):
         stack.enter_context(redirect_stderr(access_logs))
         thread = threading.Thread(target=server.serve, args=(store,port), kwargs={"hosting_options":{
             "env":env, "fetch_keys":lambda _: signing_keys(("fixture",key))}}, daemon=True)
-        thread.start()
-        assert started.wait(20), "Server did not start"
+        # Exercise the signed Linux deployment gate on every developer platform.
+        with patch.object(hosting, "platform", "linux"):
+            thread.start()
+            assert started.wait(20), "Server did not start"
         command = ["node", str(Path(__file__).with_suffix(".cjs")), str(folder), f"https://127.0.0.1:{port}", args.chrome]
         if args.evidence:
             args.evidence.mkdir(parents=True, exist_ok=True)
@@ -200,6 +226,16 @@ def run(folder, workspace, args):
             data = file.read_bytes()
             assert not MARKERS.search(data), "Canary persisted in workspace"
             assert not any(token in data for token in private_effects), "Protected effect persisted in workspace"
+    assert not lab_store.root.exists(), "Deleted lab account workspace still present"
+    with ZipFile(folder / "evolab-account.zip") as archive:
+        assert archive.testzip() is None
+        assert json.loads(archive.read("account.json"))["email"] == lab_email
+        prefix = "workspace/research/" + lab["id"] + "/"
+        for area in ("lab/real/datasets/", "lab/real/runs/", "manuscripts/"):
+            assert any(name.startswith(prefix + area) for name in archive.namelist()), area
+        assert any(name.startswith("README") for name in archive.namelist())
+        assert not any("clinical-results/" in name for name in archive.namelist())
+    assert lab_email not in access_logs.getvalue() and "clinical-fixture@example.test" not in access_logs.getvalue()
     check_parity(folder, observations)
     timings = observations["timings"]
     print("Parity passed. CDP requests:", len(observations["requests"]), "HTTP bodies:", len(bodies), "Timings (seconds):", timings)

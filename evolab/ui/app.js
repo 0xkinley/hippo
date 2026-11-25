@@ -1,7 +1,7 @@
 "use strict";
 
 const views = {home: "My projects", library: "Library", research: "Research project", tour: "EvoLab tour",
-  privacy: "Privacy", review: "Research results", scientist: "The scientist", memory: "Memory", methods: "Methods guide",
+  privacy: "Account and data controls", "data-flow": "Where your data goes", review: "Research results", scientist: "The scientist", memory: "Memory", methods: "Methods guide",
   overview: "Overview", timeline: "Run timeline", experiments: "Experiments", workflow: "Workflow", evidence: "Evidence", publish: "Publish"};
 const content = document.querySelector("#content");
 const projectsSelect = document.querySelector("#project-select");
@@ -1278,7 +1278,7 @@ function render(force = false) {
   syncStudyURL();
   const shelfState = [currentPage, lifecycleProjects,
     projects.map(item => [item.id, item.status, item.job_active, item.verification?.status, item.review?.verdict, (item.trials || []).length])];
-  const signature = ["research", "tour", "privacy"].includes(currentPage) ? location.hash :
+  const signature = ["research", "tour", "privacy", "data-flow"].includes(currentPage) ? location.hash :
     currentPage === "home" ? JSON.stringify(shelfState) :
     currentPage === "library" ? JSON.stringify([currentPage, lifecycleProjects, savedReviews]) :
     JSON.stringify([project, registry?.active, currentPage, trial, availability, sortOrder, icuStep, scientistData, memoryData,
@@ -1290,7 +1290,7 @@ function render(force = false) {
         (currentPage === "review" && anchor.dataset.page === "library")) anchor.setAttribute("aria-current", "page");
     else anchor.removeAttribute("aria-current");
   });
-  document.querySelector(".studybar").hidden = ["home","library","methods","review","research","tour","privacy"].includes(currentPage);
+  document.querySelector(".studybar").hidden = ["home","library","methods","review","research","tour","privacy","data-flow"].includes(currentPage);
   document.querySelector(".studybar").classList.toggle("muted-bar", ["scientist", "memory"].includes(currentPage));
   if (currentPage === "home") { content.innerHTML = homeView(); return; }
   if (currentPage === "library") {
@@ -1300,6 +1300,7 @@ function render(force = false) {
   }
   if (currentPage === "research") { openLifecycle(trial, availability); return; }
   if (currentPage === "tour") { openDemoTour(); return; }
+  if (currentPage === "data-flow") { openDataFlow(trial); return; }
   if (currentPage === "privacy") { openPrivacy(trial); return; }
   if (currentPage === "review") { openReviewResults(trial); return; }
   if (currentPage === "methods") { renderMethods(trial, availability); return; }
@@ -1374,7 +1375,7 @@ function select(id) {
 
 function projectURL(url, page, id) {
   const next = new URL(url);
-  if (["home", "research", "library", "methods", "review", "tour", "privacy"].includes(page)) next.searchParams.delete("project");
+  if (["home", "research", "library", "methods", "review", "tour", "privacy", "data-flow"].includes(page)) next.searchParams.delete("project");
   else if (id) next.searchParams.set("project", id);
   return next;
 }
@@ -1385,7 +1386,7 @@ function syncStudyURL() {
 }
 
 async function refresh() {
-  if (polling) return;
+  if (polling || deletingAccount) return;
   polling = true;
   try {
     const [updated, workflows, reviews, researchProjects] = await Promise.all([api("/api/projects"), api("/api/workflows"), api("/api/research/review-plans"), api("/api/research-projects")]);

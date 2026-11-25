@@ -1,7 +1,7 @@
 """Evo's project suggestions and researcher-approved tool receipts."""
 
 from . import design_workflow, evidence, lifecycle, study_types, virtual_mouse
-from .storage import file_lock, read_json, utc_now, write_json
+from .storage import ALLOCATION_RECEIPTS, file_lock, read_json, utc_now, write_json
 
 
 def _step(key, stage, label, reason, **details):
@@ -246,8 +246,26 @@ def _entries(path):
     return read_json(path) if path.is_file() else []
 
 
+def _allocation_receipts(path):
+    if path.is_symlink() or (path.exists() and path.stat().st_nlink != 1):
+        raise ValueError("The allocation download notebook is unavailable.")
+    return _entries(path)
+
+
 def notebook(store, project):
-    return list(reversed(_entries(_notebook_path(store, project))[-20:]))
+    notes = _notebook_path(store, project)
+    entries = [*_entries(notes)[-20:], *_allocation_receipts(notes.with_name(ALLOCATION_RECEIPTS))[-20:]]
+    return list(reversed(sorted(entries, key=lambda item: item["at"])[-20:]))
+
+
+def record_allocation_download(store, project_id, identifier, *, account_export=False):
+    """The server supplies all receipt content; account exports work even at the research data quota."""
+    path = lifecycle.project_dir(store, project_id) / ALLOCATION_RECEIPTS
+    destination = "in the account export" if account_export else "from the run kit"
+    note = {"at": utc_now(), "action": "Downloaded the investigator-only allocation key", "tool": "Run kit download",
+            "result": f"The investigator confirmed release {destination} for kit {identifier}.", "by": "EvoLab"}
+    with file_lock(path.with_suffix(".lock"), blocking=True):
+        write_json(path, [*_allocation_receipts(path), note])
 
 
 def _record(store, project, action, tool, result, *, data_kind=None, entry_id=None):

@@ -3,11 +3,10 @@
 from contextlib import ExitStack
 from functools import partial
 import math
-from contextvars import copy_context
-import threading
 import time
 
 from . import datasources, evidence, geo_search, know_progress, lifecycle, openai_review, pubmed_review, screening, trial_results
+from . import hosting
 from .public_errors import validation_message
 from .storage import file_lock, read_json, utc_now, write_json
 
@@ -107,9 +106,7 @@ def start(store, identifier, *, rerun=None):
             state = _update(folder, status="running", step="Starting", message="Opening your saved search.",
                             screening_version=screening.VERSION, review_id=project["review_id"], errors={}, eta_minutes=None,
                             failed_paper={}, current_paper=None)
-        worker = threading.Thread(target=copy_context().run, args=(_worker, store, project, folder, owner),
-                                  name=f"know-{identifier}", daemon=True)
-        worker.start()
+        hosting.start_worker(store, _worker, store, project, folder, owner, name=f"know-{identifier}")
     except BaseException:
         owner.close()
         raise

@@ -79,6 +79,7 @@ test("the completed kit separates blinded bench files, investigator files and th
     step("randomise","Randomise animals","done", {outputs:{files:[
       {filename:"blinded-allocation.csv"}, {filename:"restricted-allocation-key.csv", label:"Investigator only · Allocation key"},
     ]}}),
+    step("dose","Prepare dose sheet","done", {outputs:{files:[{filename:"restricted-dose-worksheet.xlsx"}]}}),
     step("schedule","Make the schedule","done", {outputs:{files:[
       {filename:"assessment-calendar.ics"}, {filename:"restricted-procedure-calendar.ics"},
     ]}}),
@@ -90,7 +91,9 @@ test("the completed kit separates blinded bench files, investigator files and th
   const card = (markup, key) => markup.match(new RegExp('data-kit-download-group="' + key + '">([\\s\\S]*?)</section>'))[1];
   const investigator = card(html, "investigator"), bench = card(html, "bench");
   assert.match(investigator, /<h3>Investigator only<\/h3>/);
-  assert.match(investigator, /restricted-allocation-key\.csv[^>]*>Allocation key/);
+  assert.match(investigator, /data-kit-key="[^"]*restricted-allocation-key\.csv"/);
+  assert.match(investigator, /data-kit-key="[^"]*restricted-dose-worksheet\.xlsx"/);
+  assert.doesNotMatch(html, /href="[^"]*restricted-(allocation-key\.csv|dose-worksheet\.xlsx)"/);
   assert.match(investigator, /restricted-procedure-calendar\.ics/);
   assert.match(investigator, /SIMULATED-virtual-mouse-dry-run\.json/);
   assert.match(bench, /<h3>For the bench<\/h3>/);

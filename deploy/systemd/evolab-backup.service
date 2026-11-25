@@ -1,0 +1,18 @@
+[Unit]
+Description=Encrypt and upload an EvoLab workspace snapshot
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=evolab
+Group=evolab
+WorkingDirectory=/opt/evolab
+EnvironmentFile=/etc/evolab/backup.env
+ExecStart=/opt/evolab/scripts/backup.sh
+UMask=0077
+PrivateTmp=true
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/evolab

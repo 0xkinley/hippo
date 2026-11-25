@@ -9,8 +9,8 @@ from html.parser import HTMLParser
 from pathlib import Path
 from unittest.mock import patch
 
-from evolab import ai_gateway, datasources, hosting, lifecycle, server
-from evolab.storage import Store
+from evolab import ai_gateway, data_policy, datasources, hosting, lifecycle, project_agent, run_kit, server
+from evolab.storage import Store, write_json
 
 
 class PageAssets(HTMLParser):
@@ -68,6 +68,65 @@ class DashboardProtectionTests(unittest.TestCase):
                 self.assertEqual(headers["Permissions-Policy"], "camera=(), microphone=(), geolocation=()")
                 self.assertEqual(headers["Cross-Origin-Opener-Policy"], "same-origin")
                 self.assertEqual(headers["Cache-Control"], "no-store")
+
+    def test_policy_and_terms_explain_every_active_data_class_and_provider(self):
+        with patch.object(ai_gateway, "status", return_value={"available": True, "provider": "azure_openai"}):
+            status, _, privacy, _ = self.request("/privacy")
+            self.assertEqual(status, 200)
+            self.assertIn(b"TODO(owner/lawyer)", privacy)
+            self.assertIn(b"Azure OpenAI", privacy)
+            self.assertIn(b"local development workspace", privacy)
+            self.assertIn(b"14 days", privacy)
+            self.assertIn(b"/#data-flow", privacy)
+            status, _, body, _ = self.request("/api/data-policy")
+            self.assertEqual(status, 200)
+        rows = {row["id"]: row for row in json.loads(body)["classes"]}
+        self.assertEqual(rows.keys(), data_policy.CLASSES.keys())
+        for key, rule in data_policy.CLASSES.items():
+            self.assertEqual(rows[key]["description"], rule.description)
+            self.assertIn(rows[key]["name"].encode(), privacy)
+            self.assertEqual(rows[key]["to_ai"], data_policy.may_send_to_ai(key))
+            self.assertEqual(rows[key]["server_origin"], rule.storage == "environment only")
+        self.assertEqual(rows["patient_rows"]["browser"], "Stays in this tab")
+        self.assertEqual(rows["secret"]["ai"], "Never included in AI prompts")
+        self.assertIn("environment only", rows["secret"]["server"])
+        self.assertIn("feature you request", rows["user_text"]["ai"])
+        status, _, terms, _ = self.request("/terms")
+        self.assertEqual(status, 200)
+        for term in (b"TODO(owner/lawyer)", b"medical advice", b"ethics", b"uptime"):
+            self.assertIn(term, terms)
+        dashboard = self.request("/")[2]
+        for link in (b'href="/privacy"', b'href="/terms"', b'href="#data-flow"'):
+            self.assertIn(link, dashboard)
+
+    def test_allocation_key_and_unblinding_worksheet_require_an_audited_confirmed_download(self):
+        project = lifecycle.create(self.store, "Private test question")
+        run_id = "a" * 16
+        folder = lifecycle.project_dir(self.store, project["id"]) / "run-kit" / run_id
+        files = sorted(run_kit.UNBLINDING_FILES | {"blinded-allocation.csv"})
+        write_json(folder / "state.json", {"steps": [{"status": "done", "outputs": {"files": [{"filename": f} for f in files]}}]})
+        (folder / "files").mkdir()
+        for name in files:
+            body = b"CANARY-private-blinding-key" if name in run_kit.UNBLINDING_FILES else b"blinded"
+            (folder / "files" / name).write_bytes(body)
+        path = f"/api/research-projects/{project['id']}/run-kit/download/{run_id}/"
+        for filename in run_kit.UNBLINDING_FILES:
+            for payload in (None, {"confirm": False}, {"confirm": 1}, {"confirm": True, "extra": 1}):
+                status, _, data, _ = self.request(path + filename, payload=payload)
+                self.assertEqual(status, 400)
+                self.assertNotIn(b"CANARY", data)
+        self.assertEqual(project_agent.notebook(self.store, project), [])
+        for filename in sorted(run_kit.UNBLINDING_FILES) * 2:
+            status, headers, data, logs = self.request(path + filename, {"confirm": True})
+            self.assertEqual(status, 200)
+            self.assertIn(filename, headers["Content-Disposition"])
+            self.assertEqual(data, b"CANARY-private-blinding-key")
+            self.assertNotIn("CANARY", logs)
+        self.assertEqual(self.request(path + "blinded-allocation.csv")[2], b"blinded")
+        entries = project_agent.notebook(self.store, project)
+        self.assertEqual(len(entries), 4)
+        self.assertTrue(all("investigator-only allocation key" in e["action"] for e in entries))
+        self.assertNotIn("CANARY", str(entries))
 
     def test_clinical_runtime_has_versioned_cache_and_private_state_uses_no_store(self):
         base = "/" + server.PYODIDE_BASE
