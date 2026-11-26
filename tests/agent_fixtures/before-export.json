@@ -1,0 +1,18 @@
+{
+  "claim_turns": [
+    {"calls": [{"name": "inspect_manuscript_claims", "id": "claims", "arguments": {"step_note": "Read every claim in the manuscript."}}]},
+    {"calls": [{"name": "assess_manuscript_claims", "id": "decisions", "arguments": {"page_receipt": "r1", "step_note": "Check each remaining claim against the saved evidence.", "assessments": [
+      {"anchor": "methods.1.1", "label": "unsupported", "reason": "The locked protocol does not specify eligibility conditional on transfer.", "evidence": []},
+      {"anchor": "methods.2.1", "label": "unsupported", "reason": "The stated handling of missing records is unverified.", "evidence": []},
+      {"anchor": "discussion.2.1", "label": "unsupported", "reason": "The saved analysis does not validate transfer decisions as a biological severity measure.", "evidence": []},
+      {"anchor": "discussion.3.1", "label": "unsupported", "reason": "The cohort provides no external validation in the proposed populations.", "evidence": []}
+    ]}}]},
+    {"output": {"headline": "Claim review of the saved manuscript", "receipts": ["r1", "r2"]}}
+  ],
+  "parent_findings": [
+    {"agent": "claim_checker", "text": "Claim review of the saved manuscript", "receipts": ["r1"]},
+    {"agent": "methods_reviewer", "text": "Review outcome selection and missing exposure data.", "receipts": ["r2"]},
+    {"agent": "domain_reviewer", "text": "Interpret the care decision in its clinical context.", "receipts": ["r3"]},
+    {"agent": "relevance_reviewer", "text": "Bound the observational conclusion to the study setting.", "receipts": ["r4"]}
+  ]
+}

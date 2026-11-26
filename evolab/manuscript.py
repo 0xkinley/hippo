@@ -102,13 +102,20 @@ def state(store, project):
     folder = _location(store, project)
     choices = _runs(project, version)
     draft = _current(folder) if version else None
+    reviews = {}
     if draft:
+        from .agents import claim_gate, panel
         draft["current"] = draft["fingerprint"] == version["fingerprint"] and draft["review_id"] == project.get("review_id")
+        sections = claim_gate.status(store, project, draft)
+        claim_gate.apply_status(draft, sections)
+        _disclosure(draft, all(s["status"] == "accepted" for s in draft["sections"]))
+        reviews = {"claims":sections, "panel":panel.status(store,project)}
     job = _job(folder)
     clinical = project.get("study_type") == study_types.CLINICAL
     reason = "" if choices else ("Save an aggregate analysis from the locked chart-review protocol to start writing."
                                  if clinical else "Save an analysis from the locked design to start writing.")
-    return {"available": bool(choices), "reason": reason, "study_type": project.get("study_type", study_types.DEFAULT), "runs": [
+    return {"available": bool(choices), "reason": reason, "writing_reviews":reviews,
+            "study_type": project.get("study_type", study_types.DEFAULT), "runs": [
         {key: row[key] for key in ("id", "data_kind", "created")} for row in choices],
             "draft": draft, "housing": {} if clinical else _housing(store),
             "job": job if draft and job and job["draft_id"] == draft["id"] else None,
@@ -469,6 +476,7 @@ def save(store, project, payload):
 
 
 def accept(store, project, payload):
+    from .agents import claim_gate
     folder = _location(store, project)
     with file_lock(folder.parent / "project.lock", blocking=True), file_lock(folder / "state.lock", blocking=True):
         project = lifecycle.load(store, project["id"])
@@ -482,6 +490,7 @@ def accept(store, project, payload):
         _refresh(draft, records, analysis, project_text)
         if section["warnings"] and payload.get("acknowledge_originality") is not True:
             raise ValueError("Review or acknowledge the flagged source wording before accepting this section.")
+        claim_gate.enforce(store,project,draft,section)
         if section["status"] != "accepted":
             _archive(section)
             section.update(status="accepted", accepted_at=utc_now(), accepted_warnings=section["warnings"])
@@ -504,7 +513,10 @@ def _snapshot(store, project, revision=None):
 
 
 def for_export(store, project, revision=None, *, acknowledge_originality=False):
+    from .agents import claim_gate
     draft, analysis = _snapshot(store, project, revision)
+    claim_gate.apply_status(draft, claim_gate.status(store, project, draft))
+    _disclosure(draft, all(s["status"] == "accepted" for s in draft["sections"]))
     if any(section["warnings"] and section.get("accepted_warnings") != section["warnings"]
            for section in draft["sections"]) and acknowledge_originality is not True:
         raise ValueError("Review or acknowledge flagged wording before exporting this draft.")

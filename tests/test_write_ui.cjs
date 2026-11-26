@@ -21,7 +21,7 @@ const sections = ["figures","results","methods","introduction","discussion","abs
 const project = {id:"123456789abc", study_type:"lab_animal", question:"A test study"};
 const runs = [{id:"measured", data_kind:"real", created:"2026-11-22T00:00:00Z"}];
 const draft = {
-  data_kind:"real", citation_style:"vancouver", revision:4, figures:[{id:"figure-1", title:"Figure 1 <preview>"}],
+  id:"signed-manuscript", data_kind:"real", citation_style:"vancouver", revision:4, figures:[{id:"figure-1", title:"Figure 1 <preview>"}],
   sections:sections.map(id => ({id, status:"draft", paragraphs:[{id:"p", by:"EvoLab template", text:"<source>"}]})),
 };
 
@@ -105,17 +105,17 @@ test("opening Write from a chart analysis selects that run without replacing a d
   assert.match(replacement, /data-write-form/);
 });
 
-test("Write registers the review before downloading the acknowledged revision", async () => {
+test("Write waits for the revision-bound review before downloading the acknowledged manuscript", async () => {
   const handlers = {}, downloads = [], triggers = [];
   const ack = {checked:false, focus() {}};
-  const view = {querySelector: () => ack};
-  const elements = {"[data-write-view]":view, "[role=alert]":{}};
+  const view = {querySelector: selector => selector === "[data-write-export-ack]" ? ack : null};
+  const elements = {"[data-write-view]":view, "[data-write-status]":{}, "[role=alert]":{}};
   const host = {
-    addEventListener(name, handler) { handlers[name] = handler; },
+    isConnected:true, addEventListener(name, handler) { handlers[name] = handler; },
     querySelector(selector) { return elements[selector]; },
   };
   const control = {
-    matches: selector => selector === "[data-write-export]",
+    dataset:{}, matches: selector => selector === "[data-write-export]",
     href:"https://pilot.invalid/export/md?revision=4", download:"draft.md",
   };
   let finishRegistration;
@@ -125,7 +125,8 @@ test("Write registers the review before downloading the acknowledged revision", 
     api:async () => ({draft, runs}),
     content:{querySelector: selector => selector === ".write-page" ? host : {}},
     document:{createElement:() => ({click() { downloads.push([this.href, this.download]); }})},
-    evoStageTrigger:(...args) => { triggers.push(args); return registration; },
+    showWritingEstimates() {}, agentInProgress:run => run.status === "running",
+    evoStageTrigger:(...args) => { triggers.push(args); return triggers.length === 1 ? registration : {status:"done"}; },
   });
   vm.runInContext(readFileSync(path.join(__dirname, "../evolab/ui/write.js"), "utf8"), scope);
   scope.writeView = () => "";
@@ -138,10 +139,13 @@ test("Write registers the review before downloading the acknowledged revision", 
   ack.checked = true;
   const saving = handlers.click(event);
   assert.equal(prevented, 2);
-  assert.deepEqual(triggers, [[project.id, "write", "before_export"]]);
+  assert.deepEqual(triggers[0].slice(0,4), [project.id, "write", "before_export", undefined]);
+  assert.deepEqual({...triggers[0][4]}, {draft_id:draft.id,revision:4});
   assert.equal(downloads.length, 0);
-  finishRegistration();
+  finishRegistration({status:"running"});
   await saving;
+  assert.equal(downloads.length, 0);
+  await handlers.click(event);
   assert.deepEqual(downloads, [[control.href + "&acknowledge_originality=1", control.download]]);
 });
 
@@ -243,4 +247,21 @@ test("AI usage is shown to owners and renders hash and daily cost as text", () =
   assert.match(html, /2026-11-25 UTC/);
   assert.match(html, /&lt;hash&gt;/);
   assert.match(html, /2 calls · estimated \$0\.003000/);
+});
+
+test("Write anchors claim decisions, quotes each reviewer and labels earlier wording after an edit", () => {
+  const claim = {id:"i",label:"unsupported", paragraph_id:"p",anchor:"results.1.1",text:"<claim>",reason:"No evidence.",evidence:[]};
+  const earlier = {id:"issue",severity:"major",section:"results",anchor:"results-p1",sources:[
+    {agent:"domain_reviewer",severity:"major",quote:"<quoted>",comment:"One view",action:"Check the source."},
+    {agent:"methods_reviewer",severity:"minor",quote:"<quoted>",comment:"Another view",action:"Check the model."}]};
+  const html = ui.writeReviews("/write", draft, "results", {claims:{results:{status:"needs_decision",claims:[claim]}},
+    panel:{state:"outdated",issues:[earlier]}});
+  assert.match(html, /paragraph-p/);
+  assert.match(html, /&lt;claim&gt;/);
+  assert.match(html, /data-write-dismiss="i"/);
+  assert.match(html, /Draft changed since this review/);
+  assert.match(html, /One view/);
+  assert.match(html, /Another view/);
+  assert.match(html, /checklist\?revision=4/);
+  assert.doesNotMatch(html, /paragraph-undefined|<quoted>/);
 });

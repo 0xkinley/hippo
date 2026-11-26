@@ -146,7 +146,28 @@ def save_canaries(workspace, project_id, values, *, search_values=(), dataset_id
         raise GatewayRefused("invalid_canary_set")
     record = _canary_record(dataset_id, values, search_values)
     with file_lock(folder / "ai-canaries.lock", blocking=True):
-        write_json(folder / "ai-canaries.json", record)
+        latest = folder / "ai-canaries.json"
+        try:
+            previous = read_json(latest)
+            previous_id = previous.get("dataset_id")
+            identifiers = {k:previous[k] for k in ("dataset_id","salt","hashes")}
+        except (FileNotFoundError, ValueError, KeyError, TypeError, AttributeError):
+            # A new confirmed upload also repairs a missing or invalid last-upload index.
+            previous_id = None
+        if isinstance(previous_id, str) and re.fullmatch(r"[0-9a-f]{16}", previous_id) and previous_id != dataset_id:
+            # A manuscript may still cite this upload. Retain only salted identifier hashes.
+            write_json(folder / "ai-lab-identifiers" / (previous_id + ".json"), identifiers)
+        write_json(latest, record)
+
+
+def lab_identifier_matcher(workspace, project_id, dataset_id):
+    """Local identifier screening for the specific lab upload behind a manuscript."""
+    if not isinstance(dataset_id,str) or not re.fullmatch(r"[0-9a-f]{16}",dataset_id):
+        raise GatewayRefused("invalid_canary_set")
+    folder = _project_folder(workspace,project_id)
+    with file_lock(folder / "ai-canaries.lock",blocking=True,shared=True):
+        archived = folder / "ai-lab-identifiers" / (dataset_id + ".json")
+        return _index_matcher(archived if archived.is_file() else folder / "ai-canaries.json", dataset_id, False)
 
 
 def _canary_record(dataset_id, values, search_values):
@@ -560,13 +581,13 @@ def agent_readiness(send=None):
         return {"available": False, "budget_limited": error.rule in ("cap", "rate_cap"), "reason": str(error)}
 
 
-def agent_estimate(send=None):
+def agent_estimate(send=None, *, tiers=("fast", "fast")):
     """Indicative price for a short parent/child review, using the configured tariff."""
     try:
         _require_replay_in_ci(send)
         provider = _provider(send is not None)
-        rates = _rates(provider, _tier_model(provider, "fast"), send is not None, tier="fast")
-        return 4 * _nano_cost(rates, 2400, 350) / 10**9
+        rates = (_rates(provider, _tier_model(provider, tier), send is not None, tier=tier) for tier in tiers)
+        return sum(2 * _nano_cost(rate, 2400, 350) for rate in rates) / 10**9
     except GatewayRefused:
         return None
 

@@ -24,9 +24,10 @@ from evolab.agents import evo
 from evolab.storage import Store
 from scripts.run_agent_evals import Replay
 from scripts.eval_search_strategy import LiteratureReplay
+from scripts import eval_claims, eval_panel
 
 
-def run(temp, chrome, evidence, search, design=None, analysis=None):
+def run(temp, chrome, evidence, search, design=None, analysis=None, panel=None, claims=False):
     store = Store(temp / "workspace")
     ready = threading.Event()
     browser_env = {key: os.environ[key] for key in ("HOME", "PATH", "TMPDIR", "LANG") if key in os.environ}
@@ -34,7 +35,13 @@ def run(temp, chrome, evidence, search, design=None, analysis=None):
                    "EVOLAB_AI_DAILY_USD_PER_USER": "20", "MPLCONFIGDIR": str(temp / "mpl")}
 
     with ExitStack() as stack:
-        if analysis:
+        if claims:
+            project, _, replay = eval_claims.demo(store, stack)
+            environment["EVOLAB_AI_MODEL_STRONG"] = "gpt-4.1"
+        elif panel:
+            project, replay = eval_panel.demo(store, panel)
+            environment["EVOLAB_AI_MODEL_STRONG"] = "gpt-4.1"
+        elif analysis:
             project, replay = analysis_demos.seed(store, analysis)
         elif design:
             project, replay = design_demos.seed(store, design)
@@ -75,9 +82,11 @@ def run(temp, chrome, evidence, search, design=None, analysis=None):
         if not ready.wait(10):
             raise AssertionError("The fixture server did not start.")
         try:
+            mode = "panel-" + panel if panel else "analysis-" + analysis if analysis else design or ("search" if search else "summary")
+            if claims:
+                mode = "claims"
             command = ["node", str(Path(__file__).with_suffix(".cjs")), chrome, str(temp / "chrome"),
-                       f"http://127.0.0.1:{http.server_port}", project["id"],
-                       "analysis-" + analysis if analysis else design or ("search" if search else "summary")]
+                       f"http://127.0.0.1:{http.server_port}", project["id"], mode]
             if evidence:
                 evidence.mkdir(parents=True, exist_ok=True)
                 command.append(str(evidence))
@@ -86,13 +95,23 @@ def run(temp, chrome, evidence, search, design=None, analysis=None):
             http.shutdown()
             thread.join(5)
         network.assert_not_called()
-        if (search or design or analysis) and evidence:
+        if claims:
+            from evolab import manuscript
+            state = manuscript.state(store, project)
+            discussion = manuscript._section(state["draft"], "discussion")
+            issue, = state["writing_reviews"]["claims"]["discussion"]["claims"]
+            if discussion["status"] != "accepted" or not issue["dismissal"]["reason"] or issue["label"] != "unsupported":
+                raise AssertionError("Expected a saved dismissal and accepted discussion.")
+        if (search or design or analysis or panel) and evidence:
             parent_run, = evo._runs(lifecycle.project_dir(store, project["id"]) / "agents")
             children = [evo.runtime.load_run(store, project["id"], key) for key in parent_run["children"]]
             filename = {"cardio":"cardio-statistician.json", "clinical":"clinical-devils-advocate.json"}.get(design, "clinical-search.json")
             if analysis:
                 filename = analysis + "-analysis.json"
-            if (parent_run["status"] != "done" or len(children) != (2 if analysis else 1)
+            if panel:
+                filename = panel + "-panel.json"
+            expected = 3 if panel else 2 if analysis else 1
+            if (parent_run["status"] != "done" or len(children) != expected
                     or any(child["status"] != "done" for child in children)):
                 raise AssertionError("Expected a completed parent and specialist transcript.")
             (evidence / filename).write_text(json.dumps({"run":parent_run,"children":children},
@@ -108,6 +127,8 @@ if __name__ == "__main__":
     mode.add_argument("--design", choices=("cardio","clinical"), help="Replay the Statistician or Devil's advocate in the nested feed.")
     mode.add_argument("--search", action="store_true", help="Exercise the clinical search and human handoff to Know.")
     mode.add_argument("--analysis", choices=("cardio","clinical"), help="Replay both required post-save specialists.")
+    mode.add_argument("--panel", choices=("cardio","clinical"), help="Launch the independent peer reviewers from the saved manuscript.")
+    mode.add_argument("--claims", action="store_true", help="Check a saved discussion, review its evidence and dismiss a blocking claim.")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as temp:
-        run(Path(temp), args.chrome, args.evidence, args.search, args.design, args.analysis)
+        run(Path(temp), args.chrome, args.evidence, args.search, args.design, args.analysis, args.panel, args.claims)

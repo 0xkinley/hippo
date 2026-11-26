@@ -8,6 +8,8 @@ const {setTimeout: delay} = require("node:timers/promises");
 const [chrome, profile, origin, project, mode, evidence] = process.argv.slice(2);
 const design = mode === "cardio" || mode === "clinical";
 const analysis = mode.startsWith("analysis-");
+const panel = mode.startsWith("panel-");
+const claims = mode === "claims";
 const browser = spawn(chrome, [
   "--headless", "--remote-debugging-pipe", "--no-first-run", "--disable-extensions",
   "--disable-default-apps", "--disable-background-networking", "--disable-component-update",
@@ -81,7 +83,7 @@ async function checkLayout(theme, width, height) {
               width: Math.min(innerWidth, Math.ceil(bounds.width + 8)), height: Math.ceil(bounds.height + 8), scale: 1};
     })()`);
     const {data} = await send("Page.captureScreenshot", {format: "png", captureBeyondViewport: true, clip});
-    const filename = analysis ? `${mode}-${width}.png` : design ? `design-${mode}-${width}.png` : `agents-${theme}-${width}.png`;
+    const filename = analysis || panel || claims ? `${mode}-${width}.png` : design ? `design-${mode}-${width}.png` : `agents-${theme}-${width}.png`;
     writeFileSync(join(evidence, filename), Buffer.from(data, "base64"));
   }
 }
@@ -92,12 +94,20 @@ async function main() {
   await send("Runtime.enable");
   await send("Network.enable");
   await send("Page.enable");
-  await send("Page.navigate", {url: origin + "/#research/" + project + "/ask"});
+  await send("Page.navigate", {url: origin + "/#research/" + project + (panel || claims ? "/write" : "/ask")});
   await waitFor("document.querySelector('.agent-question button')?.disabled === false");
   const goals = {search: "Search the confirmed question and assess coverage.", cardio: "Review animal numbers and the available power evidence.",
                  clinical: "Conduct a pre-mortem on the chart-review protocol.", summary: "Summarise this project and suggest a next action."};
   const goal = goals[mode];
-  if (analysis) {
+  if (claims) {
+    await waitFor("!!document.querySelector('[data-write-section=discussion]')");
+    await evaluate("document.querySelector('[data-write-section=discussion]').click()");
+    await evaluate("document.querySelector('[data-write-review=check_claims]').click()");
+  } else if (panel) {
+    const control = "[data-write-review=review_panel]";
+    await waitFor(`document.querySelector('${control}')?.disabled === false`);
+    await evaluate(`document.querySelector('${control}').click()`);
+  } else if (analysis) {
     const base = "/api/research-projects/" + project;
     const selected = await evaluate(`api(${JSON.stringify(base + (mode === "analysis-clinical" ? "/clinical" : "/analyse"))}).then(state => state.runs[0].id)`);
     await evaluate(`evoStageTrigger(${JSON.stringify(project)},"analyse","analysis_saved",${JSON.stringify(selected)})`);
@@ -109,6 +119,16 @@ async function main() {
   const completed = "!!document.querySelector('.agent-run > .kit-row [data-status=done]') && !!document.querySelector('.agent-child')";
   await waitFor(completed);
   await evaluate("document.querySelector('.agent-child').open = true");
+  if (panel) {
+    await waitFor("document.querySelectorAll('.agent-child').length === 3");
+    await evaluate("document.querySelectorAll('.agent-child').forEach(child => { child.open = true; })");
+    await waitFor("document.querySelector('[data-agent-feed]').innerText.includes('Manuscript review')");
+    for (let i = 0; i < 3; i++) {
+      await evaluate(`document.querySelectorAll('.agent-child')[${i}].querySelector('[data-agent-receipt]').click()`);
+      await waitFor("document.querySelector('.agent-receipt-drawer[open] pre')?.textContent.includes('passages')");
+      await evaluate("document.querySelector('.agent-receipt-drawer').close()");
+    }
+  }
   if (analysis) {
     await evaluate("document.querySelectorAll('.agent-child').forEach(child => { child.open = true; })");
     await waitFor("document.querySelector('[data-agent-feed]').innerText.includes('Interpretation of the saved analysis') && document.querySelector('[data-agent-feed]').innerText.includes('Audit verdict')");
@@ -118,19 +138,54 @@ async function main() {
     const headline = mode === "cardio" ? "184 mice" : "Admission lactate classification";
     await waitFor(`document.querySelector('.agent-child').innerText.includes(${JSON.stringify(label)}) && document.querySelector('.agent-child').innerText.includes(${JSON.stringify(headline)})`);
   }
-  if (mode === "search") {
+  if (claims) {
+    await waitFor("document.querySelector('[data-writing-reviews]')?.innerText.includes('Recovery was universal at discharge.') && !!document.querySelector('[data-write-dismiss]')");
+    await evaluate("document.querySelector('[data-write-action=accept]').click()");
+    await waitFor("document.querySelector('.write-page [role=alert]')?.textContent.includes('Edit or dismiss each flagged claim')");
+    assert.equal(await evaluate("!!document.querySelector('.write-accepted')"), false);
+    await evaluate("document.querySelector('[data-write-receipt=r1]').click()");
+    await waitFor("document.querySelector('.agent-receipt-drawer[open] pre')?.textContent.includes('Recovery was universal at discharge.')");
+    await evaluate("document.querySelector('.agent-receipt-drawer').close()");
+    await evaluate("document.querySelector('[data-write-receipt=r2]').click()");
+    await waitFor("document.querySelector('.agent-receipt-drawer[open] pre')?.textContent.includes('No source documents universal recovery at discharge.')");
+    await evaluate("document.querySelector('.agent-receipt-drawer').close()");
+  } else if (mode === "search") {
     await evaluate("[...document.querySelectorAll('.agent-child [data-agent-receipt]')].findLast(button => button.textContent.includes('search yield')).click()");
-  } else {
+  } else if (!panel) {
     await evaluate(analysis ? "[...document.querySelectorAll('.agent-child [data-agent-receipt]')].find(b => b.textContent.includes('read result context')).click()" :
       "document.querySelector('.agent-child [data-agent-receipt]').click()");
   }
-  await waitFor("document.querySelector('.agent-receipt-drawer[open] pre')?.textContent.includes(" +
-    JSON.stringify(analysis ? "sentences" : design ? (mode === "cardio" ? "animal_total" : "outcome_window") : mode === "search" ? "pubmed" : "study_type") + ")");
-  await evaluate("document.querySelector('.agent-receipt-drawer').close()");
+  if (!panel && !claims) {
+    await waitFor("document.querySelector('.agent-receipt-drawer[open] pre')?.textContent.includes(" +
+      JSON.stringify(analysis ? "sentences" : design ? (mode === "cardio" ? "animal_total" : "outcome_window") : mode === "search" ? "pubmed" : "study_type") + ")");
+    await evaluate("document.querySelector('.agent-receipt-drawer').close()");
+  }
   await checkLayout("light", 1060, 900);
   await checkLayout("dark", 375, 820);
   await send("Page.reload");
   await waitFor(completed);
+  if (claims) {
+    const reason = "The researcher verified discharge outcomes in the follow-up report.";
+    await evaluate("document.querySelector('[data-write-section=discussion]').click()");
+    await waitFor("!!document.querySelector('[data-write-dismiss]')");
+    await evaluate("document.querySelector('[data-write-dismiss]').click()");
+    await waitFor("document.querySelector('.write-page [role=alert]')?.textContent.includes('Enter your reason')");
+    await evaluate(`(() => {const button = document.querySelector('[data-write-dismiss]');
+      button.closest('li').querySelector('textarea').value = ${JSON.stringify(reason)}; button.click(); })()`);
+    await waitFor(`document.querySelector('[data-writing-reviews]')?.textContent.includes(${JSON.stringify("Dismissed · " + reason)})`);
+    await evaluate("document.querySelector('[data-write-action=accept]').click()");
+    await waitFor("!!document.querySelector('[data-write-section=discussion] [aria-label=accepted]') && document.querySelector('.write-accepted')?.textContent === 'Accepted'");
+  }
+  if (panel) {
+    const reason = "The study protocol documents our rationale for this choice.";
+    await waitFor("document.querySelectorAll('[data-write-response=rebutted]').length === 5");
+    await evaluate(`(() => {const button = document.querySelector('[data-write-response=rebutted]');
+      button.closest('li').querySelector('textarea').value = ${JSON.stringify(reason)}; button.click(); })()`);
+    await waitFor(`document.querySelector('[data-writing-reviews]')?.innerText.includes(${JSON.stringify(reason)})`);
+    const report = await evaluate(`fetch(document.querySelector('[data-writing-reviews] a[download]').href).then(r => r.text())`);
+    assert.ok(report.includes("Author response · rebutted") && report.includes(reason));
+    assert.ok(report.includes("Author response · pending") && report.includes("Evidence · "));
+  }
   if (mode === "search") {
     await evaluate("document.querySelector('.agent-child').open = true; document.querySelector('[data-agent-action=screen-search]').click()");
     await waitFor("document.querySelector('[data-agent-action=screen-search]')?.textContent.includes('Records sent')");

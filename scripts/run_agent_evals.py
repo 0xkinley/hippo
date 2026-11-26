@@ -17,8 +17,8 @@ if __package__ in (None, ""):
 from evolab import ai_gateway, lifecycle
 from evolab.agents import evo, runtime
 from evolab.storage import Store
-from scripts import (eval_audit, eval_data_qa, eval_design_review, eval_ethics, eval_extraction, eval_feasibility,
-                     eval_interpreter, eval_novelty, eval_search_strategy)
+from scripts import (eval_audit, eval_claims, eval_data_qa, eval_design_review, eval_ethics, eval_extraction,
+                     eval_feasibility, eval_interpreter, eval_journals, eval_novelty, eval_panel, eval_search_strategy)
 
 
 class Replay:
@@ -76,7 +76,8 @@ def main():
               "novelty": eval_novelty.run_cases, "extraction": eval_extraction.run_cases,
               "feasibility": eval_feasibility.run_cases, "design": eval_design_review.run_cases,
               "ethics": eval_ethics.run_cases, "qa":eval_data_qa.run_cases, "audit":eval_audit.run_cases,
-              "interpretation":eval_interpreter.run_cases}
+              "interpretation":eval_interpreter.run_cases, "claims":eval_claims.run_cases,
+              "panel":eval_panel.run_cases, "journals":eval_journals.run_cases}
     parser.add_argument("--suite", choices=["all", *suites], default="all")
     args = parser.parse_args()
     if not math.isfinite(args.budget) or not 0 < args.budget <= 2:

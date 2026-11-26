@@ -1,0 +1,39 @@
+{
+  "papers": [
+    {
+      "pmid": "32921104",
+      "journal": "Ann Palliat Med",
+      "title": "Lactate level and unplanned readmission to the surgical intensive care unit: a retrospective cohort study.",
+      "indexing": ["Humans", "Intensive Care Units", "Lactates", "Retrospective Studies"]
+    },
+    {
+      "pmid": "29602691",
+      "journal": "Aust Crit Care",
+      "title": "The relationship between elevated prehospital point-of-care lactate measurements, intensive care unit admission, and mortality: A retrospective review of adult patients.",
+      "indexing": ["Humans", "Intensive Care Units", "Lactates", "Retrospective Studies"]
+    },
+    {
+      "pmid": "7867349",
+      "journal": "Crit Care Med",
+      "title": "Relationship between blood lactate concentrations and ionized calcium, glucose, and acid-base status in critically ill and noncritically ill patients.",
+      "indexing": ["Humans", "Intensive Care Units", "Lactates", "Cohort Studies"]
+    }
+  ],
+  "report_fields": {
+    "article_type": "Original observational research",
+    "reason": "PubMed indexes this observational human study under Intensive Care Units and Lactates.",
+    "guideline": "STROBE applies to this study. Check the journal’s instructions.",
+    "word_limit": "Journal word limit unverified.",
+    "policy_url": "",
+    "policy_checked": "",
+    "receipts": ["r2"]
+  },
+  "publisher_fields": {
+    "Ann Palliat Med": {
+      "guideline": "Annals of Palliative Medicine lists the STROBE checklist for observational epidemiology.",
+      "word_limit": "Original Articles have no fixed main-text limit. Structured abstracts must contain 200–450 words.",
+      "policy_url": "https://apm.amegroups.org/pages/view/guidelines-for-authors",
+      "policy_checked": "2026"
+    }
+  }
+}

@@ -117,3 +117,19 @@ test("analysis feed identifies practice results, audit verdicts and the selected
   assert.match(markup,/Audit verdict/);
   assert.doesNotMatch(markup,/Novelty verdict/);
 });
+
+test("Journal recommendations link the comparable paper, publisher guidance and search receipt", () => {
+  const ui = renderer();
+  const run = {id:"run", name:"journal_matcher", status:"done", receipts:[{id:"r2", tool:"search_journal_studies"}],
+    output:{status:"matched",headline:"Journals publishing related studies",receipts:["r2"],journals:[{
+      journal:"A <journal>", title:"Related cohort study", pmid:"32921104", reason:"Shared study design",
+      article_type:"Original research", guideline:"STROBE", word_limit:"Check the publisher guidance.",
+      policy_url:"https://example.test/authors", receipts:["r2"]}]}};
+  const html = ui.agentFindings(run);
+  assert.match(html, /A &lt;journal&gt;/);
+  assert.match(html, /https:\/\/pubmed\.ncbi\.nlm\.nih\.gov\/32921104\//);
+  assert.match(html, /https:\/\/example\.test\/authors/);
+  assert.match(html, /data-agent-receipt="r2"/);
+  assert.match(html, /STROBE/);
+  assert.doesNotMatch(html, /impact factor/i);
+});

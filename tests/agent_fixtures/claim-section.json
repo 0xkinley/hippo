@@ -1,0 +1,23 @@
+[
+  {"calls": [{
+    "name": "inspect_manuscript_claims", "id": "read",
+    "arguments": {"step_note": "Inspect the saved section."}
+  }]},
+  {"calls": [{
+    "name": "assess_manuscript_claims", "id": "assess",
+    "arguments": {
+      "step_note": "Check the support for the saved claim.",
+      "page_receipt": "r1",
+      "assessments": [{
+        "anchor": "discussion.1.1", "label": "unsupported",
+        "reason": "No source documents universal recovery at discharge.", "evidence": []
+      }]
+    }
+  }]},
+  {"output": {"headline": "Claim review of the saved manuscript", "receipts": ["r1", "r2"]}},
+  {"output": {
+    "headline": "Manuscript review",
+    "findings": [{"text": "Claim review of the saved manuscript", "agent": "claim_checker", "receipts": ["r1"]}],
+    "conflicts": [], "proposals": [], "next_action": "Review the findings and receipts in Write."
+  }}
+]

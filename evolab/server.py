@@ -930,10 +930,19 @@ def serve(store, port, *, hosting_options=None):
 
         def write_project(self, method, identifier, action):
             from . import manuscript, paper_export
+            from .agents import claim_gate, panel
 
             project = lifecycle.load(self.store, identifier)
             if method == "GET" and not action:
                 self.json_response(manuscript.state(self.store, project))
+                return
+            if method == "GET" and action == ["checklist"]:
+                query = parse_qs(urlsplit(self.path).query)
+                rev = query.get("revision", [])
+                if len(rev) != 1 or not rev[0].isdecimal():
+                    raise ValueError("Choose the checklist for the current draft revision.")
+                report = panel.checklist(self.store,project,int(rev[0]))
+                self.send(report.encode("utf-8"), "text/markdown; charset=utf-8", filename="pre-submission-checklist.md")
                 return
             if method == "GET" and len(action) == 2 and action[0] in {"export", "figures"}:
                 query = parse_qs(urlsplit(self.path).query, max_num_fields=3)
@@ -955,7 +964,8 @@ def serve(store, port, *, hosting_options=None):
                 raise FileNotFoundError(self.path)
             payload = self.read_payload(max_bytes=256 * 1024)
             operations = {"generate": manuscript.generate, "save": manuscript.save,
-                          "accept": manuscript.accept, "polish": manuscript.polish}
+                          "accept": manuscript.accept, "polish": manuscript.polish,
+                          "dismiss-claim":claim_gate.dismiss}
             if action[0] == "package":
                 raw = paper_export.package(self.store, project, payload)
                 self.send(raw, "application/zip", filename="manuscript-publication.zip")
@@ -964,6 +974,9 @@ def serve(store, port, *, hosting_options=None):
                     raise ValueError("Direct Zenodo draft creation is closed in this pilot. Download the publication package for review.")
                 self.process("Uploading the accepted manuscript to a private Zenodo draft",
                              partial(paper_export.zenodo_draft, self.store, project, payload), always=True)
+            elif action[0] == "panel-response":
+                panel.respond(self.store,project,payload)
+                self.json_response(manuscript.state(self.store,project))
             elif operation := operations.get(action[0]):
                 response = operation(self.store, project, payload)
                 self.json_response(response, HTTPStatus.ACCEPTED if action[0] == "polish" else HTTPStatus.OK)

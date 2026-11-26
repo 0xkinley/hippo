@@ -1,0 +1,433 @@
+"""Check manuscript claims against independently retrieved, project-bound evidence."""
+from difflib import SequenceMatcher
+from functools import lru_cache
+import re
+
+from .. import clinical_manuscript, manuscript, manuscript_text, study_types
+from . import analysis_target, interpreter, literature, runtime, validation
+from .contracts import AGGREGATES, FREE_OBJECT, PMID, PUBLIC, RECEIPTS, _tool, array, choice, obj, text
+
+NAME = "claim_checker"
+HEADLINE = "Claim review of the saved manuscript"
+PAGE = "inspect_manuscript_claims"
+PAPER = "open_claim_paper"
+ASSESS = "assess_manuscript_claims"
+LABELS = ("supported", "partially_supported", "unsupported", "contradicted", "citation_mismatch")
+BLOCKING = frozenset(("unsupported", "contradicted", "citation_mismatch"))
+EXACT = "The statement matches the pinned source."
+AUTHOR_METHOD = "Researcher-reported method in the saved Methods field"
+AUTHOR_REASON = "The researcher recorded this method. The saved wording documents their report."
+PRIVATE = "Check this statement locally. Its wording cannot enter the agent transcript."
+LOCAL = "[Review this claim in the saved paragraph.]"
+PAGE_SIZE = 12
+PAGE_NUMBER = {"type":"integer", "minimum":1, "maximum":2000}
+SENTENCE = re.compile(r"(?<=[.!?;])\s+|\n+")
+CLAUSE = re.compile(r",?\s+(?:whereas|but|and)\s+(?=(?:the |all |our |their |it |we |they )?[^,.;]{1,48}\b(?:was|were|caused|proved|prevented|increased|decreased|demonstrated|shows?|found)\b)", re.I)
+NEGATIVE = re.compile(r"\b(?:no|not|never|neither|without|failed to)\b", re.I)
+CAUSAL = re.compile(r"\b(?:caus(?:e[ds]?|ing)|prevent(?:ed|s)?|cures?|eliminat(?:ed|es)|led to|proved|proves)\b", re.I)
+NULL = re.compile(r"\b(?:no (?:effect|difference)|equivalen(?:t|ce)|proved ineffective)\b", re.I)
+SUBGROUP = re.compile(r"\b(?:subgroup|older (?:men|women|adults)|only (?:among|in)|stronger (?:among|in))\b", re.I)
+OWN_STUDY = re.compile(r"\b(?:we|our|(?:this|the present|the current|the saved) (?:analysis|study|sample|cohort|experiment))\b", re.I)
+STOP = set("a an and are as at by for from in into is it of on or the this to was were with our study observed".split())
+
+
+def _split(value):
+    for sentence in SENTENCE.split(value.strip()):
+        if not sentence:
+            continue
+        for clause in CLAUSE.split(sentence):
+            if clause.strip():
+                yield clause.strip(), tuple(manuscript_text.CITATION.findall(sentence))
+
+
+def entries(draft, section_id=None):
+    """Stable section/paragraph coordinates, resolved to private IDs only in the local UI."""
+    items = []
+    for section in draft["sections"]:
+        if section_id and section["id"] != section_id:
+            continue
+        for p, paragraph in enumerate(section["paragraphs"], 1):
+            # Bibliography entries are single source records, including journal abbreviations.
+            clauses = [(paragraph["text"], ())] if section["id"] == "references" else _split(paragraph["text"])
+            for c, (claim, pmids) in enumerate(clauses, 1):
+                items.append({"section_id":section["id"], "paragraph_id":paragraph["id"], "text":claim,
+                              "anchor":f"{section['id']}.{p}.{c}", "pmids":list(dict.fromkeys(pmids))})
+    return items
+
+
+def _plain(value):
+    return " ".join(manuscript_text.CITATION.sub("",value).casefold().replace("−","-").split()).strip(" .,;:")
+
+
+def _words(value):
+    return set(re.findall(r"[a-z]+", _plain(value))) - STOP
+
+
+def _signals(value):
+    return set(re.findall(r"\b(?:higher|lower|increase[ds]?|decrease[ds]?|rise|fall|exposed|control|adjusted|unadjusted|"
+                          r"odds ratio|risk ratio|hazard ratio|risk difference|median|mean|baseline|follow.up|"
+                          r"male|female|before|after|masked|unmasked)\b", _plain(value)))
+
+
+def _quantities(value):
+    """Preserve quantity order, units and inequality direction in the quoted evidence."""
+    value = _plain(value)
+    tokens = []
+    for match in manuscript_text.NUMBER.finditer(value):
+        prefix = re.search(r"(?:\b(p|n)\s*)?(<=|>=|<|>|≤|≥|=)\s*$", value[:match.start()])
+        qualifier = "".join(part or "" for part in prefix.groups()) if prefix else ""
+        unit = re.match(r"\s*(%|mg/kg|mg/dl|mmol/l|mmhg|percentage points|days?|weeks?|years?)\b|\s*(%)", value[match.end():])
+        tokens.append((manuscript_text._normal_number(match[0]),qualifier,unit[0].strip() if unit else ""))
+    return tokens
+
+
+def _supported_numbers(claim, quote):
+    # A source with the right tokens in reversed order cannot support swapped group estimates.
+    observed = iter(_quantities(quote))
+    for value, qualifier, unit in _quantities(claim):
+        if not any(value == v and (qualifier == q or qualifier == "" and q == "=") and unit == u for v,q,u in observed):
+            return False
+    spoken = iter(m.group().casefold() for m in validation._SPOKEN_NUMBER.finditer(_plain(quote)))
+    if not all(any(s == m.group().casefold() for s in spoken) for m in validation._SPOKEN_NUMBER.finditer(_plain(claim))):
+        return False
+    return validation._numbers(manuscript_text.CITATION.sub("",claim)) <= validation._numbers(manuscript_text.CITATION.sub("",quote))
+
+
+def _candidate_score(claim, quote):
+    tokens = _words(claim)
+    common = tokens & _words(quote)
+    return len(common) / max(1,len(tokens)) + .15 * SequenceMatcher(None,_plain(claim),_plain(quote)).ratio() if common else 0
+
+
+def _canonical(store, project, draft):
+    """Independent rendering uses checked aggregates and the locked plan; never index manuscript prose as evidence."""
+    versions, analysis, records, rows = manuscript._pinned(store,project,draft)
+    version = versions[-1]
+    clinical = project["study_type"] == study_types.CLINICAL
+    reported = set()
+    if clinical:
+        sections = clinical_manuscript.draft_text(version, analysis, records, rows, versions, draft["software"])
+        primary = interpreter._clinical_summary(analysis,analysis_target.clinical_estimand(version),analysis_target.clinical_ratio(version))
+    else:
+        reported = {manuscript_text.method_details(field=key,value=value) for key,value in draft["methods_details"].items() if value}
+        sections = manuscript_text.draft_text(version, analysis, records, rows, None, versions,
+                                              draft["software"], draft["methods_details"])
+        from .contracts import ToolContext
+        primary = interpreter._lab_summary(ToolContext(store,project),draft["run_id"])
+    facts = []
+    labels = {"results":"Saved analysis", "abstract":"Saved analysis and locked design", "figures":"Saved figure plan",
+              "discussion":"Study design and recorded limitations", "methods":"Locked methods and analysis",
+              "introduction":"Locked study question"}
+    for section, paragraphs in sections.items():
+        for paragraph in paragraphs:
+            if manuscript_text.CITATION.search(paragraph):
+                continue
+            if paragraph in reported:
+                # Confirm the attribution only. Additional assertions in the author's
+                # free text cannot supply independent support for a scientific finding.
+                first, _ = next(_split(paragraph))
+                facts.append((section,AUTHOR_METHOD,first,paragraph))
+                continue
+            for sentence, _ in _split(paragraph):
+                facts.append((section, labels[section], sentence, paragraph))
+    if not draft["citations"]:
+        empty = "No included papers are cited in this draft."
+        facts.append(("references","Saved citation metadata",empty,empty))
+    for citation in draft["citations"]:
+        record = records[citation["pmid"]]
+        reference = manuscript_text.reference_text(record, draft["citation_style"], citation["number"])
+        facts.append(("references", "Saved citation metadata", reference, reference))
+    facts.extend(("results","Saved primary comparison",s,s) for s in primary.values())
+    return facts
+
+
+def _rule(claim, clinical):
+    plain = _plain(claim)
+    if clinical and CAUSAL.search(plain) and not re.search(r"\b(?:cannot|does not|did not|insufficient to|unable to)\b.{0,12}\b(?:establish|show|infer|prove|cause)",plain):
+        return "An observational analysis cannot establish this causal conclusion."
+    if NULL.search(plain) and re.search(r"non.?significant|not significant|failed to reject|inconclusive",plain):
+        return "A non-significant comparison cannot establish equivalence or absence of an effect."
+    if SUBGROUP.search(plain):
+        return "This subgroup conclusion requires direct evidence for the relevant contrast."
+    return ""
+
+
+def inspect_page(ctx,args):
+    from . import writing_target
+    draft, selected = writing_target.selected(ctx)
+    items = entries(draft,selected)
+    page = args.get("page",1)
+    pages = max(1,(len(items) + PAGE_SIZE-1)//PAGE_SIZE)
+    if page > pages:
+        raise ValueError("Choose an existing claim page.")
+    facts = _canonical(ctx.store,ctx.project,draft)
+    paragraphs = {p["id"]:p["text"] for s in draft["sections"] for p in s["paragraphs"]}
+    clinical = ctx.project["study_type"] == study_types.CLINICAL
+    output = []
+    @lru_cache(maxsize=256)
+    def cleared(passage):
+        return writing_target.safe_text(ctx,draft,passage)
+
+    for item in items[(page-1)*PAGE_SIZE:page*PAGE_SIZE]:
+        claim = item["text"]
+        section = item["section_id"]
+        # Re-render the original source before screening, but never put local details into a tool result.
+        exact = next((source for key,source,s,original in facts if key == section and s == claim
+                      and original == paragraphs[item["paragraph_id"]]), "")
+        # An isolated following sentence can be a bare name or chart detail whose
+        # identifying context occurred earlier in the paragraph.
+        allowed = len(claim) <= 3000 and cleared(paragraphs[item["paragraph_id"]]) and cleared(claim)
+        status, reason, candidates = "review", "", []
+        if not allowed:
+            status,reason = (("supported",AUTHOR_REASON if exact == AUTHOR_METHOD else EXACT)
+                             if exact and not item["pmids"] else ("unsupported",PRIVATE))
+            claim = LOCAL
+        elif (not item["pmids"] or OWN_STUDY.search(claim)) and (restriction := _rule(claim,clinical)):
+            status,reason = "unsupported",restriction
+        elif not item["pmids"] and exact:
+            status,reason = "supported", AUTHOR_REASON if exact == AUTHOR_METHOD else EXACT
+        elif not item["pmids"] or OWN_STUDY.search(claim):
+            scored = []
+            for key,source,s,original in facts:
+                if source == AUTHOR_METHOD and (section != "methods" or not claim.startswith("The researcher recorded ")):
+                    continue
+                if ((len(s) <= 1800 and key != "references") and (score := _candidate_score(claim,s)) >= .34
+                        and cleared(original) and cleared(s)):
+                    scored.append((score,source,s))
+            candidates = [{"source":source,"quote":s} for _,source,s in sorted(set(scored),reverse=True)[:3]]
+        output.append({"anchor":item["anchor"], "section":section, "text":claim, "pmids":item["pmids"], "label":status,
+                       "reason":reason, "source":exact if status == "supported" else "", "candidates":candidates})
+    return ("patient_aggregate" if clinical else "lab_aggregate"), {"page":page, "pages":pages, "claims":output}
+
+
+def open_paper(ctx,args):
+    from . import writing_target
+    draft,selected = writing_target.selected(ctx)
+    if args["pmid"] not in {pmid for item in entries(draft,selected) for pmid in item["pmids"]}:
+        raise ValueError("Open a paper cited in the selected manuscript text.")
+    literature._reference(ctx,args["pmid"])
+    try:
+        if args["part"] == "abstract":
+            paper = literature.read_abstract(ctx, {"pmid":args["pmid"]})
+            passages = [_passage(paper["location"],paper["text"],16000)]
+        else:
+            paper = literature.read_full_text(ctx, {"pmid_or_pmcid":args["pmid"],"section":args.get("section","")})
+            passages = [_passage(s["location"],s["text"],3000) for s in paper["sections"]]
+            passages.extend(c for s in paper["sections"] for c in s["cells"] if len(c["text"]) < 512)
+    except (OSError,ValueError):
+        # An unreachable or absent public source is a traceable evidence gap.
+        passages = []
+    return {"pmid":args["pmid"], "part":args["part"], "passages":[p for p in passages if p["text"]][:20]}
+
+
+def _passage(location, text, limit):
+    # The literature cache bounds its strings. A quote must never stop at a truncated qualifier.
+    if len(text) >= limit:
+        complete = list(re.finditer(r"[.!?](?=\s)",text))
+        text = text[:complete[-1].end()] if complete else ""
+    return {"location":location,"text":text}
+
+
+def _review(item, decision, receipts):
+    label, reason, evidence = decision["label"], decision["reason"], decision["evidence"]
+    if not reason.strip():
+        raise ValueError("Explain the decision and identify what is missing for partial support.")
+    papers = set()
+    project_evidence = False
+    if item["pmids"]:
+        opened = {r["value"]["pmid"] for r in receipts.values() if r["tool"] == PAPER}
+        if set(item["pmids"]) - opened:
+            raise ValueError("Open each citation before assigning a label.")
+    for entry in evidence:
+        rec = receipts.get(entry["receipt"], {})
+        if rec.get("tool") == PAPER:
+            if rec["value"]["pmid"] not in item["pmids"]:
+                raise ValueError("Cite a read of the paper attached to this claim.")
+            source = rec["value"]
+            if not any(_full_quote(entry["quote"],p["text"]) for p in source["passages"]):
+                raise ValueError("Quote the complete source sentence or table cell with its qualifiers.")
+            papers.add(source["pmid"])
+        else:
+            if rec.get("tool") != PAGE or not any(entry["quote"] == c["quote"] for c in item.get("candidates",())):
+                raise ValueError("Quote the relevant independent manuscript source.")
+            if not any(c["anchor"] == item["anchor"] for c in rec["value"]["claims"]):
+                raise ValueError("Use the evidence for this claim page.")
+            project_evidence = True
+    if label in ("supported","citation_mismatch") and papers != set(item["pmids"]):
+        raise ValueError("Check every paper cited by this claim.")
+    if label == "citation_mismatch" and not papers:
+        raise ValueError("Citation mismatch requires a cited paper.")
+    if label in ("supported","partially_supported") and OWN_STUDY.search(item["text"]) and not project_evidence:
+        raise ValueError("A cited publication cannot establish what happened in the researcher's own study.")
+    if label != "unsupported" and not evidence:
+        raise ValueError("This label requires source evidence.")
+    quote = " ".join(e["quote"] for e in evidence)
+    if label == "supported" and not all(_supports(item["text"],e["quote"]) for e in evidence):
+        raise ValueError("The quote lacks the exact quantities, polarity, context or claim wording.")
+    if label == "partially_supported":
+        claim = item["text"]
+        if (_quantities(claim) or CAUSAL.search(claim) or NULL.search(claim) or SUBGROUP.search(claim)) and not any(
+                _supports(claim,e["quote"]) for e in evidence):
+            raise ValueError("An unverified estimate, causal assertion or subgroup effect requires a blocking label.")
+        if not any(bool(NEGATIVE.search(claim)) == bool(NEGATIVE.search(e["quote"])) for e in evidence):
+            raise ValueError("A passage with opposite polarity cannot partly support this claim.")
+        if (not re.search(r"missing|unclear|unconfirmed|unverified|not (?:report|support|establish|stud|shown)|"
+                          r"lack|unavailable|only|insufficient|does not",reason,re.I) or
+                not _words(reason) & _words(item["text"]) or not any(
+                    _candidate_score(item["text"],e["quote"]) >= .42 for e in evidence)):
+            raise ValueError("Identify the supported part and the specific assertion still missing evidence.")
+    if label == "contradicted" and _plain(item["text"]) == _plain(quote):
+        raise ValueError("The quoted passage repeats the claim without contradicting it.")
+    validation.check_numbers(reason, [{"value":item["text"]},{"value":quote}])
+    return {"anchor":item["anchor"],"label":label,"reason":reason,
+            "evidence":[{"receipt":e["receipt"], "quote":e["quote"]} for e in evidence]}
+
+
+def _full_quote(quote, passage):
+    if not quote:
+        return False
+    return any((not passage[:match.start()].strip() or re.search(r"[.!?;]\s+$",passage[:match.start()]))
+               and (not passage[match.end():].strip() or (quote[-1] in ".!?;" and passage[match.end()].isspace()))
+               for match in re.finditer(re.escape(quote),passage))
+
+
+def _supports(claim, quote):
+    c, q = _plain(claim), _plain(quote)
+    if _quantities(c):
+        # A shared number and the word "mean" cannot ground a different outcome.
+        # Keep the outcome, time, unit and adjustment terms in a quantitative claim.
+        neutral = {"reported","showed","found","estimated","estimate","our","we","analysis","result","results"}
+        claimed_terms = _words(re.sub(r"\bci\b","confidence interval",c)) - neutral
+        quoted_terms = _words(re.sub(r"\bci\b","confidence interval",q))
+        if not claimed_terms <= quoted_terms:
+            return False
+    # When a source gives several quantities, find the clause that pairs this number
+    # with the stated endpoint. An incidental match elsewhere in the passage is insufficient.
+    if _quantities(c) and len(_quantities(q)) > len(_quantities(c)):
+        parts = re.split(r";|,?\s+(?:and|whereas|while|versus|vs\.?)\s+|\s+\(", q)
+        return len(parts) > 1 and any(_quantities(p) and _supports(c,p) for p in parts)
+    arms = r"\b(?:placebo|control|treated|untreated|exposed|unexposed|intervention|comparison)\b"
+    claimed = re.findall(arms,c)
+    mentioned = iter(re.findall(arms,q))
+    order = all(any(g == arm for g in mentioned) for arm in claimed)
+    return (order and _supported_numbers(c,q) and bool(NEGATIVE.search(c)) == bool(NEGATIVE.search(q))
+            and _signals(c) <= _signals(q) and _candidate_score(c,q) >= .42
+            and (not CAUSAL.search(c) or bool(CAUSAL.search(q)))
+            and (not NULL.search(c) or bool(NULL.search(q)))
+            and (not SUBGROUP.search(c) or bool(SUBGROUP.search(q))))
+
+
+def assess(ctx,args):
+    rec = (ctx.evidence or {}).get(args["page_receipt"],{})
+    if rec.get("tool") != PAGE:
+        raise ValueError("Read the manuscript claim page first.")
+    pending = {c["anchor"]:c for c in rec["value"]["claims"] if c["label"] == "review"}
+    supplied = [d["anchor"] for d in args["assessments"]]
+    if len(supplied) != len(set(supplied)) or set(pending) != set(supplied):
+        raise ValueError("Assess every claim requiring review on this page exactly once.")
+    return rec["data_class"], {"page":rec["value"]["page"],"decisions":[_review(pending[d["anchor"]],d,ctx.evidence)
+                                                        for d in args["assessments"]]}
+
+
+def _completed(report, receipts):
+    used = validation.checked_receipts(report["receipts"],receipts)
+    pages = {r["value"]["page"]:r for r in used if r["tool"] == PAGE}
+    if (1 not in pages or set(pages) != set(range(1,pages[1]["value"]["pages"]+1))
+            or len(pages) != sum(r["tool"] == PAGE for r in used)):
+        raise ValueError("Review every claim page before reporting.")
+    answers = {r["value"]["page"]:r for r in used if r["tool"] == ASSESS}
+    if set(answers) - set(pages) or len(answers) != sum(r["tool"] == ASSESS for r in used):
+        raise ValueError("Select one assessment per reviewed claim page.")
+    return _rulings(pages,answers,receipts)
+
+
+def _rulings(pages, answers, receipts, *, partial=False):
+    output = []
+    for num, page in sorted(pages.items()):
+        rulings = {d["anchor"]:d for d in answers[num]["value"]["decisions"]} if num in answers else {}
+        for row in page["value"]["claims"]:
+            refs = [page["id"]]
+            evidence = []
+            if row["label"] == "review":
+                if row["anchor"] not in rulings:
+                    if partial:
+                        continue
+                    raise ValueError("All non-verbatim claims require an assessment.")
+                decision = rulings[row["anchor"]]
+                label,reason = decision["label"],decision["reason"]
+                refs.append(answers[num]["id"])
+                for proof in decision["evidence"]:
+                    ref = receipts[proof["receipt"]]
+                    if ref["tool"] == PAPER:
+                        source = "PMID " + ref["value"]["pmid"] + " · " + next(
+                            p["location"] for p in ref["value"]["passages"] if _full_quote(proof["quote"],p["text"]))
+                    else:
+                        source = next(c["source"] for c in row["candidates"] if c["quote"] == proof["quote"])
+                    if ref["id"] not in refs:
+                        refs.append(ref["id"])
+                    evidence.append({"source":source, "quote":proof["quote"]})
+            else:
+                label,reason = row["label"],row["reason"]
+                if row["source"]:
+                    evidence.append({"source":row["source"],"quote":row["text"]})
+            output.append({"anchor":row["anchor"],"label":label,"reason":reason,"evidence":evidence,"receipts":refs})
+    return output
+
+
+def decisions(run, draft, section_ids=None, *, include_known=False):
+    if run.get("name") != NAME:
+        return []
+    receipts = {r["id"]:r for r in run["receipts"]}
+    if run["status"] == "done":
+        rulings = _completed(run["output"],receipts)
+    elif include_known:
+        # A stopped or capped check may already have validated a blocking finding.
+        # Only a complete run can certify coverage; individual receipts can still block.
+        pages = {r["value"]["page"]:r for r in receipts.values() if r["tool"] == PAGE}
+        answers = {r["value"]["page"]:r for r in receipts.values() if r["tool"] == ASSESS}
+        rulings = (d for d in _rulings(pages,answers,receipts,partial=True) if d["label"] in BLOCKING)
+    else:
+        return []
+    originals = {e["anchor"]:e for e in entries(draft)}
+    result = []
+    for decision in rulings:
+        if section_ids is not None and decision["anchor"].split(".",1)[0] not in section_ids:
+            continue
+        item = originals[decision["anchor"]]
+        evidence = decision["evidence"]
+        result.append({**decision, **{k:item[k] for k in ("text","section_id","paragraph_id")}, "analysis_id":draft["run_id"],
+                       "source":" · ".join(e["source"] for e in evidence),
+                       "quote":" ".join(e["quote"] for e in evidence)})
+    return result
+
+
+def tool_definitions():
+    evidence = obj({"receipt":text(24,1), "quote":text(1800,1)})
+    decision = obj({"anchor":text(90,1),"label":choice(*LABELS),"reason":text(400,1),"evidence":array(evidence,5)})
+    return (_tool(PAGE,"Inspect a page of the requested draft. Exact source matches are marked locally. Review other claims against independent sources.",
+                  {"page":PAGE_NUMBER},obj({"page":PAGE_NUMBER,"pages":PAGE_NUMBER,"claims":array(FREE_OBJECT,PAGE_SIZE)}),
+                  inspect_page,AGGREGATES,.3,optional=("page",)),
+            _tool(PAPER,"Open the abstract or the requested full-text section of a paper cited by these claims.",
+                  {"pmid":PMID, "part":choice("abstract","full_text"),"section":text(160)},
+                  obj({"pmid":PMID,"part":choice("abstract","full_text"),"passages":array(obj({"location":text(400),"text":text(16000)}),20)}),
+                  open_paper,PUBLIC,1,optional=("section",)),
+            _tool(ASSESS,"Check proposed labels, explanations and exact quotes for all pending claims on the selected page.",
+                  {"page_receipt":text(24,1),"assessments":array(decision,PAGE_SIZE)},
+                  obj({"page":PAGE_NUMBER,"decisions":array(FREE_OBJECT,PAGE_SIZE)}),assess,AGGREGATES,.1))
+
+
+def _validate(report,receipts):
+    _completed(report,receipts)
+
+
+SPEC = runtime.AgentSpec(NAME,"1",
+    "Review every page of the requested manuscript, including human-written claims. Read inspect_manuscript_claims, then fetch remaining pages. "
+    "For each claim marked review, open its cited papers. Choose abstract or full text and quote the exact supporting or contradicting passage. "
+    "For project evidence select the matching independent source candidate and quote it, using the page receipt. "
+    "If the claim attributes findings to the researcher's own study and cites a paper, verify both independent sources. "
+    "Check context, group, comparator, direction, units, each number and every part of a compound statement. "
+    "Apply supported only for complete support; partially_supported needs evidence and an explanation of what is missing. "
+    "Use contradicted with the contradicting quote, citation_mismatch if the read source does not support attribution, otherwise unsupported. "
+    "If source access fails, state what is missing. Never infer a protected estimate, causation or subgroup effect. "
+    "Call assess_manuscript_claims once per page requiring decisions and cite all page and assessment receipts in your final report.",
+    (PAGE,PAPER,ASSESS), obj({"headline":choice(HEADLINE),"receipts":RECEIPTS}), model_tier="strong", validate_output=_validate)

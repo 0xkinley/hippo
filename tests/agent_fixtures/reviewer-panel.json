@@ -1,0 +1,54 @@
+{
+  "cardio": {
+    "methods_reviewer": {
+      "headline":"Review the unit of analysis and outcome assessment.",
+      "summary":"The manuscript treats repeated observations as independent, describes unblinded scoring and promotes unadjusted secondary comparisons.",
+      "major_issues":[
+        {"code":"experimental_unit","anchor":"methods-p1","quote":"Repeated measurements from the same mouse were treated as independent replicates.","comment":"The analysis counts correlated measurements as independent replicates.","action":"Use an animal-level contrast or account for repeated measurements in a model.","receipts":["r1"]},
+        {"code":"blinding","anchor":"methods-p2","quote":"Outcome assessors knew the allocation during image scoring.","comment":"Allocation was visible to the assessors during scoring.","action":"Describe the risk of measurement bias and any independent masked assessment.","receipts":["r1"]},
+        {"code":"multiplicity","anchor":"methods-p3","quote":"Each secondary endpoint was tested separately and all nominally significant comparisons were reported as confirmatory.","comment":"Unadjusted secondary comparisons are presented as confirmatory.","action":"Address multiplicity and label exploratory comparisons.","receipts":["r1"]}
+      ],"minor_issues":[],"recommendation":"major revision","receipts":["r1"]
+    },
+    "domain_reviewer": {
+      "headline":"Separate cardiac function from mechanism and translation.",
+      "summary":"Ejection fraction is a functional endpoint. The mechanistic and clinical conclusions extend beyond this mouse study.",
+      "major_issues":[
+        {"code":"mechanism","anchor":"discussion-p2","quote":"A change in ejection fraction proves the proposed molecular mechanism of myocardial injury.","comment":"A functional measurement cannot distinguish the proposed molecular mechanism from alternative explanations.","action":"Limit the interpretation to the measured functional endpoint.","receipts":["r1"]},
+        {"code":"generalisability","anchor":"discussion-p1","quote":"These mouse findings establish treatment efficacy in patients with heart disease.","comment":"A murine cardiac endpoint cannot establish clinical efficacy.","action":"Identify the species and translational assumptions in the conclusion.","receipts":["r1"]}
+      ],"minor_issues":[],"recommendation":"major revision","receipts":["r1"]
+    },
+    "relevance_reviewer": {
+      "headline":"Qualify the claim of patient benefit.",
+      "summary":"The conclusion applies preclinical findings directly to patients with heart disease.",
+      "major_issues":[
+        {"code":"generalisability","anchor":"discussion-p1","quote":"These mouse findings establish treatment efficacy in patients with heart disease.","comment":"Clinical benefit is asserted without supporting human evidence.","action":"State which evidence in humans would be needed before claiming efficacy.","receipts":["r1"]}
+      ],"minor_issues":[],"recommendation":"major revision","receipts":["r1"]
+    }
+  },
+  "clinical": {
+    "methods_reviewer": {
+      "headline":"Review outcome selection and missing exposure data.",
+      "summary":"Eligibility depends on the outcome, and the approach to missing exposure data could select a different population.",
+      "major_issues":[
+        {"code":"sampling","anchor":"methods-p1","quote":"Charts were eligible only when the patient was transferred to intensive care.","comment":"Selecting only transferred patients conditions inclusion on the outcome.","action":"Define eligibility at admission independently of subsequent transfer.","receipts":["r1"]},
+        {"code":"missing_data","anchor":"methods-p2","quote":"Records with missing admission lactate were excluded without assessing differences from included records.","comment":"The complete-case restriction can distort the estimated association.","action":"Assess missingness by baseline group and explain the impact on interpretation.","receipts":["r1"]}
+      ],"minor_issues":[],"recommendation":"major revision","receipts":["r1"]
+    },
+    "domain_reviewer": {
+      "headline":"Interpret the care decision in its clinical context.",
+      "summary":"The manuscript equates a ward transfer decision with baseline biological severity.",
+      "major_issues":[
+        {"code":"measurement","anchor":"discussion-p2","quote":"A transfer decision directly measures the biological severity of illness regardless of local ward practice.","comment":"Transfer decisions can depend on local practice and bed availability as well as illness severity.","action":"Describe how transfers were determined and consider alternatives to a biological interpretation.","receipts":["r1"]},
+        {"code":"causal_claim","anchor":"discussion-p1","quote":"The observed association proves that elevated admission lactate caused the transfer.","comment":"Underlying illness may influence both admission lactate and transfer.","action":"Report the association and discuss confounding by severity.","receipts":["r1"]}
+      ],"minor_issues":[],"recommendation":"major revision","receipts":["r1"]
+    },
+    "relevance_reviewer": {
+      "headline":"Bound the observational conclusion to the study setting.",
+      "summary":"The causal and external validity claims exceed the evidence from this ward.",
+      "major_issues":[
+        {"code":"causal_claim","anchor":"discussion-p1","quote":"The observed association proves that elevated admission lactate caused the transfer.","comment":"An observational comparison alone cannot establish causation.","action":"Use associational language and describe residual confounding.","receipts":["r1"]},
+        {"code":"generalisability","anchor":"discussion-p3","quote":"Findings from this ward apply to all hospitals and outpatient populations.","comment":"The studied ward cannot represent every hospital and outpatient population.","action":"Specify the recruitment setting and populations for which applicability remains uncertain.","receipts":["r1"]}
+      ],"minor_issues":[],"recommendation":"major revision","receipts":["r1"]
+    }
+  }
+}

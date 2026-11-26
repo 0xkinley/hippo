@@ -282,16 +282,29 @@ class _Loop:
         self.tools = _definitions(run.spec, self.registry)
         self.parts = _parts(run.record["goal"], run.record["context"])
         self.receipts = {}
+        self.writing_checks = set()
         self.serial = 0
         self.repair = False
 
     def child(self, name, goal):
+        from . import writing_target
         run = self.run
         if run.spec.name != "evo" or run.parent or name not in self.subagents:
             raise ValueError("This specialist is unavailable.")
+        launch = run.record.get("launch")
+        if launch:
+            trigger = launch.get("trigger")
+            writing = launch.get("page") == "write" and trigger in writing_target.TRIGGERS and launch.get("draft_id")
+            if ((name in writing_target.SPECIALISTS and not writing) or
+                    (writing and name not in dict(launch["required_reviews"]))):
+                raise ValueError("Choose a specialist for the requested feature.")
         with run.lock:
             run.boundary()
             context = run.record["context"]
+            if launch and name in writing_target.SPECIALISTS:
+                if name in self.writing_checks:
+                    raise ValueError("This manuscript specialist was already requested.")
+                self.writing_checks.add(name)
             if name == "verifier":
                 raise ValueError("Verification requires an independent paired extraction.")
             if name == "extractor" and isinstance(context, dict) and context.get("budget"):
@@ -316,6 +329,9 @@ class _Loop:
         else:
             child = delegate(name, goal, {})
             output = child["output"]
+            if name in writing_target.SPECIALISTS:
+                # Detailed quotes, source metadata and assessments remain in the named child's receipts.
+                output = {key: output[key] for key in ("headline", "recommendation") if key in output}
             if name == "feasibility_planner":
                 # The parent can cite the actual budget and calendar without
                 # asking a model to transcribe or recompute the calculator table.
@@ -508,9 +524,10 @@ class _Loop:
         validation.check_final(final, run.spec, self.receipts)
         if run.spec.validate_output:
             run.spec.validate_output(final, self.receipts)
-        from . import analysis_target
-        uses_analysis = run.spec.name in analysis_target.SPECIALISTS or any(
-            r["tool"] == "call_subagent" and r["value"]["name"] in analysis_target.SPECIALISTS for r in self.receipts.values())
+        from . import analysis_target, writing_target
+        sensitive = analysis_target.SPECIALISTS + writing_target.SPECIALISTS
+        uses_analysis = run.spec.name in sensitive or any(
+            r["tool"] == "call_subagent" and r["value"]["name"] in sensitive for r in self.receipts.values())
         category = analysis_target.evidence_class(self.project) if uses_analysis else "user_text"
         ai_gateway.check_agent_data([{"class": category, "data": final}])
         return final

@@ -20,10 +20,10 @@ function writeWarnings(section) {
     '<p>Rephrase overlaps in your own words and cite the source. This may lower a similarity-checker score. Results vary by checker.</p></div>' : "";
 }
 
-function writeParagraphList(paragraphs) {
+function writeParagraphList(paragraphs, anchors = false) {
   if (!paragraphs?.length) return '<p>No prose has been added yet.</p>';
-  return '<ol class="write-provenance">' + paragraphs.map(({text, by, kind}) =>
-    '<li><p>' + escapeHTML(text) + '</p><small>' +
+  return '<ol class="write-provenance">' + paragraphs.map(({id, text, by, kind}) =>
+    '<li' + (anchors ? ' id="write-paragraph-' + escapeHTML(id) + '" tabindex="-1"' : '') + '><p>' + escapeHTML(text) + '</p><small>' +
     escapeHTML(by || (kind === "researcher" ? "Written by you" : "Unverified author")) + '</small></li>').join("") + '</ol>';
 }
 
@@ -66,7 +66,7 @@ function writeFigures(base, draft) {
   }
   return '<div class="write-figures">' + draft.figures.map(figure => {
     const title = escapeHTML(figure.title || "Analysis figure");
-    return '<details class="lc-disclosure"><summary>' + title + '</summary><figure><img loading="lazy" alt="' + title +
+    return '<details class="lc-disclosure" id="write-figure-' + escapeHTML(figure.id) + '" tabindex="-1"><summary>' + title + '</summary><figure><img loading="lazy" alt="' + title +
       '" src="' + escapeHTML(base + "/figures/" + encodeURIComponent(figure.id) + "?revision=" + draft.revision) + '">' +
       (figure.legend ? '<figcaption>' + escapeHTML(figure.legend) + '</figcaption>' : '') + '</figure></details>';
   }).join("") + '</div>';
@@ -127,7 +127,7 @@ function writeSection(base, draft, section, edit, projectId) {
       ({...other, url: url || (pmid ? "https://pubmed.ncbi.nlm.nih.gov/" + pmid + "/" : "")})) : section.sources) +
     (id === "methods" ? (clinical ? writeChecklist(draft.strobe, "STROBE") : writeChecklist(draft.arrive)) : "") +
     '<details class="lc-disclosure write-receipts"><summary>Paragraph authorship and AI editing</summary>' +
-    writeParagraphList(section.paragraphs) + (aiAvailable && !section.read_only && (section.paragraphs || []).some(item => item.text) ?
+    writeParagraphList(section.paragraphs, true) + (aiAvailable && !section.read_only && (section.paragraphs || []).some(item => item.text) ?
       '<fieldset class="write-polish"><legend>Improve the wording of one saved paragraph</legend><label>Paragraph' +
       '<select name="paragraph_id" aria-label="Paragraph to polish">' + section.paragraphs.map(({id: pid, text}, index) =>
         '<option value="' + escapeHTML(pid) + '">' + escapeHTML((index + 1) + " · " + text.slice(0, 60)) +
@@ -179,6 +179,60 @@ function writeDownloads(base, draft) {
     '<p class="form-hint" data-write-package-result></p>') + '</div>';
 }
 
+function writeReviewAnchor(section, target, label) {
+  return '<button type="button" class="quiet" data-write-anchor="' + escapeHTML(target) +
+    '" data-anchor-section="' + escapeHTML(section) + '">' + escapeHTML(label) + '</button>';
+}
+
+function writeReviewReceipts(item) {
+  return (item.receipts || []).map(id => '<button type="button" class="agent-receipt" data-write-receipt="' +
+    escapeHTML(id) + '" data-run="' + escapeHTML(item.run_id) + '">Receipt ' + escapeHTML(id) + '</button>').join("");
+}
+
+function writeReviews(base, draft, section, reviews = {}) {
+  const claims = reviews.claims?.[section], panel = reviews.panel || {};
+  const blocked = ["unsupported","contradicted","citation_mismatch"];
+  const start = (trigger, title) => '<div class="write-actions"><button type="button" class="secondary" data-write-review="' +
+    trigger + '">' + title + '</button><small data-writing-cost="' + trigger + '">Uses AI budget</small></div>';
+  const entries = (claims?.claims || []).map(item => '<li><strong>' + escapeHTML(item.label.replaceAll("_", " ")) +
+    '</strong> · ' + writeReviewAnchor(section, "paragraph-" + item.paragraph_id, item.anchor) +
+    '<p>' + escapeHTML(item.text) + '</p><p>' + escapeHTML(item.reason) + '</p>' +
+    (item.evidence || []).map(e => '<blockquote>' + escapeHTML(e.quote) + '<footer>' + escapeHTML(e.source) + '</footer></blockquote>').join("") +
+    writeReviewReceipts(item) + (item.dismissal ? '<p>Dismissed · ' + escapeHTML(item.dismissal.reason) + '</p>' :
+      blocked.includes(item.label) ? '<label>Reason for dismissing this claim<textarea maxlength="800" rows="2"></textarea></label>' +
+      '<button type="button" class="quiet" data-write-dismiss="' + escapeHTML(item.id) + '">Dismiss with reason</button>' : '') + '</li>').join("");
+  const canRespond = ["ready","outdated"].includes(panel.state);
+  const issues = (panel.issues || []).map(issue => '<li><strong>' + escapeHTML(issue.severity) + '</strong> · ' +
+    (issue.figure_id || issue.paragraph_id ? writeReviewAnchor(issue.section,
+      issue.figure_id ? "figure-" + issue.figure_id : "paragraph-" + issue.paragraph_id, issue.anchor) : escapeHTML(issue.anchor)) +
+    issue.sources.map(source => '<p><strong>' + escapeHTML(agentName(source.agent)) + '</strong> · ' + escapeHTML(source.severity) +
+      '</p><blockquote>' + escapeHTML(source.quote) + '</blockquote><p>' + escapeHTML(source.comment) + '</p><p>' +
+      escapeHTML(source.action) + '</p>' + writeReviewReceipts(source)).join("") +
+    (issue.response ? '<p>Author response · ' + escapeHTML(issue.response.decision) + ' · ' + escapeHTML(issue.response.reason) + '</p>' :
+      canRespond ? '<label>Author response<textarea rows="2" maxlength="1200"></textarea></label><div class="write-actions">' +
+      ["fixed", "rebutted"].map(d => '<button type="button" class="quiet" data-write-response="' + d + '" data-issue="' +
+        escapeHTML(issue.id) + '">Mark ' + d + '</button>').join("") + '</div>' : '') + '</li>').join("");
+  const claimState = {needs_decision:"Edit the flagged claims or record why you dismiss them.", ready:"Claim check complete.",
+    reviewing:"Checking the saved claims…", unavailable:"AI claim checking is unavailable.", incomplete:"The claim check was incomplete.",
+    retry:"The check needs another run. Use Retry in Agent activity."};
+  const panelState = {running:"The panel is reviewing this draft.", incomplete:"The panel review is incomplete.",
+    outdated:"Draft changed since this review. The findings refer to the earlier wording."};
+  return '<div data-writing-reviews>' + lcPanel("Manuscript review", '<small>' + agentLabel + '</small><h3>Claims in ' +
+    escapeHTML(writeLabels[section] || section) + '</h3>' + start("check_claims","Check section claims") +
+    '<p>' + escapeHTML(claimState[claims?.status] || "Check the saved section before accepting it.") + '</p>' +
+    (entries ? '<details' + (claims.status === "needs_decision" ? " open" : "") + '><summary>Claim decisions (' +
+      claims.claims.length + ')</summary><ol class="lc-list">' + entries + '</ol></details>' : '') +
+    '<h3>Before you submit</h3>' + start("review_panel","Request reviewer panel") +
+    (panelState[panel.state] ? '<p>' + panelState[panel.state] + '</p>' : '') +
+    (panel.reviews || []).map(lens => '<p><strong>' + escapeHTML(agentName(lens.agent)) + '</strong> · ' +
+      escapeHTML(lens.recommendation.replaceAll("_"," ")) + '</p><p>' + escapeHTML(lens.summary) + '</p>').join("") +
+    (issues ? '<ol class="lc-list">' + issues + '</ol>' : '') +
+    (canRespond ? '<a class="secondary" download href="' + escapeHTML(base + "/checklist?revision=" + draft.revision) +
+      '">Download pre-submission checklist</a>' : '') +
+    '<h3>Journal shortlist</h3>' + start("match_journals","Find matching journals") +
+    '<p>Open the journal matcher in Agent activity for comparable papers and author guidelines.</p>') + '</div>';
+}
+
 function writeView(project, state, base, selected, edits, requestedRun) {
   const draft = state.draft;
   const clinical = project.study_type === "clinical_retrospective";
@@ -208,7 +262,7 @@ function writeView(project, state, base, selected, edits, requestedRun) {
     '<p>Your current draft uses another analysis. Starting a new draft changes which draft is open.</p>' +
     writeGenerate(state.runs, true, clinical, chosen.id)) : "";
   return startNew + practice + sectionNav + writeSection(base, draft, active, edits.get(active.id), project.id) +
-    writeDownloads(base, draft) + (!switchAnalysis && state.runs?.length ? '<details class="lc-disclosure write-receipts">' +
+    writeReviews(base, draft, active.id, state.writing_reviews) + writeDownloads(base, draft) + (!switchAnalysis && state.runs?.length ? '<details class="lc-disclosure write-receipts">' +
       '<summary>Start a new draft</summary>' + writeGenerate(state.runs, true, clinical) + '</details>' : "");
 }
 
@@ -305,8 +359,90 @@ async function openWriteStage(project, live, requestedRun) {
     }
     host.querySelector('[data-write-form] [data-write-action="accept"]')?.toggleAttribute("disabled", edits.has(selected));
     if (focus) host.querySelector("#write-section-title")?.focus();
+    showWritingEstimates(project.id);
     watchJob();
   }
+
+  function refreshReviews(next) {
+    if (next.draft?.id !== state.draft?.id || next.draft?.revision !== state.draft?.revision) {
+      error.textContent = "The manuscript changed in another window. Reopen Write to review that revision.";
+      return;
+    }
+    const changed = JSON.stringify(state.writing_reviews) !== JSON.stringify(next.writing_reviews);
+    const reopened = state.draft.sections.filter(s => s.status === "accepted" &&
+      next.draft.sections.some(current => current.id === s.id && current.status !== "accepted"));
+    state = next;
+    const box = view.querySelector("[data-writing-reviews]");
+    if (changed && box) {
+      box.outerHTML = writeReviews(base, state.draft, selected, state.writing_reviews);
+      showWritingEstimates(project.id);
+    }
+    for (const item of reopened) {
+      view.querySelector('[data-write-section="' + item.id + '"] [aria-label="accepted"]')?.remove();
+      if (item.id === selected) {
+        view.querySelector(".write-accepted")?.remove();
+        view.querySelector("[data-write-form] .write-actions")?.insertAdjacentHTML("beforeend",
+          '<button type="submit" class="primary" data-write-action="accept">Accept section</button>');
+        view.querySelector('[data-write-action="accept"]')?.toggleAttribute("disabled", edits.has(selected));
+      }
+    }
+    if (reopened.length) {
+      content.querySelector(".lc-stage-hero h1").textContent = "Start with the results, then write the paper.";
+      const message = view.querySelector("[data-write-downloads] .panel-body > p");
+      if (message) message.textContent = "Exports are marked as drafts until you accept every section.";
+    }
+    const downloads = view.querySelector("[data-write-downloads]");
+    // Preserve author form entries and tab-only result fields during background checks.
+    if (downloads && !state.draft.publication_ready) downloads.querySelector(".write-publication")?.remove();
+  }
+
+  async function startReview(trigger) {
+    const current = state.draft, sectionId = selected;
+    if (trigger === "check_claims" && edits.has(selected)) {
+      error.textContent = "Save the manuscript edits before requesting this review.";
+      return;
+    }
+    const result = await evoStageTrigger(project.id, "write", trigger, undefined,
+      {draft_id:current.id, revision:current.revision, ...(trigger === "check_claims" ? {section_id:sectionId} : {})});
+    if (!viewing() || state.draft.id !== current.id || state.draft.revision !== current.revision) return;
+    if (!result) { error.textContent = "Could not start the manuscript review. Try again."; return; }
+    if (result.status === "unavailable") {
+      status.textContent = result.reason;
+      const next = await api(base);
+      if (viewing()) refreshReviews(next);
+      return result;
+    }
+    status.textContent = agentInProgress(result) ? "Review in progress. See Agent activity for steps and receipts." :
+      result.status === "done" ? "Review complete. Inspect the findings and receipts." : "Review incomplete. See Agent activity for details and retry.";
+    if (!agentInProgress(result)) {
+      const next = await api(base);
+      if (viewing()) refreshReviews(next);
+    }
+    return result;
+  }
+
+  async function readyToExport() {
+    try {
+      const result = await startReview("before_export");
+      return result && !agentInProgress(result) && viewing();
+    } catch (problem) {
+      if (viewing()) error.textContent = problem.message;
+      return false;
+    }
+  }
+
+  host.addEventListener("writing-review-finished", async event => {
+    if (!viewing() || !state.draft) return;
+    try {
+      const next = await api(base);
+      if (viewing()) {
+        refreshReviews(next);
+        if (event.detail) status.textContent = event.detail === "done"
+          ? "Manuscript review complete. Review the findings before accepting or downloading."
+          : "The review ended before completion. Inspect Agent activity for details.";
+      }
+    } catch (problem) { if (viewing()) error.textContent = problem.message; }
+  });
 
   function watchJob() {
     clearTimeout(timer);
@@ -392,12 +528,39 @@ async function openWriteStage(project, live, requestedRun) {
   host.addEventListener("click", async event => {
     const control = event.target.closest("button, [data-write-export]");
     if (!control) return;
-    if (control.matches("[data-write-private-copy]")) {
+    if (control.dataset.writeReview) {
+      error.textContent = "";
+      control.disabled = true;
+      try { await startReview(control.dataset.writeReview); }
+      catch (problem) { if (viewing()) error.textContent = problem.message; }
+      finally { control.disabled = false; }
+    } else if (control.dataset.writeReceipt) {
+      const opened = await openAgentReceipt(project.id, control.dataset.run, control.dataset.writeReceipt);
+      if (!opened && viewing()) error.textContent = "Reopen Agent activity to view the source receipt.";
+    } else if (control.dataset.writeAnchor) {
+      selected = control.dataset.anchorSection;
+      paint(true);
+      const target = document.getElementById("write-" + control.dataset.writeAnchor);
+      if (target) {
+        for (let item = target; item; item = item.parentElement) if (item.matches("details")) item.open = true;
+        target.focus();
+      } else status.textContent = "This anchor refers to earlier manuscript wording. Read the quoted passage in the review.";
+    } else if (control.dataset.writeDismiss || control.dataset.writeResponse) {
+      const reason = control.closest("li").querySelector("textarea");
+      if (!reason.value.trim()) { error.textContent = "Enter your reason before recording a response."; reason.focus(); return; }
+      if (control.dataset.writeDismiss) {
+        await action("dismiss-claim", {draft_id:state.draft.id, revision:state.draft.revision, section:selected,
+          claim_id:control.dataset.writeDismiss, reason:reason.value}, {success:"Claim dismissal recorded."});
+      } else {
+        await action("panel-response", {run_id:state.writing_reviews.panel.run_id, revision:state.draft.revision,
+          issue_id:control.dataset.issue, decision:control.dataset.writeResponse, reason:reason.value}, {success:"Reviewer response recorded."});
+      }
+    } else if (control.matches("[data-write-private-copy]")) {
       if (edits.has(selected)) { error.textContent = "Save your shared draft edits before downloading."; return; }
       const fields = view.querySelectorAll("[data-private-estimate]");
       const ack = view.querySelector("[data-write-export-ack]");
       if (ack && !ack.checked) { error.textContent = "Review the originality notes before downloading."; ack.focus(); return; }
-      await globalThis.evoStageTrigger?.(project.id, "write", "before_export");
+      if (!await readyToExport()) return;
       try { await writePrivateMarkdown(base, state.draft, fields, ack?.checked); }
       catch (problem) { if (viewing()) error.textContent = problem.message; }
     } else if (control.matches("[data-write-export]")) {
@@ -409,7 +572,7 @@ async function openWriteStage(project, live, requestedRun) {
       } else {
         const href = new URL(control.href);
         if (ack?.checked) href.searchParams.set("acknowledge_originality", "1");
-        await globalThis.evoStageTrigger?.(project.id, "write", "before_export");
+        if (!await readyToExport()) return;
         const download = document.createElement("a");
         download.href = href.href;
         download.download = control.download;
@@ -460,12 +623,19 @@ async function openWriteStage(project, live, requestedRun) {
       }
       if (ack?.checked) payload.acknowledge_originality = true;
       if (verb === "zenodo") payload.confirm_release = true;
-      await globalThis.evoStageTrigger?.(project.id, "write", "before_export");
+      if (!await readyToExport()) return;
       action(verb, payload, {success: verb === "zenodo" ? "Private Zenodo draft created." : "Citation package prepared."});
     } else {
       const payload = {revision: state.draft.revision, section: selected};
       if (verb === "accept") {
         if (edits.has(selected)) { error.textContent = "Save your changes before accepting."; return; }
+        const gate = state.writing_reviews?.claims?.[selected]?.status;
+        if (["unreviewed","retry","reviewing"].includes(gate)) { await startReview("check_claims"); return; }
+        if (gate === "needs_decision") {
+          error.textContent = "Edit or dismiss each flagged claim before accepting this section.";
+          view.querySelector("[data-writing-reviews]")?.scrollIntoView({block:"start"});
+          return;
+        }
         if (data.has("acknowledge_originality")) payload.acknowledge_originality = true;
       } else {
         const edit = writeEditorInput(form);

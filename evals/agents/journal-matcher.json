@@ -1,0 +1,18 @@
+[
+  {
+    "case": "critical-care-journals",
+    "anchor": "32921104",
+    "query": "\"Intensive Care Units\"[MeSH Terms] AND \"Lactates\"[MeSH Terms] AND \"Humans\"[MeSH Terms] AND \"Journal Article\"[Publication Type]",
+    "expected_pmids": ["32921104", "29602691", "7867349"],
+    "references": [
+      "https://pubmed.ncbi.nlm.nih.gov/32921104/",
+      "https://pubmed.ncbi.nlm.nih.gov/29602691/",
+      "https://pubmed.ncbi.nlm.nih.gov/7867349/"
+    ]
+  },
+  {
+    "case": "journals-without-screened-evidence",
+    "anchor": "",
+    "expected_pmids": []
+  }
+]

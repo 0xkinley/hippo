@@ -3,6 +3,7 @@ from types import MappingProxyType
 
 from .. import ai_gateway
 from . import analysis_target, appraisal, audit, data_qa, design_review, ethics, extraction, feasibility, interpreter, literature, novelty, proposals, research, search_strategy
+from . import claims, journals, panel, writing_target
 from .contracts import (AGGREGATES, ARTICLE, FREE_OBJECT, ID, NULL_NUMBER, NUMBER, PMID, PUBLIC, QUERY,
                         RECEIPTS, SECTION, USER, Tool, ToolContext, ToolResult, _tool, array, choice, obj, text)
 
@@ -21,7 +22,7 @@ def check_public_lookup(tool, args):
     keys = {"pubmed_search": ("query",), "europepmc_search": ("query",), "trials_search": ("query",),
             "search_variant": ("pubmed_query", "europe_pmc_query"), "read_abstract": ("pmid",),
             "read_full_text": ("pmid_or_pmcid",), "extract_fields": ("source",),
-            "read_measurement_source": ("pmid",)}.get(tool.name)
+            "read_measurement_source": ("pmid",), "open_claim_paper": ("pmid",), "search_journal_studies": ("pmid",)}.get(tool.name)
     if keys:
         fields = {key: args[key] for key in (*keys, "step_note")}
         for key in ("source", "pmid_or_pmcid"):
@@ -40,7 +41,7 @@ def _propose(ctx, args):
 def _child(ctx, args):
     if ctx.call_subagent is None:
         raise ValueError("Delegation is available only to the orchestrator.")
-    category = analysis_target.evidence_class(ctx.project) if args["name"] in analysis_target.SPECIALISTS else "user_text"
+    category = analysis_target.evidence_class(ctx.project) if args["name"] in analysis_target.SPECIALISTS + writing_target.SPECIALISTS else "user_text"
     return category, ctx.call_subagent(args["name"], args["goal"])
 
 
@@ -68,7 +69,8 @@ _TOOLS = (
           PROJECT, research.get_project, USER + AGGREGATES, 0.05),
     _tool("call_subagent", "Delegate to an available specialist and inspect its final findings and receipt references.",
           {"name": choice("project_summariser", "search_strategist", "novelty_checker", "extractor", "quality_appraiser",
-                          "feasibility_planner", "statistician", "devils_advocate", "ethics_officer", *analysis_target.SPECIALISTS),
+                          "feasibility_planner", "statistician", "devils_advocate", "ethics_officer",
+                          *analysis_target.SPECIALISTS, *writing_target.SPECIALISTS),
            "goal": text(500, 1)},
           obj({"name": text(), "run_id": ID, "status": text(), "output": {"type": ["object", "null"]}}),
           _child, USER + AGGREGATES, 8, cost=.05),
@@ -119,5 +121,6 @@ _TOOLS = (
 REGISTRY = MappingProxyType({tool.name: tool for tool in (*_TOOLS, *appraisal.tool_definitions(),
                             *novelty.tool_definitions(), *search_strategy.tool_definitions(), *extraction.tools(),
                             *feasibility.tool_definitions(), *design_review.tool_definitions(), *ethics.tool_definitions(),
-                            *audit.tool_definitions(), *data_qa.tool_definitions(), *interpreter.tool_definitions())})
+                            *audit.tool_definitions(), *data_qa.tool_definitions(), *interpreter.tool_definitions(),
+                            *claims.tool_definitions(), *panel.tool_definitions(), *journals.tool_definitions())})
 PLANNED = MappingProxyType({})

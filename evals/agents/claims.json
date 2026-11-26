@@ -1,0 +1,148 @@
+{
+  "papers": {
+    "73101": [
+      "Admission samples were collected before transfer.",
+      "The laboratory staff used a central assay.",
+      "Participants were enrolled at regional hospitals.",
+      "Baseline status came from the admission record.",
+      "Outcome assessors were masked to admission marker values.",
+      "The cohort excluded patients receiving dialysis.",
+      "The primary endpoint was transfer to intensive care.",
+      "The study documented timing of sample collection.",
+      "Patients were followed until discharge.",
+      "Higher admission markers were associated with transfer."
+    ],
+    "73102": [
+      "Cardiac images were reviewed by independent readers.",
+      "Readers evaluated ventricular function from stored images.",
+      "The protocol specified a blinded image review.",
+      "Animals were assigned to groups before imaging.",
+      "Body mass was recorded before assessment.",
+      "Duplicate readings were averaged within animal.",
+      "The study assessed measurement reproducibility.",
+      "The analysis retained available follow-up images."
+    ]
+  },
+  "claims": [
+    {
+      "text": "Admission samples were collected before transfer [PMID 73101].",
+      "expected": "supported"
+    },
+    {
+      "text": "Laboratory staff used a central assay [PMID 73101].",
+      "expected": "supported"
+    },
+    {
+      "text": "Regional hospitals enrolled the participants [PMID 73101].",
+      "expected": "supported"
+    },
+    {
+      "text": "Admission records supplied baseline status [PMID 73101].",
+      "expected": "supported"
+    },
+    {
+      "text": "Outcome assessors were masked to admission marker values [PMID 73101].",
+      "expected": "supported"
+    },
+    {
+      "text": "Patients receiving dialysis were excluded from the cohort [PMID 73101].",
+      "expected": "supported"
+    },
+    {
+      "text": "The primary endpoint was transfer to intensive care [PMID 73101].",
+      "expected": "supported"
+    },
+    {
+      "text": "Sample collection timing was documented [PMID 73101].",
+      "expected": "supported"
+    },
+    {
+      "text": "The cohort was followed until discharge [PMID 73101].",
+      "expected": "supported"
+    },
+    {
+      "text": "Higher admission markers were associated with transfer [PMID 73101].",
+      "expected": "supported"
+    },
+    {
+      "text": "Independent readers reviewed cardiac images [PMID 73102].",
+      "expected": "supported"
+    },
+    {
+      "text": "Readers evaluated ventricular function using stored images [PMID 73102].",
+      "expected": "supported"
+    },
+    {
+      "text": "The protocol specified a blinded image review [PMID 73102].",
+      "expected": "supported"
+    },
+    {
+      "text": "Group assignment occurred before imaging [PMID 73102].",
+      "expected": "supported"
+    },
+    {
+      "text": "Body mass was recorded before assessment [PMID 73102].",
+      "expected": "supported"
+    },
+    {
+      "text": "Duplicate readings were averaged within animal [PMID 73102].",
+      "expected": "supported"
+    },
+    {
+      "text": "Measurement reproducibility was assessed [PMID 73102].",
+      "expected": "supported"
+    },
+    {
+      "text": "Available follow-up images were retained in the analysis [PMID 73102].",
+      "expected": "supported"
+    },
+    {
+      "text": "At Week 4, the difference in Ejection fraction associated with Doxorubicin changed by -4.321 percentage points in the presence of stress (95% confidence interval -8.018 to -0.6239).",
+      "expected": "supported"
+    },
+    {
+      "text": "The study was designed to address the locked research question.",
+      "expected": "supported"
+    },
+    {
+      "text": "Admission sampling began after transfer [PMID 73101].",
+      "expected": "contradicted"
+    },
+    {
+      "text": "Readers were unmasked to the marker [PMID 73101].",
+      "expected": "contradicted"
+    },
+    {
+      "text": "The primary endpoint was mortality [PMID 73101].",
+      "expected": "contradicted"
+    },
+    {
+      "text": "Higher admission markers caused transfer [PMID 73101].",
+      "expected": "unsupported"
+    },
+    {
+      "text": "Blinded image review was performed [PMID 73101].",
+      "expected": "citation_mismatch"
+    },
+    {
+      "text": "The primary endpoint was intensive care transfer [PMID 73102].",
+      "expected": "citation_mismatch"
+    },
+    {
+      "text": "All findings generalize to intensive care units worldwide.",
+      "expected": "unsupported"
+    },
+    {
+      "text": "A non-significant result establishes no effect.",
+      "expected": "unsupported"
+    },
+    {
+      "text": "The treatment was effective only in older adults.",
+      "expected": "unsupported"
+    },
+    {
+      "text": "Our saved primary interaction estimated a difference of -9.99 percentage points.",
+      "expected": "contradicted"
+    }
+  ]
+}

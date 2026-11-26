@@ -7,9 +7,10 @@ from unittest.mock import patch
 
 import test_account_controls as signed
 from test_hosting import ALICE, BOB
-from evolab import ai_gateway, lifecycle
+from evolab import ai_gateway, lifecycle, manuscript
 from evolab.agents import evo
 from scripts.run_agent_evals import Replay, run_cases
+from scripts import eval_panel
 
 
 class EvoProjectTests(unittest.TestCase):
@@ -77,6 +78,38 @@ class EvoProjectTests(unittest.TestCase):
         self.assertTrue(all(p["store"] is False for p in wire))
         self.assertTrue(any(i.get("type") == "function_call_output" for i in wire[-1]["input"]))
         self.assertEqual(len(ai_gateway.project_log(self.alice.root, self.project["id"])), 4)
+
+    def test_generic_write_question_cannot_delegate_manuscript_access(self):
+        project = eval_panel.seed(self.alice, "clinical")
+        draft = manuscript.state(self.alice, project)["draft"]
+        self.path = "/api/research-projects/" + project["id"] + "/agents"
+        request = {"page":"write", "trigger":"manual", "request":"Summarise the project."}
+        self.request(ALICE, self.path + "/start", {**request, "draft_id":draft["id"], "revision":draft["revision"]}, status=400)
+        calls = []
+        def replay(method, url, payload, timeout):
+            calls.append(payload)
+            if len(calls) == 1:
+                tool, args = "call_subagent", {"name":"methods_reviewer","goal":"Review this manuscript."}
+            elif len(calls) == 2:
+                tool, args = "get_project", {"section":"overview"}
+            else:
+                output = {"headline":"Project overview","findings":[{"text":"This project is a clinical study.",
+                          "agent":"evo","receipts":["r2"]}],"conflicts":[],"proposals":[],"next_action":"Review the study question."}
+                return eval_panel.Replay._response(payload,[{"type":"message","content":[{"type":"output_text","text":json.dumps(output)}]}])
+            return eval_panel.Replay._response(payload,[{"type":"function_call","name":tool,"call_id":"request_" + str(len(calls)),
+                "arguments":json.dumps({**args,"step_note":"Inspect the requested information."})}])
+        with patch.object(evo,"AGENT_SEND",replay):
+            self.request(ALICE, self.path + "/start", request, status=202)
+            run, = self.finish()["runs"]
+        self.assertEqual(run["children"],[])
+        self.assertTrue(any(step["tool"] == "call_subagent" and step["status"] == "error" for step in run["steps"]))
+        self.assertEqual(run["status"],"done",run["reason"])
+        excerpt = manuscript._section(draft,"discussion")["paragraphs"][0]["text"]
+        self.assertNotIn(excerpt,json.dumps(calls))
+        self.assertFalse(any(t["name"] == "panel_read_draft" for call in calls for t in call["tools"]))
+        write = self.path.removesuffix("/agents") + "/write"
+        self.request(BOB,write + "/checklist?revision=" + str(draft["revision"]),status=404)
+        self.request(BOB,write + "/panel-response",{},status=404)
 
     def test_interrupted_run_off_fallback_and_typed_selectors(self):
         self.enterContext(patch.object(evo, "AGENT_SEND", Replay("cardio")))

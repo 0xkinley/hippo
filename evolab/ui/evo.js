@@ -101,7 +101,9 @@ const agentLabel = "AI agent · check before relying";
 const agentNames = {evo:"Evo", project_summariser:"Project summariser", search_strategist:"Search strategist",
   novelty_checker:"Novelty checker", extractor:"Extractor", verifier:"Verifier", quality_appraiser:"Quality appraiser",
   feasibility_planner:"Feasibility planner", statistician:"Statistician", devils_advocate:"Devil’s advocate", ethics_officer:"Ethics officer",
-  data_qa:"Data QA", analysis_auditor:"Analysis auditor", interpreter:"Interpreter"};
+  data_qa:"Data QA", analysis_auditor:"Analysis auditor", interpreter:"Interpreter", claim_checker:"Claim checker", journal_matcher:"Journal matcher",
+  methods_reviewer:"Methods and statistics reviewer", domain_reviewer:"Domain expert",
+  relevance_reviewer:"Clinical or translational relevance reviewer"};
 const agentStatuses = {running:"Running", queued:"Queued", done:"Done", incomplete:"Incomplete", failed:"Failed",
   stopped:"Stopped", interrupted:"Interrupted", stopping:"Stopping"};
 const agentInProgress = run => ["queued","running","stopping"].includes(run.status);
@@ -173,8 +175,15 @@ function agentFindings(run) {
     output.adequacy ? '<p><strong>Search adequacy</strong> · ' + escapeHTML(output.adequacy) + '</p>' : "";
   const details = Object.entries(output).filter(([key]) =>
     !["headline","findings","conflicts","proposals","next_action","receipts","adequacy","verdict"].includes(key));
-  const report = details.length ? '<details><summary>Evidence report</summary><dl>' + details.map(([key, value]) =>
-    '<dt>' + escapeHTML(agentName(key)) + '</dt><dd>' + agentEvidenceValue(value) + '</dd>').join("") + '</dl></details>' : '';
+  const journals = name === "journal_matcher" && output.journals?.length ? '<ol class="lc-list">' + output.journals.map(item =>
+    '<li><strong>' + escapeHTML(item.journal) + '</strong><p>' + escapeHTML(item.reason) + '</p>' +
+    (/^\d+$/.test(item.pmid) ? '<a rel="noopener noreferrer" target="_blank" href="https://pubmed.ncbi.nlm.nih.gov/' +
+      item.pmid + '/">' + escapeHTML(item.title) + '</a>' : escapeHTML(item.title)) +
+    '<p>' + escapeHTML(item.article_type) + ' · ' + escapeHTML(item.guideline) + '</p><p>' + escapeHTML(item.word_limit) + '</p>' +
+    (item.policy_url?.startsWith("https://") ? '<a target="_blank" rel="noopener noreferrer" href="' +
+      escapeHTML(item.policy_url) + '">Publisher instructions</a>' : '') + agentReceiptButtons(run,item.receipts) + '</li>').join("") + '</ol>' : "";
+  const report = journals || (details.length ? '<details><summary>Evidence report</summary><dl>' + details.map(([key, value]) =>
+    '<dt>' + escapeHTML(agentName(key)) + '</dt><dd>' + agentEvidenceValue(value) + '</dd>').join("") + '</dl></details>' : '');
   return (output.headline ? '<p class="agent-headline">' + escapeHTML(output.headline) + '</p>' : '') + calculation + verdict + report + evidence + action +
     (findings ? '<ul class="agent-findings">' + findings + '</ul>' : '') + conflicts +
     (output.next_action ? '<p><strong>Recommended next action</strong> ' + escapeHTML(output.next_action) + '</p>' : '');
@@ -200,7 +209,9 @@ function agentRunCard(run, nested = false) {
      escapeHTML(name) + '’s steps</summary>' + steps + '</details>');
   const children = run.children?.length ? '<div class="agent-children">' +
     run.children.map(child => agentRunCard(child, true)).join("") + '</div>' : '';
-  const body = study + reason + details + children + agentFindings(run) + controls;
+  const limited = run.limited_reviews?.length ? '<p>Budget limited this review to ' +
+    escapeHTML(run.limited_reviews.map(agentName).join(", ")) + '.</p>' : '';
+  const body = study + limited + reason + details + children + agentFindings(run) + controls;
   if (nested) return '<details class="agent-child" data-agent-disclosure="' + escapeHTML(run.id) +
     '"><summary class="kit-row">' + summary + '</summary><div class="agent-body">' + body + '</div></details>';
   return '<article class="agent-run"><div class="kit-row">' + summary +
@@ -252,18 +263,42 @@ function agentDesignSelection(page) {
   return saved && /^[a-f0-9]{16}$/.test(saved) ? {analysis_id:saved} : {};
 }
 
-async function evoStageTrigger(id, page, trigger, analysisId) {
+async function evoStageTrigger(id, page, trigger, analysisId, writing = {}) {
   // The server derives the project context. Browser form values and clinical records never enter this request.
   const panel = agentPanel?.id === id && agentPanel.host.isConnected ? agentPanel : null;
-  if (panel?.available === false && trigger !== "before_lock") return {status:"unavailable", reason:"AI reviews are unavailable."};
+  if (panel?.available === false && page !== "write" && trigger !== "before_lock") return {status:"unavailable", reason:"AI reviews are unavailable."};
   try {
-    const result = await api(lcPath(id, "/agents/start"), {page, trigger,
+    const result = await api(lcPath(id, "/agents/start"), {page, trigger, ...writing,
       ...(page === "design" && trigger !== "before_lock" ? agentDesignSelection(page) : {}), ...(analysisId ? {analysis_id:analysisId} : {})});
-    if (panel?.host.isConnected) await panel.refresh();
+    if (panel?.host.isConnected) {
+      await panel.refresh();
+      if (result.id && panel.runStatus?.(result.id)) result.status = panel.runStatus(result.id);
+    }
     return result;
   } catch (error) {
     if (panel?.host.isConnected) panel.error.textContent = error.message;
   }
+}
+
+function showWritingEstimates(projectId) {
+  const panel = agentPanel;
+  if (!panel?.host.isConnected || panel.id !== projectId || panel.page !== "write") return;
+  for (const node of content.querySelectorAll("[data-writing-cost]")) {
+    const cost = panel.estimates?.[node.dataset.writingCost];
+    node.textContent = Number.isFinite(cost) ? "Estimated " + agentCost(cost) : "Uses AI budget";
+  }
+}
+
+async function openAgentReceipt(projectId, runId, receiptId) {
+  const panel = agentPanel;
+  if (!panel?.host.isConnected || panel.id !== projectId) return false;
+  const feed = await api(lcPath(projectId, "/agents"));
+  if (!panel.host.isConnected) return false;
+  const run = feed.runs.flatMap(r => [r, ...r.children]).find(r => r.id === runId);
+  const receipt = run?.receipts.find(r => r.id === receiptId);
+  if (!receipt) return false;
+  agentReceiptDialog(panel.host.querySelector("dialog"), receipt, agentName(run.spec || run.name));
+  return true;
 }
 
 async function mountAgentFeed(project, page, live, anchor) {
@@ -283,7 +318,8 @@ async function mountAgentFeed(project, page, live, anchor) {
   const quality = form.querySelector("[data-agent-qa]");
   let state = {}, previous, timer, refreshId = 0, submitting = false;
   const viewing = () => live() && host.isConnected;
-  const panel = {id:project.id, page, host, refresh, error, available:null};
+  const panel = {id:project.id, page, host, refresh, error, available:null,
+    runStatus:id => state.runs?.find(run => run.id === id)?.status};
   agentPanel = panel;
 
   function schedule() {
@@ -296,9 +332,22 @@ async function mountAgentFeed(project, page, live, anchor) {
     try {
       const next = await api(lcPath(project.id, "/agents"));
       if (!viewing() || token !== refreshId) return;
+      const finished = page === "write" && next.runs?.find(run => run.writing_trigger && !agentInProgress(run) &&
+        !(state.runs || []).some(old => old.id === run.id && !agentInProgress(old)));
+      const wasActive = finished && state.runs?.some(old => old.id === finished.id && agentInProgress(old));
       state = next;
+      if (finished) content.querySelector(".write-page")?.dispatchEvent(
+        new CustomEvent("writing-review-finished", {detail:wasActive ? finished.status : null}));
+      panel.estimates = state.writing_estimates;
+      if (page === "write") showWritingEstimates(project.id);
       panel.available = state.available;
       budget.textContent = agentBudget(state);
+      if (page === "write" && state.available && state.writing_estimates) {
+        const names = {check_claims:"Claim check", review_panel:"Three reviewers", match_journals:"Journal match", before_export:"Pre-export review"};
+        const estimates = Object.entries(state.writing_estimates).filter(([, cost]) => Number.isFinite(cost));
+        if (estimates.length) budget.textContent += " Estimated costs · " +
+          estimates.map(([key, cost]) => names[key] + " " + agentCost(cost)).join(" · ");
+      }
       button.disabled = !state.available || submitting;
       if (quality) quality.disabled = !state.available || submitting;
       const snapshot = JSON.stringify([state.runs, state.proposals]);
