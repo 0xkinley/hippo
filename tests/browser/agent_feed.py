@@ -18,6 +18,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
 
 import lab_demo
 import design_demos
+import analysis_demos
 from evolab import egress, lifecycle, literature_http, pubmed_review, server
 from evolab.agents import evo
 from evolab.storage import Store
@@ -25,7 +26,7 @@ from scripts.run_agent_evals import Replay
 from scripts.eval_search_strategy import LiteratureReplay
 
 
-def run(temp, chrome, evidence, search, design=None):
+def run(temp, chrome, evidence, search, design=None, analysis=None):
     store = Store(temp / "workspace")
     ready = threading.Event()
     browser_env = {key: os.environ[key] for key in ("HOME", "PATH", "TMPDIR", "LANG") if key in os.environ}
@@ -33,7 +34,9 @@ def run(temp, chrome, evidence, search, design=None):
                    "EVOLAB_AI_DAILY_USD_PER_USER": "20", "MPLCONFIGDIR": str(temp / "mpl")}
 
     with ExitStack() as stack:
-        if design:
+        if analysis:
+            project, replay = analysis_demos.seed(store, analysis)
+        elif design:
             project, replay = design_demos.seed(store, design)
             environment["EVOLAB_AI_MODEL_STRONG"] = "gpt-4.1"
         elif search:
@@ -73,7 +76,8 @@ def run(temp, chrome, evidence, search, design=None):
             raise AssertionError("The fixture server did not start.")
         try:
             command = ["node", str(Path(__file__).with_suffix(".cjs")), chrome, str(temp / "chrome"),
-                       f"http://127.0.0.1:{http.server_port}", project["id"], design or ("search" if search else "summary")]
+                       f"http://127.0.0.1:{http.server_port}", project["id"],
+                       "analysis-" + analysis if analysis else design or ("search" if search else "summary")]
             if evidence:
                 evidence.mkdir(parents=True, exist_ok=True)
                 command.append(str(evidence))
@@ -82,11 +86,14 @@ def run(temp, chrome, evidence, search, design=None):
             http.shutdown()
             thread.join(5)
         network.assert_not_called()
-        if (search or design) and evidence:
+        if (search or design or analysis) and evidence:
             parent_run, = evo._runs(lifecycle.project_dir(store, project["id"]) / "agents")
             children = [evo.runtime.load_run(store, project["id"], key) for key in parent_run["children"]]
             filename = {"cardio":"cardio-statistician.json", "clinical":"clinical-devils-advocate.json"}.get(design, "clinical-search.json")
-            if parent_run["status"] != "done" or len(children) != 1 or children[0]["status"] != "done":
+            if analysis:
+                filename = analysis + "-analysis.json"
+            if (parent_run["status"] != "done" or len(children) != (2 if analysis else 1)
+                    or any(child["status"] != "done" for child in children)):
                 raise AssertionError("Expected a completed parent and specialist transcript.")
             (evidence / filename).write_text(json.dumps({"run":parent_run,"children":children},
                                                                       indent=2, ensure_ascii=False) + "\n")
@@ -100,6 +107,7 @@ if __name__ == "__main__":
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--design", choices=("cardio","clinical"), help="Replay the Statistician or Devil's advocate in the nested feed.")
     mode.add_argument("--search", action="store_true", help="Exercise the clinical search and human handoff to Know.")
+    mode.add_argument("--analysis", choices=("cardio","clinical"), help="Replay both required post-save specialists.")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as temp:
-        run(Path(temp), args.chrome, args.evidence, args.search, args.design)
+        run(Path(temp), args.chrome, args.evidence, args.search, args.design, args.analysis)

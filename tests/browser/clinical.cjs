@@ -100,6 +100,33 @@ async function forget() {
   assert.ok(await evaluate("window.workerStops") > previous);
   assert.equal(await evaluate("!!document.querySelector('[data-chart-exact]')"),false);
 }
+async function savedAnalysisReview(base, saved, scenario) {
+  const target = JSON.stringify(saved.id);
+  const run = await wait("(async()=>{const s=await (await fetch(" + JSON.stringify(base + "/agents") +
+    ")).json();return s.runs.find(r=>r.analysis_id===" + target + " && r.status!=='running')})()", 35000);
+  assert.equal(run.status, "done", JSON.stringify([run.reason, run.children.map(c=>[c.name,c.status,c.reason])]));
+  const children = Object.fromEntries(run.children.map(c=>[c.name, c]));
+  assert.deepEqual(Object.keys(children).sort(), ["analysis_auditor","interpreter"]);
+  const category = scenario === "lab" ? "lab_aggregate" : "patient_aggregate";
+  for (const child of run.children) {
+    assert.equal(child.status, "done", child.reason);
+    assert.ok(child.receipts.length && child.receipts.every(r=>r.data_class === category));
+    assert.ok(run.output.findings.some(f=>f.agent===child.name));
+  }
+  assert.deepEqual(children.interpreter.receipts.map(r=>r.tool).sort(), ["compare_result_literature","read_result_context"]);
+  const audit = children.analysis_auditor;
+  const methods = audit.receipts.filter(r=>r.tool==="alternative_analysis").map(r=>r.value.method);
+  if (scenario === "protected" || scenario === "practice") {
+    assert.deepEqual(methods, []);
+    assert.equal(audit.output.verdict, "insufficient");
+    assert.ok(audit.output.findings.some(f=>f.text.includes("insufficient for a compatible sensitivity")));
+  } else {
+    assert.deepEqual(methods, [scenario === "lab" ? "robust_covariance" : "exact_table"]);
+  }
+  assert.ok(network.some(r=>r.method==="POST" && r.url.endsWith("/agents/start") &&
+    r.body===JSON.stringify({page:"analyse",trigger:"analysis_saved",analysis_id:saved.id})));
+  return run;
+}
 async function protectedOutcome(base, revision) {
   await fileReview("protected-outcome.csv");
   await wait("!!document.querySelector('[data-chart-run]') && !document.querySelector('[data-chart-save]')");
@@ -133,6 +160,8 @@ async function protectedOutcome(base, revision) {
 
   const saved = (await api(base+"/clinical")).runs.find(item=>item.dataset_fingerprint === sent.dataset_fingerprint);
   assert.ok(saved, "The protected dataset was saved");
+  const review = await savedAnalysisReview(base, saved, "protected");
+  assert.ok(review.children.find(c=>c.name==="interpreter").output.findings.some(f=>f.text.includes("Exact estimates are protected")));
   const fetched = await api(base+"/clinical/result/"+saved.id);
   assert.equal(fetched.comparison.test.protected, true);
   assert.equal(fetched.comparison.risk_ratio, null);
@@ -147,7 +176,7 @@ async function protectedOutcome(base, revision) {
     JSON.stringify(base+"/write/export/md?revision="+draft.revision+"&acknowledge_originality=1") +
     ");if(!r.ok)throw Error(r.status);return await r.text()})()");
   assert.match(exported, /AUTHOR TO COMPLETE IN LOCAL COPY/);
-  for (const text of [post.body, JSON.stringify(fetched), JSON.stringify(draft), exported]) {
+  for (const text of [post.body, JSON.stringify(fetched), JSON.stringify(review), JSON.stringify(draft), exported]) {
     assert.ok(privateTokens.every(token=>!text.includes(token)), "Protected numerical effect left the tab");
   }
   return privateTokens;
@@ -184,6 +213,7 @@ async function labAccountJourney() {
   const analysis = await api(base + "/analyse");
   assert.equal(analysis.lab_consent_required, false);
   assert.ok(analysis.lab_consent_at);
+  await savedAnalysisReview(base, analysis.runs[0], "lab");
   const draft = (await api(base + "/write/generate", {run_id:analysis.runs[0].id})).draft;
   assert.ok(draft.id);
   await evaluate("location.hash=" + JSON.stringify("#data-flow/" + lab.id));
@@ -299,6 +329,7 @@ async function main() {
   await runRows();
   assert.ok(await evaluate("document.querySelector('[data-chart-results]').textContent.includes('Same dataset as your saved analysis')"));
   const saved=(await api(base+"/clinical")).runs[0];
+  await savedAnalysisReview(base, saved, "observed");
   const write=(await api(base+"/write/generate",{run_id:saved.id})).draft;
   assert.ok(await evaluate("(async()=>{const r=await fetch("+JSON.stringify(base+"/write/export/zip?revision="+write.revision+"&acknowledge_originality=1")+
     ");return r.ok && (await r.arrayBuffer()).byteLength>500;})()"));
@@ -308,6 +339,7 @@ async function main() {
   assert.equal(await evaluate("workerRuns.at(-1).package.data_kind"),"synthetic");
   assert.ok(await evaluate("document.querySelector('[data-chart-results]').textContent.includes('This file differs')"));
   await click("[data-chart-save]");await wait("document.querySelector('[data-chart-results] h2')?.textContent==='Saved results'");
+  await savedAnalysisReview(base, (await api(base+"/clinical")).runs[0], "practice");
   await fileReview("large.csv");await wait("!!document.querySelector('[data-chart-run]')");
   await runRows();timings.n20000=await evaluate("workMs.run/1000");
   await forget();

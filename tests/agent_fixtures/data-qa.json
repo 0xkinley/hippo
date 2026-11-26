@@ -1,0 +1,141 @@
+{
+  "qa-observed-lab": {
+    "headline": "Data quality review of the saved analysis.",
+    "findings": [
+      {
+        "text": "The distribution of cage assignments differs substantially between study arms. Review allocation and possible confounding.",
+        "agent": "data_qa",
+        "receipts": [
+          "r1"
+        ]
+      },
+      {
+        "text": "The distribution of batch assignments differs substantially between study arms. Review allocation and possible confounding.",
+        "agent": "data_qa",
+        "receipts": [
+          "r1"
+        ]
+      },
+      {
+        "text": "The distribution of block assignments differs substantially between study arms. Review allocation and possible confounding.",
+        "agent": "data_qa",
+        "receipts": [
+          "r1"
+        ]
+      },
+      {
+        "text": "Independent arms have matching nonzero standard deviations at the same visit. Check measurement precision and data processing.",
+        "agent": "data_qa",
+        "receipts": [
+          "r1"
+        ]
+      },
+      {
+        "text": "Values at a visit concentrate on multiples of five. Check the instrument resolution and recording convention.",
+        "agent": "data_qa",
+        "receipts": [
+          "r1"
+        ]
+      },
+      {
+        "text": "A group has constant measurements or independent arms have identical centered measurement profiles. Verify acquisition and processing.",
+        "agent": "data_qa",
+        "receipts": [
+          "r1"
+        ]
+      },
+      {
+        "text": "Comparable verified group means from multiple studies are unavailable for a literature range.",
+        "agent": "data_qa",
+        "receipts": [
+          "r2"
+        ]
+      }
+    ],
+    "receipts": [
+      "r1",
+      "r2"
+    ]
+  },
+  "qa-practice-lab": {
+    "headline": "Data quality review of the saved analysis.",
+    "findings": [
+      {
+        "text": "The distribution of cage assignments differs substantially between study arms. Review allocation and possible confounding.",
+        "agent": "data_qa",
+        "receipts": [
+          "r1"
+        ]
+      },
+      {
+        "text": "The distribution of batch assignments differs substantially between study arms. Review allocation and possible confounding.",
+        "agent": "data_qa",
+        "receipts": [
+          "r1"
+        ]
+      },
+      {
+        "text": "The distribution of block assignments differs substantially between study arms. Review allocation and possible confounding.",
+        "agent": "data_qa",
+        "receipts": [
+          "r1"
+        ]
+      },
+      {
+        "text": "These are practice data. Observed-data pattern checks do not apply.",
+        "agent": "data_qa",
+        "receipts": [
+          "r1"
+        ]
+      },
+      {
+        "text": "Published plausibility comparisons apply to observed measurements.",
+        "agent": "data_qa",
+        "receipts": [
+          "r2"
+        ]
+      }
+    ],
+    "receipts": [
+      "r1",
+      "r2"
+    ]
+  },
+  "qa-protected-clinical": {
+    "headline": "Data quality review of the saved analysis.",
+    "findings": [
+      {
+        "text": "The disclosed missingness summaries did not cross the review threshold.",
+        "agent": "data_qa",
+        "receipts": [
+          "r1"
+        ]
+      },
+      {
+        "text": "Some clinical counts are protected. Quality checks leave those cells unassessed.",
+        "agent": "data_qa",
+        "receipts": [
+          "r1"
+        ]
+      },
+      {
+        "text": "The saved clinical package cannot support animal allocation, terminal-digit or group standard-deviation checks.",
+        "agent": "data_qa",
+        "receipts": [
+          "r1"
+        ]
+      },
+      {
+        "text": "The clinical QA review uses the disclosure-controlled result package. It contains no matched published group-mean range.",
+        "agent": "data_qa",
+        "receipts": [
+          "r2"
+        ]
+      }
+    ],
+    "receipts": [
+      "r1",
+      "r2"
+    ]
+  }
+}

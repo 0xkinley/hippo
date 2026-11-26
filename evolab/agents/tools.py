@@ -2,7 +2,7 @@
 from types import MappingProxyType
 
 from .. import ai_gateway
-from . import appraisal, design_review, ethics, extraction, feasibility, literature, novelty, proposals, research, search_strategy
+from . import analysis_target, appraisal, audit, data_qa, design_review, ethics, extraction, feasibility, interpreter, literature, novelty, proposals, research, search_strategy
 from .contracts import (AGGREGATES, ARTICLE, FREE_OBJECT, ID, NULL_NUMBER, NUMBER, PMID, PUBLIC, QUERY,
                         RECEIPTS, SECTION, USER, Tool, ToolContext, ToolResult, _tool, array, choice, obj, text)
 
@@ -40,7 +40,8 @@ def _propose(ctx, args):
 def _child(ctx, args):
     if ctx.call_subagent is None:
         raise ValueError("Delegation is available only to the orchestrator.")
-    return ctx.call_subagent(args["name"], args["goal"])
+    category = analysis_target.evidence_class(ctx.project) if args["name"] in analysis_target.SPECIALISTS else "user_text"
+    return category, ctx.call_subagent(args["name"], args["goal"])
 
 
 FIELDS = obj({k: text(300) for k in research.COMPARISON_FIELDS})
@@ -67,10 +68,10 @@ _TOOLS = (
           PROJECT, research.get_project, USER + AGGREGATES, 0.05),
     _tool("call_subagent", "Delegate to an available specialist and inspect its final findings and receipt references.",
           {"name": choice("project_summariser", "search_strategist", "novelty_checker", "extractor", "quality_appraiser",
-                          "feasibility_planner", "statistician", "devils_advocate", "ethics_officer"),
+                          "feasibility_planner", "statistician", "devils_advocate", "ethics_officer", *analysis_target.SPECIALISTS),
            "goal": text(500, 1)},
           obj({"name": text(), "run_id": ID, "status": text(), "output": {"type": ["object", "null"]}}),
-          _child, USER, 8, cost=.05),
+          _child, USER + AGGREGATES, 8, cost=.05),
     _tool("propose", "Create a pending review note with supporting receipt IDs. The researcher can apply or dismiss it.",
           {"kind": choice("review_note", "ethics_text"), "payload": {"anyOf": [NOTE, obj({"field": text(80, 1), "text": text(1000, 1)})]}, "receipts": RECEIPTS},
           PROPOSAL, _propose, USER, 0.1, side_effects="proposal"),
@@ -117,7 +118,6 @@ _TOOLS = (
 
 REGISTRY = MappingProxyType({tool.name: tool for tool in (*_TOOLS, *appraisal.tool_definitions(),
                             *novelty.tool_definitions(), *search_strategy.tool_definitions(), *extraction.tools(),
-                            *feasibility.tool_definitions(), *design_review.tool_definitions(), *ethics.tool_definitions())})
-# These capabilities require new science and a benchmark in a later session.
-# Unimplemented identifiers must not be advertised in a provider tool list.
-PLANNED = MappingProxyType({"alternative_analysis": "7.4", "assumption_checks": "7.4"})
+                            *feasibility.tool_definitions(), *design_review.tool_definitions(), *ethics.tool_definitions(),
+                            *audit.tool_definitions(), *data_qa.tool_definitions(), *interpreter.tool_definitions())})
+PLANNED = MappingProxyType({})

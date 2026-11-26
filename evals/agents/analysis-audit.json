@@ -1,0 +1,6 @@
+[
+  {"case":"planted-outlier","study":"lab","planted":"influential_observation","verdict":"fragile"},
+  {"case":"unequal-variances","study":"lab","planted":"heteroscedasticity","verdict":"fragile"},
+  {"case":"logistic-separation","study":"clinical","planted":"separation","verdict":"fragile"},
+  {"case":"balanced-control","study":"lab","planted":null,"verdict":"robust"}
+]

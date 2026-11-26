@@ -92,6 +92,9 @@ def _points(rows, assay, control):
                 problems.append(f"{animal} at {visit} has ambiguous repeated rows. Count the animal only once after resolving them.")
                 continue
         point = {k: row.get(k, "") for k in ("animal_id", "group", "time_point", "sex", "cage", "block", "unit")}
+        batches = {r.get("batch", "") for r in members}
+        if len(batches) == 1 and row.get("batch"):
+            point["batch"] = row["batch"]
         if assay in ("qpcr", "western"):
             if not all(_finite(r.get(k)) for r in members for k in ("target", "reference")):
                 problems.append(f"{animal} at {visit} is missing a usable target or reference measurement. Check both values.")

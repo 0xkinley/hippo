@@ -285,7 +285,7 @@ function chartResults(p, result, saved = true) {
       context.map(line => '<p>' + escapeHTML(line) + '</p>').join("") + '</details>' : ''), escapeHTML(result.group_labels[row.group]),
       row.events + ' of ' + row.total, escapeHTML(chartRate(row.rate)), escapeHTML(row.relationship)];
   });
-  return lcPanel("Patient outcomes", '<p class="chart-stamp" data-kind="' + result.data_kind + '">' + escapeHTML(result.data_label) + '</p>' +
+  return lcPanel("Patient outcomes", '<p class="chart-stamp"' + (saved && result.id ? ' data-agent-analysis="' + escapeHTML(result.id) + '"' : '') + ' data-kind="' + result.data_kind + '">' + escapeHTML(result.data_label) + '</p>' +
     '<p><strong>' + escapeHTML(result.outcome) + '</strong> · ' + escapeHTML(result.outcome_window) + '</p>' +
     (result.suppression_notice ? '<p>' + escapeHTML(result.suppression_notice) + '</p>' : '') +
     (saved && result.flow.submitted === 'not reported' ?

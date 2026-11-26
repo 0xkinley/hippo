@@ -1,0 +1,530 @@
+{
+  "run": {
+    "id": "53a3fb7426b03e83",
+    "name": "evo",
+    "version": "4",
+    "model_tier": "fast",
+    "model": "gpt-4.1-mini",
+    "goal": "Audit the selected saved analysis and explain its results against verified evidence.",
+    "context": {
+      "page": "analyse",
+      "trigger": "analysis_saved"
+    },
+    "status": "done",
+    "reason": "",
+    "started": "2026-11-26T18:43:15+00:00",
+    "finished": "2026-11-26T18:43:15+00:00",
+    "duration_s": 0.358,
+    "parent_run": null,
+    "children": [
+      "6321ed26a61d2dc2",
+      "b140f483a1cd2e90"
+    ],
+    "steps": [
+      {
+        "tool": "call_subagent",
+        "step_note": "Check the locked primary result and its sensitivity.",
+        "arguments": {
+          "name": "analysis_auditor",
+          "goal": "Check the locked primary result and its sensitivity."
+        },
+        "status": "done",
+        "started": "2026-11-26T18:43:15+00:00",
+        "duration_s": 0.334,
+        "receipt_id": "r1",
+        "result_digest": "5b938fd4ac8ff3055362ab8948620a6a89e8aa9584d00da1f35497c5945243cb",
+        "result_summary": "{\"name\": \"analysis_auditor\", \"run_id\": \"6321ed26a61d2dc2\", \"status\": \"done\", \"output\": {\"headline\": \"The locked result was robust to the reported sensitivity analysis.\", \"verdict\": \"robust\", \"receipts\": [\"r1\", \"r2\"], …",
+        "cost_usd": 0,
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      {
+        "tool": "call_subagent",
+        "step_note": "Interpret the selected result alongside verified literature.",
+        "arguments": {
+          "name": "interpreter",
+          "goal": "Interpret the selected result alongside verified literature."
+        },
+        "status": "done",
+        "started": "2026-11-26T18:43:15+00:00",
+        "duration_s": 0.322,
+        "receipt_id": "r2",
+        "result_digest": "100c792fe927267827c1b20fcc0518cfcc93a2f51f1b897bc98f8b205e4d5495",
+        "result_summary": "{\"name\": \"interpreter\", \"run_id\": \"b140f483a1cd2e90\", \"status\": \"done\", \"output\": {\"headline\": \"Interpretation of the saved analysis\", \"findings\": [{\"topic\": \"effect\", \"text\": \"At Week 4, the estimated difference in E…",
+        "cost_usd": 0,
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      {
+        "tool": null,
+        "arguments": {},
+        "step_note": "Reviewing the available evidence.",
+        "started": "2026-11-26T18:43:15+00:00",
+        "duration_s": 0.012,
+        "status": "done",
+        "receipt_id": null,
+        "result_digest": null,
+        "result_summary": "",
+        "cost_usd": 0.000696,
+        "input_tokens": 1100,
+        "output_tokens": 160
+      }
+    ],
+    "receipts": [
+      {
+        "id": "r2",
+        "tool": "call_subagent",
+        "arguments": {
+          "name": "interpreter",
+          "goal": "Interpret the selected result alongside verified literature."
+        },
+        "data_class": "lab_aggregate",
+        "value": {
+          "name": "interpreter",
+          "run_id": "b140f483a1cd2e90",
+          "status": "done",
+          "output": {
+            "headline": "Interpretation of the saved analysis",
+            "findings": [
+              {
+                "topic": "effect",
+                "text": "At Week 4, the estimated difference in Ejection fraction associated with Doxorubicin changed by -4.321 percentage points in the presence of stress (95% confidence interval -8.018 to -0.6239).",
+                "agent": "interpreter",
+                "receipts": [
+                  "r1"
+                ]
+              },
+              {
+                "topic": "uncertainty",
+                "text": "The test found evidence of a difference at the planned threshold. Its practical importance depends on the effect size.",
+                "agent": "interpreter",
+                "receipts": [
+                  "r1"
+                ]
+              },
+              {
+                "topic": "scope",
+                "text": "These are practice results. They cannot establish an effect in an observed population.",
+                "agent": "interpreter",
+                "receipts": [
+                  "r1"
+                ]
+              },
+              {
+                "topic": "literature",
+                "text": "There is no verified published comparison matching this result closely enough to interpret agreement.",
+                "agent": "interpreter",
+                "receipts": [
+                  "r2"
+                ]
+              }
+            ]
+          }
+        },
+        "summary": "{\"name\": \"interpreter\", \"run_id\": \"b140f483a1cd2e90\", \"status\": \"done\", \"output\": {\"headline\": \"Interpretation of the saved analysis\", \"findings\": [{\"topic\": \"effect\", \"text\": \"At Week 4, the estimated difference in E…"
+      },
+      {
+        "id": "r1",
+        "tool": "call_subagent",
+        "arguments": {
+          "name": "analysis_auditor",
+          "goal": "Check the locked primary result and its sensitivity."
+        },
+        "data_class": "lab_aggregate",
+        "value": {
+          "name": "analysis_auditor",
+          "run_id": "6321ed26a61d2dc2",
+          "status": "done",
+          "output": {
+            "headline": "The locked result was robust to the reported sensitivity analysis.",
+            "verdict": "robust",
+            "receipts": [
+              "r1",
+              "r2"
+            ],
+            "findings": [
+              {
+                "text": "Sensitivity analysis · not prespecified. An independent cell-means model uses leverage-adjusted heteroscedasticity-robust uncertainty. The independent and locked estimates agree within numerical tolerance. The sensitivity agrees with the locked decision at its prespecified threshold.",
+                "agent": "analysis_auditor",
+                "receipts": [
+                  "r2"
+                ]
+              }
+            ]
+          }
+        },
+        "summary": "{\"name\": \"analysis_auditor\", \"run_id\": \"6321ed26a61d2dc2\", \"status\": \"done\", \"output\": {\"headline\": \"The locked result was robust to the reported sensitivity analysis.\", \"verdict\": \"robust\", \"receipts\": [\"r1\", \"r2\"], …"
+      }
+    ],
+    "warnings": [],
+    "output": {
+      "headline": "Review of the saved analysis",
+      "next_action": "Review the specialist receipts alongside the locked result.",
+      "findings": [
+        {
+          "text": "The locked result was robust to the reported sensitivity analysis.",
+          "receipts": [
+            "r1"
+          ],
+          "agent": "analysis_auditor"
+        },
+        {
+          "text": "At Week 4, the estimated difference in Ejection fraction associated with Doxorubicin changed by -4.321 percentage points in the presence of stress (95% confidence interval -8.018 to -0.6239).",
+          "receipts": [
+            "r2"
+          ],
+          "agent": "interpreter"
+        }
+      ],
+      "conflicts": [],
+      "proposals": []
+    },
+    "cost_usd": 0.000696,
+    "tree_cost_usd": 0.003864,
+    "input_tokens": 1100,
+    "output_tokens": 160,
+    "launch": {
+      "stamp": "analysis_saved/1/019afbb97d93ab8f",
+      "manual_key": null,
+      "job": "661ba20a4c97583b216b5815",
+      "order": 1795718595014895000,
+      "trigger": "analysis_saved",
+      "page": "analyse",
+      "analysis_id": "019afbb97d93ab8f",
+      "retry_of": null,
+      "required_reviews": [
+        [
+          "analysis_auditor",
+          "Check the locked primary result and its sensitivity."
+        ],
+        [
+          "interpreter",
+          "Interpret the selected result alongside verified literature."
+        ]
+      ]
+    }
+  },
+  "children": [
+    {
+      "id": "6321ed26a61d2dc2",
+      "name": "analysis_auditor",
+      "version": "1",
+      "model_tier": "fast",
+      "model": "gpt-4.1-mini",
+      "goal": "Check the locked primary result and its sensitivity.",
+      "context": {},
+      "status": "done",
+      "reason": "",
+      "started": "2026-11-26T18:43:15+00:00",
+      "finished": "2026-11-26T18:43:15+00:00",
+      "duration_s": 0.328,
+      "parent_run": "53a3fb7426b03e83",
+      "children": [],
+      "steps": [
+        {
+          "tool": null,
+          "arguments": {},
+          "step_note": "Reviewing the available evidence.",
+          "started": "2026-11-26T18:43:15+00:00",
+          "duration_s": 0.027,
+          "status": "done",
+          "receipt_id": null,
+          "result_digest": null,
+          "result_summary": "",
+          "cost_usd": 0.000656,
+          "input_tokens": 880,
+          "output_tokens": 190
+        },
+        {
+          "tool": "assumption_checks",
+          "step_note": "Inspect the assumptions of the selected primary result.",
+          "arguments": {},
+          "status": "done",
+          "started": "2026-11-26T18:43:15+00:00",
+          "duration_s": 0.011,
+          "receipt_id": "r1",
+          "result_digest": "2774f40fd41fac5256fdb815f77b1569dd15e7d38357b95f048ddf39e0fa292b",
+          "result_summary": "{\"data_kind\": \"synthetic\", \"scope\": \"The audit follows the locked primary endpoint, analysis scale and experimental unit.\", \"primary\": {\"method\": \"Two-way ANOVA\", \"effect\": -4.3211, \"measure\": \"locked_contrast\", \"p\": …",
+          "cost_usd": 0,
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        {
+          "tool": null,
+          "arguments": {},
+          "step_note": "Reviewing the available evidence.",
+          "started": "2026-11-26T18:43:15+00:00",
+          "duration_s": 0.11,
+          "status": "done",
+          "receipt_id": null,
+          "result_digest": null,
+          "result_summary": "",
+          "cost_usd": 0.000656,
+          "input_tokens": 880,
+          "output_tokens": 190
+        },
+        {
+          "tool": "alternative_analysis",
+          "step_note": "Compare a compatible sensitivity with the locked result.",
+          "arguments": {
+            "method": "robust_covariance"
+          },
+          "status": "done",
+          "started": "2026-11-26T18:43:15+00:00",
+          "duration_s": 0.025,
+          "receipt_id": "r2",
+          "result_digest": "a220832f2c300af918e0552d397d437ac985b5cd2f1d31170b907a9591724d30",
+          "result_summary": "{\"label\": \"Sensitivity analysis · not prespecified\", \"method\": \"robust_covariance\", \"effect\": -4.3211, \"p\": 0.033253, \"status\": \"agrees\", \"summary\": \"Sensitivity analysis · not prespecified. An independent cell-means …",
+          "cost_usd": 0,
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        {
+          "tool": null,
+          "arguments": {},
+          "step_note": "Reviewing the available evidence.",
+          "started": "2026-11-26T18:43:15+00:00",
+          "duration_s": 0.021,
+          "status": "done",
+          "receipt_id": null,
+          "result_digest": null,
+          "result_summary": "",
+          "cost_usd": 0.000656,
+          "input_tokens": 880,
+          "output_tokens": 190
+        }
+      ],
+      "receipts": [
+        {
+          "id": "r1",
+          "tool": "assumption_checks",
+          "arguments": {},
+          "data_class": "lab_aggregate",
+          "value": {
+            "data_kind": "synthetic",
+            "scope": "The audit follows the locked primary endpoint, analysis scale and experimental unit.",
+            "primary": {
+              "method": "Two-way ANOVA",
+              "effect": -4.3211,
+              "measure": "locked_contrast",
+              "p": 0.023604,
+              "alpha": 0.05
+            },
+            "checks": [
+              {
+                "code": "residual_normality",
+                "status": "clear",
+                "summary": "The residual-normality check did not detect a departure.",
+                "p": 0.48769
+              },
+              {
+                "code": "heteroscedasticity",
+                "status": "clear",
+                "summary": "The median-centred Levene check found no clear variance imbalance.",
+                "p": 0.4332
+              },
+              {
+                "code": "influential_observation",
+                "status": "clear",
+                "summary": "The joint residual and influence screen found no flagged observations.",
+                "p": null
+              }
+            ],
+            "allowed_methods": [
+              "robust_covariance",
+              "ordinary_covariance"
+            ],
+            "limitation": ""
+          },
+          "summary": "{\"data_kind\": \"synthetic\", \"scope\": \"The audit follows the locked primary endpoint, analysis scale and experimental unit.\", \"primary\": {\"method\": \"Two-way ANOVA\", \"effect\": -4.3211, \"measure\": \"locked_contrast\", \"p\": …"
+        },
+        {
+          "id": "r2",
+          "tool": "alternative_analysis",
+          "arguments": {
+            "method": "robust_covariance"
+          },
+          "data_class": "lab_aggregate",
+          "value": {
+            "label": "Sensitivity analysis · not prespecified",
+            "method": "robust_covariance",
+            "effect": -4.3211,
+            "p": 0.033253,
+            "status": "agrees",
+            "summary": "Sensitivity analysis · not prespecified. An independent cell-means model uses leverage-adjusted heteroscedasticity-robust uncertainty. The independent and locked estimates agree within numerical tolerance. The sensitivity agrees with the locked decision at its prespecified threshold."
+          },
+          "summary": "{\"label\": \"Sensitivity analysis · not prespecified\", \"method\": \"robust_covariance\", \"effect\": -4.3211, \"p\": 0.033253, \"status\": \"agrees\", \"summary\": \"Sensitivity analysis · not prespecified. An independent cell-means …"
+        }
+      ],
+      "warnings": [],
+      "output": {
+        "headline": "The locked result was robust to the reported sensitivity analysis.",
+        "verdict": "robust",
+        "receipts": [
+          "r1",
+          "r2"
+        ],
+        "findings": [
+          {
+            "text": "Sensitivity analysis · not prespecified. An independent cell-means model uses leverage-adjusted heteroscedasticity-robust uncertainty. The independent and locked estimates agree within numerical tolerance. The sensitivity agrees with the locked decision at its prespecified threshold.",
+            "agent": "analysis_auditor",
+            "receipts": [
+              "r2"
+            ]
+          }
+        ]
+      },
+      "cost_usd": 0.001968,
+      "tree_cost_usd": 0.001968,
+      "input_tokens": 2640,
+      "output_tokens": 570,
+      "stop_requested": false
+    },
+    {
+      "id": "b140f483a1cd2e90",
+      "name": "interpreter",
+      "version": "1",
+      "model_tier": "fast",
+      "model": "gpt-4.1-mini",
+      "goal": "Interpret the selected result alongside verified literature.",
+      "context": {},
+      "status": "done",
+      "reason": "",
+      "started": "2026-11-26T18:43:15+00:00",
+      "finished": "2026-11-26T18:43:15+00:00",
+      "duration_s": 0.304,
+      "parent_run": "53a3fb7426b03e83",
+      "children": [],
+      "steps": [
+        {
+          "tool": null,
+          "arguments": {},
+          "step_note": "Reviewing the available evidence.",
+          "started": "2026-11-26T18:43:15+00:00",
+          "duration_s": 0.019,
+          "status": "done",
+          "receipt_id": null,
+          "result_digest": null,
+          "result_summary": "",
+          "cost_usd": 0.0006,
+          "input_tokens": 820,
+          "output_tokens": 170
+        },
+        {
+          "tool": "read_result_context",
+          "step_note": "Read the saved effect and study limits.",
+          "arguments": {},
+          "status": "done",
+          "started": "2026-11-26T18:43:15+00:00",
+          "duration_s": 0.047,
+          "receipt_id": "r1",
+          "result_digest": "cfa7e45fac0a61338770d02d56fb67ebf54eb370083faa60f5c1b358a189c16a",
+          "result_summary": "{\"data_kind\": \"synthetic\", \"sentences\": {\"effect\": \"At Week 4, the estimated difference in Ejection fraction associated with Doxorubicin changed by -4.321 percentage points in the presence of stress (95% confidence in…",
+          "cost_usd": 0,
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        {
+          "tool": "compare_result_literature",
+          "step_note": "Check for comparable verified evidence.",
+          "arguments": {},
+          "status": "done",
+          "started": "2026-11-26T18:43:15+00:00",
+          "duration_s": 0.007,
+          "receipt_id": "r2",
+          "result_digest": "f464980d91b410deba373164114cce917c300625bfcfa28cc52b233f77836536",
+          "result_summary": "{\"matches\": [], \"unavailable\": \"There is no verified published comparison matching this result closely enough to interpret agreement.\", \"additional_matches\": false}",
+          "cost_usd": 0,
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        {
+          "tool": null,
+          "arguments": {},
+          "step_note": "Reviewing the available evidence.",
+          "started": "2026-11-26T18:43:15+00:00",
+          "duration_s": 0.049,
+          "status": "done",
+          "receipt_id": null,
+          "result_digest": null,
+          "result_summary": "",
+          "cost_usd": 0.0006,
+          "input_tokens": 820,
+          "output_tokens": 170
+        }
+      ],
+      "receipts": [
+        {
+          "id": "r2",
+          "tool": "compare_result_literature",
+          "arguments": {},
+          "data_class": "lab_aggregate",
+          "value": {
+            "matches": [],
+            "unavailable": "There is no verified published comparison matching this result closely enough to interpret agreement.",
+            "additional_matches": false
+          },
+          "summary": "{\"matches\": [], \"unavailable\": \"There is no verified published comparison matching this result closely enough to interpret agreement.\", \"additional_matches\": false}"
+        },
+        {
+          "id": "r1",
+          "tool": "read_result_context",
+          "arguments": {},
+          "data_class": "lab_aggregate",
+          "value": {
+            "data_kind": "synthetic",
+            "sentences": {
+              "effect": "At Week 4, the estimated difference in Ejection fraction associated with Doxorubicin changed by -4.321 percentage points in the presence of stress (95% confidence interval -8.018 to -0.6239).",
+              "uncertainty": "The test found evidence of a difference at the planned threshold. Its practical importance depends on the effect size.",
+              "scope": "These are practice results. They cannot establish an effect in an observed population."
+            }
+          },
+          "summary": "{\"data_kind\": \"synthetic\", \"sentences\": {\"effect\": \"At Week 4, the estimated difference in Ejection fraction associated with Doxorubicin changed by -4.321 percentage points in the presence of stress (95% confidence in…"
+        }
+      ],
+      "warnings": [],
+      "output": {
+        "headline": "Interpretation of the saved analysis",
+        "findings": [
+          {
+            "topic": "effect",
+            "text": "At Week 4, the estimated difference in Ejection fraction associated with Doxorubicin changed by -4.321 percentage points in the presence of stress (95% confidence interval -8.018 to -0.6239).",
+            "agent": "interpreter",
+            "receipts": [
+              "r1"
+            ]
+          },
+          {
+            "topic": "uncertainty",
+            "text": "The test found evidence of a difference at the planned threshold. Its practical importance depends on the effect size.",
+            "agent": "interpreter",
+            "receipts": [
+              "r1"
+            ]
+          },
+          {
+            "topic": "scope",
+            "text": "These are practice results. They cannot establish an effect in an observed population.",
+            "agent": "interpreter",
+            "receipts": [
+              "r1"
+            ]
+          },
+          {
+            "topic": "literature",
+            "text": "There is no verified published comparison matching this result closely enough to interpret agreement.",
+            "agent": "interpreter",
+            "receipts": [
+              "r2"
+            ]
+          }
+        ]
+      },
+      "cost_usd": 0.0012,
+      "tree_cost_usd": 0.0012,
+      "input_tokens": 1640,
+      "output_tokens": 340,
+      "stop_requested": false
+    }
+  ]
+}

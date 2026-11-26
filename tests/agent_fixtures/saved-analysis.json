@@ -1,0 +1,15 @@
+{
+  "cardio": {
+    "method":"robust_covariance",
+    "response":{
+      "headline":"The locked result was robust to the reported sensitivity analysis.","verdict":"robust","receipts":["r1","r2"],
+      "findings":[{"text":"Sensitivity analysis · not prespecified. An independent cell-means model uses leverage-adjusted heteroscedasticity-robust uncertainty. The independent and locked estimates agree within numerical tolerance. The sensitivity agrees with the locked decision at its prespecified threshold.","agent":"analysis_auditor","receipts":["r2"]}]
+    }
+  },
+  "clinical": {
+    "response":{
+      "headline":"There is insufficient evidence to establish robustness.","verdict":"insufficient","receipts":["r1"],
+      "findings":[{"text":"Released aggregates are insufficient for a compatible sensitivity analysis.","agent":"analysis_auditor","receipts":["r1"]}]
+    }
+  }
+}

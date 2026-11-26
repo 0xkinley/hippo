@@ -105,3 +105,15 @@ test("evidence results offer human screening and distinguish paired source readi
   assert.match(measurements, /disputed/);
   assert.match(measurements, /Extractor.*&lt;SD&gt;.*Verifier/);
 });
+
+test("analysis feed identifies practice results, audit verdicts and the selected saved result", () => {
+  const identifier = "01234abcde56789f";
+  const ui = renderer({document:{querySelector:() => ({dataset:{agentAnalysis:identifier}})}});
+  assert.deepEqual({...ui.agentDesignSelection("analyse")}, {analysis_id:identifier});
+  assert.deepEqual({...ui.agentDesignSelection("project")}, {});
+  const markup = ui.agentRunCard({id:"run", name:"evo", status:"done", analysis_kind:"synthetic", analysis_id:identifier,
+    children:[{id:"child", name:"analysis_auditor", status:"done", output:{verdict:"insufficient"}}]});
+  assert.match(markup,/Synthetic practice · Saved analysis 01234abcde56789f/);
+  assert.match(markup,/Audit verdict/);
+  assert.doesNotMatch(markup,/Novelty verdict/);
+});

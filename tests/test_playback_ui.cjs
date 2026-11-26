@@ -361,3 +361,14 @@ test("component measurements do not become direct observations of a combined arm
   assert.equal(group.observations.length, 0);
   assert.equal(group.sample.length, 0);
 });
+
+test("Simulate displays workspace coverage, mean absolute error and direction by outcome and model", () => {
+  assert.match(ctx.forecastAccuracy({}), /No frozen forecasts/);
+  const html = ctx.forecastAccuracy({performance: {key: {outcome:"EF <test>", model_name:"Direct random-effects model",
+    scale:"percentage_points", checked:4, covered:3, direction_correct:2, mean_absolute_error:2.5, width_factor:1.5}}});
+  assert.match(html, /EF &lt;test&gt; · Direct random-effects model/);
+  assert.match(html, /3 of 4 observed effects were within the frozen forecast range/);
+  assert.match(html, /Direction matched for 2 of 4/);
+  assert.match(html, /Mean absolute error 2.5 Percentage points/);
+  assert.match(html, /interval width ×1.5/);
+});

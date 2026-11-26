@@ -366,6 +366,7 @@ function labCompare(result, projectId) {
   const positions = {inside:"Inside the forecast range", below:"Below the forecast range", above:"Above the forecast range"};
   const rows = comparisons.map(item => {
     const unit = labEffectScales[item.scale] || item.scale;
+    const score = result.forecast_scores?.find(s => s.forecast_id === item.forecast_id && s.arm === item.group);
     return '<li><strong>' + escapeHTML(item.outcome) + ' · ' +
       escapeHTML(item.visit) + '</strong><p>' + escapeHTML(item.group) + ' versus ' + escapeHTML(item.control) +
       ' · ' + escapeHTML(positions[item.position] || "Forecast comparison") + '</p><p>' +
@@ -373,6 +374,8 @@ function labCompare(result, projectId) {
       escapeHTML(unit) + ' · Predicted ' + labEffect(item.predicted) + ' (' +
       item.interval.map(labEffect).join(" to ") + ')</p>' +
       (item.effect_basis ? '<p>' + escapeHTML(item.effect_basis) + '</p>' : '') +
+      (score ? '<p>Forecast scored · Absolute error ' + labEffect(score.absolute_error) + ' ' + escapeHTML(unit) +
+        ' · Direction ' + (score.direction_correct ? 'matched' : 'differed') + '.</p>' : '') +
       (item.position === "inside" ? '<p>This effect agrees with the size and uncertainty of the saved forecast.</p>' :
         '<p>This effect ' + (item.position === "below" ? "falls below" : "exceeds") +
         ' the saved prediction interval. Review the treatment, measurements and forecast assumptions.</p>') +
@@ -386,7 +389,7 @@ function labCompare(result, projectId) {
       (projectId ? '<a class="secondary" href="' + lcHref(projectId, "simulate") + '">Open Simulate</a>' : '')) +
     (comparisons.length && withoutForecast.length ? '<p>No matching interval forecast for ' +
       withoutForecast.map(outcome => escapeHTML(outcome.outcome)).join(", ") + '.</p>' : '') +
-    coverage + (eligible ? labButton("calibrate", "Record forecast checks", result.id) : '') +
+    coverage + (eligible ? labButton("calibrate", "Add these measurements to future evidence estimates", result.id) : '') +
     '<p data-lab-calibration-status role="status"></p>');
 }
 
@@ -477,7 +480,7 @@ function labResult(base, result, projectId) {
     return visits.has(outcome.assessment_time) || (outcome.assay === "continuous" && visits.size > 1);
   }).map(outcome => outcome.outcome);
   const sealedForecasts = result.run_kit_comparison && !result.comparisons?.length ? "" : labCompare(result, projectId);
-  return '<section data-lab-result tabindex="-1">' +
+  return '<section data-lab-result data-agent-analysis="' + escapeHTML(result.id || "") + '" tabindex="-1">' +
     lcPanel("Results from the locked plan", labStamp(result.data_kind) +
       (names.length ? '<div class="lab-tools">' + labButton("figure-section", "Build a figure") + '</div>' : '') +
       outcomes.map(labOutcome).join("") +
@@ -763,12 +766,12 @@ async function openLabStage(p, live) {
         host.querySelector("[data-lab-result]")?.focus();
       });
     } else if (action === "calibrate") {
-      work("Recording forecast checks…", async () => {
+      work("Adding observed measurements…", async () => {
         const coverage = await api(base + "/calibrate/" + encodeURIComponent(button.value), {});
         if (!live()) return;
         const recorded = coverage.checked > result.calibration.checked;
         result = {...result, calibration:coverage, comparisons:result.comparisons.map(item => ({...item, eligible:false}))};
-        const message = recorded ? "Forecast checks recorded." : "These animals already contributed to the forecast checks.";
+        const message = recorded ? "Observed measurements added to the evidence." : "These animals already contributed to the evidence.";
         status.textContent = "";
         paint();
         host.querySelector("[data-lab-calibration-status]").textContent = message;

@@ -1,0 +1,466 @@
+{
+  "run": {
+    "id": "88c22825fb6500db",
+    "name": "evo",
+    "version": "4",
+    "model_tier": "fast",
+    "model": "gpt-4.1-mini",
+    "goal": "Audit the selected saved analysis and explain its results against verified evidence.",
+    "context": {
+      "page": "analyse",
+      "trigger": "analysis_saved"
+    },
+    "status": "done",
+    "reason": "",
+    "started": "2026-11-26T18:43:15+00:00",
+    "finished": "2026-11-26T18:43:15+00:00",
+    "duration_s": 0.067,
+    "parent_run": null,
+    "children": [
+      "6184e1b00a79c9ea",
+      "b564b882e31bddc4"
+    ],
+    "steps": [
+      {
+        "tool": "call_subagent",
+        "step_note": "Check the locked primary result and its sensitivity.",
+        "arguments": {
+          "name": "analysis_auditor",
+          "goal": "Check the locked primary result and its sensitivity."
+        },
+        "status": "done",
+        "started": "2026-11-26T18:43:15+00:00",
+        "duration_s": 0.047,
+        "receipt_id": "r1",
+        "result_digest": "b483e01c4eb37ab9a20a118f9e7c7d77c48e909e590df9802f7cc9cb4e7c458f",
+        "result_summary": "{\"name\": \"analysis_auditor\", \"run_id\": \"b564b882e31bddc4\", \"status\": \"done\", \"output\": {\"headline\": \"There is insufficient evidence to establish robustness.\", \"verdict\": \"insufficient\", \"receipts\": [\"r1\"], \"findings\":…",
+        "cost_usd": 0,
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      {
+        "tool": "call_subagent",
+        "step_note": "Interpret the selected result alongside verified literature.",
+        "arguments": {
+          "name": "interpreter",
+          "goal": "Interpret the selected result alongside verified literature."
+        },
+        "status": "done",
+        "started": "2026-11-26T18:43:15+00:00",
+        "duration_s": 0.049,
+        "receipt_id": "r2",
+        "result_digest": "c281b8be479e368e190cb017cf9fb7aa8b624bfaae329443f5b84524dfe0923e",
+        "result_summary": "{\"name\": \"interpreter\", \"run_id\": \"6184e1b00a79c9ea\", \"status\": \"done\", \"output\": {\"headline\": \"Interpretation of the saved analysis\", \"findings\": [{\"topic\": \"effect\", \"text\": \"The saved outcome proportion was lower f…",
+        "cost_usd": 0,
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      {
+        "tool": null,
+        "arguments": {},
+        "step_note": "Reviewing the available evidence.",
+        "started": "2026-11-26T18:43:15+00:00",
+        "duration_s": 0.006,
+        "status": "done",
+        "receipt_id": null,
+        "result_digest": null,
+        "result_summary": "",
+        "cost_usd": 0.000696,
+        "input_tokens": 1100,
+        "output_tokens": 160
+      }
+    ],
+    "receipts": [
+      {
+        "id": "r1",
+        "tool": "call_subagent",
+        "arguments": {
+          "name": "analysis_auditor",
+          "goal": "Check the locked primary result and its sensitivity."
+        },
+        "data_class": "patient_aggregate",
+        "value": {
+          "name": "analysis_auditor",
+          "run_id": "b564b882e31bddc4",
+          "status": "done",
+          "output": {
+            "headline": "There is insufficient evidence to establish robustness.",
+            "verdict": "insufficient",
+            "receipts": [
+              "r1"
+            ],
+            "findings": [
+              {
+                "text": "Released aggregates are insufficient for a compatible sensitivity analysis.",
+                "agent": "analysis_auditor",
+                "receipts": [
+                  "r1"
+                ]
+              }
+            ]
+          }
+        },
+        "summary": "{\"name\": \"analysis_auditor\", \"run_id\": \"b564b882e31bddc4\", \"status\": \"done\", \"output\": {\"headline\": \"There is insufficient evidence to establish robustness.\", \"verdict\": \"insufficient\", \"receipts\": [\"r1\"], \"findings\":…"
+      },
+      {
+        "id": "r2",
+        "tool": "call_subagent",
+        "arguments": {
+          "name": "interpreter",
+          "goal": "Interpret the selected result alongside verified literature."
+        },
+        "data_class": "patient_aggregate",
+        "value": {
+          "name": "interpreter",
+          "run_id": "6184e1b00a79c9ea",
+          "status": "done",
+          "output": {
+            "headline": "Interpretation of the saved analysis",
+            "findings": [
+              {
+                "topic": "effect",
+                "text": "The saved outcome proportion was lower for Elevated admission lactate compared with Lactate in range. The planned adjusted association is withheld.",
+                "agent": "interpreter",
+                "receipts": [
+                  "r1"
+                ]
+              },
+              {
+                "topic": "uncertainty",
+                "text": "The saved test reports p<0.05. Exact estimates are protected.",
+                "agent": "interpreter",
+                "receipts": [
+                  "r1"
+                ]
+              },
+              {
+                "topic": "scope",
+                "text": "These are practice results. They cannot establish an effect in an observed population. An observational association can reflect selection and confounding. It cannot establish causation.",
+                "agent": "interpreter",
+                "receipts": [
+                  "r1"
+                ]
+              },
+              {
+                "topic": "literature",
+                "text": "There is no verified published comparison matching this result closely enough to interpret agreement.",
+                "agent": "interpreter",
+                "receipts": [
+                  "r2"
+                ]
+              }
+            ]
+          }
+        },
+        "summary": "{\"name\": \"interpreter\", \"run_id\": \"6184e1b00a79c9ea\", \"status\": \"done\", \"output\": {\"headline\": \"Interpretation of the saved analysis\", \"findings\": [{\"topic\": \"effect\", \"text\": \"The saved outcome proportion was lower f…"
+      }
+    ],
+    "warnings": [],
+    "output": {
+      "headline": "Review of the saved analysis",
+      "next_action": "Review the specialist receipts alongside the locked result.",
+      "findings": [
+        {
+          "text": "There is insufficient evidence to establish robustness.",
+          "receipts": [
+            "r1"
+          ],
+          "agent": "analysis_auditor"
+        },
+        {
+          "text": "The saved outcome proportion was lower for Elevated admission lactate compared with Lactate in range. The planned adjusted association is withheld.",
+          "receipts": [
+            "r2"
+          ],
+          "agent": "interpreter"
+        }
+      ],
+      "conflicts": [],
+      "proposals": []
+    },
+    "cost_usd": 0.000696,
+    "tree_cost_usd": 0.003248,
+    "input_tokens": 1100,
+    "output_tokens": 160,
+    "launch": {
+      "stamp": "analysis_saved/1/1c98e9d8fe667ba5",
+      "manual_key": null,
+      "job": "27fadba8a4c0b93720929593",
+      "order": 1795718595740744000,
+      "trigger": "analysis_saved",
+      "page": "analyse",
+      "analysis_id": "1c98e9d8fe667ba5",
+      "retry_of": null,
+      "required_reviews": [
+        [
+          "analysis_auditor",
+          "Check the locked primary result and its sensitivity."
+        ],
+        [
+          "interpreter",
+          "Interpret the selected result alongside verified literature."
+        ]
+      ]
+    }
+  },
+  "children": [
+    {
+      "id": "6184e1b00a79c9ea",
+      "name": "interpreter",
+      "version": "1",
+      "model_tier": "fast",
+      "model": "gpt-4.1-mini",
+      "goal": "Interpret the selected result alongside verified literature.",
+      "context": {},
+      "status": "done",
+      "reason": "",
+      "started": "2026-11-26T18:43:15+00:00",
+      "finished": "2026-11-26T18:43:15+00:00",
+      "duration_s": 0.043,
+      "parent_run": "88c22825fb6500db",
+      "children": [],
+      "steps": [
+        {
+          "tool": null,
+          "arguments": {},
+          "step_note": "Reviewing the available evidence.",
+          "started": "2026-11-26T18:43:15+00:00",
+          "duration_s": 0.01,
+          "status": "done",
+          "receipt_id": null,
+          "result_digest": null,
+          "result_summary": "",
+          "cost_usd": 0.0006,
+          "input_tokens": 820,
+          "output_tokens": 170
+        },
+        {
+          "tool": "read_result_context",
+          "step_note": "Read the saved effect and study limits.",
+          "arguments": {},
+          "status": "done",
+          "started": "2026-11-26T18:43:15+00:00",
+          "duration_s": 0.006,
+          "receipt_id": "r1",
+          "result_digest": "a811022b507ee3ee9fc2c7f1add6ea7258d6e9ffb34b88d8f090ecf7c63d4179",
+          "result_summary": "{\"data_kind\": \"synthetic\", \"sentences\": {\"effect\": \"The saved outcome proportion was lower for Elevated admission lactate compared with Lactate in range. The planned adjusted association is withheld.\", \"uncertainty\": …",
+          "cost_usd": 0,
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        {
+          "tool": "compare_result_literature",
+          "step_note": "Check for comparable verified evidence.",
+          "arguments": {},
+          "status": "done",
+          "started": "2026-11-26T18:43:15+00:00",
+          "duration_s": 0.005,
+          "receipt_id": "r2",
+          "result_digest": "f464980d91b410deba373164114cce917c300625bfcfa28cc52b233f77836536",
+          "result_summary": "{\"matches\": [], \"unavailable\": \"There is no verified published comparison matching this result closely enough to interpret agreement.\", \"additional_matches\": false}",
+          "cost_usd": 0,
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        {
+          "tool": null,
+          "arguments": {},
+          "step_note": "Reviewing the available evidence.",
+          "started": "2026-11-26T18:43:15+00:00",
+          "duration_s": 0.014,
+          "status": "done",
+          "receipt_id": null,
+          "result_digest": null,
+          "result_summary": "",
+          "cost_usd": 0.0006,
+          "input_tokens": 820,
+          "output_tokens": 170
+        }
+      ],
+      "receipts": [
+        {
+          "id": "r2",
+          "tool": "compare_result_literature",
+          "arguments": {},
+          "data_class": "patient_aggregate",
+          "value": {
+            "matches": [],
+            "unavailable": "There is no verified published comparison matching this result closely enough to interpret agreement.",
+            "additional_matches": false
+          },
+          "summary": "{\"matches\": [], \"unavailable\": \"There is no verified published comparison matching this result closely enough to interpret agreement.\", \"additional_matches\": false}"
+        },
+        {
+          "id": "r1",
+          "tool": "read_result_context",
+          "arguments": {},
+          "data_class": "patient_aggregate",
+          "value": {
+            "data_kind": "synthetic",
+            "sentences": {
+              "effect": "The saved outcome proportion was lower for Elevated admission lactate compared with Lactate in range. The planned adjusted association is withheld.",
+              "uncertainty": "The saved test reports p<0.05. Exact estimates are protected.",
+              "scope": "These are practice results. They cannot establish an effect in an observed population. An observational association can reflect selection and confounding. It cannot establish causation."
+            }
+          },
+          "summary": "{\"data_kind\": \"synthetic\", \"sentences\": {\"effect\": \"The saved outcome proportion was lower for Elevated admission lactate compared with Lactate in range. The planned adjusted association is withheld.\", \"uncertainty\": …"
+        }
+      ],
+      "warnings": [],
+      "output": {
+        "headline": "Interpretation of the saved analysis",
+        "findings": [
+          {
+            "topic": "effect",
+            "text": "The saved outcome proportion was lower for Elevated admission lactate compared with Lactate in range. The planned adjusted association is withheld.",
+            "agent": "interpreter",
+            "receipts": [
+              "r1"
+            ]
+          },
+          {
+            "topic": "uncertainty",
+            "text": "The saved test reports p<0.05. Exact estimates are protected.",
+            "agent": "interpreter",
+            "receipts": [
+              "r1"
+            ]
+          },
+          {
+            "topic": "scope",
+            "text": "These are practice results. They cannot establish an effect in an observed population. An observational association can reflect selection and confounding. It cannot establish causation.",
+            "agent": "interpreter",
+            "receipts": [
+              "r1"
+            ]
+          },
+          {
+            "topic": "literature",
+            "text": "There is no verified published comparison matching this result closely enough to interpret agreement.",
+            "agent": "interpreter",
+            "receipts": [
+              "r2"
+            ]
+          }
+        ]
+      },
+      "cost_usd": 0.0012,
+      "tree_cost_usd": 0.0012,
+      "input_tokens": 1640,
+      "output_tokens": 340,
+      "stop_requested": false
+    },
+    {
+      "id": "b564b882e31bddc4",
+      "name": "analysis_auditor",
+      "version": "1",
+      "model_tier": "fast",
+      "model": "gpt-4.1-mini",
+      "goal": "Check the locked primary result and its sensitivity.",
+      "context": {},
+      "status": "done",
+      "reason": "",
+      "started": "2026-11-26T18:43:15+00:00",
+      "finished": "2026-11-26T18:43:15+00:00",
+      "duration_s": 0.038,
+      "parent_run": "88c22825fb6500db",
+      "children": [],
+      "steps": [
+        {
+          "tool": null,
+          "arguments": {},
+          "step_note": "Reviewing the available evidence.",
+          "started": "2026-11-26T18:43:15+00:00",
+          "duration_s": 0.012,
+          "status": "done",
+          "receipt_id": null,
+          "result_digest": null,
+          "result_summary": "",
+          "cost_usd": 0.000656,
+          "input_tokens": 880,
+          "output_tokens": 190
+        },
+        {
+          "tool": "assumption_checks",
+          "step_note": "Inspect the assumptions of the selected primary result.",
+          "arguments": {},
+          "status": "done",
+          "started": "2026-11-26T18:43:15+00:00",
+          "duration_s": 0.005,
+          "receipt_id": "r1",
+          "result_digest": "efdb825e398433525746c6cbbc42e1b5c0a96ed6c5994ca881e6a891f3b626f5",
+          "result_summary": "{\"data_kind\": \"synthetic\", \"scope\": \"The primary target is the complete-case adjusted exposure odds ratio.\", \"primary\": {\"method\": \"Complete-case logistic regression\", \"effect\": null, \"p\": null, \"alpha\": 0.05, \"measur…",
+          "cost_usd": 0,
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        {
+          "tool": null,
+          "arguments": {},
+          "step_note": "Reviewing the available evidence.",
+          "started": "2026-11-26T18:43:15+00:00",
+          "duration_s": 0.011,
+          "status": "done",
+          "receipt_id": null,
+          "result_digest": null,
+          "result_summary": "",
+          "cost_usd": 0.000696,
+          "input_tokens": 1100,
+          "output_tokens": 160
+        }
+      ],
+      "receipts": [
+        {
+          "id": "r1",
+          "tool": "assumption_checks",
+          "arguments": {},
+          "data_class": "patient_aggregate",
+          "value": {
+            "data_kind": "synthetic",
+            "scope": "The primary target is the complete-case adjusted exposure odds ratio.",
+            "primary": {
+              "method": "Complete-case logistic regression",
+              "effect": null,
+              "p": null,
+              "alpha": 0.05,
+              "measure": "adjusted_odds_ratio"
+            },
+            "checks": [
+              {
+                "code": "separation",
+                "status": "unavailable",
+                "summary": "The package has no released separation assessment for an adjusted model.",
+                "p": null
+              }
+            ],
+            "allowed_methods": [],
+            "limitation": "Released aggregates are insufficient for a compatible sensitivity analysis."
+          },
+          "summary": "{\"data_kind\": \"synthetic\", \"scope\": \"The primary target is the complete-case adjusted exposure odds ratio.\", \"primary\": {\"method\": \"Complete-case logistic regression\", \"effect\": null, \"p\": null, \"alpha\": 0.05, \"measur…"
+        }
+      ],
+      "warnings": [],
+      "output": {
+        "headline": "There is insufficient evidence to establish robustness.",
+        "verdict": "insufficient",
+        "receipts": [
+          "r1"
+        ],
+        "findings": [
+          {
+            "text": "Released aggregates are insufficient for a compatible sensitivity analysis.",
+            "agent": "analysis_auditor",
+            "receipts": [
+              "r1"
+            ]
+          }
+        ]
+      },
+      "cost_usd": 0.001352,
+      "tree_cost_usd": 0.001352,
+      "input_tokens": 1980,
+      "output_tokens": 350,
+      "stop_requested": false
+    }
+  ]
+}

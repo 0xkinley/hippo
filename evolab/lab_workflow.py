@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 from functools import cache
 from urllib.parse import parse_qs
 
-from . import design_workflow, experiment_design, lifecycle, study_types, virtual_mouse
+from . import design_workflow, experiment_design, forecast_scores, lifecycle, study_types, virtual_mouse
 from .storage import file_lock, read_json, utc_now, write_json
 
 MAX_BYTES = 8 * 1024 * 1024
@@ -205,7 +205,10 @@ def _frozen(store, project, version):
         if not re.fullmatch("[0-9a-f]{64}", path.stem):
             continue
         record = read_json(path)
-        if record["project_id"] == project["id"] and record["design_hash"] == version["fingerprint"]:
+        if (not isinstance(record, dict) or record.get("project_id") != project["id"]
+                or record.get("design_hash") != version["fingerprint"]):
+            continue
+        if virtual_mouse.registered_forecast(directory, path.stem, record):
             yield path.stem, record
 
 
@@ -224,19 +227,23 @@ def _comparison(means, query, outcome, observed_at, location, data_kind):
     return measurement, converted["effect"], converted["variance"] is not None
 
 
-def _matched_arm(outcome, design, query, arm):
-    """Use the same locked contrast and planned visit for every forecast check."""
+def _matches_setting(outcome, design, query, arm):
     day = query.get("day")
     if day is None:
-        return None
+        return False
     requested = design_workflow._arm_query(design, arm, outcome["outcome"], day,
                                          arm["cumulative_dose_mg_kg"], arm["coexposure"])
-    if requested["dose_mg_kg"] != query.get("dose_mg_kg") or any(
-        virtual_mouse._norm(value) != virtual_mouse._norm(query.get(key))
-        for key, value in requested.items() if key not in ("day", "dose_mg_kg")
-    ):
+    if virtual_mouse._scale(outcome["outcome"]) != query.get("scale") or requested["dose_mg_kg"] != query.get("dose_mg_kg"):
+        return False
+    return all(virtual_mouse._norm(value) == virtual_mouse._norm(query.get(key))
+               for key, value in requested.items() if key not in ("day", "dose_mg_kg"))
+
+
+def _matched_arm(outcome, design, query, arm):
+    """Use the same locked contrast and planned visit for every forecast check."""
+    if not _matches_setting(outcome, design, query, arm):
         return None
-    visits = [visit for visit in design["time_points"] if virtual_mouse._day(visit) == day]
+    visits = [visit for visit in design["time_points"] if virtual_mouse._day(visit) == query["day"]]
     if len(visits) != 1:
         return None
     groups = (design["arms"][0]["name"], arm["name"])
@@ -248,7 +255,7 @@ def _matched_arm(outcome, design, query, arm):
     return visits[0], groups, points
 
 
-def _compare(project, version, analysis, dataset, identifier, forecasts):
+def _compare(project, version, analysis, dataset, identifier, forecasts, training_cohorts=None):
     """Find like-for-like arm comparisons at a preregistered visit."""
     from .lab_data import sex_label
 
@@ -263,7 +270,8 @@ def _compare(project, version, analysis, dataset, identifier, forecasts):
         if not interval or query.get("endpoint") not in by_outcome:
             continue
         outcome = by_outcome[query["endpoint"]]
-        for arm in design["arms"][1:]:
+        arms = [arm for arm in design["arms"][1:] if _matches_setting(outcome, design, query, arm)]
+        for arm in arms:
             matched = _matched_arm(outcome, design, query, arm)
             if not matched:
                 continue
@@ -285,16 +293,23 @@ def _compare(project, version, analysis, dataset, identifier, forecasts):
                 reason = "Only observed lab data can update future forecasts."
             elif forecast_sex and any(sex != {forecast_sex} for sex in sexes):
                 reason = "Every compared animal needs a recorded sex that matches the forecast setting."
-            elif not has_variance:
-                reason = "The groups have no estimable variability for calibration."
+            elif outcome.get("issues") or len(arms) != 1:
+                reason = "Scoring needs a unique locked arm contrast with consistent, usable measurements."
             elif observed_at is None or datetime.fromisoformat(frozen["saved_at"]) >= datetime.fromisoformat(observed_at):
                 reason = "Calibration requires a forecast saved before the earliest collection in the upload."
+            elif any(source.get("cohort_id") == "lab:" + measurement_id or
+                     set(cohort).intersection((training_cohorts or {}).get(source.get("cohort_id"), ()))
+                     for source in prediction.get("records", [])):
+                reason = "This forecast used measurements from the observed cohort."
+            scoreable = not reason
+            if scoreable and not has_variance:
+                reason = "The groups have no estimable variability for evidence pooling."
             matches.append({"forecast_id": forecast_id, "measurement_id": measurement_id,
                            "outcome": outcome["outcome"], "group": groups[1], "control": groups[0], "visit": visit,
                            "effect": effect, "scale": query["scale"], "predicted": prediction["effect"], "interval": interval,
                            "effect_basis": "Ratio of the displayed group means" if outcome["assay"] != "continuous" else "",
                            "position": "inside" if interval[0] <= effect <= interval[1] else "below" if effect < interval[0] else "above",
-                           "eligible": not reason, "calibration_note": reason,
+                           "scoreable": scoreable, "eligible": not reason, "calibration_note": reason,
                            "measurement": {**measurement, "measurement_id": measurement_id,
                                "cohort_members": cohort}})
     return matches
@@ -382,7 +397,10 @@ def run(store, project, payload):
                                   design_fingerprint=version["fingerprint"])
     forecasts = list(_frozen(store, project, version))
     identifier = virtual_mouse._key([data["id"], result, [key for key, _ in forecasts]])[:16]
-    comparisons = _compare(project, version, result, data, identifier, forecasts)
+    prior = store.root / "virtual-mouse" / "calibration.json"
+    training = {row["measurement"]["cohort_id"]: row.get("cohort_members", []) for row in
+                (read_json(prior).values() if prior.is_file() else []) if row.get("project_id") == project["id"]}
+    comparisons = _compare(project, version, result, data, identifier, forecasts, training)
     kind = data["data_kind"]
     meta = {"id": identifier, "fingerprint": version["fingerprint"], "created": utc_now(),
             "data_kind": kind, "dataset_id": data["id"], "outcome_count": len(result["outcomes"])}
@@ -394,7 +412,8 @@ def run(store, project, payload):
         current = lifecycle.load(store, project["id"])
         _required_version(store, current, version["fingerprint"])
         records = current.setdefault("lab_runs", [])
-        if not any(entry["id"] == identifier for entry in records):
+        saved = next((entry for entry in records if entry["id"] == identifier), None)
+        if saved is None:
             write_json(_path(store, current, kind, "runs", identifier), artifact)
             records.append(meta)
             if kind == "real":
@@ -403,6 +422,9 @@ def run(store, project, payload):
                     for outcome in result["outcomes"])
                 current["stages"]["analyse"] = {"status": "done" if complete else "needs attention",
                     "summary": "Analysis saved for the locked design." if complete else "Review the primary outcome and its assumptions."}
+        scored = forecast_scores.score_run(_folder(store, project), current, meta if saved is None else saved,
+                                           comparisons, dict(forecasts))
+        if saved is None or scored:
             write_json(_folder(store, project) / "project.json", current)
     return result_view(store, lifecycle.load(store, project["id"]), identifier)
 
@@ -433,6 +455,8 @@ def result_view(store, project, identifier):
     public["comparisons"] = [{key: value for key, value in entry.items() if key != "measurement"}
                              for entry in result["comparisons"]]
     public["calibration"] = virtual_mouse.calibrated_context(store.root)
+    entry = next(run for run in project["lab_runs"] if run["id"] == identifier)
+    public["forecast_scores"] = forecast_scores.public_scores(_folder(store, project), entry)
     public["translation"] = orthology.translate(store, project, result)
     if result.get("run_kit_id"):
         public["run_kit_comparison"] = _kit_comparison(store, project, result)

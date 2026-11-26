@@ -1,0 +1,131 @@
+{
+  "planted-outlier": {
+    "method": "robust_covariance",
+    "response": {
+      "headline": "The locked result is fragile under the reported checks.",
+      "verdict": "fragile",
+      "findings": [
+        {
+          "agent": "analysis_auditor",
+          "text": "Residuals depart from the normal reference distribution.",
+          "receipts": [
+            "r1"
+          ]
+        },
+        {
+          "agent": "analysis_auditor",
+          "text": "The influence screen found a large studentized residual with elevated Cook’s distance.",
+          "receipts": [
+            "r1"
+          ]
+        },
+        {
+          "agent": "analysis_auditor",
+          "text": "Sensitivity analysis · not prespecified. An independent cell-means model uses leverage-adjusted heteroscedasticity-robust uncertainty. The independent and locked estimates agree within numerical tolerance. The sensitivity agrees with the locked decision at its prespecified threshold.",
+          "receipts": [
+            "r2"
+          ]
+        }
+      ],
+      "receipts": [
+        "r1",
+        "r2"
+      ]
+    }
+  },
+  "unequal-variances": {
+    "method": "robust_covariance",
+    "response": {
+      "headline": "The locked result is fragile under the reported checks.",
+      "verdict": "fragile",
+      "findings": [
+        {
+          "agent": "analysis_auditor",
+          "text": "Residuals depart from the normal reference distribution.",
+          "receipts": [
+            "r1"
+          ]
+        },
+        {
+          "agent": "analysis_auditor",
+          "text": "Group variances differ in the median-centred Levene check.",
+          "receipts": [
+            "r1"
+          ]
+        },
+        {
+          "agent": "analysis_auditor",
+          "text": "The influence screen found a large studentized residual with elevated Cook’s distance.",
+          "receipts": [
+            "r1"
+          ]
+        },
+        {
+          "agent": "analysis_auditor",
+          "text": "Sensitivity analysis · not prespecified. An independent cell-means model uses leverage-adjusted heteroscedasticity-robust uncertainty. The independent and locked estimates agree within numerical tolerance. The sensitivity agrees with the locked decision at its prespecified threshold.",
+          "receipts": [
+            "r2"
+          ]
+        }
+      ],
+      "receipts": [
+        "r1",
+        "r2"
+      ]
+    }
+  },
+  "logistic-separation": {
+    "method": "exact_table",
+    "response": {
+      "headline": "The locked result is fragile under the reported checks.",
+      "verdict": "fragile",
+      "findings": [
+        {
+          "agent": "analysis_auditor",
+          "text": "The browser reported separation or inadequate event overlap. The adjusted exposure estimate is unreliable.",
+          "receipts": [
+            "r1"
+          ]
+        },
+        {
+          "agent": "analysis_auditor",
+          "text": "The package permits a supplementary marginal comparison only. It cannot establish robustness of this primary estimand.",
+          "receipts": [
+            "r1"
+          ]
+        },
+        {
+          "agent": "analysis_auditor",
+          "text": "Sensitivity analysis · not prespecified. A two-sided conditional exact test checks the saved marginal binary comparison. The package permits a supplementary marginal comparison only. It cannot establish robustness of this primary estimand.",
+          "receipts": [
+            "r2"
+          ]
+        }
+      ],
+      "receipts": [
+        "r1",
+        "r2"
+      ]
+    }
+  },
+  "balanced-control": {
+    "method": "robust_covariance",
+    "response": {
+      "headline": "The locked result was robust to the reported sensitivity analysis.",
+      "verdict": "robust",
+      "findings": [
+        {
+          "agent": "analysis_auditor",
+          "text": "Sensitivity analysis · not prespecified. An independent cell-means model uses leverage-adjusted heteroscedasticity-robust uncertainty. The independent and locked estimates agree within numerical tolerance. The sensitivity agrees with the locked decision at its prespecified threshold.",
+          "receipts": [
+            "r2"
+          ]
+        }
+      ],
+      "receipts": [
+        "r1",
+        "r2"
+      ]
+    }
+  }
+}

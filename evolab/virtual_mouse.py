@@ -499,11 +499,17 @@ def _single_prediction(data, query, calibration):
 
 
 def _calibrate(result, calibration):
+    from .forecast_scores import group_key
     group = (calibration or {}).get("groups", {}).get(_calibration_key(result["query"]), {})
-    factor = group.get("variance_inflation", 1.)
+    key, _, _ = group_key(result["query"], result.get("case"))
+    performance = (calibration or {}).get("performance", {}).get(key, {})
+    intrinsic = result.get("uncalibrated_predictive_sd", result["predictive_sd"])
+    inherited = result["predictive_sd"] / intrinsic if intrinsic > 0 else 1.
+    width_factor = max(inherited, math.sqrt(group.get("variance_inflation", 1.)), performance.get("width_factor", 1.))
+    factor = width_factor ** 2
     result["variance_inflation"] = factor
     if factor > 1:
-        result["predictive_sd"] *= math.sqrt(factor)
+        result["predictive_sd"] = intrinsic * width_factor
         width = t975(result["df"]) * result["predictive_sd"]
         result["prediction_interval"] = [result["effect"] - width, result["effect"] + width]
         result["warnings"].append("Matched real-data checks widened this prediction interval.")
@@ -531,8 +537,11 @@ def predict(data, query, calibration=None):
     if any(direct_documented(rec) for key in ("quantitative", "measurement_sources", "direction_only") for rec in data.get(key, [])):
         direct["assumption"] = "Direct evidence exists for the combination. Its measurements determine eligibility."
         return direct
-    first = _single_prediction(data, dict(context, coexposure=""), calibration)
-    second = _single_prediction(data, dict(context, exposure=extra, dose_mg_kg=None, coexposure=""), calibration)
+    # Component-specific evidence checks still apply. Score-based interval feedback
+    # is applied once, for the model whose final contrast is being predicted.
+    component_calibration = {"groups": (calibration or {}).get("groups", {})}
+    first = _single_prediction(data, dict(context, coexposure=""), component_calibration)
+    second = _single_prediction(data, dict(context, exposure=extra, dose_mg_kg=None, coexposure=""), component_calibration)
     result = _shell(context, "too little evidence", "Both component effects need comparable independent evidence within the stated windows.")
     result["assumption"] = "Assumption: no interaction, no published data for this combination in the reviewed evidence."
     result["case"] = "additive"
@@ -548,6 +557,8 @@ def predict(data, query, calibration=None):
     df = min(first["df"], second["df"])
     width = sum(c["prediction_interval"][1] - c["effect"] for c in (first, second))
     result.update(status="predicted", effect=mean, df=df, predictive_sd=width / t975(df),
+                  uncalibrated_predictive_sd=sum((c["prediction_interval"][1] - c["effect"]) /
+                      math.sqrt(c["variance_inflation"]) for c in (first, second)) / t975(df),
                   prediction_interval=[mean-width, mean+width],
                   reason="Conditional additive estimate with the sum of component interval widths.",
                   warnings=["An unmeasured interaction could move the effect outside this range."],
@@ -721,7 +732,24 @@ def calibrated_context(root):
         if len(ratios) >= 5 and sum(r <= 1 for r in ratios) < .95 * len(ratios):
             factor = max(1., float(np.quantile(ratios, .95, method="higher"))**2)
         summary[key] = {"checked": len(ratios), "covered": covered, "variance_inflation": factor}
-    return {"checked": len(checks), "covered": sum(c["covered"] for c in checks.values()), "groups": summary}
+    from . import forecast_scores
+    result = {"checked": len(checks), "covered": sum(c["covered"] for c in checks.values()), "groups": summary}
+    scores = forecast_scores.summary(root, checks.values())
+    if scores:  # Preserve older evidence fingerprints until a real forecast has been scored.
+        result["performance"] = scores
+    return result
+
+
+def registered_forecast(directory, forecast_id, frozen):
+    fields = ("project_id", "design_hash", "prediction")
+    if (not isinstance(frozen, dict) or not all(key in frozen for key in fields)
+            or not isinstance(frozen["prediction"], dict) or not isinstance(frozen["prediction"].get("query"), dict)
+            or frozen["prediction"].get("case") not in (None, "direct", "additive")
+            or _key({k: frozen[k] for k in fields}) != forecast_id):
+        return False
+    slot = _key([frozen["project_id"], frozen["design_hash"], frozen["prediction"]["query"]])
+    path = directory / ("registered-" + slot + ".json")
+    return path.is_file() and read_json(path).get("forecast_id") == forecast_id
 
 
 def freeze_prediction(root, project_id, design_hash, prediction):
@@ -754,11 +782,8 @@ def record_calibration(root, forecast_id, observation, *, measurement_id):
     measurement_id = _text(measurement_id, "unique lab cohort identifier", required=True)
     path = root / "virtual-mouse" / "forecasts" / (forecast_id + ".json")
     frozen = read_json(path)
-    if _key({k: frozen[k] for k in ("project_id", "design_hash", "prediction")}) != forecast_id:
-        raise ValueError("The registered forecast changed.")
-    slot = _key([frozen["project_id"], frozen["design_hash"], frozen["prediction"]["query"]])
-    if read_json(path.parent / ("registered-" + slot + ".json"))["forecast_id"] != forecast_id:
-        raise ValueError("Only the first registered forecast can be checked against observed effects.")
+    if not registered_forecast(path.parent, forecast_id, frozen):
+        raise ValueError("Only the unchanged first registered forecast can be checked against observed effects.")
     if not isinstance(observation, dict):
         raise ValueError("Supply the measured analysis artifact.")
     project = (root / "research" / frozen["project_id"]).resolve()

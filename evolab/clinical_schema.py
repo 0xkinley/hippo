@@ -21,6 +21,7 @@ BASE_FIELDS = (
     {"key": "event_date", "label": "Outcome event date", "type": "date", "required": False, "role": "temporary",
      "description": "For recorded events only. Enter YYYY-MM-DD. EvoLab saves days since index."},
 )
+ROBUST_LOGISTIC_CHECK = "Agreement with robust logistic uncertainty (sensitivity analysis, not prespecified)"
 MAX_FIELDS = 20
 FIELD_KEYS = {field["key"] for field in BASE_FIELDS} | {"age_90_plus", "followup_days", "event_days", "data_kind"}
 PRIVATE_KEY_PARTS = {

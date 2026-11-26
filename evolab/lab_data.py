@@ -18,16 +18,17 @@ DATA_KINDS = ("real", "synthetic")
 KIT_FILE = re.compile(r"run-kit-([0-9a-f]{16})-(continuous|qpcr|western)(?: \([1-9]\d*\))?\.(?:csv|xlsx)")
 MAX_FILES = 12
 MAX_MEASUREMENTS = 200_000
-IDENTITY = ("animal_id", "group", "time_point", "sex", "cage", "block", "exclude_reason")
+IDENTITY = ("animal_id", "group", "time_point", "sex", "cage", "block", "batch", "exclude_reason")
 ASSAY = ("outcome", "target", "reference", "reference_name", "replicate")
 LABELS = ("group", "time_point", "outcome")
 NAMES = {"animal_id": "Animal ID", "group": "Group", "time_point": "Time point", "sex": "Sex",
-         "cage": "Cage", "block": "Replication block", "exclude_reason": "Exclusion reason",
+         "cage": "Cage", "block": "Replication block", "batch": "Measurement batch", "exclude_reason": "Exclusion reason",
          "outcome": "Outcome", "target": "Target", "reference": "Reference", "reference_name": "Reference name",
          "replicate": "Technical replicate", "unit": "Units"}
 ALIASES = {"animal_id": ("animal", "animal id", "subject id", "mouse id"),
            "time_point": ("visit", "time", "day", "assessment time"),
            "group": ("arm", "treatment group", "study group"),
+           "batch": ("measurement batch", "assay batch", "batch id"),
            "outcome": ("measurement", "target name", "endpoint"),
            "reference_name": ("reference gene", "loading control", "control name"),
            "exclude_reason": ("exclusion reason",), "replicate": ("technical replicate", "well")}
@@ -308,6 +309,8 @@ def _source_rows(source, header, table, schema, data_kind, issues, measurements,
             continue
         identity = {"animal_id": animal, "group": group, "time_point": time,
                     **{key: cells.get(key, "") for key in ("sex", "cage", "block", "exclude_reason")}}
+        if cells.get("batch"):
+            identity["batch"] = cells["batch"]
         ledger = registry.setdefault(animal, {"group": group, "sex": set(), "block": set(), "time_points": set()})
         ledger["time_points"].add(time)
         if ledger["group"] != group:

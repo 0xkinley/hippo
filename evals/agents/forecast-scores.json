@@ -1,0 +1,13 @@
+{
+  "fixture": "Fixed-seed, fabricated lab_demo echo measurements, eight subjects per arm",
+  "frozen_at": "2025-01-02T00:00:00+00:00",
+  "collected_at": "2025-01-03T00:00:00+00:00",
+  "forecasts": [
+    {"case": "direct", "arm": 1, "day": 14, "visit": "Week 2", "effect": 1, "interval": [0, 2],
+     "control_mean": 67.945875, "treated_mean": 61.74625, "covered": false, "direction_correct": false},
+    {"case": "direct", "arm": 1, "day": 28, "visit": "Week 4", "effect": -8, "interval": [-18, 0],
+     "control_mean": 66.528875, "treated_mean": 57.173, "covered": true, "direction_correct": true},
+    {"case": "additive", "arm": 3, "day": 28, "visit": "Week 4", "effect": -16, "interval": [-18, -14],
+     "control_mean": 66.528875, "treated_mean": 50.824875, "covered": true, "direction_correct": true}
+  ]
+}

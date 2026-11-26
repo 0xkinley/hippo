@@ -100,7 +100,8 @@ async function askEvoWhatIf(project, scenario, live) {
 const agentLabel = "AI agent · check before relying";
 const agentNames = {evo:"Evo", project_summariser:"Project summariser", search_strategist:"Search strategist",
   novelty_checker:"Novelty checker", extractor:"Extractor", verifier:"Verifier", quality_appraiser:"Quality appraiser",
-  feasibility_planner:"Feasibility planner", statistician:"Statistician", devils_advocate:"Devil’s advocate", ethics_officer:"Ethics officer"};
+  feasibility_planner:"Feasibility planner", statistician:"Statistician", devils_advocate:"Devil’s advocate", ethics_officer:"Ethics officer",
+  data_qa:"Data QA", analysis_auditor:"Analysis auditor", interpreter:"Interpreter"};
 const agentStatuses = {running:"Running", queued:"Queued", done:"Done", incomplete:"Incomplete", failed:"Failed",
   stopped:"Stopped", interrupted:"Interrupted", stopping:"Stopping"};
 const agentInProgress = run => ["queued","running","stopping"].includes(run.status);
@@ -167,7 +168,8 @@ function agentFindings(run) {
     '<button type="button" class="secondary" data-agent-action="screen-search" data-agent-run="' +
     escapeHTML(run.id) + '">Send records to Know screening</button>' : '';
   const evidence = (output.receipts || []).length ? agentReceiptButtons(run, output.receipts) : "";
-  const verdict = output.verdict ? '<p><strong>Novelty verdict</strong> · ' + escapeHTML(agentName(output.verdict)) + '</p>' :
+  const verdict = output.verdict ? '<p><strong>' + (name === "analysis_auditor" ? "Audit verdict" : "Novelty verdict") +
+    '</strong> · ' + escapeHTML(agentName(output.verdict)) + '</p>' :
     output.adequacy ? '<p><strong>Search adequacy</strong> · ' + escapeHTML(output.adequacy) + '</p>' : "";
   const details = Object.entries(output).filter(([key]) =>
     !["headline","findings","conflicts","proposals","next_action","receipts","adequacy","verdict"].includes(key));
@@ -189,13 +191,16 @@ function agentRunCard(run, nested = false) {
   const controls = actions ? '<button type="button" class="secondary" data-agent-action="' + actions[0] +
     '" data-agent-run="' + escapeHTML(run.id) + '">' + actions[1] + '</button>' : '';
   const reason = run.reason ? '<p class="agent-reason">' + escapeHTML(run.reason) + '</p>' : '';
+  const kinds = {synthetic:"Synthetic practice", simulated:"Simulated data", real:"Observed data"};
+  const study = kinds[run.analysis_kind] ? '<p class="chart-stamp" data-kind="' + escapeHTML(run.analysis_kind) + '">' +
+    kinds[run.analysis_kind] + (run.analysis_id ? ' · Saved analysis ' + escapeHTML(run.analysis_id) : '') + '</p>' : '';
   const steps = agentSteps(run);
   const details = nested && (run.steps?.length || 0) <= 5 ? steps : steps &&
     ('<details data-agent-disclosure="steps-' + escapeHTML(run.id) + '"><summary>' +
      escapeHTML(name) + '’s steps</summary>' + steps + '</details>');
   const children = run.children?.length ? '<div class="agent-children">' +
     run.children.map(child => agentRunCard(child, true)).join("") + '</div>' : '';
-  const body = reason + details + children + agentFindings(run) + controls;
+  const body = study + reason + details + children + agentFindings(run) + controls;
   if (nested) return '<details class="agent-child" data-agent-disclosure="' + escapeHTML(run.id) +
     '"><summary class="kit-row">' + summary + '</summary><div class="agent-body">' + body + '</div></details>';
   return '<article class="agent-run"><div class="kit-row">' + summary +
@@ -242,7 +247,9 @@ let agentPanel = null;
 
 function agentDesignSelection(page) {
   const id = page === "design" && globalThis.document?.querySelector("[data-agent-gap]")?.dataset.agentGap;
-  return id && /^[a-f0-9]{64}$/.test(id) ? {gap_id:id} : {};
+  if (id && /^[a-f0-9]{64}$/.test(id)) return {gap_id:id};
+  const saved = page === "analyse" && globalThis.document?.querySelector("[data-agent-analysis]")?.dataset.agentAnalysis;
+  return saved && /^[a-f0-9]{16}$/.test(saved) ? {analysis_id:saved} : {};
 }
 
 async function evoStageTrigger(id, page, trigger, analysisId) {
@@ -251,7 +258,7 @@ async function evoStageTrigger(id, page, trigger, analysisId) {
   if (panel?.available === false && trigger !== "before_lock") return {status:"unavailable", reason:"AI reviews are unavailable."};
   try {
     const result = await api(lcPath(id, "/agents/start"), {page, trigger,
-      ...(trigger === "before_lock" ? {} : agentDesignSelection(page)), ...(analysisId ? {analysis_id:analysisId} : {})});
+      ...(page === "design" && trigger !== "before_lock" ? agentDesignSelection(page) : {}), ...(analysisId ? {analysis_id:analysisId} : {})});
     if (panel?.host.isConnected) await panel.refresh();
     return result;
   } catch (error) {
@@ -265,13 +272,15 @@ async function mountAgentFeed(project, page, live, anchor) {
   anchor.insertAdjacentHTML("afterend", '<section class="agent-workspace panel" aria-label="Ask Evo" data-agent-panel>' +
     '<form class="agent-question"><label><strong>Ask Evo</strong><textarea name="request" rows="2" maxlength="500" required ' +
     'placeholder="What should I check next?"></textarea></label><div class="agent-actions"><button type="submit" class="secondary" disabled>' +
-    'Ask Evo</button><small data-agent-budget>Checking AI availability…</small></div></form><p class="form-error" role="alert"></p>' +
+    'Ask Evo</button>' + (page === "analyse" ? '<button type="button" class="quiet" data-agent-qa disabled>Check saved data quality</button>' : '') +
+    '<small data-agent-budget>Checking AI availability…</small></div></form><p class="form-error" role="alert"></p>' +
     '<span class="sr-only" role="status"></span><section data-agent-feed></section><dialog aria-label="Receipt" class="agent-receipt-drawer">' +
     '<div class="dialog-head"><h3>Receipt</h3><form method="dialog"><button class="close" aria-label="Close receipt">×</button></form></div>' +
     '<small></small><p></p><pre></pre></dialog></section>');
   const host = anchor.nextElementSibling, form = host.querySelector(".agent-question"), feed = host.querySelector("[data-agent-feed]");
   const error = host.querySelector('[role="alert"]'), budget = host.querySelector("[data-agent-budget]");
   const status = host.querySelector('[role="status"]'), button = form.querySelector("button");
+  const quality = form.querySelector("[data-agent-qa]");
   let state = {}, previous, timer, refreshId = 0, submitting = false;
   const viewing = () => live() && host.isConnected;
   const panel = {id:project.id, page, host, refresh, error, available:null};
@@ -291,6 +300,7 @@ async function mountAgentFeed(project, page, live, anchor) {
       panel.available = state.available;
       budget.textContent = agentBudget(state);
       button.disabled = !state.available || submitting;
+      if (quality) quality.disabled = !state.available || submitting;
       const snapshot = JSON.stringify([state.runs, state.proposals]);
       if (snapshot !== previous) {
         const open = new Set([...feed.querySelectorAll("details[open]")].map(el => el.dataset.agentDisclosure));
@@ -314,6 +324,15 @@ async function mountAgentFeed(project, page, live, anchor) {
       if (viewing() && token === refreshId) schedule();
     }
   }
+
+  quality?.addEventListener("click", async () => {
+    const {analysis_id} = agentDesignSelection(page);
+    if (!analysis_id) { error.textContent = "Save or open an analysis before checking data quality."; return; }
+    submitting = quality.disabled = button.disabled = true;
+    error.textContent = "";
+    try { await evoStageTrigger(project.id, page, "data_qa", analysis_id); }
+    finally { submitting = false; quality.disabled = button.disabled = !panel.available; }
+  });
 
   form.addEventListener("submit", async event => {
     event.preventDefault();

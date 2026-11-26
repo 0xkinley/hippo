@@ -4,7 +4,7 @@ import hmac
 import json
 
 from evolab import clinical_analysis, clinical_results, clinical_schema
-from test_clinical_design import PROTOCOL
+from tests.test_clinical_design import PROTOCOL
 
 
 APPROVED = {**PROTOCOL, "ethics_status": "approved", "ethics_committee": "Fixture review board",

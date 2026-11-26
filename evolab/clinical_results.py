@@ -30,7 +30,8 @@ TESTS = ("Fisher’s exact test", "Pearson chi-square test")
 RR_METHODS = ("Katz log interval", "Conservative ratio of simultaneous exact binomial intervals")
 OR_METHOD = "Exact conditional odds ratio and interval"
 CHECKS = ("Events and non-events in both groups", "Full-rank design", "No complete or quasi-complete separation",
-          "Events per predictor", "Numerical conditioning", "Model convergence", "Curvature in continuous confounders")
+          "Events per predictor", "Numerical conditioning", "Model convergence", "Curvature in continuous confounders",
+          clinical_schema.ROBUST_LOGISTIC_CHECK)
 ADJUSTMENT_REASONS = (
     "The locked plan specifies an unadjusted analysis.",
     "No confounders were locked; specify confounders in Design before collecting new data.",
@@ -686,6 +687,7 @@ def _validate_package(package, locked, min_cell, *, legacy=False, archive=False)
         _require(type(model["checks"]) is dict and model["checks"].keys() <= set(CHECKS)
                  and all(type(v) is bool for v in model["checks"].values()))
         _require(adjust or (model["estimate"] is None and not model["checks"]))
+        _require(fitted or clinical_schema.ROBUST_LOGISTIC_CHECK not in model["checks"])
     result = _materialize(package, locked, schema, fields, table, pairs, width, bins, legacy=legacy)
     if archive:
         # The earlier archive format discarded all figure markup on write.

@@ -11,6 +11,7 @@ from statsmodels.discrete.discrete_model import Logit
 from statsmodels.stats.proportion import proportion_confint
 from statsmodels.tools.sm_exceptions import ConvergenceWarning, PerfectSeparationError, PerfectSeparationWarning, HessianInversionWarning
 
+from .clinical_schema import ROBUST_LOGISTIC_CHECK
 from .statistics_core import CONFIDENCE, _interval, holm_adjust
 
 GROUPS = ("exposed", "comparison")
@@ -262,6 +263,20 @@ def _adjusted(rows, confounders, plan):
         result["reason"] = "The adjusted interval is too wide to estimate reliably; check the complete-case group counts and confounder overlap."
         return result
     result.update(estimate=estimate, interval=interval, p=float(fitted.pvalues[1]), confidence_level=95)
+    # An independent empirical sandwich covariance for the same complete-case
+    # exposure coefficient. Only decision agreement can enter a released package.
+    try:
+        predicted = fitted.predict(design)
+        bread = np.linalg.inv(design.T @ ((predicted * (1 - predicted))[:, None] * design))
+        scores = (outcomes - predicted)[:, None] * design
+        variance = (bread @ (scores.T @ scores) @ bread.T)[1, 1]
+        if np.isfinite(variance) and variance > 0:
+            robust_p = 2 * stats.norm.sf(abs(fitted.params[1]) / math.sqrt(variance))
+            result["checks"].append(_check(ROBUST_LOGISTIC_CHECK,
+                (robust_p < ALPHA) == (result["p"] < ALPHA),
+                "Sensitivity analysis with empirical sandwich uncertainty on the same complete cases."))
+    except np.linalg.LinAlgError:
+        pass
     return result
 
 

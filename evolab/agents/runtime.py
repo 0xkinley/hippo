@@ -325,6 +325,7 @@ class _Loop:
         return {"name": name, "run_id": child["id"], "status": child["status"], "output": output}
 
     def propose(self, kind, payload, receipts):
+        from . import analysis_target
         from .proposals import save_proposal
         run = self.run
         with run.lock:
@@ -333,6 +334,10 @@ class _Loop:
                 raise ValueError("A source instruction blocked proposals in this run.")
             records = validation.checked_receipts(receipts, self.receipts)
             validation.check_numbers(payload, records)
+            analysis = [r for r in self.receipts.values() if r["tool"] == "call_subagent" and
+                        r["value"]["name"] in analysis_target.SPECIALISTS]
+            if analysis and not any(r in analysis and payload.get("text") in analysis_target.supported(r) for r in records):
+                raise ValueError("Quote the analysis finding in the proposed note.")
             return save_proposal(self.store, self.project_id, kind, payload, receipts, run_id=run.record["id"])
 
     def prepare(self, call):
@@ -503,7 +508,11 @@ class _Loop:
         validation.check_final(final, run.spec, self.receipts)
         if run.spec.validate_output:
             run.spec.validate_output(final, self.receipts)
-        ai_gateway.check_agent_data([{"class": "user_text", "data": final}])
+        from . import analysis_target
+        uses_analysis = run.spec.name in analysis_target.SPECIALISTS or any(
+            r["tool"] == "call_subagent" and r["value"]["name"] in analysis_target.SPECIALISTS for r in self.receipts.values())
+        category = analysis_target.evidence_class(self.project) if uses_analysis else "user_text"
+        ai_gateway.check_agent_data([{"class": category, "data": final}])
         return final
 
     def execute_loop(self):

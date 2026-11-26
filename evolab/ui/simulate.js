@@ -357,6 +357,17 @@ function simSavedResult(project, run, version, records) {
     '<summary>SIMULATED · First available virtual outcomes</summary>' + samples + '</details>' : '');
 }
 
+function forecastAccuracy(calibration) {
+  const groups = Object.values(calibration?.performance || {});
+  if (!groups.length) return '<p>No frozen forecasts have been scored against prospective observed measurements in this workspace yet.</p>';
+  return '<ul class="lc-list">' + groups.map(g => '<li><strong>' + escapeHTML(g.outcome) + ' · ' +
+    escapeHTML(g.model_name) + '</strong><p>' + g.covered + ' of ' + g.checked +
+    ' observed effects were within the frozen forecast range. Direction matched for ' + g.direction_correct +
+    ' of ' + g.checked + '.</p><p>Mean absolute error ' + mouseNumber(g.mean_absolute_error) + ' ' +
+    escapeHTML(measurementScales[g.scale] || g.scale) +
+    (g.width_factor > 1 ? ' · Future interval width ×' + mouseNumber(g.width_factor) : '') + '</p></li>').join("") + '</ul>';
+}
+
 async function openSimulationStage(p, live, showReceipts = false) {
   const base = lcPath(p.id, "/simulate");
   const [initialState, rows] = await Promise.all([api(base), api(lcPath(p.id, "/evidence"))]);
@@ -377,12 +388,13 @@ async function openSimulationStage(p, live, showReceipts = false) {
     '">Locked design v' + escapeHTML(version.version) + ' ↗</a></header>' +
     '<div class="sim-workbench"><div class="sim-result" data-sim-preview aria-live="polite"></div>' +
     '<div class="sim-visual" data-sim-visual></div></div>' + mouseControls(version) +
+    '<section aria-label="Workspace forecast accuracy"><h3>Workspace forecast accuracy</h3>' + forecastAccuracy(state.calibration) + '</section>' +
     '<details class="sim-receipts"><summary>Show the receipts</summary><div data-sim-sources></div>' +
     '<div id="m2-source-panel">' + renderMeasurementPanel(rows, state.records) + '</div>' +
-    '<details class="lc-disclosure"><summary>Calibration against real studies</summary><p>' +
+    '<details class="lc-disclosure"><summary>Observed measurements added to the evidence</summary><p>' +
     (state.calibration.checked ? state.calibration.covered + ' of ' + state.calibration.checked +
       ' independent observed effects fell inside their frozen prediction intervals.' :
-      'No independent real outcomes have been checked against saved forecasts yet.') +
+      'No observed lab measurements have been added to future evidence estimates.') +
     '</p></details><details class="lc-disclosure" data-sim-history' + (state.last_run ? '' : ' hidden') +
     '><summary>Last saved simulation</summary><div id="m2-run-result">' + simSavedResult(p, state.last_run, version, state.records) +
     '</div></details></details></section>' + simBenchmarkCard(state.benchmark, lcHref(p.id, "simulate/dose-response"));

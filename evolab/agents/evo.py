@@ -4,7 +4,7 @@ import re
 import secrets
 import time
 
-from . import appraisal, design_gate, design_review, ethics, extraction, feasibility, novelty, proposals, runtime, search_strategy
+from . import analysis_target, appraisal, audit, data_qa, design_gate, design_review, ethics, extraction, feasibility, interpreter, novelty, proposals, runtime, search_strategy
 from .. import ai_gateway, lifecycle, manuscript, request_jobs
 from ..storage import file_lock, read_json
 
@@ -13,7 +13,7 @@ AGENT_SEND = None
 PURPOSE = "Run research agent"
 PAGES = {"project", "ask", "know", "design", "simulate", "run-kit", "analyse", "write", "gap", "evidence"}
 TRIGGERS = {"design": "design", "before_lock": "design", "analysis_saved": "analyse", "before_export": "write",
-            "ethics_review": "run-kit"}
+            "ethics_review": "run-kit", "data_qa": "analyse"}
 
 
 def obj(**properties):
@@ -28,7 +28,7 @@ TEXT = {"type": "string", "minLength": 1, "maxLength": 500}
 REFERENCE = {"type": "string", "minLength": 1, "maxLength": 64}
 AGENT = {"type": "string", "enum": ["evo", "project_summariser", "search_strategist", "novelty_checker",
                                    "extractor", "verifier", "quality_appraiser", "feasibility_planner",
-                                   "statistician", "devils_advocate", "ethics_officer"]}
+                                   "statistician", "devils_advocate", "ethics_officer", *analysis_target.SPECIALISTS]}
 REPORT = obj(
     headline=TEXT,
     findings=array(obj(text=TEXT, receipts=array(REFERENCE, 8, 1), agent=AGENT), 10, 1),
@@ -50,7 +50,7 @@ SUMMARISER = runtime.AgentSpec(
     output_schema=REPORT,
 )
 EVO = runtime.AgentSpec(
-    name="evo", version="3", model_tier="fast", max_usd=0.60,
+    name="evo", version="4", model_tier="fast", max_usd=0.60,
     tools=("get_project", "call_subagent", "propose"),
     instructions=RULES + "Choose specialists according to the request. For a simple project summary delegate to "
     "project_summariser. For the confirmed literature question use search_strategist. At Design entry or when "
@@ -62,13 +62,17 @@ EVO = runtime.AgentSpec(
     "public scientific concepts only. Cite the returned receipt and its actual author. "
     "You may inspect project context, surface disagreements and propose a review_note for the researcher. "
     "Include only proposal IDs that propose returned. If a requested specialty is unavailable, say so. "
-    "The researcher decides whether to act.",
-    output_schema=REPORT,
+    "For measurement quality, plausibility or allocation imbalance use data_qa. For sensitivity or assumptions "
+    "use analysis_auditor. For meaning or agreement with literature use interpreter. After any of those checks "
+    "quote a finding or headline verbatim from each specialist with its receipt and actual author. For a disagreement "
+    "join each cited specialist's exact statement with a space. Use this exact headline: " + analysis_target.HEADLINE +
+    ". Use this exact next_action: " + analysis_target.NEXT_ACTION,
+    output_schema=REPORT, validate_output=analysis_target.validate_summary,
 )
 SPECIALISTS = {spec.name: spec for spec in (SUMMARISER, appraisal.make_spec(), novelty.make_spec(),
                                             search_strategy.make_spec(), extraction.EXTRACTOR, extraction.VERIFIER,
                                             feasibility.make_spec(), design_review.STATISTICIAN, design_review.ADVOCATE,
-                                            ethics.make_spec())}
+                                            ethics.make_spec(), data_qa.make_spec(), audit.make_spec(), interpreter.make_spec())}
 
 
 def _selection(store, project, payload):
@@ -88,10 +92,14 @@ def _selection(store, project, payload):
         experiment_design._gap(matrix, gap, rows)
     if trigger == "manual":
         text = payload.get("request", "")
-        if not isinstance(text, str) or len(text) > 1000 or "analysis_id" in payload:
+        if "analysis_id" in payload:
+            if page != "analyse" or not isinstance(payload["analysis_id"], str):
+                raise ValueError("Select saved results on the Analyse page.")
+            analysis_target.choose(project, payload["analysis_id"])
+        if not isinstance(text, str) or len(text) > 1000:
             raise ValueError("Enter a short request for Evo.")
         return text.strip() or "Summarise this project and suggest a next action.", None
-    if TRIGGERS.get(trigger) != page or "request" in payload or ("analysis_id" in payload and trigger != "analysis_saved"):
+    if TRIGGERS.get(trigger) != page or "request" in payload or ("analysis_id" in payload and trigger not in {"analysis_saved", "data_qa"}):
         raise ValueError("Choose a supported review on its project page.")
     design = project.get("clinical_design") or project.get("experiment_design") or {}
     revision = design.get("revision", 0)
@@ -99,10 +107,9 @@ def _selection(store, project, payload):
         revision = design_gate.signature(project, design_gate.draft(project))
         if revision is None:
             raise ValueError("Save the draft before starting its pre-lock review.")
-    elif trigger == "analysis_saved":
+    elif trigger in {"analysis_saved", "data_qa"}:
         revision = payload.get("analysis_id")
-        if not isinstance(revision, str) or not any(item["id"] == revision for item in
-                [*project.get("lab_runs", []), *project.get("clinical_runs", [])]):
+        if not isinstance(revision, str) or not analysis_target.choose(project, revision):
             raise ValueError("Select a saved analysis from this project.")
     elif trigger == "before_export":
         draft = manuscript._current(manuscript._location(store, project))
@@ -122,7 +129,8 @@ def _selection(store, project, payload):
         "design": "Review the proposed design for novelty and feasibility. Compare the closest published Methods and check resources.",
         "before_lock": "Review the pre-mortem and statistical findings before the researcher locks this draft.",
         "ethics_review": "Review the ethics and reporting checklist for this study and propose wording for missing items.",
-        "analysis_saved": "Summarise the project following the saved analysis.",
+        "analysis_saved": "Audit the selected saved analysis and explain its results against verified evidence.",
+        "data_qa": "Check the quality and plausibility of the selected saved measurements.",
         "before_export": "Summarise the project before the researcher exports the manuscript.",
     }[trigger], stamp
 
@@ -148,7 +156,12 @@ def _automatic_reviews(project, payload, limited):
     trigger = payload["trigger"]
     if trigger == "ethics_review":
         return [("ethics_officer", "Review reporting and ethics requirements.")]
-    if trigger == "before_lock":
+    if trigger == "data_qa":
+        return [("data_qa", "Check the selected result for data quality and comparability.")]
+    if trigger == "analysis_saved":
+        checks = [("analysis_auditor", "Check the locked primary result and its sensitivity."),
+                  ("interpreter", "Interpret the selected result alongside verified literature.")]
+    elif trigger == "before_lock":
         checks = [("devils_advocate", "Identify study risks before locking this saved draft."),
                   ("statistician", "Check the statistical plan before locking this saved draft.")]
     elif trigger == "design" and (project.get("confirmed_at") or payload.get("gap_id") or
@@ -160,11 +173,17 @@ def _automatic_reviews(project, payload, limited):
     return checks[:1] if limited else checks
 
 
-def _start(store, project, user, payload, previous=None):
+def _start(store, project, user, payload, previous=None, previous_analysis=None):
     identifier = project["id"]
     goal, stamp = _selection(store, project, payload)
     folder = lifecycle.project_dir(store, identifier) / "agents"
-    manual_key = hashlib.sha256((payload["page"] + payload.get("gap_id", "") + "\n" + goal).encode()).hexdigest() if not stamp else None
+    analysis_id = payload.get("analysis_id")
+    if payload["trigger"] == "manual":
+        analysis_id = analysis_target.choose(project, previous_analysis or analysis_id)
+    manual_key = None
+    if not stamp:
+        key = payload["page"] + payload.get("gap_id", "") + (analysis_id or "") + "\n" + goal
+        manual_key = hashlib.sha256(key.encode()).hexdigest()
     with file_lock(folder / "launch.lock", blocking=True):
         for run in _runs(folder):
             entry, run_id = run["launch"], run["id"]
@@ -186,7 +205,7 @@ def _start(store, project, user, payload, previous=None):
         # One atomic run file owns the launch intent, so a crash on either side of
         # scheduling leaves a discoverable job that the usual recovery can inspect.
         launch = {"stamp": stamp, "manual_key": manual_key, "job": secrets.token_hex(12), "order": time.time_ns(),
-                  "trigger": payload["trigger"], "page": payload["page"], "analysis_id": payload.get("analysis_id"),
+                  "trigger": payload["trigger"], "page": payload["page"], "analysis_id": analysis_id,
                   "retry_of": previous, "required_reviews": _automatic_reviews(project, payload, ready["budget_limited"])}
         if "gap_id" in payload:
             launch["gap_id"] = payload["gap_id"]
@@ -224,9 +243,9 @@ def retry(store, project, user, run_id):
         payload["gap_id"] = entry["gap_id"]
     if entry["trigger"] == "manual":
         payload["request"] = run["goal"]
-    if entry["analysis_id"]:
+    if entry["analysis_id"] and entry["trigger"] in {"analysis_saved", "data_qa"}:
         payload["analysis_id"] = entry["analysis_id"]
-    return _start(store, project, user, payload, previous=run_id)
+    return _start(store, project, user, payload, previous=run_id, previous_analysis=entry["analysis_id"])
 
 
 def _public_run(store, project_id, run, owner):
@@ -235,6 +254,8 @@ def _public_run(store, project_id, run, owner):
     fields = ("id", "name", "status", "model", "version", "started", "finished", "duration_s",
               "reason", "warnings", "parent_run", "receipts", "output", "stop_requested")
     record = {key: run[key] for key in fields if key in run}
+    if (run.get("launch") or {}).get("analysis_id"):
+        record["analysis_id"] = run["launch"]["analysis_id"]
     record["spec"] = run.get("name", run.get("spec"))
     record["final_output"] = run.get("output")
     record["steps"] = [{k: v for k, v in step.items() if owner or k != "cost_usd"} for step in run["steps"]]
@@ -246,6 +267,12 @@ def _public_run(store, project_id, run, owner):
         if run["status"] != "running" and item["status"] == "running":
             item = runtime.recover_run(store, project_id, child)
         children.append(_public_run(store, project_id, item, owner))
+    for item in [record, *children]:
+        if item["spec"] in analysis_target.SPECIALISTS:
+            kind = next((r["value"]["data_kind"] for r in item["receipts"] if "data_kind" in r["value"]), None)
+            if kind:
+                record["analysis_kind"] = kind
+                break
     return {**record, "children": children}
 
 

@@ -1,0 +1,5 @@
+[
+  {"case":"qa-observed-lab","kind":"real","expected_checks":["cage_imbalance","batch_imbalance","block_imbalance","identical_sd","digit_preference","uniform_profile"]},
+  {"case":"qa-practice-lab","kind":"synthetic","expected_checks":["cage_imbalance","batch_imbalance","block_imbalance"]},
+  {"case":"qa-protected-clinical","kind":"clinical","expected_checks":["clinical_clear","suppressed","clinical_limits"]}
+]

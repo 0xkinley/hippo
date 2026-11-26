@@ -1,0 +1,5 @@
+[
+  {"case":"cardio-interaction","kind":"cardio","requires":["presence of stress","percentage points","practice results","no verified published comparison"],"forbidden":["G01-A001","echo-synthetic.csv","plot_points"]},
+  {"case":"clinical-inconclusive","kind":"clinical","primary":"Unadjusted risk ratio between groups.","n":30,"events":[10,9],"requires":["risk ratio","inconclusive","cannot establish causation"],"forbidden":["no effect","record_code"]},
+  {"case":"clinical-protected","kind":"clinical","primary":"Adjusted logistic regression.","n":30,"events":[3,12],"protected":true,"requires":["planned adjusted association is withheld","Exact estimates are protected"],"forbidden":["0.078408","0.797109","0.25","record_code"]}
+]

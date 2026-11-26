@@ -1,0 +1,113 @@
+{
+  "cardio-interaction": {
+    "headline": "Interpretation of the saved analysis",
+    "findings": [
+      {
+        "topic": "effect",
+        "text": "At Week 4, the estimated difference in Ejection fraction associated with Doxorubicin changed by -4.321 percentage points in the presence of stress (95% confidence interval -8.018 to -0.6239).",
+        "agent": "interpreter",
+        "receipts": [
+          "r1"
+        ]
+      },
+      {
+        "topic": "uncertainty",
+        "text": "The test found evidence of a difference at the planned threshold. Its practical importance depends on the effect size.",
+        "agent": "interpreter",
+        "receipts": [
+          "r1"
+        ]
+      },
+      {
+        "topic": "scope",
+        "text": "These are practice results. They cannot establish an effect in an observed population.",
+        "agent": "interpreter",
+        "receipts": [
+          "r1"
+        ]
+      },
+      {
+        "topic": "literature",
+        "text": "There is no verified published comparison matching this result closely enough to interpret agreement.",
+        "agent": "interpreter",
+        "receipts": [
+          "r2"
+        ]
+      }
+    ]
+  },
+  "clinical-inconclusive": {
+    "headline": "Interpretation of the saved analysis",
+    "findings": [
+      {
+        "topic": "effect",
+        "text": "For Transfer to intensive care, the unadjusted risk ratio for Elevated admission lactate compared with Lactate in range was 1.111 (95% confidence interval 0.5275 to 2.34).",
+        "agent": "interpreter",
+        "receipts": [
+          "r1"
+        ]
+      },
+      {
+        "topic": "uncertainty",
+        "text": "The comparison is inconclusive at the planned threshold. A meaningful difference remains possible.",
+        "agent": "interpreter",
+        "receipts": [
+          "r1"
+        ]
+      },
+      {
+        "topic": "scope",
+        "text": "These are practice results. They cannot establish an effect in an observed population. An observational association can reflect selection and confounding. It cannot establish causation.",
+        "agent": "interpreter",
+        "receipts": [
+          "r1"
+        ]
+      },
+      {
+        "topic": "literature",
+        "text": "There is no verified published comparison matching this result closely enough to interpret agreement.",
+        "agent": "interpreter",
+        "receipts": [
+          "r2"
+        ]
+      }
+    ]
+  },
+  "clinical-protected": {
+    "headline": "Interpretation of the saved analysis",
+    "findings": [
+      {
+        "topic": "effect",
+        "text": "The saved outcome proportion was lower for Elevated admission lactate compared with Lactate in range. The planned adjusted association is withheld.",
+        "agent": "interpreter",
+        "receipts": [
+          "r1"
+        ]
+      },
+      {
+        "topic": "uncertainty",
+        "text": "The saved test reports p<0.05. Exact estimates are protected.",
+        "agent": "interpreter",
+        "receipts": [
+          "r1"
+        ]
+      },
+      {
+        "topic": "scope",
+        "text": "These are practice results. They cannot establish an effect in an observed population. An observational association can reflect selection and confounding. It cannot establish causation.",
+        "agent": "interpreter",
+        "receipts": [
+          "r1"
+        ]
+      },
+      {
+        "topic": "literature",
+        "text": "There is no verified published comparison matching this result closely enough to interpret agreement.",
+        "agent": "interpreter",
+        "receipts": [
+          "r2"
+        ]
+      }
+    ]
+  }
+}
