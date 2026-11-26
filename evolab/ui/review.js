@@ -44,7 +44,14 @@ function scheduleFit() {
   }, 220);
 }
 
-function paperLink(pmid, title) {
+function paperLink(pmid, title, source) {
+  if (!/^[0-9]+$/.test(pmid)) {
+    const [prefix, ref] = String(pmid).includes(":") ? String(pmid).split(":") :
+      [source || (/^PPR\d+$/.test(pmid) ? "PPR" : /^PMC\d+$/.test(pmid) ? "PMC" : ""), pmid];
+    return /^[A-Z]{2,8}$/.test(prefix) && /^[a-zA-Z0-9._-]{1,40}$/.test(ref) ?
+      '<a href="https://europepmc.org/article/' + prefix + '/' + encodeURIComponent(ref) +
+      '" target="_blank" rel="noopener noreferrer">' + escapeHTML(title) + ' ↗</a>' : escapeHTML(title);
+  }
   return '<a href="https://pubmed.ncbi.nlm.nih.gov/' + encodeURIComponent(pmid) + '/" target="_blank" rel="noopener noreferrer">' +
     escapeHTML(title) + ' ↗</a>';
 }
@@ -103,6 +110,13 @@ function screeningAttribution(row) {
     [row.by, "unverified"].filter(Boolean).join(" · ");
 }
 
+function screeningAgreement(result) {
+  if (!result?.paired) return "";
+  const kappa = Number.isFinite(result.kappa) ? result.kappa.toFixed(2) : "undefined for these decisions";
+  return '<p>Independent screeners agreed on ' + escapeHTML(result.agreed) + ' of ' + escapeHTML(result.paired) +
+    ' records. Cohen’s kappa: ' + escapeHTML(kappa) + '.</p>';
+}
+
 function manualScreenButtons(row, action, busy) {
   if (!row.manual_screening) return "";
   const choices = [["included", "Include"], ["excluded", "Exclude"], ["uncertain", "Needs full text"], ["pending", "Clear decision"]];
@@ -123,7 +137,8 @@ function screenGroup(result, key, label, controls) {
       const automated = original || r;
       return '<li data-screen-pmid="' + escapeHTML(r.pmid) + '"><small>' +
       escapeHTML([r.author, r.journal, r.date, r.group, r.design, r.population].filter(Boolean).join(" · ")) +
-      '</small><h3>' + paperLink(r.pmid, r.title) + '</h3><p>' +
+      '</small><h3>' + paperLink(r.pmid, r.title, r.source) + '</h3>' +
+      (r.needs_adjudication ? '<p><strong>Researcher screening decision needed</strong></p>' : '') + '<p>' +
       (controls && r.status === 'excluded' ? '<strong>Why excluded?</strong> ' : '') + escapeHTML(r.reason) + '</p>' +
       (r.manual_screening && r.abstract ? '<details><summary>Read the abstract</summary><p>' + escapeHTML(r.abstract) + '</p></details>' : '') +
       (r.status !== 'pending' ? '<small>' +
@@ -196,7 +211,7 @@ function reviewHTML(result, busy) {
       result.counts.included ? 'Included papers are listed below. You can request a summary.' : 'Review your saved citations below.') + '</p>' + screen;
   const retained = summary && result.screening_notice ? '<p role="status">' + escapeHTML(result.screening_notice) +
     ' Your saved summary is shown.</p>' : '';
-  return intro + retained + '<p class="section-sub">PubMed · ' + escapeHTML(result.searched_at.slice(0,10)) + ' · ' + result.total +
+  return intro + retained + screeningAgreement(result.agreement) + '<p class="section-sub">Literature search · ' + escapeHTML(result.searched_at.slice(0,10)) + ' · ' + result.total +
     ' records · ' + result.counts.included + ' included · ' + result.counts.excluded + ' excluded' +
     (result.counts.uncertain ? ' · ' + result.counts.uncertain + ' need full text' : '') +
     (result.counts.pending ? ' · ' + result.counts.pending + ' await screening' : '') + '</p>' + provenance +

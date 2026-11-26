@@ -1,64 +1,10 @@
 """Typed capabilities for EvoLab agents. A spec receives only its explicitly named tools."""
-
-from dataclasses import dataclass
 from types import MappingProxyType
-from typing import Callable
 
-from .. import data_policy
-from . import literature, proposals, research
-
-
-@dataclass(frozen=True)
-class ToolContext:
-    store: object
-    project: dict
-    receipts: tuple = ()
-    propose: Callable | None = None
-    call_subagent: Callable | None = None
-    extract: Callable | None = None
-    evidence: dict | None = None
-
-
-@dataclass(frozen=True)
-class ToolResult:
-    data_class: str
-    value: dict
-
-
-@dataclass(frozen=True)
-class Tool:
-    name: str
-    description: str
-    input_schema: dict
-    output_schema: dict
-    data_classes: tuple
-    side_effects: str
-    cost_hint_usd: float
-    latency_hint_s: float
-    handler: Callable
-
-    def __post_init__(self):
-        if self.side_effects != ("proposal" if self.name == "propose" else "none"):
-            raise ValueError("Only propose may change project content.")
-        if not self.data_classes or not all(data_policy.may_send_to_ai(c) for c in self.data_classes):
-            raise ValueError("A tool may return only gateway-approved data classes.")
-
-
-def obj(properties, *, required=None):
-    return {"type": "object", "additionalProperties": False, "properties": properties,
-            "required": list(properties) if required is None else required}
-
-
-def array(items, size=20, minimum=0):
-    return {"type": "array", "items": items, "maxItems": size, "minItems": minimum}
-
-
-def text(limit=500, minimum=0):
-    return {"type": "string", "maxLength": limit, "minLength": minimum}
-
-
-def choice(*options):
-    return {"type": "string", "enum": list(options)}
+from .. import ai_gateway
+from . import appraisal, extraction, literature, novelty, proposals, research, search_strategy
+from .contracts import (AGGREGATES, ARTICLE, FREE_OBJECT, ID, NULL_NUMBER, NUMBER, PMID, PUBLIC, QUERY,
+                        RECEIPTS, SECTION, USER, Tool, ToolContext, ToolResult, _tool, array, choice, obj, text)
 
 
 def checked_arguments(tool, args):
@@ -69,6 +15,20 @@ def checked_arguments(tool, args):
         reference = data.pop(field)
         data["pmcid" if reference.startswith("PMC") else "pmid"] = reference
     return {"class": category, "data": data}
+
+
+def check_public_lookup(tool, args):
+    keys = {"pubmed_search": ("query",), "europepmc_search": ("query",), "trials_search": ("query",),
+            "search_variant": ("pubmed_query", "europe_pmc_query"), "read_abstract": ("pmid",),
+            "read_full_text": ("pmid_or_pmcid",), "extract_fields": ("source",),
+            "read_measurement_source": ("pmid",)}.get(tool.name)
+    if keys:
+        fields = {key: args[key] for key in (*keys, "step_note")}
+        for key in ("source", "pmid_or_pmcid"):
+            if key in fields:
+                reference = fields.pop(key)
+                fields["pmid"] = reference.removeprefix("PMC")
+        ai_gateway.check_literature_arguments(fields)
 
 
 def _propose(ctx, args):
@@ -83,34 +43,10 @@ def _child(ctx, args):
     return ctx.call_subagent(args["name"], args["goal"])
 
 
-def _tool(name, summary, inputs, outputs, fn, classes, latency, *, cost=0.0, side_effects="none", optional=()):
-    def handle(ctx, args):
-        result = fn(ctx, args)
-        if len(classes) == 1:
-            result = (classes[0], result)
-        category, value = result
-        if category not in classes or not data_policy.may_send_to_ai(category):
-            raise ValueError("This tool returned an unexpected data class.")
-        return ToolResult(category, value)
-    return Tool(name, summary, obj(inputs, required=[k for k in inputs if k not in optional]), outputs,
-                classes, side_effects, cost, latency, handle)
-
-
-PUBLIC, USER = ("public",), ("user_text",)
-AGGREGATES = ("lab_aggregate", "patient_aggregate")
-NUMBER = {"type": "number"}
-NULL_NUMBER = {"anyOf": [{"type": ["number", "null"]}, {"type": "string", "pattern": r"^-?\d\.\d{4}e[+-]\d+$"}]}
-ID = {"type": "string", "pattern": "^[0-9a-f]{16}$", "maxLength": 16}
-PMID = {"type": "string", "pattern": "^[1-9][0-9]{0,8}$", "maxLength": 9}
-ARTICLE = {"type": "string", "pattern": "^(PMC)?[1-9][0-9]{0,8}$", "maxLength": 12}
-SECTION = {"type": ["string", "null"], "maxLength": 200}
-FREE_OBJECT = {"type": "object"}
-QUERY = text(400, 2)
 FIELDS = obj({k: text(300) for k in research.COMPARISON_FIELDS})
 CELL = obj({"location": text(), "text": text(512)})
 EXTRACT_OUTPUT = obj({"fields": array(obj({"field": text(80, 1), "value": text(250, 1), "quote": text(1000, 1),
                                            "location": text(300, 1)}), 12)})
-RECEIPTS = array(text(24, 2), 20, 1)
 NOTE = obj({"text": text(1000, 1)})
 PROJECT = obj({"section": text(20), "question": text(), "study_type": text(), "fields": FREE_OBJECT,
                "status": text(), "steps": array(obj({"title": text(), "status": text()})),
@@ -130,7 +66,8 @@ _TOOLS = (
           {"section": choice("overview", "question", "ask", "design", "protocol", "run_kit", "results")},
           PROJECT, research.get_project, USER + AGGREGATES, 0.05),
     _tool("call_subagent", "Delegate to an available specialist and inspect its final findings and receipt references.",
-          {"name": choice("project_summariser"), "goal": text(500, 1)},
+          {"name": choice("project_summariser", "search_strategist", "novelty_checker", "extractor", "quality_appraiser"),
+           "goal": text(500, 1)},
           obj({"name": text(), "run_id": ID, "status": text(), "output": {"type": ["object", "null"]}}),
           _child, USER, 8, cost=.05),
     _tool("propose", "Create a pending review note with supporting receipt IDs. The researcher can apply or dismiss it.",
@@ -144,7 +81,7 @@ _TOOLS = (
           {"query": QUERY, "include_preprints": {"type": "boolean"}},
           obj({"papers": array(obj({"source": text(), "reference": text(), "pmcid": text(12), "title": text(2000), "preprint": {"type": "boolean"}}), 10)}),
           literature.europepmc_search, PUBLIC, 2),
-    _tool("trials_search", "Search ClinicalTrials.gov for matching registered trials with posted results.", {"query": QUERY},
+    _tool("trials_search", "Search ClinicalTrials.gov for registered studies, including ongoing trials.", {"query": QUERY},
           obj({"trials": array(obj({"nct_id": text(), "title": text(2000), "status": text(), "phase": text(),
                                    "conditions": array(text()), "enrolled": {"type": ["integer", "null"]}}), 8)}),
           literature.trials_search, PUBLIC, 2),
@@ -177,7 +114,8 @@ _TOOLS = (
           {"oneOf": [LAB, CLINICAL]}, research.get_analysis, AGGREGATES, .2),
 )
 
-REGISTRY = MappingProxyType({tool.name: tool for tool in _TOOLS})
+REGISTRY = MappingProxyType({tool.name: tool for tool in (*_TOOLS, *appraisal.tool_definitions(),
+                            *novelty.tool_definitions(), *search_strategy.tool_definitions(), *extraction.tools())})
 # These capabilities require new science and a benchmark in a later session.
 # Unimplemented identifiers must not be advertised in a provider tool list.
 PLANNED = MappingProxyType({"alternative_analysis": "7.4", "assumption_checks": "7.4",

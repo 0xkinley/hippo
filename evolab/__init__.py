@@ -1,3 +1,3 @@
 """EvoLab computational research workspace."""
 
-__version__ = "pilot-7.1"
+__version__ = "pilot-7.2"

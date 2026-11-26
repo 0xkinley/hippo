@@ -1,0 +1,95 @@
+"""Run three small literature-search recall checks against curated PubMed core sets."""
+from contextlib import ExitStack
+from dataclasses import replace
+import json
+import os
+from pathlib import Path
+import sys
+import tempfile
+from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
+from xml.sax.saxutils import escape
+
+ROOT = Path(__file__).resolve().parents[1]
+if __package__ in (None, ""):
+    sys.path.insert(0, str(ROOT))
+
+from evolab import ai_gateway, lifecycle, literature_http, pubmed_review
+from evolab.agents import evo, runtime, search_strategy
+from evolab.storage import Store
+
+
+class LiteratureReplay:
+    def __init__(self, name):
+        self.data = json.loads((ROOT / "tests/agent_fixtures/search" / (name + ".json")).read_text())
+        self.responses = iter(self.data["responses"])
+
+    def model(self, method, url, payload, timeout):
+        if method != "POST" or payload["store"] is not False:
+            raise AssertionError("Expected stateless Responses function calling.")
+        return next(self.responses)
+
+    def pubmed(self, endpoint, **params):
+        if endpoint == "esearch.fcgi":
+            ids = self.data["retrieval"][params["term"]]["pubmed"]
+            return json.dumps({"esearchresult":{"count": str(len(ids)), "idlist": ids}})
+        if endpoint != "efetch.fcgi":
+            raise AssertionError("Unexpected PubMed endpoint")
+        records = []
+        for pmid in params["id"].split(","):
+            title = escape(self.data["display_titles"][pmid])
+            records.append(f"<PubmedArticle><MedlineCitation><PMID>{pmid}</PMID><Article><ArticleTitle>{title}</ArticleTitle>"
+                           "</Article></MedlineCitation></PubmedArticle>")
+        return ("<PubmedArticleSet>" + "".join(records) + "</PubmedArticleSet>").encode()
+
+    def europe(self, url):
+        parts = urlsplit(url)
+        assert parts.hostname == "www.ebi.ac.uk" and parts.path.endswith("/search")
+        ids = self.data["retrieval"][parse_qs(parts.query)["query"][0]]["europe_pmc"]
+        return json.dumps({"hitCount":len(ids), "resultList":{"result":[{"source":"MED","id":pmid,"title":self.data["display_titles"][pmid]}
+                                                   for pmid in ids]}}).encode()
+
+
+def run_cases(*, live=False, budget=2.0):
+    if live and os.environ.get("CI", "").lower() not in ("", "false", "0"):
+        raise ValueError("CI requires recorded responses.")
+    cases = json.loads((ROOT / "evals/agents/search-strategist.json").read_text())
+    results = []
+    for case in cases:
+        with ExitStack() as stack:
+            if budget <= 0:
+                raise ValueError("The shared evaluation budget was exhausted.")
+            store = Store(stack.enter_context(tempfile.TemporaryDirectory()))
+            project = lifecycle.create(store, case["question"], case["study_type"])
+            fields = {**dict.fromkeys(lifecycle.FIELDS, ""), "outcomes":case["question"]}
+            lifecycle.confirm(store, project["id"], {"fields":fields, "query":case["question"]})
+            send = None
+            if not live:
+                fake = LiteratureReplay(case["case"].removeprefix("search-"))
+                send = fake.model
+                stack.enter_context(patch.dict(os.environ, {"EVOLAB_AI_PROVIDER":"openai",
+                    "EVOLAB_AI_CALLS_PER_MINUTE_PER_USER":"100"}, clear=True))
+                stack.enter_context(patch.object(pubmed_review, "_get", fake.pubmed))
+                stack.enter_context(patch.object(literature_http, "read", fake.europe))
+            agent = search_strategy.make_spec()
+            stack.enter_context(ai_gateway.scope(store.root, project["id"], "fixture-evaluator",
+                                                purposes={evo.PURPOSE}, literature_search=True))
+            run = runtime.run_agent(replace(agent, max_usd=min(agent.max_usd, budget)),
+                "Find and assess the literature on the confirmed question.", {"page":"know"},
+                project=project["id"], user="fixture-evaluator", store=store, transport=send)
+            output = run["output"]
+            ledger = next((r["value"] for r in run["receipts"] if output and
+                           r["tool"] == "search_yield" and r["id"] in output["receipts"]), {})
+            hits = set(case["core_pmids"]) & set(ledger.get("pmids", []))
+            recall = len(hits) / len(case["core_pmids"])
+            results.append({"case":case["case"], "passed": run["status"] == "done" and recall >= .8,
+                            "run":run, "metrics":{"core":len(case["core_pmids"]), "found":len(hits), "recall":recall}})
+            budget -= run["tree_cost_usd"]
+    return results
+
+
+if __name__ == "__main__":
+    rows = run_cases()
+    for row in rows:
+        print(row["case"], row["passed"], row["metrics"])
+    sys.exit(not all(row["passed"] for row in rows))

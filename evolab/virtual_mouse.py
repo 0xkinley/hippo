@@ -228,7 +228,10 @@ def _from_finding(row, finding):
               "cohort_id": row["pmid"],
               "pubmed_url": f"https://pubmed.ncbi.nlm.nih.gov/{row['pmid']}/", "record_type": "direction_only",
               "scale": _scale(endpoint), "effect": None, "variance": None, "unit": ""}
-    if evidence.bundled_endpoint(endpoint) or not passage or finding.get("species") != "mouse":
+    # A single AI reading can describe reported direction, but cannot establish
+    # the quantitative inputs for a forecast or a forecast-based power estimate.
+    if (row.get("status") != "checked" or not evidence.usable(row) or evidence.bundled_endpoint(endpoint)
+            or not passage or finding.get("species") != "mouse"):
         return result
     # Unlabelled “±” or a total study n must never turn into independent group SDs and counts.
     arm = r"(" + NUM + r")\s*(%|[a-zA-Zµ/]+)\s*\(SD\s+(" + NUM + r")\s*,\s*n\s*=\s*(\d+)\)"
@@ -293,6 +296,10 @@ def records(folder, rows, *, include_calibration=True):
             result["measurement_sources"].append(item)
             if item["effect"] is not None:
                 result["quantitative"].append(item)
+    from .agents.extraction import mouse_records
+    verified = mouse_records(folder, papers)
+    result["quantitative"].extend(verified)
+    result["measurement_sources"].extend(verified)
     calibration = folder.parent.parent / "virtual-mouse" / "calibration.json"
     if include_calibration and calibration.is_file():
         result["quantitative"].extend(check["measurement"] for check in read_json(calibration).values()
@@ -400,7 +407,7 @@ def _source_trace(records):
     fields = ("pmid", "locator", "by", "digest", "revision", "effect", "variance", "day", "dose_mg_kg", "cohort_id", "strain", "sex")
     reported = ("record_type", "endpoint", "scale", "unit", "species", "exposure", "coexposure", "comparator",
                 "dose_status", "control_mean", "control_sd", "control_n", "treated_mean", "treated_sd", "treated_n",
-                "value", "se", "n")
+                "value", "se", "n", "verification_status", "extractor_run", "verifier_run", "citations")
     return [{**{k: r.get(k) for k in fields}, **{k: r[k] for k in reported if k in r}} for r in records]
 
 

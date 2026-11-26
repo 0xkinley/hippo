@@ -481,6 +481,9 @@ def serve(store, port, *, hosting_options=None):
                     elif not payload and len(action) == 2 and action[1] == "retry":
                         result = evo.retry(self.store, project, account, action[0])
                         status = HTTPStatus.ACCEPTED
+                    elif not payload and len(action) == 2 and action[1] == "screen-search":
+                        from .agents import search_strategy
+                        result = search_strategy.apply(self.store, project["id"], action[0])
                     elif not payload and len(action) == 3 and action[0] == "proposals" and action[2] in ("apply", "dismiss"):
                         result = evo.proposals.decide(self.store, project["id"], action[1], action[2])
                     else:
@@ -712,8 +715,16 @@ def serve(store, port, *, hosting_options=None):
                                     result = opportunity_plan.set_step(know_folder, plans, payload)
                     elif action == ["findings"]:
                         from . import known_findings
+                        from .agents import appraisal, extraction
 
                         result = known_findings.summary(folder, rows, project, len(included))
+                        if accepted:
+                            quality = appraisal.summary(self.store, project, accepted)
+                            measurements = extraction.review(self.store, project)
+                            if quality.get("attempted") or quality["assessed"]:
+                                result["appraisal"] = quality
+                            if measurements["cards"] or measurements["verified"]:
+                                result["measurement_review"] = measurements
                     else:
                         result = [{**row, "screening_exception": exceptions[row["pmid"]]}
                                   if row["pmid"] in exceptions else row for row in rows]
@@ -1013,12 +1024,12 @@ def serve(store, port, *, hosting_options=None):
                             legacy_parent = True
                     purposes = _AI_ACTIONS.get(route, ()) if method == "POST" else ()
                     if method == "POST" and re.fullmatch(r"/api/research-projects/\{id\}/agents/[0-9a-f]{16}/retry", route):
-                        purposes = ("Run research agent",)
+                        purposes = _AI_ACTIONS["/api/research-projects/{id}/agents/start"]
                     with ai_gateway.scope(self.store.root, project_id=project_id,
                                           user=request_context.account, hosting_root=host.base_store.root,
                                           user_action=bool(purposes), purposes=purposes, project_kind=project_kind,
                                           workspace_canaries=legacy_parent or "Run research agent" in purposes,
-                                          literature_search=(method, route) in _LITERATURE_SEARCH_ACTIONS):
+                                          literature_search="Run research agent" in purposes or (method, route) in _LITERATURE_SEARCH_ACTIONS):
                         self.dispatch(method)
             except hosting.RequestError as error:
                 self.json_response({"error": error.message}, error.status)

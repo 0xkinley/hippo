@@ -15,7 +15,8 @@ function privacyView(state, project) {
       "Projects, drafts, and feedback are stored on the server in your own workspace." :
       "Projects, drafts, and feedback are stored in the EvoLab workspace on this computer.") + '</p>' +
     '<p>Clinical records and the exact estimates for protected counts stay in the open browser tab. Saving sends only a disclosure-controlled result package. Keep your own file to re-run the analysis.</p>' +
-    '<p>When you request AI help, Evo can share relevant research text, public sources and eligible summary results. ' +
+    '<p>Literature reviews send search terms to PubMed, Europe PMC and ClinicalTrials.gov. ' +
+    'When you request AI help, Evo can share relevant research text, public sources and eligible summary results. ' +
     'Lab and patient rows are excluded. Open “What Evo shared with AI” in a project to review its requests.</p>' +
     usage + '<p><a href="/privacy">Privacy notice</a> · <a href="/terms">Pilot terms</a> · <a href="#data-flow' +
     (project ? "/" + encodeURIComponent(project.id) : "") + '">Where your data goes</a></p>');

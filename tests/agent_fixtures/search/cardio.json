@@ -1,0 +1,140 @@
+{
+  "responses": [
+    {
+      "status": "completed",
+      "model": "gpt-4.1-mini",
+      "output": [
+        {
+          "type": "function_call",
+          "call_id": "call_search_1",
+          "name": "get_project",
+          "arguments": "{\"section\": \"overview\", \"step_note\": \"Inspect the confirmed research question.\"}"
+        }
+      ],
+      "usage": {
+        "input_tokens": 730,
+        "output_tokens": 80
+      }
+    },
+    {
+      "status": "completed",
+      "model": "gpt-4.1-mini",
+      "output": [
+        {
+          "type": "function_call",
+          "call_id": "call_search_2",
+          "name": "search_variant",
+          "arguments": "{\"pubmed_query\": \"doxorubicin AND stress AND mice\", \"europe_pmc_query\": \"doxorubicin AND stress AND mice\", \"filters\": [], \"method\": \"confirmed concepts\", \"step_note\": \"Search the confirmed concepts.\"}"
+        }
+      ],
+      "usage": {
+        "input_tokens": 730,
+        "output_tokens": 80
+      }
+    },
+    {
+      "status": "completed",
+      "model": "gpt-4.1-mini",
+      "output": [
+        {
+          "type": "function_call",
+          "call_id": "call_search_3",
+          "name": "search_variant",
+          "arguments": "{\"pubmed_query\": \"adriamycin AND stress AND heart\", \"europe_pmc_query\": \"adriamycin AND stress AND heart\", \"filters\": [], \"method\": \"synonyms\", \"step_note\": \"Try alternate names for the exposure.\"}"
+        }
+      ],
+      "usage": {
+        "input_tokens": 730,
+        "output_tokens": 80
+      }
+    },
+    {
+      "status": "completed",
+      "model": "gpt-4.1-mini",
+      "output": [
+        {
+          "type": "function_call",
+          "call_id": "call_search_4",
+          "name": "search_variant",
+          "arguments": "{\"pubmed_query\": \"anthracycline AND cardiac AND stress\", \"europe_pmc_query\": \"anthracycline AND cardiac AND stress\", \"filters\": [], \"method\": \"broader terms\", \"step_note\": \"Widen the terms to test for additional citations.\"}"
+        }
+      ],
+      "usage": {
+        "input_tokens": 730,
+        "output_tokens": 80
+      }
+    },
+    {
+      "status": "completed",
+      "model": "gpt-4.1-mini",
+      "output": [
+        {
+          "type": "function_call",
+          "call_id": "call_search_5",
+          "name": "search_yield",
+          "arguments": "{\"step_note\": \"Measure overlap and catalogue the retrieved candidates.\"}"
+        }
+      ],
+      "usage": {
+        "input_tokens": 730,
+        "output_tokens": 80
+      }
+    },
+    {
+      "status": "completed",
+      "model": "gpt-4.1-mini",
+      "output": [
+        {
+          "type": "message",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "{\"headline\": \"Review the retrieved literature candidates.\", \"adequacy\": \"limited\", \"reason\": \"The small candidate set needs eligibility screening.\", \"saturation_note\": \"The broader search repeated previously retrieved citations.\", \"receipts\": [\"r5\"]}"
+            }
+          ]
+        }
+      ],
+      "usage": {
+        "input_tokens": 850,
+        "output_tokens": 60
+      }
+    }
+  ],
+  "retrieval": {
+    "doxorubicin AND stress AND mice": {
+      "pubmed": [
+        "42977987"
+      ],
+      "europe_pmc": [
+        "42977987"
+      ]
+    },
+    "adriamycin AND stress AND heart": {
+      "pubmed": [
+        "42977987",
+        "41542045"
+      ],
+      "europe_pmc": [
+        "42977987",
+        "41542045",
+        "35942624"
+      ]
+    },
+    "anthracycline AND cardiac AND stress": {
+      "pubmed": [
+        "42977987",
+        "41542045"
+      ],
+      "europe_pmc": [
+        "42977987",
+        "41542045",
+        "35942624"
+      ]
+    }
+  },
+  "display_titles": {
+    "42977987": "Social stress and doxorubicin in mice, published study",
+    "41542045": "Social stress and doxorubicin in mice, preprint",
+    "35942624": "Murine study of stress and doxorubicin"
+  }
+}

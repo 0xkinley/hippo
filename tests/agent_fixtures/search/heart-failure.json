@@ -1,0 +1,135 @@
+{
+  "responses": [
+    {
+      "status": "completed",
+      "model": "gpt-4.1-mini",
+      "output": [
+        {
+          "type": "function_call",
+          "call_id": "call_search_1",
+          "name": "get_project",
+          "arguments": "{\"section\": \"overview\", \"step_note\": \"Inspect the confirmed research question.\"}"
+        }
+      ],
+      "usage": {
+        "input_tokens": 730,
+        "output_tokens": 80
+      }
+    },
+    {
+      "status": "completed",
+      "model": "gpt-4.1-mini",
+      "output": [
+        {
+          "type": "function_call",
+          "call_id": "call_search_2",
+          "name": "search_variant",
+          "arguments": "{\"pubmed_query\": \"SGLT2 inhibitor AND reduced ejection fraction\", \"europe_pmc_query\": \"SGLT2 inhibitor AND reduced ejection fraction\", \"filters\": [], \"method\": \"confirmed concepts\", \"step_note\": \"Search the confirmed concepts.\"}"
+        }
+      ],
+      "usage": {
+        "input_tokens": 730,
+        "output_tokens": 80
+      }
+    },
+    {
+      "status": "completed",
+      "model": "gpt-4.1-mini",
+      "output": [
+        {
+          "type": "function_call",
+          "call_id": "call_search_3",
+          "name": "search_variant",
+          "arguments": "{\"pubmed_query\": \"dapagliflozin OR empagliflozin AND heart failure\", \"europe_pmc_query\": \"dapagliflozin OR empagliflozin AND heart failure\", \"filters\": [], \"method\": \"synonyms\", \"step_note\": \"Try alternate names for the exposure.\"}"
+        }
+      ],
+      "usage": {
+        "input_tokens": 730,
+        "output_tokens": 80
+      }
+    },
+    {
+      "status": "completed",
+      "model": "gpt-4.1-mini",
+      "output": [
+        {
+          "type": "function_call",
+          "call_id": "call_search_4",
+          "name": "search_variant",
+          "arguments": "{\"pubmed_query\": \"heart failure AND glucose transporter inhibitor\", \"europe_pmc_query\": \"heart failure AND glucose transporter inhibitor\", \"filters\": [], \"method\": \"broader terms\", \"step_note\": \"Widen the terms to test for additional citations.\"}"
+        }
+      ],
+      "usage": {
+        "input_tokens": 730,
+        "output_tokens": 80
+      }
+    },
+    {
+      "status": "completed",
+      "model": "gpt-4.1-mini",
+      "output": [
+        {
+          "type": "function_call",
+          "call_id": "call_search_5",
+          "name": "search_yield",
+          "arguments": "{\"step_note\": \"Measure overlap and catalogue the retrieved candidates.\"}"
+        }
+      ],
+      "usage": {
+        "input_tokens": 730,
+        "output_tokens": 80
+      }
+    },
+    {
+      "status": "completed",
+      "model": "gpt-4.1-mini",
+      "output": [
+        {
+          "type": "message",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "{\"headline\": \"Review the retrieved literature candidates.\", \"adequacy\": \"limited\", \"reason\": \"The small candidate set needs eligibility screening.\", \"saturation_note\": \"The broader search repeated previously retrieved citations.\", \"receipts\": [\"r5\"]}"
+            }
+          ]
+        }
+      ],
+      "usage": {
+        "input_tokens": 850,
+        "output_tokens": 60
+      }
+    }
+  ],
+  "retrieval": {
+    "SGLT2 inhibitor AND reduced ejection fraction": {
+      "pubmed": [
+        "31535829"
+      ],
+      "europe_pmc": [
+        "31535829"
+      ]
+    },
+    "dapagliflozin OR empagliflozin AND heart failure": {
+      "pubmed": [
+        "31535829"
+      ],
+      "europe_pmc": [
+        "31535829",
+        "32865377"
+      ]
+    },
+    "heart failure AND glucose transporter inhibitor": {
+      "pubmed": [
+        "31535829"
+      ],
+      "europe_pmc": [
+        "31535829",
+        "32865377"
+      ]
+    }
+  },
+  "display_titles": {
+    "31535829": "Dapagliflozin in Patients with Heart Failure and Reduced Ejection Fraction",
+    "32865377": "Cardiovascular and Renal Outcomes with Empagliflozin in Heart Failure"
+  }
+}

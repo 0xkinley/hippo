@@ -327,6 +327,7 @@ const knowSteps = {
 
 function paperReference(paper) {
   const id = String(paper.pmid || "");
+  if (/^(?:[A-Z]{2,8}:|(?:PPR|PMC)\d+$)/.test(id)) return paperLink(id, paper.title || id, paper.source);
   return /^[0-9]+$/.test(id) ? '<a href="https://pubmed.ncbi.nlm.nih.gov/' + id +
     '/" target="_blank" rel="noopener noreferrer">' + escapeHTML(paper.title || "PubMed record") +
     ' <span class="lc-pmid">PMID ' + id + '</span></a>' : escapeHTML(paper.title);
@@ -492,7 +493,8 @@ function screeningView(review, job, archived = false) {
       (remaining === 0 && review.counts.pending ? '<button class="secondary" data-lc="start-extraction">Retry AI screening</button>' : '');
   }
   return lcPanel("Which papers counted?", '<p class="lc-source-text">' + escapeHTML(review.query) + '</p><p>' +
-    escapeHTML(review.criteria) + '</p>' + (review.searched_at ? '<p>' + review.total + ' PubMed records · ' +
+    escapeHTML(review.criteria) + '</p>' + (review.agreement ? screeningAgreement(review.agreement) : '') +
+    (review.searched_at ? '<p>' + review.total + ' literature records · ' +
     review.counts.included + ' included · ' + review.counts.excluded + ' excluded · ' +
     review.counts.uncertain + ' need full text · ' + review.counts.pending + ' pending</p>' +
     '<p id="lc-screen-feedback" role="status" tabindex="-1"></p>' + next +
@@ -979,6 +981,8 @@ function reviewFindings(map, rows, partial, summary = {}) {
     '<div><dt>' + (count === 1 ? singular : plural) + '</dt><dd>' + count + '</dd></div>').join("");
   const cautions = map.reviewer || [];
   const finding = summary.finding, comparator = summary.comparison;
+  const assessedSource = summary.appraisal?.studies.find(paper => paper.pmid === finding?.pmid);
+  const limitation = assessedSource?.judgements.find(judgement => judgement.risk === assessedSource.risk);
   const agreement = map.established?.[0], dispute = map.disagree?.[0];
   let comparisonScope = partial ? '<p>Screening and extraction are still in progress.</p>' : '<p>This review found no pair of papers with opposing results for the same comparison.</p>';
   if (dispute) comparisonScope = '<p>Papers disagree about ' + escapeHTML(dispute.endpoint) + ' under comparable conditions.</p>';
@@ -991,11 +995,44 @@ function reviewFindings(map, rows, partial, summary = {}) {
   return '<section aria-labelledby="lc-findings-heading" class="lc-review-findings"><h2 id="lc-findings-heading" tabindex="-1">Review findings</h2>' +
     (partial ? '<p class="lc-partial-map">Partial results from the search so far.</p>' : '') +
     (finding ? '<p>' + escapeHTML(findingComparison(finding)) + '</p><small>' +
-      escapeHTML(finding.by || "unverified") + '</small>' : '') + comparisonScope + receipts +
+      escapeHTML(finding.by || "unverified") + '</small>' : '') +
+    (assessedSource ? '<p>This finding comes from a study assessed at ' + escapeHTML(assessedSource.risk) +
+      ' risk of bias' + (limitation ? ' (' + escapeHTML(limitation.domain) + ')' : '') + '.</p>' : '') +
+    comparisonScope + receipts +
+    evidenceAppraisal(summary.appraisal) + evidenceMeasurements(summary.measurement_review) +
     '<dl class="lc-review-counts lc-technical">' + counts + '</dl>' +
     (cautions.length ? '<details class="lc-review-cautions"><summary>Review limitations (' + cautions.length + ')</summary>' +
       listed(cautions, finding => '<span class="lc-tag">' + escapeHTML(label(finding.severity)) + '</span> ' + escapeHTML(finding.message)) +
       '</details>' : '') + '</section>';
+}
+
+function evidenceAppraisal(appraisal) {
+  if (!appraisal?.attempted && !appraisal?.assessed) return "";
+  const studies = appraisal.studies.map(paper => '<li>' + paperReference(paper) + ' · ' +
+    escapeHTML(paper.framework) + ' · ' + escapeHTML(paper.risk) + ' risk<ul>' +
+    paper.judgements.map(j => '<li>' + escapeHTML(j.domain) + ' · ' + escapeHTML(j.risk) + '. ' +
+      escapeHTML(j.reason) + '<blockquote>' + escapeHTML(j.quote) + '</blockquote><small>' +
+      escapeHTML(j.location) + '</small></li>').join('') + '</ul></li>').join('');
+  const coverage = appraisal.assessed ? appraisal.high + ' of ' + appraisal.assessed + ' assessed studies have high risk of bias. ' +
+    (appraisal.included - appraisal.assessed) + ' included studies await assessment.' :
+    'None of the included studies has a source-linked appraisal yet.';
+  return '<section><h3>Risk of bias</h3><p>AI agent · check before relying</p><p>' + coverage + '</p>' +
+    (studies ? '<details><summary>Read domain judgements and quotes</summary><ul>' + studies + '</ul></details>' : '') + '</section>';
+}
+
+function evidenceMeasurements(review) {
+  const cards = review?.cards || [], verified = review?.verified || [];
+  if (!cards.length && !verified.length) return "";
+  const reading = (name, item) => item && '<p><strong>' + escapeHTML(name) + '</strong> · ' +
+    escapeHTML(item.value || "Unreported") + '</p><blockquote>' + escapeHTML(item.quote || "") +
+    '</blockquote><small>' + escapeHTML(item.label || item.location || "") + '</small>';
+  return '<section><h3>Source measurements</h3><p>AI agent · check before relying</p>' +
+    verified.map(item => '<details><summary>' + escapeHTML(item.outcome) + ' · Independently verified</summary>' +
+      paperReference(item) + Object.entries(item.citations).map(([field, citation]) =>
+        reading(field.replaceAll("_", " "), citation)).join('') + '</details>').join('') +
+    cards.map(card => '<details><summary>' + escapeHTML([card.outcome, card.field, card.status].filter(Boolean).join(" · ")) +
+      '</summary>' + (card.pmid ? paperReference(card) : '') + '<p>' + escapeHTML(card.reason || "") + '</p>' +
+      (reading("Extractor", card.extractor) || '') + (reading("Verifier", card.verifier) || '') + '</details>').join('') + '</section>';
 }
 
 function fullTextSources(project, matrix) {

@@ -23,9 +23,12 @@ def _download(nct):
         raise ValueError("Could not read the ClinicalTrials.gov record. Please try again.") from error
 
 
-def _search(terms):
-    query = urlencode({"query.term": terms, "aggFilters": "results:with", "pageSize": 8,
-                       "fields": "NCTId,BriefTitle,OverallStatus,Phase,EnrollmentCount,Condition,InterventionName"})
+def _search(terms, *, posted_only=True):
+    params = {"query.term": terms, "pageSize": 8,
+              "fields": "NCTId,BriefTitle,OverallStatus,Phase,EnrollmentCount,Condition,InterventionName"}
+    if posted_only:
+        params["aggFilters"] = "results:with"
+    query = urlencode(params)
     try:
         return json.loads(literature_http.read(f"{API}?{query}", timeout=20))
     except (OSError, ValueError) as error:

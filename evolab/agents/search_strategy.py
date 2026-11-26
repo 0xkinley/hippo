@@ -1,0 +1,204 @@
+"""A bounded cross-database search and the investigator's handoff to Know screening."""
+
+import hashlib
+import json
+import re
+
+from .. import lifecycle, pubmed_review
+from ..storage import file_lock, read_json, write_json
+from . import contracts as t, literature
+
+
+METHODS = ("confirmed concepts", "synonyms", "MeSH terms", "alternative exposure", "population filter",
+           "broader population", "broader exposure", "broader outcome", "broader terms")
+WIDENING = frozenset(METHODS[-4:])
+
+
+def _confirmed(project):
+    if not project.get("confirmed_at") or not project.get("review_id"):
+        raise ValueError("Confirm the question and search terms in Ask before starting this search.")
+
+
+def _records(result):
+    for p in result["pubmed"]:
+        yield p["pmid"], p
+    for p in result["europe_pmc"]:
+        source, ref = p["source"], p["reference"]
+        if source == "MED" and re.fullmatch(r"PMID [1-9][0-9]{0,8}", ref):
+            yield ref[5:], p
+        elif re.fullmatch(r"[A-Z]{2,8}", source):
+            native = ref.removeprefix(source + ":")
+            if re.fullmatch(r"[A-Za-z0-9._-]{1,40}", native):
+                yield source + ":" + native, p
+
+
+def _variants(evidence):
+    return [r["value"] for r in evidence.values() if r["tool"] == "search_variant"]
+
+
+def search_variant(ctx, args):
+    _confirmed(ctx.project)
+    previous = _variants(ctx.evidence or {})
+    if len(previous) >= 6:
+        raise ValueError("The search has reached six variants.")
+    query = (args["pubmed_query"], args["europe_pmc_query"])
+    if any(query == (v["pubmed_query"], v["europe_pmc_query"]) for v in previous):
+        raise ValueError("Choose a different search variant.")
+    pubmed = literature.pubmed_search(ctx, {"query": query[0], "filters": args["filters"], "max": 20}, with_totals=True)
+    europe = literature.europepmc_search(ctx, {"query": query[1], "include_preprints": True}, with_totals=True)
+    return {**args, "pubmed": pubmed["papers"], "europe_pmc": europe["papers"],
+            "pubmed_hits": pubmed["total"], "europe_pmc_hits": europe["total"],
+            "pubmed_returned": len(pubmed["papers"]), "europe_pmc_returned": len(europe["papers"])}
+
+
+def search_yield(ctx, args):
+    variants = _variants(ctx.evidence or {})
+    _confirmed(ctx.project)
+    if not 3 <= len(variants) <= 6:
+        raise ValueError("Run three to six variants against this confirmed question first.")
+    pairs = [(v["pubmed_query"].strip().casefold(), v["europe_pmc_query"].strip().casefold()) for v in variants]
+    if len(set(pairs)) != len(pairs):
+        raise ValueError("Search variants must be distinct.")
+    # MED and PubMed share PMIDs. Europe PMC associates some MED citations with a
+    # PMC record explicitly; matching a title alone could conflate distinct papers.
+    aliases = {p["pmcid"]: p["reference"][5:] for v in variants for p in v["europe_pmc"]
+               if p["source"] == "MED" and p.get("pmcid") and re.fullmatch(r"PMID [1-9][0-9]{0,8}", p["reference"])}
+    seen, queries, other = set(), [], []
+    for v in variants:
+        found = {}
+        for identifier, paper in _records(v):
+            if identifier.startswith("PMC:"):
+                identifier = aliases.get(identifier[4:], identifier)
+            found[identifier] = paper
+        fresh = found.keys() - seen
+        external = [{"source": ref.split(":", 1)[0], "reference": ref.split(":", 1)[1]}
+                    for ref in sorted(fresh) if ":" in ref]
+        if external:
+            other.append(external)
+        queries.append({k: v[k] for k in ("pubmed_query", "europe_pmc_query", "method", "filters", "pubmed_hits", "europe_pmc_hits", "pubmed_returned", "europe_pmc_returned")}
+                       | {"unique_returned": len(found), "new_records": len(fresh), "overlap": len(found) - len(fresh)})
+        seen.update(found)
+    if len(seen) < 10 and not any(v["method"] in WIDENING for v in variants[1:]):
+        raise ValueError("The retrieved set remains small. Widen deliberately before rating adequacy.")
+    last = queries[-1]
+    saturated = last["unique_returned"] > 0 and last["overlap"] > last["new_records"]
+    if not saturated and len(variants) != 6:
+        raise ValueError("The search has not saturated. Try another variant before finishing.")
+    return {"queries": queries, "unique": len(seen),
+            "pmids": sorted(ref for ref in seen if ref.isdecimal()), "other_sources": other,
+            "saturated": saturated, "capped_retrieval": any(v[src + "_hits"] is None or v[src + "_hits"] > v[src + "_returned"]
+                                                          for v in variants for src in ("pubmed", "europe_pmc"))}
+
+
+def tool_definitions():
+    criteria = {"pubmed_query": t.QUERY, "europe_pmc_query": t.QUERY, "filters": t.array(t.choice(*literature.FILTERS), 3),
+                "method": t.choice(*METHODS)}
+    base = {k: criteria[k] for k in ("pubmed_query", "europe_pmc_query", "method")}
+    count = {"type": "integer", "minimum": 0, "maximum": 180}
+    sources = t.obj({"source": t.text(8, 2), "reference": t.text(40, 1)})
+    totals = dict.fromkeys(("pubmed_hits", "europe_pmc_hits"), {"type": ["integer", "null"], "minimum": 0})
+    variant = t.obj({**criteria, **totals, "pubmed_returned": count, "europe_pmc_returned": count,
+                     "pubmed": t.array(t.obj({"pmid": t.PMID, "title": t.text(2000), "year": t.text(4), "journal": t.text()})),
+                     "europe_pmc": t.array(t.obj({"source": t.text(), "reference": t.text(), "pmcid": t.text(12),
+                                                  "title": t.text(2000), "preprint": {"type":"boolean"}}), 10)})
+    query_result = t.obj({**base, **totals, "filters": criteria["filters"], **dict.fromkeys(("pubmed_returned", "europe_pmc_returned", "unique_returned", "new_records", "overlap"), count)})
+    summary = t.obj({"queries": t.array(query_result, 6, 3), "unique": count,
+                     "pmids": t.array(t.PMID, 180), "other_sources": t.array(t.array(sources, 10), 6),
+                     "saturated": {"type":"boolean"}, "capped_retrieval": {"type":"boolean"}})
+    return (t._tool("search_variant", "Search one distinct variant in PubMed and Europe PMC including preprints. "
+                    "Select database-appropriate queries, PubMed filters and a reason for changing the terms.",
+                    criteria, variant, search_variant, t.PUBLIC, 4),
+            t._tool("search_yield", "Deduplicate actual variant results and calculate returned hits, overlap and saturation.",
+                    {}, summary, search_yield, t.PUBLIC, .05))
+
+
+def validate_final(output, receipts):
+    yield_record = receipts.get(output["receipts"][0], {})
+    if yield_record.get("tool") != "search_yield":
+        raise ValueError("Cite the search yield containing the queries and de-duplicated results.")
+    report = yield_record["value"]
+    variants = _variants(receipts)
+    if len(report["queries"]) != len(variants):
+        raise ValueError("Recalculate the search yield after adding variants.")
+    if output["adequacy"] == "adequate" and (report["unique"] < 10 or not report["saturated"] or report["capped_retrieval"]):
+        raise ValueError("Describe the limitations of a small, truncated or unsaturated search.")
+
+
+def make_spec():
+    from .runtime import AgentSpec
+    return AgentSpec(name="search_strategist", version="1", model_tier="fast", max_parallel=1,
+        tools=("get_project", "search_variant", "search_yield"),
+        instructions=("Find relevant literature for the confirmed question. Inspect the project question and Ask fields. "
+            "Build three to six distinct variants using synonyms, MeSH, alternate exposure names and the appropriate "
+            "population filter. Call search_variant sequentially; use the preceding returns to decide the next query. "
+            "If the relevant set looks sparse, deliberately widen remaining variants, choose the matching broader method "
+            "and explain what changed in step_note. Stop once later queries mostly repeat records; otherwise try six. "
+            "Call search_yield to get the de-duplicated record set and per-variant hit counts. Rate adequacy and explain "
+            "scope, retrieved limits, remaining gaps and saturation. Titles are candidates for human-approved screening. "
+            "Cite only the final yield receipt. Use source-backed numbers only."),
+        output_schema=t.obj({"headline":t.text(350, 1), "adequacy":t.choice("adequate", "limited", "inadequate"),
+                             "reason":t.text(500, 1), "saturation_note":t.text(350, 1), "receipts":t.array(t.text(12,2),1,1)}),
+        validate_output=validate_final)
+
+
+def _external_record(identifier, item):
+    source, ref = identifier.split(":", 1)
+    record = {"pmid": identifier, "source": source, "reference": ref, "title": item["title"],
+              "author": "", "journal": "Europe PMC", "date": "", "abstract": [],
+              "types": ["Preprint"] if item.get("preprint") else [], "indexing": [], "notices": []}
+    record["digest"] = hashlib.sha256(json.dumps(record, sort_keys=True).encode()).hexdigest()
+    return record
+
+
+def apply(store, project_id, run_id):
+    """Human-reviewed candidate import. Never set an inclusion, refetch a query or start a paid job."""
+    from . import runtime
+    folder = lifecycle.project_dir(store, project_id)
+    run = runtime.load_run(store, project_id, run_id)
+    if run["status"] != "done" or run["name"] != "search_strategist":
+        raise ValueError("Choose a completed search strategy from this project.")
+    receipts = {r["id"]: r for r in run["receipts"]}
+    validate_final(run["output"], receipts)
+    summary = receipts[run["output"]["receipts"][0]]["value"]
+    with file_lock(folder / "project.lock", blocking=True):
+        project = lifecycle.load(store, project_id)
+        if not run.get("review_id") or project.get("review_id") != run["review_id"]:
+            raise ValueError("The confirmed search changed. Review a new search strategy.")
+        review = store.root / "review-plans" / project["review_id"]
+        try:
+            with file_lock(lifecycle.evidence_dir(store, project) / "know-worker.lock"), file_lock(review / "pubmed.lock", blocking=True):
+                path = review / "approved-searches.json"
+                approved = read_json(path) if path.is_file() else {"runs": [], "records": []}
+                snapshot_path = review / "pubmed.json"
+                snapshot = read_json(snapshot_path) if snapshot_path.is_file() else {}
+                existing = {r["pmid"]: r for r in snapshot.get("records", [])}
+                saved = {r["pmid"] for r in approved["records"]}
+                added = 0
+                if run_id not in approved["runs"]:
+                    candidates = set(summary["pmids"])
+                    approved["records"].extend(existing[i] for i in sorted(candidates & existing.keys() - saved))
+                    ids = sorted(candidates - existing.keys() - saved)
+                    added = len(ids)
+                    for start in range(0, len(ids), 100):
+                        batch = ids[start:start + 100]
+                        records = pubmed_review.parse_records(pubmed_review._get("efetch.fcgi", id=",".join(batch), retmode="xml"))
+                        if set(records) != set(batch):
+                            raise ValueError("PubMed did not return every selected citation. Retry the import.")
+                        approved["records"].extend(records[i] for i in batch)
+                    external = {key: p for v in _variants(receipts) for key, p in _records(v) if ":" in key}
+                    for group in summary["other_sources"]:
+                        for p in group:
+                            key = p["source"] + ":" + p["reference"]
+                            if key not in saved:
+                                approved["records"].append(existing.get(key) or _external_record(key, external[key]))
+                                added += key not in existing
+                    approved["runs"].append(run_id)
+                    write_json(path, approved)
+                # Reconcile even after a retry interrupted between the two file writes.
+                if snapshot:
+                    pubmed_review.merge_approved(review, snapshot)
+                    write_json(snapshot_path, snapshot)
+                return {"added": added, "review_id": project["review_id"],
+                        "status": "applied", "candidate_count": summary["unique"]}
+        except BlockingIOError as error:
+            raise ValueError("Pause Know before adding candidates to its screening queue.") from error

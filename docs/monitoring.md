@@ -2,7 +2,7 @@
 
 ## Check the public health endpoint
 
-`GET /healthz` returns HTTP 200 with the running release version, for example `{"status": "ok", "version": "pilot-7.1"}`. It checks that the application can serve requests through the tunnel. It reads no workspace, creates no account and uses no AI or external service. The origin still validates the Host header.
+`GET /healthz` returns HTTP 200 with the running release version, for example `{"status": "ok", "version": "pilot-7.2"}`. It checks that the application can serve requests through the tunnel. It reads no workspace, creates no account and uses no AI or external service. The origin still validates the Host header.
 
 1. Keep the signed-in Access application on the pilot hostname. Add a separate self-hosted Access application for the same hostname with the specific path `/healthz`. Give that path a **Bypass → Everyone** policy. Leave the hostname-wide application on its pilot-email allowlist. [Cloudflare public endpoint configuration](https://developers.cloudflare.com/cloudflare-one/access-controls/policies/common-policies/) · [Path precedence](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/app-paths/)
 2. In a signed-out browser, verify that the health URL returns JSON and that the home page and `/api/privacy` require sign-in.

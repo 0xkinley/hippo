@@ -1,0 +1,2621 @@
+{
+  "description": "Two separately replayed specialist response tracks for normalized researcher-transcription fixtures. Each tuple is verbatim value, location and quote. No provider responses were collected live.",
+  "visits": [
+    {
+      "case": "ef-visit-1",
+      "pmid": "23516478",
+      "extractor": {
+        "design": [
+          "Parallel groups",
+          "p1c0",
+          "Parallel groups of mice"
+        ],
+        "species": [
+          "mice",
+          "p1c0",
+          "Parallel groups of mice"
+        ],
+        "endpoint": [
+          "LVEF",
+          "p1c1",
+          "LVEF"
+        ],
+        "dose": [
+          "10",
+          "p1c4",
+          "10 mg/kg"
+        ],
+        "dose_unit": [
+          "mg/kg",
+          "p1c4",
+          "10 mg/kg"
+        ],
+        "control_group": [
+          "control",
+          "p1c5",
+          "control"
+        ],
+        "control_mean": [
+          "71",
+          "p1c6",
+          "71"
+        ],
+        "control_spread": [
+          "2",
+          "p1c7",
+          "2 SEM"
+        ],
+        "control_spread_type": [
+          "SEM",
+          "p1c7",
+          "2 SEM"
+        ],
+        "control_n": [
+          "10",
+          "p1c8",
+          "n = 10"
+        ],
+        "control_unit": [
+          "%",
+          "p1c2",
+          "%"
+        ],
+        "control_timepoint": [
+          "10",
+          "p1c3",
+          "10 days"
+        ],
+        "control_time_unit": [
+          "days",
+          "p1c3",
+          "10 days"
+        ],
+        "treated_group": [
+          "doxorubicin",
+          "p1c9",
+          "doxorubicin"
+        ],
+        "treated_mean": [
+          "54",
+          "p1c10",
+          "54"
+        ],
+        "treated_spread": [
+          "3",
+          "p1c11",
+          "3 SEM"
+        ],
+        "treated_spread_type": [
+          "SEM",
+          "p1c11",
+          "3 SEM"
+        ],
+        "treated_n": [
+          "10",
+          "p1c12",
+          "n = 10"
+        ],
+        "treated_unit": [
+          "%",
+          "p1c2",
+          "%"
+        ],
+        "treated_timepoint": [
+          "10",
+          "p1c3",
+          "10 days"
+        ],
+        "treated_time_unit": [
+          "days",
+          "p1c3",
+          "10 days"
+        ]
+      },
+      "verifier": {
+        "design": [
+          "Parallel groups",
+          "p1c0",
+          "Parallel groups"
+        ],
+        "species": [
+          "mice",
+          "p1c0",
+          "mice"
+        ],
+        "endpoint": [
+          "LVEF",
+          "p1c1",
+          "LVEF"
+        ],
+        "dose": [
+          "10",
+          "p1c4",
+          "10"
+        ],
+        "dose_unit": [
+          "mg/kg",
+          "p1c4",
+          "mg/kg"
+        ],
+        "control_group": [
+          "control",
+          "p1c5",
+          "control"
+        ],
+        "control_mean": [
+          "71",
+          "p1c6",
+          "71"
+        ],
+        "control_spread": [
+          "2",
+          "p1c7",
+          "2"
+        ],
+        "control_spread_type": [
+          "SEM",
+          "p1c7",
+          "SEM"
+        ],
+        "control_n": [
+          "10",
+          "p1c8",
+          "10"
+        ],
+        "control_unit": [
+          "%",
+          "p1c2",
+          "%"
+        ],
+        "control_timepoint": [
+          "10",
+          "p1c3",
+          "10"
+        ],
+        "control_time_unit": [
+          "days",
+          "p1c3",
+          "days"
+        ],
+        "treated_group": [
+          "doxorubicin",
+          "p1c9",
+          "doxorubicin"
+        ],
+        "treated_mean": [
+          "54",
+          "p1c10",
+          "54"
+        ],
+        "treated_spread": [
+          "3",
+          "p1c11",
+          "3"
+        ],
+        "treated_spread_type": [
+          "SEM",
+          "p1c11",
+          "SEM"
+        ],
+        "treated_n": [
+          "10",
+          "p1c12",
+          "10"
+        ],
+        "treated_unit": [
+          "%",
+          "p1c2",
+          "%"
+        ],
+        "treated_timepoint": [
+          "10",
+          "p1c3",
+          "10"
+        ],
+        "treated_time_unit": [
+          "days",
+          "p1c3",
+          "days"
+        ]
+      }
+    },
+    {
+      "case": "ef-visit-2",
+      "pmid": "29019935",
+      "extractor": {
+        "design": [
+          "Parallel groups",
+          "p1c0",
+          "Parallel groups of mice"
+        ],
+        "species": [
+          "mice",
+          "p1c0",
+          "Parallel groups of mice"
+        ],
+        "endpoint": [
+          "LVEF",
+          "p1c1",
+          "LVEF"
+        ],
+        "dose": [
+          "2",
+          "p1c4",
+          "2 mg/kg"
+        ],
+        "dose_unit": [
+          "mg/kg",
+          "p1c4",
+          "2 mg/kg"
+        ],
+        "control_group": [
+          "control",
+          "p1c5",
+          "control"
+        ],
+        "control_mean": [
+          "62.17",
+          "p1c6",
+          "62.17"
+        ],
+        "control_spread": [
+          "4.1",
+          "p1c7",
+          "4.1 SEM"
+        ],
+        "control_spread_type": [
+          "SEM",
+          "p1c7",
+          "4.1 SEM"
+        ],
+        "control_n": [
+          "6",
+          "p1c8",
+          "n = 6"
+        ],
+        "control_unit": [
+          "%",
+          "p1c2",
+          "%"
+        ],
+        "control_timepoint": [
+          "1",
+          "p1c3",
+          "1 days"
+        ],
+        "control_time_unit": [
+          "days",
+          "p1c3",
+          "1 days"
+        ],
+        "treated_group": [
+          "doxorubicin",
+          "p1c9",
+          "doxorubicin"
+        ],
+        "treated_mean": [
+          "58.39",
+          "p1c10",
+          "58.39"
+        ],
+        "treated_spread": [
+          "1.12",
+          "p1c11",
+          "1.12 SEM"
+        ],
+        "treated_spread_type": [
+          "SEM",
+          "p1c11",
+          "1.12 SEM"
+        ],
+        "treated_n": [
+          "6",
+          "p1c12",
+          "n = 6"
+        ],
+        "treated_unit": [
+          "%",
+          "p1c2",
+          "%"
+        ],
+        "treated_timepoint": [
+          "1",
+          "p1c3",
+          "1 days"
+        ],
+        "treated_time_unit": [
+          "days",
+          "p1c3",
+          "1 days"
+        ]
+      },
+      "verifier": {
+        "design": [
+          "Parallel groups",
+          "p1c0",
+          "Parallel groups"
+        ],
+        "species": [
+          "mice",
+          "p1c0",
+          "mice"
+        ],
+        "endpoint": [
+          "LVEF",
+          "p1c1",
+          "LVEF"
+        ],
+        "dose": [
+          "2",
+          "p1c4",
+          "2"
+        ],
+        "dose_unit": [
+          "mg/kg",
+          "p1c4",
+          "mg/kg"
+        ],
+        "control_group": [
+          "control",
+          "p1c5",
+          "control"
+        ],
+        "control_mean": [
+          "62.17",
+          "p1c6",
+          "62.17"
+        ],
+        "control_spread": [
+          "4.1",
+          "p1c7",
+          "4.1"
+        ],
+        "control_spread_type": [
+          "SEM",
+          "p1c7",
+          "SEM"
+        ],
+        "control_n": [
+          "6",
+          "p1c8",
+          "6"
+        ],
+        "control_unit": [
+          "%",
+          "p1c2",
+          "%"
+        ],
+        "control_timepoint": [
+          "1",
+          "p1c3",
+          "1"
+        ],
+        "control_time_unit": [
+          "days",
+          "p1c3",
+          "days"
+        ],
+        "treated_group": [
+          "doxorubicin",
+          "p1c9",
+          "doxorubicin"
+        ],
+        "treated_mean": [
+          "58.39",
+          "p1c10",
+          "58.39"
+        ],
+        "treated_spread": [
+          "1.12",
+          "p1c11",
+          "1.12"
+        ],
+        "treated_spread_type": [
+          "SEM",
+          "p1c11",
+          "SEM"
+        ],
+        "treated_n": [
+          "6",
+          "p1c12",
+          "6"
+        ],
+        "treated_unit": [
+          "%",
+          "p1c2",
+          "%"
+        ],
+        "treated_timepoint": [
+          "1",
+          "p1c3",
+          "1"
+        ],
+        "treated_time_unit": [
+          "days",
+          "p1c3",
+          "days"
+        ]
+      }
+    },
+    {
+      "case": "ef-visit-3",
+      "pmid": "29019935",
+      "extractor": {
+        "design": [
+          "Parallel groups",
+          "p1c0",
+          "Parallel groups of mice"
+        ],
+        "species": [
+          "mice",
+          "p1c0",
+          "Parallel groups of mice"
+        ],
+        "endpoint": [
+          "LVEF",
+          "p1c1",
+          "LVEF"
+        ],
+        "dose": [
+          "10",
+          "p1c4",
+          "10 mg/kg"
+        ],
+        "dose_unit": [
+          "mg/kg",
+          "p1c4",
+          "10 mg/kg"
+        ],
+        "control_group": [
+          "control",
+          "p1c5",
+          "control"
+        ],
+        "control_mean": [
+          "62.17",
+          "p1c6",
+          "62.17"
+        ],
+        "control_spread": [
+          "4.1",
+          "p1c7",
+          "4.1 SEM"
+        ],
+        "control_spread_type": [
+          "SEM",
+          "p1c7",
+          "4.1 SEM"
+        ],
+        "control_n": [
+          "6",
+          "p1c8",
+          "n = 6"
+        ],
+        "control_unit": [
+          "%",
+          "p1c2",
+          "%"
+        ],
+        "control_timepoint": [
+          "1",
+          "p1c3",
+          "1 days"
+        ],
+        "control_time_unit": [
+          "days",
+          "p1c3",
+          "1 days"
+        ],
+        "treated_group": [
+          "doxorubicin",
+          "p1c9",
+          "doxorubicin"
+        ],
+        "treated_mean": [
+          "52.7",
+          "p1c10",
+          "52.7"
+        ],
+        "treated_spread": [
+          "1.38",
+          "p1c11",
+          "1.38 SEM"
+        ],
+        "treated_spread_type": [
+          "SEM",
+          "p1c11",
+          "1.38 SEM"
+        ],
+        "treated_n": [
+          "6",
+          "p1c12",
+          "n = 6"
+        ],
+        "treated_unit": [
+          "%",
+          "p1c2",
+          "%"
+        ],
+        "treated_timepoint": [
+          "1",
+          "p1c3",
+          "1 days"
+        ],
+        "treated_time_unit": [
+          "days",
+          "p1c3",
+          "1 days"
+        ]
+      },
+      "verifier": {
+        "design": [
+          "Parallel groups",
+          "p1c0",
+          "Parallel groups"
+        ],
+        "species": [
+          "mice",
+          "p1c0",
+          "mice"
+        ],
+        "endpoint": [
+          "LVEF",
+          "p1c1",
+          "LVEF"
+        ],
+        "dose": [
+          "10",
+          "p1c4",
+          "10"
+        ],
+        "dose_unit": [
+          "mg/kg",
+          "p1c4",
+          "mg/kg"
+        ],
+        "control_group": [
+          "control",
+          "p1c5",
+          "control"
+        ],
+        "control_mean": [
+          "62.17",
+          "p1c6",
+          "62.17"
+        ],
+        "control_spread": [
+          "4.1",
+          "p1c7",
+          "4.1"
+        ],
+        "control_spread_type": [
+          "SEM",
+          "p1c7",
+          "SEM"
+        ],
+        "control_n": [
+          "6",
+          "p1c8",
+          "6"
+        ],
+        "control_unit": [
+          "%",
+          "p1c2",
+          "%"
+        ],
+        "control_timepoint": [
+          "1",
+          "p1c3",
+          "1"
+        ],
+        "control_time_unit": [
+          "days",
+          "p1c3",
+          "days"
+        ],
+        "treated_group": [
+          "doxorubicin",
+          "p1c9",
+          "doxorubicin"
+        ],
+        "treated_mean": [
+          "52.7",
+          "p1c10",
+          "52.7"
+        ],
+        "treated_spread": [
+          "1.38",
+          "p1c11",
+          "1.38"
+        ],
+        "treated_spread_type": [
+          "SEM",
+          "p1c11",
+          "SEM"
+        ],
+        "treated_n": [
+          "6",
+          "p1c12",
+          "6"
+        ],
+        "treated_unit": [
+          "%",
+          "p1c2",
+          "%"
+        ],
+        "treated_timepoint": [
+          "1",
+          "p1c3",
+          "1"
+        ],
+        "treated_time_unit": [
+          "days",
+          "p1c3",
+          "days"
+        ]
+      }
+    },
+    {
+      "case": "ef-visit-4",
+      "pmid": "29019935",
+      "extractor": {
+        "design": [
+          "Parallel groups",
+          "p1c0",
+          "Parallel groups of mice"
+        ],
+        "species": [
+          "mice",
+          "p1c0",
+          "Parallel groups of mice"
+        ],
+        "endpoint": [
+          "LVEF",
+          "p1c1",
+          "LVEF"
+        ],
+        "dose": [
+          "20",
+          "p1c4",
+          "20 mg/kg"
+        ],
+        "dose_unit": [
+          "mg/kg",
+          "p1c4",
+          "20 mg/kg"
+        ],
+        "control_group": [
+          "control",
+          "p1c5",
+          "control"
+        ],
+        "control_mean": [
+          "57.2",
+          "p1c6",
+          "57.2"
+        ],
+        "control_spread": [
+          "1.25",
+          "p1c7",
+          "1.25 SEM"
+        ],
+        "control_spread_type": [
+          "SEM",
+          "p1c7",
+          "1.25 SEM"
+        ],
+        "control_n": [
+          "6",
+          "p1c8",
+          "n = 6"
+        ],
+        "control_unit": [
+          "%",
+          "p1c2",
+          "%"
+        ],
+        "control_timepoint": [
+          "3",
+          "p1c3",
+          "3 days"
+        ],
+        "control_time_unit": [
+          "days",
+          "p1c3",
+          "3 days"
+        ],
+        "treated_group": [
+          "doxorubicin",
+          "p1c9",
+          "doxorubicin"
+        ],
+        "treated_mean": [
+          "53.73",
+          "p1c10",
+          "53.73"
+        ],
+        "treated_spread": [
+          "1.61",
+          "p1c11",
+          "1.61 SEM"
+        ],
+        "treated_spread_type": [
+          "SEM",
+          "p1c11",
+          "1.61 SEM"
+        ],
+        "treated_n": [
+          "6",
+          "p1c12",
+          "n = 6"
+        ],
+        "treated_unit": [
+          "%",
+          "p1c2",
+          "%"
+        ],
+        "treated_timepoint": [
+          "3",
+          "p1c3",
+          "3 days"
+        ],
+        "treated_time_unit": [
+          "days",
+          "p1c3",
+          "3 days"
+        ]
+      },
+      "verifier": {
+        "design": [
+          "Parallel groups",
+          "p1c0",
+          "Parallel groups"
+        ],
+        "species": [
+          "mice",
+          "p1c0",
+          "mice"
+        ],
+        "endpoint": [
+          "LVEF",
+          "p1c1",
+          "LVEF"
+        ],
+        "dose": [
+          "20",
+          "p1c4",
+          "20"
+        ],
+        "dose_unit": [
+          "mg/kg",
+          "p1c4",
+          "mg/kg"
+        ],
+        "control_group": [
+          "control",
+          "p1c5",
+          "control"
+        ],
+        "control_mean": [
+          "57.2",
+          "p1c6",
+          "57.2"
+        ],
+        "control_spread": [
+          "1.25",
+          "p1c7",
+          "1.25"
+        ],
+        "control_spread_type": [
+          "SEM",
+          "p1c7",
+          "SEM"
+        ],
+        "control_n": [
+          "6",
+          "p1c8",
+          "6"
+        ],
+        "control_unit": [
+          "%",
+          "p1c2",
+          "%"
+        ],
+        "control_timepoint": [
+          "3",
+          "p1c3",
+          "3"
+        ],
+        "control_time_unit": [
+          "days",
+          "p1c3",
+          "days"
+        ],
+        "treated_group": [
+          "doxorubicin",
+          "p1c9",
+          "doxorubicin"
+        ],
+        "treated_mean": [
+          "53.73",
+          "p1c10",
+          "53.73"
+        ],
+        "treated_spread": [
+          "1.61",
+          "p1c11",
+          "1.61"
+        ],
+        "treated_spread_type": [
+          "SEM",
+          "p1c11",
+          "SEM"
+        ],
+        "treated_n": [
+          "6",
+          "p1c12",
+          "6"
+        ],
+        "treated_unit": [
+          "%",
+          "p1c2",
+          "%"
+        ],
+        "treated_timepoint": [
+          "3",
+          "p1c3",
+          "3"
+        ],
+        "treated_time_unit": [
+          "days",
+          "p1c3",
+          "days"
+        ]
+      }
+    },
+    {
+      "case": "ef-visit-5",
+      "pmid": "29019935",
+      "extractor": {
+        "design": [
+          "Parallel groups",
+          "p1c0",
+          "Parallel groups of mice"
+        ],
+        "species": [
+          "mice",
+          "p1c0",
+          "Parallel groups of mice"
+        ],
+        "endpoint": [
+          "LVEF",
+          "p1c1",
+          "LVEF"
+        ],
+        "dose": [
+          "6",
+          "p1c4",
+          "6 mg/kg"
+        ],
+        "dose_unit": [
+          "mg/kg",
+          "p1c4",
+          "6 mg/kg"
+        ],
+        "control_group": [
+          "control",
+          "p1c5",
+          "control"
+        ],
+        "control_mean": [
+          "59",
+          "p1c6",
+          "59"
+        ],
+        "control_spread": [
+          "4.17",
+          "p1c7",
+          "4.17 SEM"
+        ],
+        "control_spread_type": [
+          "SEM",
+          "p1c7",
+          "4.17 SEM"
+        ],
+        "control_n": [
+          "6",
+          "p1c8",
+          "n = 6"
+        ],
+        "control_unit": [
+          "%",
+          "p1c2",
+          "%"
+        ],
+        "control_timepoint": [
+          "7",
+          "p1c3",
+          "7 days"
+        ],
+        "control_time_unit": [
+          "days",
+          "p1c3",
+          "7 days"
+        ],
+        "treated_group": [
+          "doxorubicin",
+          "p1c9",
+          "doxorubicin"
+        ],
+        "treated_mean": [
+          "54.4",
+          "p1c10",
+          "54.4"
+        ],
+        "treated_spread": [
+          "2.6",
+          "p1c11",
+          "2.6 SEM"
+        ],
+        "treated_spread_type": [
+          "SEM",
+          "p1c11",
+          "2.6 SEM"
+        ],
+        "treated_n": [
+          "6",
+          "p1c12",
+          "n = 6"
+        ],
+        "treated_unit": [
+          "%",
+          "p1c2",
+          "%"
+        ],
+        "treated_timepoint": [
+          "7",
+          "p1c3",
+          "7 days"
+        ],
+        "treated_time_unit": [
+          "days",
+          "p1c3",
+          "7 days"
+        ]
+      },
+      "verifier": {
+        "design": [
+          "Parallel groups",
+          "p1c0",
+          "Parallel groups"
+        ],
+        "species": [
+          "mice",
+          "p1c0",
+          "mice"
+        ],
+        "endpoint": [
+          "LVEF",
+          "p1c1",
+          "LVEF"
+        ],
+        "dose": [
+          "6",
+          "p1c4",
+          "6"
+        ],
+        "dose_unit": [
+          "mg/kg",
+          "p1c4",
+          "mg/kg"
+        ],
+        "control_group": [
+          "control",
+          "p1c5",
+          "control"
+        ],
+        "control_mean": [
+          "59",
+          "p1c6",
+          "59"
+        ],
+        "control_spread": [
+          "4.17",
+          "p1c7",
+          "4.17"
+        ],
+        "control_spread_type": [
+          "SEM",
+          "p1c7",
+          "SEM"
+        ],
+        "control_n": [
+          "6",
+          "p1c8",
+          "6"
+        ],
+        "control_unit": [
+          "%",
+          "p1c2",
+          "%"
+        ],
+        "control_timepoint": [
+          "7",
+          "p1c3",
+          "7"
+        ],
+        "control_time_unit": [
+          "days",
+          "p1c3",
+          "days"
+        ],
+        "treated_group": [
+          "doxorubicin",
+          "p1c9",
+          "doxorubicin"
+        ],
+        "treated_mean": [
+          "54.4",
+          "p1c10",
+          "54.4"
+        ],
+        "treated_spread": [
+          "2.6",
+          "p1c11",
+          "2.6"
+        ],
+        "treated_spread_type": [
+          "SEM",
+          "p1c11",
+          "SEM"
+        ],
+        "treated_n": [
+          "6",
+          "p1c12",
+          "6"
+        ],
+        "treated_unit": [
+          "%",
+          "p1c2",
+          "%"
+        ],
+        "treated_timepoint": [
+          "7",
+          "p1c3",
+          "7"
+        ],
+        "treated_time_unit": [
+          "days",
+          "p1c3",
+          "days"
+        ]
+      }
+    },
+    {
+      "case": "ef-visit-6",
+      "pmid": "29019935",
+      "extractor": {
+        "design": [
+          "Parallel groups",
+          "p1c0",
+          "Parallel groups of mice"
+        ],
+        "species": [
+          "mice",
+          "p1c0",
+          "Parallel groups of mice"
+        ],
+        "endpoint": [
+          "LVEF",
+          "p1c1",
+          "LVEF"
+        ],
+        "dose": [
+          "30",
+          "p1c4",
+          "30 mg/kg"
+        ],
+        "dose_unit": [
+          "mg/kg",
+          "p1c4",
+          "30 mg/kg"
+        ],
+        "control_group": [
+          "control",
+          "p1c5",
+          "control"
+        ],
+        "control_mean": [
+          "59",
+          "p1c6",
+          "59"
+        ],
+        "control_spread": [
+          "4.17",
+          "p1c7",
+          "4.17 SEM"
+        ],
+        "control_spread_type": [
+          "SEM",
+          "p1c7",
+          "4.17 SEM"
+        ],
+        "control_n": [
+          "6",
+          "p1c8",
+          "n = 6"
+        ],
+        "control_unit": [
+          "%",
+          "p1c2",
+          "%"
+        ],
+        "control_timepoint": [
+          "7",
+          "p1c3",
+          "7 days"
+        ],
+        "control_time_unit": [
+          "days",
+          "p1c3",
+          "7 days"
+        ],
+        "treated_group": [
+          "doxorubicin",
+          "p1c9",
+          "doxorubicin"
+        ],
+        "treated_mean": [
+          "50.49",
+          "p1c10",
+          "50.49"
+        ],
+        "treated_spread": [
+          "4.79",
+          "p1c11",
+          "4.79 SEM"
+        ],
+        "treated_spread_type": [
+          "SEM",
+          "p1c11",
+          "4.79 SEM"
+        ],
+        "treated_n": [
+          "6",
+          "p1c12",
+          "n = 6"
+        ],
+        "treated_unit": [
+          "%",
+          "p1c2",
+          "%"
+        ],
+        "treated_timepoint": [
+          "7",
+          "p1c3",
+          "7 days"
+        ],
+        "treated_time_unit": [
+          "days",
+          "p1c3",
+          "7 days"
+        ]
+      },
+      "verifier": {
+        "design": [
+          "Parallel groups",
+          "p1c0",
+          "Parallel groups"
+        ],
+        "species": [
+          "mice",
+          "p1c0",
+          "mice"
+        ],
+        "endpoint": [
+          "LVEF",
+          "p1c1",
+          "LVEF"
+        ],
+        "dose": [
+          "30",
+          "p1c4",
+          "30"
+        ],
+        "dose_unit": [
+          "mg/kg",
+          "p1c4",
+          "mg/kg"
+        ],
+        "control_group": [
+          "control",
+          "p1c5",
+          "control"
+        ],
+        "control_mean": [
+          "59",
+          "p1c6",
+          "59"
+        ],
+        "control_spread": [
+          "4.17",
+          "p1c7",
+          "4.17"
+        ],
+        "control_spread_type": [
+          "SEM",
+          "p1c7",
+          "SEM"
+        ],
+        "control_n": [
+          "6",
+          "p1c8",
+          "6"
+        ],
+        "control_unit": [
+          "%",
+          "p1c2",
+          "%"
+        ],
+        "control_timepoint": [
+          "7",
+          "p1c3",
+          "7"
+        ],
+        "control_time_unit": [
+          "days",
+          "p1c3",
+          "days"
+        ],
+        "treated_group": [
+          "doxorubicin",
+          "p1c9",
+          "doxorubicin"
+        ],
+        "treated_mean": [
+          "50.49",
+          "p1c10",
+          "50.49"
+        ],
+        "treated_spread": [
+          "4.79",
+          "p1c11",
+          "4.79"
+        ],
+        "treated_spread_type": [
+          "SEM",
+          "p1c11",
+          "SEM"
+        ],
+        "treated_n": [
+          "6",
+          "p1c12",
+          "6"
+        ],
+        "treated_unit": [
+          "%",
+          "p1c2",
+          "%"
+        ],
+        "treated_timepoint": [
+          "7",
+          "p1c3",
+          "7"
+        ],
+        "treated_time_unit": [
+          "days",
+          "p1c3",
+          "days"
+        ]
+      }
+    },
+    {
+      "case": "ef-visit-7",
+      "pmid": "36986490",
+      "extractor": {
+        "design": [
+          "Parallel groups",
+          "p1c0",
+          "Parallel groups of mice"
+        ],
+        "species": [
+          "mice",
+          "p1c0",
+          "Parallel groups of mice"
+        ],
+        "endpoint": [
+          "LVEF",
+          "p1c1",
+          "LVEF"
+        ],
+        "dose": [
+          "20",
+          "p1c4",
+          "20 mg/kg"
+        ],
+        "dose_unit": [
+          "mg/kg",
+          "p1c4",
+          "20 mg/kg"
+        ],
+        "control_group": [
+          "control",
+          "p1c5",
+          "control"
+        ],
+        "control_mean": [
+          "57.48",
+          "p1c6",
+          "57.48"
+        ],
+        "control_spread": [
+          "2.82",
+          "p1c7",
+          "2.82 SEM"
+        ],
+        "control_spread_type": [
+          "SEM",
+          "p1c7",
+          "2.82 SEM"
+        ],
+        "control_n": [
+          "",
+          "",
+          ""
+        ],
+        "control_unit": [
+          "%",
+          "p1c2",
+          "%"
+        ],
+        "control_timepoint": [
+          "35",
+          "p1c3",
+          "35 days"
+        ],
+        "control_time_unit": [
+          "days",
+          "p1c3",
+          "35 days"
+        ],
+        "treated_group": [
+          "doxorubicin",
+          "p1c9",
+          "doxorubicin"
+        ],
+        "treated_mean": [
+          "59.9",
+          "p1c10",
+          "59.9"
+        ],
+        "treated_spread": [
+          "3.66",
+          "p1c11",
+          "3.66 SEM"
+        ],
+        "treated_spread_type": [
+          "SEM",
+          "p1c11",
+          "3.66 SEM"
+        ],
+        "treated_n": [
+          "",
+          "",
+          ""
+        ],
+        "treated_unit": [
+          "%",
+          "p1c2",
+          "%"
+        ],
+        "treated_timepoint": [
+          "35",
+          "p1c3",
+          "35 days"
+        ],
+        "treated_time_unit": [
+          "days",
+          "p1c3",
+          "35 days"
+        ]
+      },
+      "verifier": {
+        "design": [
+          "Parallel groups",
+          "p1c0",
+          "Parallel groups"
+        ],
+        "species": [
+          "mice",
+          "p1c0",
+          "mice"
+        ],
+        "endpoint": [
+          "LVEF",
+          "p1c1",
+          "LVEF"
+        ],
+        "dose": [
+          "20",
+          "p1c4",
+          "20"
+        ],
+        "dose_unit": [
+          "mg/kg",
+          "p1c4",
+          "mg/kg"
+        ],
+        "control_group": [
+          "control",
+          "p1c5",
+          "control"
+        ],
+        "control_mean": [
+          "57.48",
+          "p1c6",
+          "57.48"
+        ],
+        "control_spread": [
+          "2.82",
+          "p1c7",
+          "2.82"
+        ],
+        "control_spread_type": [
+          "SEM",
+          "p1c7",
+          "SEM"
+        ],
+        "control_n": [
+          "",
+          "",
+          ""
+        ],
+        "control_unit": [
+          "%",
+          "p1c2",
+          "%"
+        ],
+        "control_timepoint": [
+          "35",
+          "p1c3",
+          "35"
+        ],
+        "control_time_unit": [
+          "days",
+          "p1c3",
+          "days"
+        ],
+        "treated_group": [
+          "doxorubicin",
+          "p1c9",
+          "doxorubicin"
+        ],
+        "treated_mean": [
+          "59.9",
+          "p1c10",
+          "59.9"
+        ],
+        "treated_spread": [
+          "3.66",
+          "p1c11",
+          "3.66"
+        ],
+        "treated_spread_type": [
+          "SEM",
+          "p1c11",
+          "SEM"
+        ],
+        "treated_n": [
+          "",
+          "",
+          ""
+        ],
+        "treated_unit": [
+          "%",
+          "p1c2",
+          "%"
+        ],
+        "treated_timepoint": [
+          "35",
+          "p1c3",
+          "35"
+        ],
+        "treated_time_unit": [
+          "days",
+          "p1c3",
+          "days"
+        ]
+      }
+    },
+    {
+      "case": "ef-visit-8",
+      "pmid": "36986490",
+      "extractor": {
+        "design": [
+          "Parallel groups",
+          "p1c0",
+          "Parallel groups of mice"
+        ],
+        "species": [
+          "mice",
+          "p1c0",
+          "Parallel groups of mice"
+        ],
+        "endpoint": [
+          "LVEF",
+          "p1c1",
+          "LVEF"
+        ],
+        "dose": [
+          "20",
+          "p1c4",
+          "20 mg/kg"
+        ],
+        "dose_unit": [
+          "mg/kg",
+          "p1c4",
+          "20 mg/kg"
+        ],
+        "control_group": [
+          "control",
+          "p1c5",
+          "control"
+        ],
+        "control_mean": [
+          "57.39",
+          "p1c6",
+          "57.39"
+        ],
+        "control_spread": [
+          "2.36",
+          "p1c7",
+          "2.36 SEM"
+        ],
+        "control_spread_type": [
+          "SEM",
+          "p1c7",
+          "2.36 SEM"
+        ],
+        "control_n": [
+          "",
+          "",
+          ""
+        ],
+        "control_unit": [
+          "%",
+          "p1c2",
+          "%"
+        ],
+        "control_timepoint": [
+          "35",
+          "p1c3",
+          "35 days"
+        ],
+        "control_time_unit": [
+          "days",
+          "p1c3",
+          "35 days"
+        ],
+        "treated_group": [
+          "doxorubicin",
+          "p1c9",
+          "doxorubicin"
+        ],
+        "treated_mean": [
+          "60.93",
+          "p1c10",
+          "60.93"
+        ],
+        "treated_spread": [
+          "1.63",
+          "p1c11",
+          "1.63 SEM"
+        ],
+        "treated_spread_type": [
+          "SEM",
+          "p1c11",
+          "1.63 SEM"
+        ],
+        "treated_n": [
+          "",
+          "",
+          ""
+        ],
+        "treated_unit": [
+          "%",
+          "p1c2",
+          "%"
+        ],
+        "treated_timepoint": [
+          "35",
+          "p1c3",
+          "35 days"
+        ],
+        "treated_time_unit": [
+          "days",
+          "p1c3",
+          "35 days"
+        ]
+      },
+      "verifier": {
+        "design": [
+          "Parallel groups",
+          "p1c0",
+          "Parallel groups"
+        ],
+        "species": [
+          "mice",
+          "p1c0",
+          "mice"
+        ],
+        "endpoint": [
+          "LVEF",
+          "p1c1",
+          "LVEF"
+        ],
+        "dose": [
+          "20",
+          "p1c4",
+          "20"
+        ],
+        "dose_unit": [
+          "mg/kg",
+          "p1c4",
+          "mg/kg"
+        ],
+        "control_group": [
+          "control",
+          "p1c5",
+          "control"
+        ],
+        "control_mean": [
+          "57.39",
+          "p1c6",
+          "57.39"
+        ],
+        "control_spread": [
+          "2.36",
+          "p1c7",
+          "2.36"
+        ],
+        "control_spread_type": [
+          "SEM",
+          "p1c7",
+          "SEM"
+        ],
+        "control_n": [
+          "",
+          "",
+          ""
+        ],
+        "control_unit": [
+          "%",
+          "p1c2",
+          "%"
+        ],
+        "control_timepoint": [
+          "35",
+          "p1c3",
+          "35"
+        ],
+        "control_time_unit": [
+          "days",
+          "p1c3",
+          "days"
+        ],
+        "treated_group": [
+          "doxorubicin",
+          "p1c9",
+          "doxorubicin"
+        ],
+        "treated_mean": [
+          "60.93",
+          "p1c10",
+          "60.93"
+        ],
+        "treated_spread": [
+          "1.63",
+          "p1c11",
+          "1.63"
+        ],
+        "treated_spread_type": [
+          "SEM",
+          "p1c11",
+          "SEM"
+        ],
+        "treated_n": [
+          "",
+          "",
+          ""
+        ],
+        "treated_unit": [
+          "%",
+          "p1c2",
+          "%"
+        ],
+        "treated_timepoint": [
+          "35",
+          "p1c3",
+          "35"
+        ],
+        "treated_time_unit": [
+          "days",
+          "p1c3",
+          "days"
+        ]
+      }
+    },
+    {
+      "case": "ef-visit-9",
+      "pmid": "36986490",
+      "extractor": {
+        "design": [
+          "Parallel groups",
+          "p1c0",
+          "Parallel groups of mice"
+        ],
+        "species": [
+          "mice",
+          "p1c0",
+          "Parallel groups of mice"
+        ],
+        "endpoint": [
+          "LVEF",
+          "p1c1",
+          "LVEF"
+        ],
+        "dose": [
+          "20",
+          "p1c4",
+          "20 mg/kg"
+        ],
+        "dose_unit": [
+          "mg/kg",
+          "p1c4",
+          "20 mg/kg"
+        ],
+        "control_group": [
+          "control",
+          "p1c5",
+          "control"
+        ],
+        "control_mean": [
+          "61.42",
+          "p1c6",
+          "61.42"
+        ],
+        "control_spread": [
+          "2.41",
+          "p1c7",
+          "2.41 SEM"
+        ],
+        "control_spread_type": [
+          "SEM",
+          "p1c7",
+          "2.41 SEM"
+        ],
+        "control_n": [
+          "",
+          "",
+          ""
+        ],
+        "control_unit": [
+          "%",
+          "p1c2",
+          "%"
+        ],
+        "control_timepoint": [
+          "63",
+          "p1c3",
+          "63 days"
+        ],
+        "control_time_unit": [
+          "days",
+          "p1c3",
+          "63 days"
+        ],
+        "treated_group": [
+          "doxorubicin",
+          "p1c9",
+          "doxorubicin"
+        ],
+        "treated_mean": [
+          "62.59",
+          "p1c10",
+          "62.59"
+        ],
+        "treated_spread": [
+          "3.63",
+          "p1c11",
+          "3.63 SEM"
+        ],
+        "treated_spread_type": [
+          "SEM",
+          "p1c11",
+          "3.63 SEM"
+        ],
+        "treated_n": [
+          "",
+          "",
+          ""
+        ],
+        "treated_unit": [
+          "%",
+          "p1c2",
+          "%"
+        ],
+        "treated_timepoint": [
+          "63",
+          "p1c3",
+          "63 days"
+        ],
+        "treated_time_unit": [
+          "days",
+          "p1c3",
+          "63 days"
+        ]
+      },
+      "verifier": {
+        "design": [
+          "Parallel groups",
+          "p1c0",
+          "Parallel groups"
+        ],
+        "species": [
+          "mice",
+          "p1c0",
+          "mice"
+        ],
+        "endpoint": [
+          "LVEF",
+          "p1c1",
+          "LVEF"
+        ],
+        "dose": [
+          "20",
+          "p1c4",
+          "20"
+        ],
+        "dose_unit": [
+          "mg/kg",
+          "p1c4",
+          "mg/kg"
+        ],
+        "control_group": [
+          "control",
+          "p1c5",
+          "control"
+        ],
+        "control_mean": [
+          "61.42",
+          "p1c6",
+          "61.42"
+        ],
+        "control_spread": [
+          "2.41",
+          "p1c7",
+          "2.41"
+        ],
+        "control_spread_type": [
+          "SEM",
+          "p1c7",
+          "SEM"
+        ],
+        "control_n": [
+          "",
+          "",
+          ""
+        ],
+        "control_unit": [
+          "%",
+          "p1c2",
+          "%"
+        ],
+        "control_timepoint": [
+          "63",
+          "p1c3",
+          "63"
+        ],
+        "control_time_unit": [
+          "days",
+          "p1c3",
+          "days"
+        ],
+        "treated_group": [
+          "doxorubicin",
+          "p1c9",
+          "doxorubicin"
+        ],
+        "treated_mean": [
+          "62.59",
+          "p1c10",
+          "62.59"
+        ],
+        "treated_spread": [
+          "3.63",
+          "p1c11",
+          "3.63"
+        ],
+        "treated_spread_type": [
+          "SEM",
+          "p1c11",
+          "SEM"
+        ],
+        "treated_n": [
+          "",
+          "",
+          ""
+        ],
+        "treated_unit": [
+          "%",
+          "p1c2",
+          "%"
+        ],
+        "treated_timepoint": [
+          "63",
+          "p1c3",
+          "63"
+        ],
+        "treated_time_unit": [
+          "days",
+          "p1c3",
+          "days"
+        ]
+      }
+    },
+    {
+      "case": "ef-visit-10",
+      "pmid": "36986490",
+      "extractor": {
+        "design": [
+          "Parallel groups",
+          "p1c0",
+          "Parallel groups of mice"
+        ],
+        "species": [
+          "mice",
+          "p1c0",
+          "Parallel groups of mice"
+        ],
+        "endpoint": [
+          "LVEF",
+          "p1c1",
+          "LVEF"
+        ],
+        "dose": [
+          "20",
+          "p1c4",
+          "20 mg/kg"
+        ],
+        "dose_unit": [
+          "mg/kg",
+          "p1c4",
+          "20 mg/kg"
+        ],
+        "control_group": [
+          "control",
+          "p1c5",
+          "control"
+        ],
+        "control_mean": [
+          "55.75",
+          "p1c6",
+          "55.75"
+        ],
+        "control_spread": [
+          "4.99",
+          "p1c7",
+          "4.99 SEM"
+        ],
+        "control_spread_type": [
+          "SEM",
+          "p1c7",
+          "4.99 SEM"
+        ],
+        "control_n": [
+          "",
+          "",
+          ""
+        ],
+        "control_unit": [
+          "%",
+          "p1c2",
+          "%"
+        ],
+        "control_timepoint": [
+          "63",
+          "p1c3",
+          "63 days"
+        ],
+        "control_time_unit": [
+          "days",
+          "p1c3",
+          "63 days"
+        ],
+        "treated_group": [
+          "doxorubicin",
+          "p1c9",
+          "doxorubicin"
+        ],
+        "treated_mean": [
+          "64.8",
+          "p1c10",
+          "64.8"
+        ],
+        "treated_spread": [
+          "1.57",
+          "p1c11",
+          "1.57 SEM"
+        ],
+        "treated_spread_type": [
+          "SEM",
+          "p1c11",
+          "1.57 SEM"
+        ],
+        "treated_n": [
+          "",
+          "",
+          ""
+        ],
+        "treated_unit": [
+          "%",
+          "p1c2",
+          "%"
+        ],
+        "treated_timepoint": [
+          "63",
+          "p1c3",
+          "63 days"
+        ],
+        "treated_time_unit": [
+          "days",
+          "p1c3",
+          "63 days"
+        ]
+      },
+      "verifier": {
+        "design": [
+          "Parallel groups",
+          "p1c0",
+          "Parallel groups"
+        ],
+        "species": [
+          "mice",
+          "p1c0",
+          "mice"
+        ],
+        "endpoint": [
+          "LVEF",
+          "p1c1",
+          "LVEF"
+        ],
+        "dose": [
+          "20",
+          "p1c4",
+          "20"
+        ],
+        "dose_unit": [
+          "mg/kg",
+          "p1c4",
+          "mg/kg"
+        ],
+        "control_group": [
+          "control",
+          "p1c5",
+          "control"
+        ],
+        "control_mean": [
+          "55.75",
+          "p1c6",
+          "55.75"
+        ],
+        "control_spread": [
+          "4.99",
+          "p1c7",
+          "4.99"
+        ],
+        "control_spread_type": [
+          "SEM",
+          "p1c7",
+          "SEM"
+        ],
+        "control_n": [
+          "",
+          "",
+          ""
+        ],
+        "control_unit": [
+          "%",
+          "p1c2",
+          "%"
+        ],
+        "control_timepoint": [
+          "63",
+          "p1c3",
+          "63"
+        ],
+        "control_time_unit": [
+          "days",
+          "p1c3",
+          "days"
+        ],
+        "treated_group": [
+          "doxorubicin",
+          "p1c9",
+          "doxorubicin"
+        ],
+        "treated_mean": [
+          "64.8",
+          "p1c10",
+          "64.8"
+        ],
+        "treated_spread": [
+          "1.57",
+          "p1c11",
+          "1.57"
+        ],
+        "treated_spread_type": [
+          "SEM",
+          "p1c11",
+          "SEM"
+        ],
+        "treated_n": [
+          "",
+          "",
+          ""
+        ],
+        "treated_unit": [
+          "%",
+          "p1c2",
+          "%"
+        ],
+        "treated_timepoint": [
+          "63",
+          "p1c3",
+          "63"
+        ],
+        "treated_time_unit": [
+          "days",
+          "p1c3",
+          "days"
+        ]
+      }
+    },
+    {
+      "case": "ef-visit-11",
+      "pmid": "38909263",
+      "extractor": {
+        "design": [
+          "Parallel groups",
+          "p1c0",
+          "Parallel groups of mice"
+        ],
+        "species": [
+          "mice",
+          "p1c0",
+          "Parallel groups of mice"
+        ],
+        "endpoint": [
+          "LVEF",
+          "p1c1",
+          "LVEF"
+        ],
+        "dose": [
+          "8",
+          "p1c4",
+          "8 mg/kg"
+        ],
+        "dose_unit": [
+          "mg/kg",
+          "p1c4",
+          "8 mg/kg"
+        ],
+        "control_group": [
+          "control",
+          "p1c5",
+          "control"
+        ],
+        "control_mean": [
+          "69",
+          "p1c6",
+          "69"
+        ],
+        "control_spread": [
+          "",
+          "",
+          ""
+        ],
+        "control_spread_type": [
+          "",
+          "",
+          ""
+        ],
+        "control_n": [
+          "8",
+          "p1c8",
+          "n = 8"
+        ],
+        "control_unit": [
+          "%",
+          "p1c2",
+          "%"
+        ],
+        "control_timepoint": [
+          "14",
+          "p1c3",
+          "14 days"
+        ],
+        "control_time_unit": [
+          "days",
+          "p1c3",
+          "14 days"
+        ],
+        "treated_group": [
+          "doxorubicin",
+          "p1c9",
+          "doxorubicin"
+        ],
+        "treated_mean": [
+          "53",
+          "p1c10",
+          "53"
+        ],
+        "treated_spread": [
+          "",
+          "",
+          ""
+        ],
+        "treated_spread_type": [
+          "",
+          "",
+          ""
+        ],
+        "treated_n": [
+          "8",
+          "p1c12",
+          "n = 8"
+        ],
+        "treated_unit": [
+          "%",
+          "p1c2",
+          "%"
+        ],
+        "treated_timepoint": [
+          "14",
+          "p1c3",
+          "14 days"
+        ],
+        "treated_time_unit": [
+          "days",
+          "p1c3",
+          "14 days"
+        ]
+      },
+      "verifier": {
+        "design": [
+          "Parallel groups",
+          "p1c0",
+          "Parallel groups"
+        ],
+        "species": [
+          "mice",
+          "p1c0",
+          "mice"
+        ],
+        "endpoint": [
+          "LVEF",
+          "p1c1",
+          "LVEF"
+        ],
+        "dose": [
+          "8",
+          "p1c4",
+          "8"
+        ],
+        "dose_unit": [
+          "mg/kg",
+          "p1c4",
+          "mg/kg"
+        ],
+        "control_group": [
+          "control",
+          "p1c5",
+          "control"
+        ],
+        "control_mean": [
+          "69",
+          "p1c6",
+          "69"
+        ],
+        "control_spread": [
+          "",
+          "",
+          ""
+        ],
+        "control_spread_type": [
+          "",
+          "",
+          ""
+        ],
+        "control_n": [
+          "8",
+          "p1c8",
+          "8"
+        ],
+        "control_unit": [
+          "%",
+          "p1c2",
+          "%"
+        ],
+        "control_timepoint": [
+          "14",
+          "p1c3",
+          "14"
+        ],
+        "control_time_unit": [
+          "days",
+          "p1c3",
+          "days"
+        ],
+        "treated_group": [
+          "doxorubicin",
+          "p1c9",
+          "doxorubicin"
+        ],
+        "treated_mean": [
+          "53",
+          "p1c10",
+          "53"
+        ],
+        "treated_spread": [
+          "",
+          "",
+          ""
+        ],
+        "treated_spread_type": [
+          "",
+          "",
+          ""
+        ],
+        "treated_n": [
+          "8",
+          "p1c12",
+          "8"
+        ],
+        "treated_unit": [
+          "%",
+          "p1c2",
+          "%"
+        ],
+        "treated_timepoint": [
+          "14",
+          "p1c3",
+          "14"
+        ],
+        "treated_time_unit": [
+          "days",
+          "p1c3",
+          "days"
+        ]
+      }
+    },
+    {
+      "case": "ef-visit-12",
+      "pmid": "38909263",
+      "extractor": {
+        "design": [
+          "Parallel groups",
+          "p1c0",
+          "Parallel groups of mice"
+        ],
+        "species": [
+          "mice",
+          "p1c0",
+          "Parallel groups of mice"
+        ],
+        "endpoint": [
+          "LVEF",
+          "p1c1",
+          "LVEF"
+        ],
+        "dose": [
+          "24",
+          "p1c4",
+          "24 mg/kg"
+        ],
+        "dose_unit": [
+          "mg/kg",
+          "p1c4",
+          "24 mg/kg"
+        ],
+        "control_group": [
+          "control",
+          "p1c5",
+          "control"
+        ],
+        "control_mean": [
+          "72",
+          "p1c6",
+          "72"
+        ],
+        "control_spread": [
+          "",
+          "",
+          ""
+        ],
+        "control_spread_type": [
+          "",
+          "",
+          ""
+        ],
+        "control_n": [
+          "8",
+          "p1c8",
+          "n = 8"
+        ],
+        "control_unit": [
+          "%",
+          "p1c2",
+          "%"
+        ],
+        "control_timepoint": [
+          "42",
+          "p1c3",
+          "42 days"
+        ],
+        "control_time_unit": [
+          "days",
+          "p1c3",
+          "42 days"
+        ],
+        "treated_group": [
+          "doxorubicin",
+          "p1c9",
+          "doxorubicin"
+        ],
+        "treated_mean": [
+          "55",
+          "p1c10",
+          "55"
+        ],
+        "treated_spread": [
+          "",
+          "",
+          ""
+        ],
+        "treated_spread_type": [
+          "",
+          "",
+          ""
+        ],
+        "treated_n": [
+          "8",
+          "p1c12",
+          "n = 8"
+        ],
+        "treated_unit": [
+          "%",
+          "p1c2",
+          "%"
+        ],
+        "treated_timepoint": [
+          "42",
+          "p1c3",
+          "42 days"
+        ],
+        "treated_time_unit": [
+          "days",
+          "p1c3",
+          "42 days"
+        ]
+      },
+      "verifier": {
+        "design": [
+          "Parallel groups",
+          "p1c0",
+          "Parallel groups"
+        ],
+        "species": [
+          "mice",
+          "p1c0",
+          "mice"
+        ],
+        "endpoint": [
+          "LVEF",
+          "p1c1",
+          "LVEF"
+        ],
+        "dose": [
+          "24",
+          "p1c4",
+          "24"
+        ],
+        "dose_unit": [
+          "mg/kg",
+          "p1c4",
+          "mg/kg"
+        ],
+        "control_group": [
+          "control",
+          "p1c5",
+          "control"
+        ],
+        "control_mean": [
+          "72",
+          "p1c6",
+          "72"
+        ],
+        "control_spread": [
+          "",
+          "",
+          ""
+        ],
+        "control_spread_type": [
+          "",
+          "",
+          ""
+        ],
+        "control_n": [
+          "8",
+          "p1c8",
+          "8"
+        ],
+        "control_unit": [
+          "%",
+          "p1c2",
+          "%"
+        ],
+        "control_timepoint": [
+          "42",
+          "p1c3",
+          "42"
+        ],
+        "control_time_unit": [
+          "days",
+          "p1c3",
+          "days"
+        ],
+        "treated_group": [
+          "doxorubicin",
+          "p1c9",
+          "doxorubicin"
+        ],
+        "treated_mean": [
+          "55",
+          "p1c10",
+          "55"
+        ],
+        "treated_spread": [
+          "",
+          "",
+          ""
+        ],
+        "treated_spread_type": [
+          "",
+          "",
+          ""
+        ],
+        "treated_n": [
+          "8",
+          "p1c12",
+          "8"
+        ],
+        "treated_unit": [
+          "%",
+          "p1c2",
+          "%"
+        ],
+        "treated_timepoint": [
+          "42",
+          "p1c3",
+          "42"
+        ],
+        "treated_time_unit": [
+          "days",
+          "p1c3",
+          "days"
+        ]
+      }
+    }
+  ]
+}

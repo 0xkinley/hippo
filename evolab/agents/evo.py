@@ -1,9 +1,10 @@
-"""The two agents available in 7.1 and their researcher's background review jobs."""
+"""Evo's bounded research team and project-scoped background reviews."""
 import hashlib
+import re
 import secrets
 import time
 
-from . import proposals, runtime
+from . import appraisal, extraction, novelty, proposals, runtime, search_strategy
 from .. import ai_gateway, lifecycle, manuscript, request_jobs
 from ..storage import file_lock, read_json
 
@@ -24,7 +25,8 @@ def array(item, maximum, minimum=0):
 
 TEXT = {"type": "string", "minLength": 1, "maxLength": 500}
 REFERENCE = {"type": "string", "minLength": 1, "maxLength": 64}
-AGENT = {"type": "string", "enum": ["evo", "project_summariser"]}
+AGENT = {"type": "string", "enum": ["evo", "project_summariser", "search_strategist", "novelty_checker",
+                                   "extractor", "verifier", "quality_appraiser"]}
 REPORT = obj(
     headline=TEXT,
     findings=array(obj(text=TEXT, receipts=array(REFERENCE, 8, 1), agent=AGENT), 10, 1),
@@ -46,24 +48,37 @@ SUMMARISER = runtime.AgentSpec(
     output_schema=REPORT,
 )
 EVO = runtime.AgentSpec(
-    name="evo", version="1", model_tier="fast", max_usd=0.60,
+    name="evo", version="2", model_tier="fast", max_usd=0.60,
     tools=("get_project", "call_subagent", "propose"),
-    instructions=RULES + "Coordinate the requested review. The available specialist is project_summariser. "
-    "Delegate a project summary with call_subagent, then cite the returned receipt and its actual author. "
+    instructions=RULES + "Choose specialists according to the request. For a simple project summary delegate to "
+    "project_summariser. For the confirmed literature question use search_strategist. At Design entry or when "
+    "asked about a gap or prior studies, use novelty_checker. For outcome measurements use extractor, which "
+    "starts a separate blinded verifier. For study bias use quality_appraiser. Public literature searches send "
+    "public scientific concepts only. Cite the returned receipt and its actual author. "
     "You may inspect project context, surface disagreements and propose a review_note for the researcher. "
     "Include only proposal IDs that propose returned. If a requested specialty is unavailable, say so. "
     "The researcher decides whether to act.",
     output_schema=REPORT,
 )
-SPECIALISTS = {SUMMARISER.name: SUMMARISER}
+SPECIALISTS = {spec.name: spec for spec in (SUMMARISER, appraisal.make_spec(), novelty.make_spec(),
+                                            search_strategy.make_spec(), extraction.EXTRACTOR, extraction.VERIFIER)}
 
 
 def _selection(store, project, payload):
-    if not isinstance(payload, dict) or set(payload) - {"page", "trigger", "request", "analysis_id"}:
+    if not isinstance(payload, dict) or set(payload) - {"page", "trigger", "request", "analysis_id", "gap_id"}:
         raise ValueError("Choose a review from this project.")
     trigger, page = payload.get("trigger"), payload.get("page")
     if not isinstance(page, str) or page not in PAGES or not isinstance(trigger, str):
         raise ValueError("Choose a project page for the review.")
+    if "gap_id" in payload:
+        from .. import design_workflow, experiment_design, study_types
+        gap = payload["gap_id"]
+        if (page != "design" or project["study_type"] == study_types.CLINICAL or not isinstance(gap, str)
+                or not re.fullmatch(r"[a-f0-9]{64}", gap)):
+            raise ValueError("Select a comparison from the current Design page.")
+        folder, rows = design_workflow.current_evidence(store, project)
+        matrix = design_workflow.design_context(folder, rows, full_text_folder=lifecycle.evidence_dir(store, project))
+        experiment_design._gap(matrix, gap, rows)
     if trigger == "manual":
         text = payload.get("request", "")
         if not isinstance(text, str) or len(text) > 1000 or "analysis_id" in payload:
@@ -86,8 +101,10 @@ def _selection(store, project, payload):
     # Only selectors go into the stamp. Manuscript text, analysis IDs, files and
     # patient data are never implicitly added to a model request.
     stamp = f"{trigger}/{project.get('search_version', 1)}/{revision}"
+    if "gap_id" in payload:
+        stamp += "/" + payload["gap_id"]
     return {
-        "design": "Summarise the project as the researcher begins Design.",
+        "design": "Check whether the proposed design or chosen gap has already been studied. Compare the closest published Methods.",
         "before_lock": "Summarise the project before the researcher decides whether to lock the design.",
         "analysis_saved": "Summarise the project following the saved analysis.",
         "before_export": "Summarise the project before the researcher exports the manuscript.",
@@ -115,7 +132,7 @@ def _start(store, project, user, payload, previous=None):
     identifier = project["id"]
     goal, stamp = _selection(store, project, payload)
     folder = lifecycle.project_dir(store, identifier) / "agents"
-    manual_key = hashlib.sha256((payload["page"] + "\n" + goal).encode()).hexdigest() if not stamp else None
+    manual_key = hashlib.sha256((payload["page"] + payload.get("gap_id", "") + "\n" + goal).encode()).hexdigest() if not stamp else None
     with file_lock(folder / "launch.lock", blocking=True):
         for run in _runs(folder):
             entry, run_id = run["launch"], run["id"]
@@ -133,12 +150,14 @@ def _start(store, project, user, payload, previous=None):
             return {**ready, "status": "unavailable"}
         context = {"page": payload["page"], "trigger": payload["trigger"]}
         if ready["budget_limited"]:
-            context["budget"] = "Limited budget. Use only the project summariser and report this limit."
+            context["budget"] = "Limited budget. Choose the single most relevant specialist and report this limit."
         # One atomic run file owns the launch intent, so a crash on either side of
         # scheduling leaves a discoverable job that the usual recovery can inspect.
         launch = {"stamp": stamp, "manual_key": manual_key, "job": secrets.token_hex(12), "order": time.time_ns(),
                   "trigger": payload["trigger"], "page": payload["page"], "analysis_id": payload.get("analysis_id"),
                   "retry_of": previous}
+        if "gap_id" in payload:
+            launch["gap_id"] = payload["gap_id"]
         run = runtime.initialise_run(EVO, goal, context, store=store, project=identifier, user=user, launch=launch)
         run_id = run["id"]
 
@@ -167,6 +186,8 @@ def retry(store, project, user, run_id):
     if run["status"] not in ("incomplete", "failed", "interrupted", "stopped"):
         raise ValueError("Retry an interrupted, stopped or incomplete run.")
     payload = {"page": entry["page"], "trigger": entry["trigger"]}
+    if entry.get("gap_id"):
+        payload["gap_id"] = entry["gap_id"]
     if entry["trigger"] == "manual":
         payload["request"] = run["goal"]
     if entry["analysis_id"]:
@@ -202,6 +223,7 @@ def feed(store, project, *, owner=False):
     result = {**ai_gateway.agent_readiness(AGENT_SEND), "runs": runs,
               "proposals": proposals.list_proposals(store, project["id"])}
     if owner:
-        # Four expected turns for the two-agent summary, calculated at configured token prices.
+        # A short summary is the lower-cost reference; evidence reviews share the root ceiling.
         result["estimate_usd"] = ai_gateway.agent_estimate(AGENT_SEND)
+        result["run_limit_usd"] = EVO.max_usd
     return result

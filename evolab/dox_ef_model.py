@@ -53,6 +53,8 @@ def _check(rows):
     if not rows:
         raise ValueError("No EF measurements supplied.")
     for row in rows:
+        if {"verification_status", "extractor_run", "verifier_run"}.intersection(row):
+            raise ValueError("The frozen EF benchmark accepts its researcher-transcribed studies only.")
         if not all(row.get(k) for k in ("study", "url", "locator", "title")):
             raise ValueError("Every measurement needs a study, link and source location.")
         if not all(_number(row.get(k)) and 0 <= row[k] <= 100 for k in ("treated", "control")):

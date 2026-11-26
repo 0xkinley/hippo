@@ -1,4 +1,4 @@
-"""Evaluate Evo and its project summariser on isolated synthetic project records."""
+"""Replay the project and evidence benchmarks, or opt into metered evaluation outside CI."""
 import argparse
 from contextlib import nullcontext
 from dataclasses import replace
@@ -17,6 +17,7 @@ if __package__ in (None, ""):
 from evolab import ai_gateway, lifecycle
 from evolab.agents import evo, runtime
 from evolab.storage import Store
+from scripts import eval_extraction, eval_novelty, eval_search_strategy
 
 
 class Replay:
@@ -70,14 +71,28 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--live", action="store_true", help="Opt in to metered provider calls outside CI.")
     parser.add_argument("--budget", type=float, default=2.0)
+    suites = {"summary": run_cases, "search": eval_search_strategy.run_cases,
+              "novelty": eval_novelty.run_cases, "extraction": eval_extraction.run_cases}
+    parser.add_argument("--suite", choices=["all", *suites], default="all")
     args = parser.parse_args()
-    records = run_cases(live=args.live, budget=args.budget)
-    lines = ["# 7.1 agent evaluation", "", "Mode: " + ("live provider" if args.live else "recorded fixtures"),
-             "", "| Project | Result | Model | Tree cost (USD) |", "| --- | --- | --- | --- |"]
+    if not math.isfinite(args.budget) or not 0 < args.budget <= 2:
+        parser.error("Choose a total budget above zero and at most USD 2.")
+    records, remaining = [], args.budget
+    for name, evaluate in suites.items():
+        if args.suite not in ("all", name):
+            continue
+        if remaining <= 0:
+            parser.error("The shared evaluation budget was exhausted.")
+        results = evaluate(live=args.live, budget=remaining)
+        records.extend(results)
+        remaining -= sum(case["run"]["tree_cost_usd"] for case in results)
+    lines = ["# Agent evaluation", "", "Mode: " + ("live provider" if args.live else "recorded fixtures"),
+             "", "| Project | Result | Model | Tree cost (USD) | Measures |", "| --- | --- | --- | --- | --- |"]
     for entry in records:
         run = entry["run"]
+        metrics = ", ".join(f"{key}={value}" for key, value in entry.get("metrics", {}).items())
         lines.append(f"| {entry['case']} | {'Pass' if entry['passed'] else run['status'] + ' / failed check'} "
-                     f"| {run['model']} | {run['tree_cost_usd']:.6f} |")
+                     f"| {run['model']} | {run['tree_cost_usd']:.6f} | {metrics} |")
     report = "\n".join(lines) + "\n"
     print(report, end="")
     if args.live:

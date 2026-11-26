@@ -1,0 +1,154 @@
+{
+  "turns": [
+    [
+      {
+        "name": "novelty_design",
+        "arguments": {
+          "step_note": "Read the saved study design."
+        }
+      }
+    ],
+    [
+      {
+        "name": "pubmed_search",
+        "arguments": {
+          "query": "{query}",
+          "filters": [],
+          "max": 8,
+          "step_note": "Search PubMed for the target comparison."
+        }
+      },
+      {
+        "name": "europepmc_search",
+        "arguments": {
+          "query": "{query}",
+          "include_preprints": true,
+          "step_note": "Search Europe PMC and include preprints."
+        }
+      },
+      {
+        "name": "trials_search",
+        "arguments": {
+          "query": "{query}",
+          "step_note": "Check registered trials for the same question."
+        }
+      }
+    ],
+    [
+      {
+        "name": "pubmed_search",
+        "arguments": {
+          "query": "{nearby_query}",
+          "filters": [],
+          "max": 8,
+          "step_note": "Broaden the search to find the closest design for Methods comparison."
+        }
+      }
+    ],
+    [
+      {
+        "name": "read_full_text",
+        "arguments": {
+          "pmid_or_pmcid": "{pmid}",
+          "section": "methods",
+          "step_note": "Read the closest paper’s Methods."
+        }
+      }
+    ],
+    [
+      {
+        "name": "compare_novelty_methods",
+        "arguments": {
+          "design": "r1",
+          "methods": [
+            "r6"
+          ],
+          "observations": "{observations}",
+          "step_note": "Compare the saved design with quoted Methods fields."
+        }
+      }
+    ]
+  ],
+  "queries_for_variations": [
+    {
+      "name": "pubmed_search",
+      "arguments": {
+        "query": "{variation_query}",
+        "filters": [],
+        "max": 5,
+        "step_note": "Check the proposed change against the literature."
+      }
+    }
+  ],
+  "cases": {
+    "daniel-cardio": {
+      "verdict": "replication",
+      "differences": [
+        "age",
+        "timing",
+        "coexposure"
+      ],
+      "finding": "Daniel et al. tested the same cardiac question in adult male mice. Their Methods identify the stress model and exact age. They measured ejection fraction on day 27. The saved design specifies Week 4."
+    },
+    "rehab": {
+      "verdict": "already_tested",
+      "differences": [],
+      "finding": "The published cohort studied the saved population, exposure, comparison and outcome."
+    },
+    "rehab-variation": {
+      "verdict": "novel",
+      "differences": [
+        "outcome"
+      ],
+      "finding": "The closest cohort used a different outcome. The proposed combination was absent from the retrieved records."
+    },
+    "empagliflozin": {
+      "verdict": "already_tested",
+      "differences": [],
+      "finding": "The published cohort studied the saved population, exposure, comparison and outcome."
+    },
+    "empagliflozin-variation": {
+      "verdict": "novel",
+      "differences": [
+        "population"
+      ],
+      "finding": "The closest cohort used a different population. The proposed combination was absent from the retrieved records."
+    },
+    "coffee": {
+      "verdict": "already_tested",
+      "differences": [],
+      "finding": "The published cohort studied the saved population, exposure, comparison and outcome."
+    },
+    "coffee-variation": {
+      "verdict": "novel",
+      "differences": [
+        "outcome"
+      ],
+      "finding": "The closest cohort used a different outcome. The proposed combination was absent from the retrieved records."
+    },
+    "walking": {
+      "verdict": "already_tested",
+      "differences": [],
+      "finding": "The published cohort studied the saved population, exposure, comparison and outcome."
+    },
+    "walking-variation": {
+      "verdict": "novel",
+      "differences": [
+        "timing"
+      ],
+      "finding": "The closest cohort used a different timing. The proposed combination was absent from the retrieved records."
+    },
+    "sleep": {
+      "verdict": "already_tested",
+      "differences": [],
+      "finding": "The published cohort studied the saved population, exposure, comparison and outcome."
+    },
+    "sleep-variation": {
+      "verdict": "novel",
+      "differences": [
+        "population"
+      ],
+      "finding": "The closest cohort used a different population. The proposed combination was absent from the retrieved records."
+    }
+  }
+}

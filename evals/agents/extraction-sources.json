@@ -1,0 +1,725 @@
+{
+  "provenance": "Normalized public review fixtures from the EvoLab researcher's transcribed table and figure values. Structural group/method labels are fixture context. Not publisher text.",
+  "visits": [
+    {
+      "case": "ef-visit-1",
+      "pmid": "23516478",
+      "study": "10.1371/journal.pone.0058421",
+      "locator": "Table 1, LVEF (%) column, conventional doxorubicin and control rows",
+      "cells": [
+        [
+          "Study",
+          "Parallel groups of mice"
+        ],
+        [
+          "Outcome",
+          "LVEF"
+        ],
+        [
+          "Unit",
+          "%"
+        ],
+        [
+          "Time",
+          "10 days"
+        ],
+        [
+          "Cumulative treated dose",
+          "10 mg/kg"
+        ],
+        [
+          "control group",
+          "control"
+        ],
+        [
+          "control mean",
+          "71"
+        ],
+        [
+          "control dispersion",
+          "2 SEM"
+        ],
+        [
+          "control group size",
+          "n = 10"
+        ],
+        [
+          "treated group",
+          "doxorubicin"
+        ],
+        [
+          "treated mean",
+          "54"
+        ],
+        [
+          "treated dispersion",
+          "3 SEM"
+        ],
+        [
+          "treated group size",
+          "n = 10"
+        ]
+      ]
+    },
+    {
+      "case": "ef-visit-2",
+      "pmid": "29019935",
+      "study": "10.3390/ijms18102121",
+      "locator": "Table 1, group 1, EF row; Methods §4.3",
+      "cells": [
+        [
+          "Study",
+          "Parallel groups of mice"
+        ],
+        [
+          "Outcome",
+          "LVEF"
+        ],
+        [
+          "Unit",
+          "%"
+        ],
+        [
+          "Time",
+          "1 days"
+        ],
+        [
+          "Cumulative treated dose",
+          "2 mg/kg"
+        ],
+        [
+          "control group",
+          "control"
+        ],
+        [
+          "control mean",
+          "62.17"
+        ],
+        [
+          "control dispersion",
+          "4.1 SEM"
+        ],
+        [
+          "control group size",
+          "n = 6"
+        ],
+        [
+          "treated group",
+          "doxorubicin"
+        ],
+        [
+          "treated mean",
+          "58.39"
+        ],
+        [
+          "treated dispersion",
+          "1.12 SEM"
+        ],
+        [
+          "treated group size",
+          "n = 6"
+        ]
+      ]
+    },
+    {
+      "case": "ef-visit-3",
+      "pmid": "29019935",
+      "study": "10.3390/ijms18102121",
+      "locator": "Table 1, group 1, EF row; Methods §4.3",
+      "cells": [
+        [
+          "Study",
+          "Parallel groups of mice"
+        ],
+        [
+          "Outcome",
+          "LVEF"
+        ],
+        [
+          "Unit",
+          "%"
+        ],
+        [
+          "Time",
+          "1 days"
+        ],
+        [
+          "Cumulative treated dose",
+          "10 mg/kg"
+        ],
+        [
+          "control group",
+          "control"
+        ],
+        [
+          "control mean",
+          "62.17"
+        ],
+        [
+          "control dispersion",
+          "4.1 SEM"
+        ],
+        [
+          "control group size",
+          "n = 6"
+        ],
+        [
+          "treated group",
+          "doxorubicin"
+        ],
+        [
+          "treated mean",
+          "52.7"
+        ],
+        [
+          "treated dispersion",
+          "1.38 SEM"
+        ],
+        [
+          "treated group size",
+          "n = 6"
+        ]
+      ]
+    },
+    {
+      "case": "ef-visit-4",
+      "pmid": "29019935",
+      "study": "10.3390/ijms18102121",
+      "locator": "Table 1, group 2, EF row; Methods §4.3",
+      "cells": [
+        [
+          "Study",
+          "Parallel groups of mice"
+        ],
+        [
+          "Outcome",
+          "LVEF"
+        ],
+        [
+          "Unit",
+          "%"
+        ],
+        [
+          "Time",
+          "3 days"
+        ],
+        [
+          "Cumulative treated dose",
+          "20 mg/kg"
+        ],
+        [
+          "control group",
+          "control"
+        ],
+        [
+          "control mean",
+          "57.2"
+        ],
+        [
+          "control dispersion",
+          "1.25 SEM"
+        ],
+        [
+          "control group size",
+          "n = 6"
+        ],
+        [
+          "treated group",
+          "doxorubicin"
+        ],
+        [
+          "treated mean",
+          "53.73"
+        ],
+        [
+          "treated dispersion",
+          "1.61 SEM"
+        ],
+        [
+          "treated group size",
+          "n = 6"
+        ]
+      ]
+    },
+    {
+      "case": "ef-visit-5",
+      "pmid": "29019935",
+      "study": "10.3390/ijms18102121",
+      "locator": "Table 1, group 3, EF row; Methods §4.3",
+      "cells": [
+        [
+          "Study",
+          "Parallel groups of mice"
+        ],
+        [
+          "Outcome",
+          "LVEF"
+        ],
+        [
+          "Unit",
+          "%"
+        ],
+        [
+          "Time",
+          "7 days"
+        ],
+        [
+          "Cumulative treated dose",
+          "6 mg/kg"
+        ],
+        [
+          "control group",
+          "control"
+        ],
+        [
+          "control mean",
+          "59"
+        ],
+        [
+          "control dispersion",
+          "4.17 SEM"
+        ],
+        [
+          "control group size",
+          "n = 6"
+        ],
+        [
+          "treated group",
+          "doxorubicin"
+        ],
+        [
+          "treated mean",
+          "54.4"
+        ],
+        [
+          "treated dispersion",
+          "2.6 SEM"
+        ],
+        [
+          "treated group size",
+          "n = 6"
+        ]
+      ]
+    },
+    {
+      "case": "ef-visit-6",
+      "pmid": "29019935",
+      "study": "10.3390/ijms18102121",
+      "locator": "Table 1, group 3, EF row; Methods §4.3",
+      "cells": [
+        [
+          "Study",
+          "Parallel groups of mice"
+        ],
+        [
+          "Outcome",
+          "LVEF"
+        ],
+        [
+          "Unit",
+          "%"
+        ],
+        [
+          "Time",
+          "7 days"
+        ],
+        [
+          "Cumulative treated dose",
+          "30 mg/kg"
+        ],
+        [
+          "control group",
+          "control"
+        ],
+        [
+          "control mean",
+          "59"
+        ],
+        [
+          "control dispersion",
+          "4.17 SEM"
+        ],
+        [
+          "control group size",
+          "n = 6"
+        ],
+        [
+          "treated group",
+          "doxorubicin"
+        ],
+        [
+          "treated mean",
+          "50.49"
+        ],
+        [
+          "treated dispersion",
+          "4.79 SEM"
+        ],
+        [
+          "treated group size",
+          "n = 6"
+        ]
+      ]
+    },
+    {
+      "case": "ef-visit-7",
+      "pmid": "36986490",
+      "study": "10.3390/ph16030391",
+      "locator": "Table 1, EF row, male, one week after last injection",
+      "cells": [
+        [
+          "Study",
+          "Parallel groups of mice"
+        ],
+        [
+          "Outcome",
+          "LVEF"
+        ],
+        [
+          "Unit",
+          "%"
+        ],
+        [
+          "Time",
+          "35 days"
+        ],
+        [
+          "Cumulative treated dose",
+          "20 mg/kg"
+        ],
+        [
+          "control group",
+          "control"
+        ],
+        [
+          "control mean",
+          "57.48"
+        ],
+        [
+          "control dispersion",
+          "2.82 SEM"
+        ],
+        [
+          "control group size",
+          ""
+        ],
+        [
+          "treated group",
+          "doxorubicin"
+        ],
+        [
+          "treated mean",
+          "59.9"
+        ],
+        [
+          "treated dispersion",
+          "3.66 SEM"
+        ],
+        [
+          "treated group size",
+          ""
+        ]
+      ]
+    },
+    {
+      "case": "ef-visit-8",
+      "pmid": "36986490",
+      "study": "10.3390/ph16030391",
+      "locator": "Table 1, EF row, female, one week after last injection",
+      "cells": [
+        [
+          "Study",
+          "Parallel groups of mice"
+        ],
+        [
+          "Outcome",
+          "LVEF"
+        ],
+        [
+          "Unit",
+          "%"
+        ],
+        [
+          "Time",
+          "35 days"
+        ],
+        [
+          "Cumulative treated dose",
+          "20 mg/kg"
+        ],
+        [
+          "control group",
+          "control"
+        ],
+        [
+          "control mean",
+          "57.39"
+        ],
+        [
+          "control dispersion",
+          "2.36 SEM"
+        ],
+        [
+          "control group size",
+          ""
+        ],
+        [
+          "treated group",
+          "doxorubicin"
+        ],
+        [
+          "treated mean",
+          "60.93"
+        ],
+        [
+          "treated dispersion",
+          "1.63 SEM"
+        ],
+        [
+          "treated group size",
+          ""
+        ]
+      ]
+    },
+    {
+      "case": "ef-visit-9",
+      "pmid": "36986490",
+      "study": "10.3390/ph16030391",
+      "locator": "Table 1, EF row, male, five weeks after last injection",
+      "cells": [
+        [
+          "Study",
+          "Parallel groups of mice"
+        ],
+        [
+          "Outcome",
+          "LVEF"
+        ],
+        [
+          "Unit",
+          "%"
+        ],
+        [
+          "Time",
+          "63 days"
+        ],
+        [
+          "Cumulative treated dose",
+          "20 mg/kg"
+        ],
+        [
+          "control group",
+          "control"
+        ],
+        [
+          "control mean",
+          "61.42"
+        ],
+        [
+          "control dispersion",
+          "2.41 SEM"
+        ],
+        [
+          "control group size",
+          ""
+        ],
+        [
+          "treated group",
+          "doxorubicin"
+        ],
+        [
+          "treated mean",
+          "62.59"
+        ],
+        [
+          "treated dispersion",
+          "3.63 SEM"
+        ],
+        [
+          "treated group size",
+          ""
+        ]
+      ]
+    },
+    {
+      "case": "ef-visit-10",
+      "pmid": "36986490",
+      "study": "10.3390/ph16030391",
+      "locator": "Table 1, EF row, female, five weeks after last injection",
+      "cells": [
+        [
+          "Study",
+          "Parallel groups of mice"
+        ],
+        [
+          "Outcome",
+          "LVEF"
+        ],
+        [
+          "Unit",
+          "%"
+        ],
+        [
+          "Time",
+          "63 days"
+        ],
+        [
+          "Cumulative treated dose",
+          "20 mg/kg"
+        ],
+        [
+          "control group",
+          "control"
+        ],
+        [
+          "control mean",
+          "55.75"
+        ],
+        [
+          "control dispersion",
+          "4.99 SEM"
+        ],
+        [
+          "control group size",
+          ""
+        ],
+        [
+          "treated group",
+          "doxorubicin"
+        ],
+        [
+          "treated mean",
+          "64.8"
+        ],
+        [
+          "treated dispersion",
+          "1.57 SEM"
+        ],
+        [
+          "treated group size",
+          ""
+        ]
+      ]
+    },
+    {
+      "case": "ef-visit-11",
+      "pmid": "38909263",
+      "study": "10.1186/s40959-024-00241-1",
+      "locator": "Figure 1B, left-hand LVEF panel, week 2 vehicle and DOX bars. Means digitized to the nearest whole EF percent.",
+      "cells": [
+        [
+          "Study",
+          "Parallel groups of mice"
+        ],
+        [
+          "Outcome",
+          "LVEF"
+        ],
+        [
+          "Unit",
+          "%"
+        ],
+        [
+          "Time",
+          "14 days"
+        ],
+        [
+          "Cumulative treated dose",
+          "8 mg/kg"
+        ],
+        [
+          "control group",
+          "control"
+        ],
+        [
+          "control mean",
+          "69"
+        ],
+        [
+          "control dispersion",
+          ""
+        ],
+        [
+          "control group size",
+          "n = 8"
+        ],
+        [
+          "treated group",
+          "doxorubicin"
+        ],
+        [
+          "treated mean",
+          "53"
+        ],
+        [
+          "treated dispersion",
+          ""
+        ],
+        [
+          "treated group size",
+          "n = 8"
+        ]
+      ]
+    },
+    {
+      "case": "ef-visit-12",
+      "pmid": "38909263",
+      "study": "10.1186/s40959-024-00241-1",
+      "locator": "Figure 1B, left-hand LVEF panel, week 6 vehicle and DOX bars. Means digitized to the nearest whole EF percent.",
+      "cells": [
+        [
+          "Study",
+          "Parallel groups of mice"
+        ],
+        [
+          "Outcome",
+          "LVEF"
+        ],
+        [
+          "Unit",
+          "%"
+        ],
+        [
+          "Time",
+          "42 days"
+        ],
+        [
+          "Cumulative treated dose",
+          "24 mg/kg"
+        ],
+        [
+          "control group",
+          "control"
+        ],
+        [
+          "control mean",
+          "72"
+        ],
+        [
+          "control dispersion",
+          ""
+        ],
+        [
+          "control group size",
+          "n = 8"
+        ],
+        [
+          "treated group",
+          "doxorubicin"
+        ],
+        [
+          "treated mean",
+          "55"
+        ],
+        [
+          "treated dispersion",
+          ""
+        ],
+        [
+          "treated group size",
+          "n = 8"
+        ]
+      ]
+    }
+  ]
+}

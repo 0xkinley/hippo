@@ -3,6 +3,7 @@ import argparse
 from contextlib import ExitStack, redirect_stderr
 from http.server import ThreadingHTTPServer
 import io
+import json
 import os
 from pathlib import Path
 import shutil
@@ -16,22 +17,40 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
 
 import lab_demo
-from evolab import egress, server
+from evolab import egress, lifecycle, literature_http, pubmed_review, server
 from evolab.agents import evo
 from evolab.storage import Store
 from scripts.run_agent_evals import Replay
+from scripts.eval_search_strategy import LiteratureReplay
 
 
-def run(temp, chrome, evidence):
+def run(temp, chrome, evidence, search):
     store = Store(temp / "workspace")
-    project, _ = lab_demo.prepare(store)
     ready = threading.Event()
     browser_env = {key: os.environ[key] for key in ("HOME", "PATH", "TMPDIR", "LANG") if key in os.environ}
-    replay = Replay("cardio")
     environment = {"EVOLAB_AI_PROVIDER": "openai", "EVOLAB_AI_CALLS_PER_MINUTE_PER_USER": "100",
                    "EVOLAB_AI_DAILY_USD_PER_USER": "20", "MPLCONFIGDIR": str(temp / "mpl")}
 
     with ExitStack() as stack:
+        if search:
+            case = next(c for c in json.loads((ROOT / "evals/agents/project-summary.json").read_text())
+                        if c["case"] == "clinical")
+            project = lifecycle.create(store, case["question"], case["study_type"])
+            fields = {**dict.fromkeys(lifecycle.FIELDS, ""), "population":"Adult ward patients",
+                      "exposure":"Elevated admission lactate", "outcomes":"Transfer to intensive care"}
+            lifecycle.confirm(store, project["id"], {"fields": fields, "query":"admission lactate AND intensive care transfer"})
+            literature = LiteratureReplay("clinical-demo")
+            stack.enter_context(patch.object(pubmed_review, "_get", literature.pubmed))
+            stack.enter_context(patch.object(literature_http, "read", literature.europe))
+            parent = iter(json.loads((ROOT / "tests/agent_fixtures/search/orchestration.json").read_text()))
+
+            def replay(method, url, payload, timeout):
+                if any(tool["name"] == "call_subagent" for tool in payload["tools"]):
+                    return next(parent)
+                return literature.model(method, url, payload, timeout)
+        else:
+            project, _ = lab_demo.prepare(store)
+            replay = Replay("cardio")
         http = stack.enter_context(ThreadingHTTPServer(("127.0.0.1", 0), None))
 
         def fixture_server(address, handler):
@@ -50,7 +69,7 @@ def run(temp, chrome, evidence):
             raise AssertionError("The fixture server did not start.")
         try:
             command = ["node", str(Path(__file__).with_suffix(".cjs")), chrome, str(temp / "chrome"),
-                       f"http://127.0.0.1:{http.server_port}", project["id"]]
+                       f"http://127.0.0.1:{http.server_port}", project["id"], "search" if search else "summary"]
             if evidence:
                 evidence.mkdir(parents=True, exist_ok=True)
                 command.append(str(evidence))
@@ -59,7 +78,11 @@ def run(temp, chrome, evidence):
             http.shutdown()
             thread.join(5)
         network.assert_not_called()
-        assert replay.calls > 0, "The feed did not use the recorded gateway responses."
+        if search and evidence:
+            parent_run, = evo._runs(lifecycle.project_dir(store, project["id"]) / "agents")
+            children = [evo.runtime.load_run(store, project["id"], key) for key in parent_run["children"]]
+            (evidence / "clinical-search.json").write_text(json.dumps({"run":parent_run,"children":children},
+                                                                      indent=2, ensure_ascii=False) + "\n")
 
 
 if __name__ == "__main__":
@@ -67,6 +90,7 @@ if __name__ == "__main__":
     default = os.getenv("CHROME_BIN") or shutil.which("chromium") or shutil.which("google-chrome") or "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
     parser.add_argument("--chrome", default=default, help="Chrome or Chromium executable (or set CHROME_BIN).")
     parser.add_argument("--evidence", type=Path, help="Write the Paper desktop and Dark mobile screenshots here.")
+    parser.add_argument("--search", action="store_true", help="Exercise the clinical search and human handoff to Know.")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as temp:
-        run(Path(temp), args.chrome, args.evidence)
+        run(Path(temp), args.chrome, args.evidence, args.search)

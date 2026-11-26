@@ -1,0 +1,45 @@
+[
+  {
+    "case": "search-cardio",
+    "question": "Which studies assessed stress and doxorubicin effects on the heart in mice?",
+    "study_type": "lab_animal",
+    "core_pmids": [
+      "42977987",
+      "41542045",
+      "35942624"
+    ],
+    "references": [
+      "https://pubmed.ncbi.nlm.nih.gov/42977987/",
+      "https://pubmed.ncbi.nlm.nih.gov/41542045/",
+      "https://pubmed.ncbi.nlm.nih.gov/35942624/"
+    ]
+  },
+  {
+    "case": "search-blood-pressure",
+    "question": "How does intensive blood pressure management affect cardiovascular outcomes?",
+    "study_type": "clinical_retrospective",
+    "core_pmids": [
+      "20228401",
+      "26551272",
+      "34010531"
+    ],
+    "references": [
+      "https://pubmed.ncbi.nlm.nih.gov/20228401/",
+      "https://pubmed.ncbi.nlm.nih.gov/26551272/",
+      "https://pubmed.ncbi.nlm.nih.gov/34010531/"
+    ]
+  },
+  {
+    "case": "search-heart-failure",
+    "question": "Which trials tested SGLT2 inhibitors for heart failure with reduced ejection fraction?",
+    "study_type": "clinical_retrospective",
+    "core_pmids": [
+      "31535829",
+      "32865377"
+    ],
+    "references": [
+      "https://pubmed.ncbi.nlm.nih.gov/31535829/",
+      "https://pubmed.ncbi.nlm.nih.gov/32865377/"
+    ]
+  }
+]

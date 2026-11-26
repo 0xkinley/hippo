@@ -275,7 +275,7 @@ class KnowJobTests(unittest.TestCase):
             self.assertEqual((stopped["status"], stopped["done"]), ("stopped", 1))
         self.ask.side_effect = ask
         self.assertEqual(seen[0], (0, 2, None))
-        self.assertEqual(len(self.asked), 1)
+        self.assertEqual(len(self.asked), 2)
         know_job.start(self.store, self.id)
         state = self.wait()
         self.assertEqual(state["status"], "done", state)
@@ -284,7 +284,7 @@ class KnowJobTests(unittest.TestCase):
         self.assertEqual(self.trials.call_count, 1)
         self.assertNotIn("mice", self.trials.call_args.kwargs["terms"])
         self.assertEqual(self.geo.call_count, 1)
-        self.assertEqual(len([p for p in self.asked if "screen papers" in p]), 2)
+        self.assertEqual(len([p for p in self.asked if "screen papers" in p]), 4)
         rows = evidence.load_rows(self.folder)
         self.assertEqual(len(rows), 2)
         self.assertEqual(rows[1]["lab"], "Last author institution")
@@ -342,10 +342,11 @@ class KnowJobTests(unittest.TestCase):
         self.assertIsNone(final["current_paper"])
         self.assertEqual([(name, paper, done) for name, paper, done, _ in statuses],
                          [(name, {"pmid": pmid, "title": f"Paper {pmid}"}, done) for name, pmid, done in [
-                             ("Screening", "1", 0), ("Screening", "2", 1), ("Extraction", "1", 0),
+                             ("Screening", "1", 0), ("Screening", "1", 0), ("Screening", "2", 1),
+                             ("Screening", "2", 1), ("Extraction", "1", 0),
                              ("Extraction", "1", 0), ("Extraction", "2", 1), ("Extraction", "2", 1)]])
-        self.assertIn("Retrying", statuses[3][3])
-        self.assertIn("passage ID", statuses[3][3])
+        self.assertIn("Retrying", statuses[5][3])
+        self.assertIn("passage ID", statuses[5][3])
 
     def test_distinct_saved_validation_failures_visible_after_restart(self):
         self.confirm()
@@ -448,5 +449,5 @@ class KnowJobTests(unittest.TestCase):
         self.asked.clear()
         know_job.start(self.store, self.id)
         self.assertEqual(self.wait()["status"], "done")
-        self.assertEqual(len(self.asked), 2)
+        self.assertEqual(len(self.asked), 4)
         self.assertEqual(read_json(folder / "screening.json")["decisions"]["1"]["version"], screening.VERSION)

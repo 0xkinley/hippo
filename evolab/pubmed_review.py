@@ -7,7 +7,7 @@ from urllib.parse import urlencode
 import xml.etree.ElementTree as ET
 
 from . import literature_http, openai_review, review_plan
-from .screening import DEFAULT_CRITERIA, MANUAL, is_decision, summary_fingerprint
+from .screening import agreement, DEFAULT_CRITERIA, MANUAL, is_decision, summary_fingerprint
 from .storage import file_lock, read_json, utc_now, write_json
 
 
@@ -94,10 +94,10 @@ def view(store, identifier):
         elif managed and not is_decision(decision, openai_review.is_author):
             decision = {"status": "pending", "by": "unverified", "reason": "Awaiting current eligibility and provenance checks."}
         counts[decision["status"]] += 1
-        if decision["status"] == "pending" or decision.get("producer") == MANUAL:
+        if decision["status"] == "pending" or decision.get("producer") == MANUAL or decision.get("needs_adjudication"):
             decision = {**decision, "manual_screening": True, "digest": record["digest"],
                         "abstract": " ".join(record.get("abstract") or [])}
-        rows.append({**{k: record[k] for k in ("pmid", "title", "journal", "date", "author")}, **decision})
+        rows.append({**{k: record[k] for k in ("pmid", "title", "journal", "date", "author")}, **{k: record[k] for k in ("source", "reference") if k in record}, **decision})
     fingerprint = screening.get("summary_fingerprint")
     complete = (not managed and (not fingerprint or fingerprint == summary_fingerprint(search, screening))
                 and not counts["pending"] and len(rows) == len(screening.get("decisions", {}))
@@ -105,11 +105,19 @@ def view(store, identifier):
     unrecorded = "not recorded: written outside EvoLab's screening step, so treat it as unverified"
     screened_by = sorted({row.get("by") or unrecorded for row in rows if row["status"] != "pending"})
     return {**base, "query": search["query"], "searched_at": search["searched_at"], "translation": search["translation"],
-            "total": len(rows), "counts": counts, "rows": rows, "summary": screening["summary"] if complete else [],
+            "total": len(rows), "counts": counts, "agreement": agreement(rows), "rows": rows, "summary": screening["summary"] if complete else [],
             "gaps": screening.get("gaps", []) if complete else [], "method": screening.get("method", "") if complete else "",
             "screened_by": screened_by,
             "summary_by": (screening.get("summary_by") or "not recorded: written outside EvoLab's pipeline, so treat it as unverified")
                           if complete else ""}
+
+
+def merge_approved(folder, snapshot):
+    """Keep investigator-approved agent candidates when the base PubMed search is fetched again."""
+    path = folder / "approved-searches.json"
+    if path.is_file():
+        seen = {r["pmid"] for r in snapshot["records"]}
+        snapshot["records"].extend(r for r in read_json(path)["records"] if r["pmid"] not in seen)
 
 
 def run(store, identifier, get=_get, progress=None):
@@ -139,5 +147,6 @@ def run(store, identifier, get=_get, progress=None):
                         "records": [records[i] for i in ids]}
         except (KeyError, ET.ParseError, json.JSONDecodeError) as error:
             raise ValueError("PubMed returned an unreadable response. Please retry.") from error
+        merge_approved(folder, snapshot)
         write_json(folder / "pubmed.json", snapshot)
         return view(store, identifier)

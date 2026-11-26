@@ -360,6 +360,7 @@ async function openDesignStage(p, live, requestedPlan) {
   function render() {
     if (!live()) return;
     const selectedGap = gaps.find(g => g.id === selected);
+    host.dataset.agentGap = selectedGap?.id || "";
     const visible = state.candidates.filter(c => c.plan_id === selected);
     const chooser = visible.length ? lcPanel("Candidate designs", '<div class="m2-candidates">' +
       visible.map(c => '<article><h3>' + escapeHTML(c.title) + '</h3><p>' + escapeHTML(c.arms.map(a => a.name).join(" · ")) +

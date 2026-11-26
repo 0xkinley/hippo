@@ -92,7 +92,7 @@ def after_inclusion(job, counts):
         message = "Screening decisions saved. Resume to retry " + ", ".join(errors) + "."
     elif ready and saved == total:
         status = "done"
-        message = f"Screened {counts['screened']} PubMed records. Included {total} and extracted evidence from {saved}."
+        message = f"Screened {counts['screened']} literature records. Included {total} and extracted evidence from {saved}."
     elif ready:
         status = "stopped"
         pending = total - saved
@@ -113,7 +113,7 @@ def describe(folder, review, job):
     counts = saved_counts(folder, review)
     # A process can exit between saving a screening edit and refreshing the job summary.
     if job["status"] == "done" and counts["records"] is not None and (
-            job.get("total") != counts["included"] or counts["extracted"] < counts["included"]):
+            counts["screened"] < counts["records"] or job.get("total") != counts["included"] or counts["extracted"] < counts["included"]):
         job = {**job, **after_inclusion(job, counts)}
     n, screened, included = counts["records"], counts["screened"], counts["included"]
     issues, extracted = counts["issues"], counts["extracted"]

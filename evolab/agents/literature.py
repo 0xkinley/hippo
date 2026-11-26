@@ -77,7 +77,7 @@ def _reference(ctx, value, *, resolved=False):
     return value
 
 
-def pubmed_search(ctx, args):
+def pubmed_search(ctx, args, *, with_totals=False):
     query = args["query"]
     for choice in args["filters"]:
         query = f"({query}) AND {FILTERS[choice]}"
@@ -85,19 +85,22 @@ def pubmed_search(ctx, args):
 
     def read():
         raw = pubmed_review._get("esearch.fcgi", term=query, retmode="json", retmax=20)
-        ids = json.loads(raw)["esearchresult"]["idlist"][:args["max"]]
+        result = json.loads(raw)["esearchresult"]
+        ids = result["idlist"][:args["max"]]
+        total = int(result["count"]) if "count" in result else None
         if not all(isinstance(i, str) and re.fullmatch("[1-9][0-9]{0,8}", i) for i in ids):
             raise ValueError("PubMed returned an invalid record identifier.")
         if not ids:
-            return {"papers": []}
+            return {"papers": [], "total": total}
         records = pubmed_review.parse_records(pubmed_review._get("efetch.fcgi", id=",".join(ids), retmode="xml"))
-        return {"papers": [{"pmid": i, "title": records[i]["title"], "year": records[i]["date"][:4],
+        return {"total": total, "papers": [{"pmid": i, "title": records[i]["title"], "year": records[i]["date"][:4],
                             "journal": records[i]["journal"]} for i in ids if i in records]}
 
-    return _cache(ctx, "pubmed", args, read)
+    result = _cache(ctx, "pubmed", args, read)
+    return result if with_totals else {"papers": result["papers"]}
 
 
-def europepmc_search(ctx, args):
+def europepmc_search(ctx, args, *, with_totals=False):
     query = args["query"]
     if not args["include_preprints"]:
         query = f"({query}) NOT (SRC:PPR OR PUB_TYPE:preprint)"
@@ -105,7 +108,8 @@ def europepmc_search(ctx, args):
 
     def read():
         params = urlencode({"query": query, "pageSize": 10, "format": "json", "resultType": "lite"})
-        raw = json.loads(literature_http.read(EBI + "/search?" + params))["resultList"]["result"]
+        response = json.loads(literature_http.read(EBI + "/search?" + params))
+        raw = response["resultList"]["result"]
         papers = []
         for paper in raw[:10]:
             preprint = paper["source"] == "PPR" or "preprint" in str(paper.get("pubType", "")).lower()
@@ -116,15 +120,16 @@ def europepmc_search(ctx, args):
             papers.append({"source": paper["source"], "reference": label + paper["id"],
                            "pmcid": pmcid if re.fullmatch(r"PMC[1-9][0-9]{0,8}", pmcid) else "",
                            "title": paper.get("title", ""), "preprint": preprint})
-        return {"papers": papers}
-    return _cache(ctx, "europepmc", args, read)
+        return {"total": int(response["hitCount"]) if "hitCount" in response else None, "papers": papers}
+    result = _cache(ctx, "europepmc", args, read)
+    return result if with_totals else {"papers": result["papers"]}
 
 
 def trials_search(ctx, args):
     ai_gateway.check_search_term(args["query"])
 
     def read():
-        records = trial_results.search_public(args["query"])["trials"]
+        records = trial_results.search_public(args["query"], search=lambda q: trial_results._search(q, posted_only=False))["trials"]
         return {"trials": [{"nct_id": r["id"], "title": r["title"], "status": r["status"], "phase": r["phase"],
                             "conditions": r["conditions"], "enrolled": r["enrolled"]} for r in records[:8]]}
     return _cache(ctx, "trials", args, read)
@@ -153,7 +158,7 @@ def _text(element):
     return " ".join("".join(element.itertext()).split()) if element is not None else ""
 
 
-def _open_sections(raw, pmcid):
+def _open_sections(raw, pmcid, *, cell_limit=20, paragraph_limit=3000, table_notes=False):
     root = ElementTree.fromstring(raw)
     for element in root.iter():
         element.tag = element.tag.rsplit("}", 1)[-1]
@@ -173,30 +178,45 @@ def _open_sections(raw, pmcid):
 
     body = root.find("body")
     sections = []
+    parents = {child: node for node in root.iter() for child in node if child.tag == "sec"}
     for index, section in enumerate(root.findall("./body//sec") or ([body] if body is not None else []), start=1):
         title = _text(section.find("title")) or f"Section {index}"
+        ancestor = parents.get(section)
+        while ancestor is not None and ancestor.tag == "sec":
+            heading = _text(ancestor.find("title"))
+            if heading:
+                title = heading + " / " + title
+            ancestor = parents.get(ancestor)
         elements = list(section_content(section))
         paragraphs = [_text(p) for p in elements if p.tag == "p" and p.find(".//table-wrap") is None]
         cells = []
         for table in (el for el in elements if el.tag == "table-wrap"):
             label = _text(table.find("label")) or "Table"
+            if table_notes:
+                for tag, name in (("caption", "caption"), ("table-wrap-foot", "footnotes")):
+                    if note := _text(table.find(tag)):
+                        cells.append({"location": f"{label}, {name}", "text": note[:3000]})
+                        if len(cells) == cell_limit:
+                            break
+                if len(cells) == cell_limit:
+                    break
             for row_no, row in enumerate(table.findall(".//tr"), start=1):
                 for col_no, item in enumerate((c for c in row if c.tag in ("td", "th")), start=1):
                     cells.append({"location": f"{label}, row {row_no}, column {col_no}", "text": _text(item)[:512]})
-                    if len(cells) == 20:
+                    if len(cells) == cell_limit:
                         break
-                if len(cells) == 20:
+                if len(cells) == cell_limit:
                     break
-            if len(cells) == 20:
+            if len(cells) == cell_limit:
                 break
-        sections.append({"location": title[:200], "text": " ".join(paragraphs)[:3000], "cells": cells})
+        sections.append({"location": title[:200], "text": " ".join(paragraphs)[:paragraph_limit], "cells": cells})
         if len(sections) == 40:
             break
     return sections
 
 
-def read_full_text(ctx, args):
-    identifier = _reference(ctx, args["pmid_or_pmcid"])
+def article_sections(ctx, identifier, *, measurement=False):
+    identifier = _reference(ctx, identifier)
     pmcid = identifier if identifier.startswith("PMC") else _record(ctx, identifier)["pmcid"]
     if not re.fullmatch(r"PMC[1-9][0-9]{0,8}", pmcid):
         raise ValueError("This paper has no accessible PubMed Central identifier.")
@@ -205,14 +225,21 @@ def read_full_text(ctx, args):
     def read():
         raw = literature_http.read(f"{EBI}/{pmcid}/fullTextXML")
         digest = sha256(raw).hexdigest()
-        return _cache(ctx, "full-text-content", [pmcid, digest], lambda: _open_sections(raw, pmcid), ttl=float("inf"))
+        limits = {"cell_limit": 2000, "paragraph_limit": 24000, "table_notes": True} if measurement else {}
+        return _cache(ctx, "full-text-content", [pmcid, digest, measurement],
+                      lambda: _open_sections(raw, pmcid, **limits), ttl=float("inf"))
 
-    sections = _cache(ctx, "full-text-source", pmcid, read)
+    return pmcid, _cache(ctx, "full-text-source", [pmcid, measurement], read)
+
+
+def read_full_text(ctx, args):
+    pmcid, sections = article_sections(ctx, args["pmid_or_pmcid"])
     wanted = (args.get("section") or "").strip().casefold()
     chosen = [s for s in sections if not wanted or wanted in s["location"].casefold()]
     if not chosen:
         raise ValueError("The requested section is unavailable in this open-access article.")
-    return {"source": pmcid, "sections": chosen[:4]}
+    substantive = [section for section in chosen if section["text"] or section["cells"]]
+    return {"source": pmcid, "sections": (substantive or chosen)[:4]}
 
 
 def extract_fields(ctx, args):

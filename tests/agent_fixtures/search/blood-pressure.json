@@ -1,0 +1,140 @@
+{
+  "responses": [
+    {
+      "status": "completed",
+      "model": "gpt-4.1-mini",
+      "output": [
+        {
+          "type": "function_call",
+          "call_id": "call_search_1",
+          "name": "get_project",
+          "arguments": "{\"section\": \"overview\", \"step_note\": \"Inspect the confirmed research question.\"}"
+        }
+      ],
+      "usage": {
+        "input_tokens": 730,
+        "output_tokens": 80
+      }
+    },
+    {
+      "status": "completed",
+      "model": "gpt-4.1-mini",
+      "output": [
+        {
+          "type": "function_call",
+          "call_id": "call_search_2",
+          "name": "search_variant",
+          "arguments": "{\"pubmed_query\": \"intensive AND systolic AND cardiovascular\", \"europe_pmc_query\": \"intensive AND systolic AND cardiovascular\", \"filters\": [], \"method\": \"confirmed concepts\", \"step_note\": \"Search the confirmed concepts.\"}"
+        }
+      ],
+      "usage": {
+        "input_tokens": 730,
+        "output_tokens": 80
+      }
+    },
+    {
+      "status": "completed",
+      "model": "gpt-4.1-mini",
+      "output": [
+        {
+          "type": "function_call",
+          "call_id": "call_search_3",
+          "name": "search_variant",
+          "arguments": "{\"pubmed_query\": \"hypertension AND intensive AND trial\", \"europe_pmc_query\": \"hypertension AND intensive AND trial\", \"filters\": [], \"method\": \"synonyms\", \"step_note\": \"Try alternate names for the exposure.\"}"
+        }
+      ],
+      "usage": {
+        "input_tokens": 730,
+        "output_tokens": 80
+      }
+    },
+    {
+      "status": "completed",
+      "model": "gpt-4.1-mini",
+      "output": [
+        {
+          "type": "function_call",
+          "call_id": "call_search_4",
+          "name": "search_variant",
+          "arguments": "{\"pubmed_query\": \"blood pressure AND treatment target\", \"europe_pmc_query\": \"blood pressure AND treatment target\", \"filters\": [], \"method\": \"broader terms\", \"step_note\": \"Widen the terms to test for additional citations.\"}"
+        }
+      ],
+      "usage": {
+        "input_tokens": 730,
+        "output_tokens": 80
+      }
+    },
+    {
+      "status": "completed",
+      "model": "gpt-4.1-mini",
+      "output": [
+        {
+          "type": "function_call",
+          "call_id": "call_search_5",
+          "name": "search_yield",
+          "arguments": "{\"step_note\": \"Measure overlap and catalogue the retrieved candidates.\"}"
+        }
+      ],
+      "usage": {
+        "input_tokens": 730,
+        "output_tokens": 80
+      }
+    },
+    {
+      "status": "completed",
+      "model": "gpt-4.1-mini",
+      "output": [
+        {
+          "type": "message",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "{\"headline\": \"Review the retrieved literature candidates.\", \"adequacy\": \"limited\", \"reason\": \"The small candidate set needs eligibility screening.\", \"saturation_note\": \"The broader search repeated previously retrieved citations.\", \"receipts\": [\"r5\"]}"
+            }
+          ]
+        }
+      ],
+      "usage": {
+        "input_tokens": 850,
+        "output_tokens": 60
+      }
+    }
+  ],
+  "retrieval": {
+    "intensive AND systolic AND cardiovascular": {
+      "pubmed": [
+        "26551272"
+      ],
+      "europe_pmc": [
+        "26551272"
+      ]
+    },
+    "hypertension AND intensive AND trial": {
+      "pubmed": [
+        "26551272",
+        "20228401"
+      ],
+      "europe_pmc": [
+        "26551272",
+        "20228401",
+        "34010531"
+      ]
+    },
+    "blood pressure AND treatment target": {
+      "pubmed": [
+        "26551272",
+        "20228401"
+      ],
+      "europe_pmc": [
+        "26551272",
+        "20228401",
+        "34010531"
+      ]
+    }
+  },
+  "display_titles": {
+    "26551272": "A Randomized Trial of Intensive versus Standard Blood-Pressure Control",
+    "20228401": "Effects of intensive blood-pressure control in type 2 diabetes mellitus",
+    "34010531": "Final Report of a Trial of Intensive versus Standard Blood-Pressure Control"
+  }
+}

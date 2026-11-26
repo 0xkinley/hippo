@@ -1,0 +1,37 @@
+[
+  {
+    "status": "completed",
+    "model": "gpt-4.1-mini",
+    "output": [
+      {
+        "type": "function_call",
+        "call_id": "call_fixture_1",
+        "name": "call_subagent",
+        "arguments": "{\"name\": \"search_strategist\", \"goal\": \"Search the confirmed question and assess coverage.\", \"step_note\": \"Ask the search strategist to review the confirmed question.\"}"
+      }
+    ],
+    "usage": {
+      "input_tokens": 580,
+      "output_tokens": 75
+    }
+  },
+  {
+    "status": "completed",
+    "model": "gpt-4.1-mini",
+    "output": [
+      {
+        "type": "message",
+        "content": [
+          {
+            "type": "output_text",
+            "text": "{\"headline\": \"The literature search is ready for screening.\", \"findings\": [{\"agent\": \"search_strategist\", \"text\": \"The search strategist checked the confirmed question against public literature.\", \"receipts\": [\"r1\"]}], \"conflicts\": [], \"proposals\": [], \"next_action\": \"Review the search and send its candidate records to Know.\"}"
+          }
+        ]
+      }
+    ],
+    "usage": {
+      "input_tokens": 820,
+      "output_tokens": 105
+    }
+  }
+]

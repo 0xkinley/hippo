@@ -1,0 +1,537 @@
+{
+  "run": {
+    "id": "8c93a652c139cd6b",
+    "name": "evo",
+    "version": "2",
+    "model_tier": "fast",
+    "model": "gpt-4.1-mini",
+    "goal": "Search the confirmed question and assess coverage.",
+    "context": {
+      "page": "ask",
+      "trigger": "manual"
+    },
+    "status": "done",
+    "reason": "",
+    "started": "2026-11-26T17:46:30+00:00",
+    "finished": "2026-11-26T17:46:30+00:00",
+    "duration_s": 0.066,
+    "parent_run": null,
+    "children": [
+      "3c401cfc1b03cb09"
+    ],
+    "steps": [
+      {
+        "tool": null,
+        "arguments": {},
+        "step_note": "Reviewing the available evidence.",
+        "started": "2026-11-26T17:46:30+00:00",
+        "duration_s": 0.007,
+        "status": "done",
+        "receipt_id": null,
+        "result_digest": null,
+        "result_summary": "",
+        "cost_usd": 0.000352,
+        "input_tokens": 580,
+        "output_tokens": 75
+      },
+      {
+        "tool": "call_subagent",
+        "step_note": "Ask the search strategist to review the confirmed question.",
+        "arguments": {
+          "name": "search_strategist",
+          "goal": "Search the confirmed question and assess coverage."
+        },
+        "status": "done",
+        "started": "2026-11-26T17:46:30+00:00",
+        "duration_s": 0.05,
+        "receipt_id": "r1",
+        "result_digest": "4b19183734379ca9bded61d2740c6ab1ebc43e09e366a99950791a506e8f5ce9",
+        "result_summary": "{\"name\": \"search_strategist\", \"run_id\": \"3c401cfc1b03cb09\", \"status\": \"done\", \"output\": {\"headline\": \"Review the retrieved literature candidates.\", \"adequacy\": \"limited\", \"reason\": \"The small candidate set needs eligi…",
+        "cost_usd": 0,
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      {
+        "tool": null,
+        "arguments": {},
+        "step_note": "Reviewing the available evidence.",
+        "started": "2026-11-26T17:46:30+00:00",
+        "duration_s": 0.005,
+        "status": "done",
+        "receipt_id": null,
+        "result_digest": null,
+        "result_summary": "",
+        "cost_usd": 0.000496,
+        "input_tokens": 820,
+        "output_tokens": 105
+      }
+    ],
+    "receipts": [
+      {
+        "id": "r1",
+        "tool": "call_subagent",
+        "arguments": {
+          "name": "search_strategist",
+          "goal": "Search the confirmed question and assess coverage."
+        },
+        "data_class": "user_text",
+        "value": {
+          "name": "search_strategist",
+          "run_id": "3c401cfc1b03cb09",
+          "status": "done",
+          "output": {
+            "headline": "Review the retrieved literature candidates.",
+            "adequacy": "limited",
+            "reason": "The small candidate set needs eligibility screening.",
+            "saturation_note": "The broader search repeated previously retrieved citations.",
+            "receipts": [
+              "r5"
+            ]
+          }
+        },
+        "summary": "{\"name\": \"search_strategist\", \"run_id\": \"3c401cfc1b03cb09\", \"status\": \"done\", \"output\": {\"headline\": \"Review the retrieved literature candidates.\", \"adequacy\": \"limited\", \"reason\": \"The small candidate set needs eligi…"
+      }
+    ],
+    "warnings": [],
+    "output": {
+      "headline": "The literature search is ready for screening.",
+      "findings": [
+        {
+          "agent": "search_strategist",
+          "text": "The search strategist checked the confirmed question against public literature.",
+          "receipts": [
+            "r1"
+          ]
+        }
+      ],
+      "conflicts": [],
+      "proposals": [],
+      "next_action": "Review the search and send its candidate records to Know."
+    },
+    "cost_usd": 0.000848,
+    "tree_cost_usd": 0.003384,
+    "input_tokens": 1400,
+    "output_tokens": 180,
+    "launch": {
+      "stamp": null,
+      "manual_key": "815cac25359aeee01967c5bbf678ae62f1baea98aa97c6dd7edc8eb2eb4e8d80",
+      "job": "92997cc12ccbe2da124dfd3e",
+      "order": 1795715190882119000,
+      "trigger": "manual",
+      "page": "ask",
+      "analysis_id": null,
+      "retry_of": null
+    }
+  },
+  "children": [
+    {
+      "id": "3c401cfc1b03cb09",
+      "name": "search_strategist",
+      "version": "1",
+      "model_tier": "fast",
+      "model": "gpt-4.1-mini",
+      "goal": "Search the confirmed question and assess coverage.",
+      "context": {},
+      "status": "done",
+      "reason": "",
+      "started": "2026-11-26T17:46:30+00:00",
+      "finished": "2026-11-26T17:46:30+00:00",
+      "duration_s": 0.048,
+      "parent_run": "8c93a652c139cd6b",
+      "children": [],
+      "steps": [
+        {
+          "tool": null,
+          "arguments": {},
+          "step_note": "Reviewing the available evidence.",
+          "started": "2026-11-26T17:46:30+00:00",
+          "duration_s": 0.004,
+          "status": "done",
+          "receipt_id": null,
+          "result_digest": null,
+          "result_summary": "",
+          "cost_usd": 0.00042,
+          "input_tokens": 730,
+          "output_tokens": 80
+        },
+        {
+          "tool": "get_project",
+          "step_note": "Inspect the confirmed research question.",
+          "arguments": {
+            "section": "overview"
+          },
+          "status": "done",
+          "started": "2026-11-26T17:46:30+00:00",
+          "duration_s": 0.001,
+          "receipt_id": "r1",
+          "result_digest": "7bce419aa17c02040fcb822467a8a893e5b83783b6f174066ccaa2cb2fd3feff",
+          "result_summary": "{\"section\": \"overview\", \"question\": \"Is an elevated admission marker associated with later transfer to intensive care?\", \"study_type\": \"clinical_retrospective\"}",
+          "cost_usd": 0,
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        {
+          "tool": null,
+          "arguments": {},
+          "step_note": "Reviewing the available evidence.",
+          "started": "2026-11-26T17:46:30+00:00",
+          "duration_s": 0.005,
+          "status": "done",
+          "receipt_id": null,
+          "result_digest": null,
+          "result_summary": "",
+          "cost_usd": 0.00042,
+          "input_tokens": 730,
+          "output_tokens": 80
+        },
+        {
+          "tool": "search_variant",
+          "step_note": "Search the confirmed concepts.",
+          "arguments": {
+            "pubmed_query": "admission lactate AND ward AND intensive care transfer",
+            "europe_pmc_query": "admission lactate AND ward AND intensive care transfer",
+            "filters": [],
+            "method": "confirmed concepts"
+          },
+          "status": "done",
+          "started": "2026-11-26T17:46:30+00:00",
+          "duration_s": 0.001,
+          "receipt_id": "r2",
+          "result_digest": "15805a3b8b65d79c907600b6886786c0e2a0f624ba5aadbd7567dc049408dbff",
+          "result_summary": "{\"pubmed_query\": \"admission lactate AND ward AND intensive care transfer\", \"europe_pmc_query\": \"admission lactate AND ward AND intensive care transfer\", \"filters\": [], \"method\": \"confirmed concepts\", \"pubmed\": [{\"pmid…",
+          "cost_usd": 0,
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        {
+          "tool": null,
+          "arguments": {},
+          "step_note": "Reviewing the available evidence.",
+          "started": "2026-11-26T17:46:30+00:00",
+          "duration_s": 0.005,
+          "status": "done",
+          "receipt_id": null,
+          "result_digest": null,
+          "result_summary": "",
+          "cost_usd": 0.00042,
+          "input_tokens": 730,
+          "output_tokens": 80
+        },
+        {
+          "tool": "search_variant",
+          "step_note": "Try alternate names for the exposure.",
+          "arguments": {
+            "pubmed_query": "lactate AND (ICU transfer OR escalation of care)",
+            "europe_pmc_query": "lactate AND (ICU transfer OR escalation of care)",
+            "filters": [],
+            "method": "synonyms"
+          },
+          "status": "done",
+          "started": "2026-11-26T17:46:30+00:00",
+          "duration_s": 0.001,
+          "receipt_id": "r3",
+          "result_digest": "bbeaf7c41354ce5d0a143b86c0059e6c379f39546f1573a32203e8148b1da1ff",
+          "result_summary": "{\"pubmed_query\": \"lactate AND (ICU transfer OR escalation of care)\", \"europe_pmc_query\": \"lactate AND (ICU transfer OR escalation of care)\", \"filters\": [], \"method\": \"synonyms\", \"pubmed\": [{\"pmid\": \"33738169\", \"title\"…",
+          "cost_usd": 0,
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        {
+          "tool": null,
+          "arguments": {},
+          "step_note": "Reviewing the available evidence.",
+          "started": "2026-11-26T17:46:30+00:00",
+          "duration_s": 0.005,
+          "status": "done",
+          "receipt_id": null,
+          "result_digest": null,
+          "result_summary": "",
+          "cost_usd": 0.00042,
+          "input_tokens": 730,
+          "output_tokens": 80
+        },
+        {
+          "tool": "search_variant",
+          "step_note": "Widen the terms to test for additional citations.",
+          "arguments": {
+            "pubmed_query": "ward deterioration AND (biomarker OR lactate)",
+            "europe_pmc_query": "ward deterioration AND (biomarker OR lactate)",
+            "filters": [],
+            "method": "broader terms"
+          },
+          "status": "done",
+          "started": "2026-11-26T17:46:30+00:00",
+          "duration_s": 0.001,
+          "receipt_id": "r4",
+          "result_digest": "ca05948d93a2addee17ba5520ccebaa93f04a43506b9ee3780d6aa574c3ed11f",
+          "result_summary": "{\"pubmed_query\": \"ward deterioration AND (biomarker OR lactate)\", \"europe_pmc_query\": \"ward deterioration AND (biomarker OR lactate)\", \"filters\": [], \"method\": \"broader terms\", \"pubmed\": [{\"pmid\": \"42194686\", \"title\":…",
+          "cost_usd": 0,
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        {
+          "tool": null,
+          "arguments": {},
+          "step_note": "Reviewing the available evidence.",
+          "started": "2026-11-26T17:46:30+00:00",
+          "duration_s": 0.005,
+          "status": "done",
+          "receipt_id": null,
+          "result_digest": null,
+          "result_summary": "",
+          "cost_usd": 0.00042,
+          "input_tokens": 730,
+          "output_tokens": 80
+        },
+        {
+          "tool": "search_yield",
+          "step_note": "Measure overlap and catalogue the retrieved candidates.",
+          "arguments": {},
+          "status": "done",
+          "started": "2026-11-26T17:46:30+00:00",
+          "duration_s": 0.001,
+          "receipt_id": "r5",
+          "result_digest": "9dc968e1c9524f2aa1f47f2f2be6673e801c7ada783b1598ba06f7e9858b7645",
+          "result_summary": "{\"queries\": [{\"pubmed_query\": \"admission lactate AND ward AND intensive care transfer\", \"europe_pmc_query\": \"admission lactate AND ward AND intensive care transfer\", \"method\": \"confirmed concepts\", \"filters\": [], \"pub…",
+          "cost_usd": 0,
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        {
+          "tool": null,
+          "arguments": {},
+          "step_note": "Reviewing the available evidence.",
+          "started": "2026-11-26T17:46:30+00:00",
+          "duration_s": 0.005,
+          "status": "done",
+          "receipt_id": null,
+          "result_digest": null,
+          "result_summary": "",
+          "cost_usd": 0.000436,
+          "input_tokens": 850,
+          "output_tokens": 60
+        }
+      ],
+      "receipts": [
+        {
+          "id": "r1",
+          "tool": "get_project",
+          "arguments": {
+            "section": "overview"
+          },
+          "data_class": "user_text",
+          "value": {
+            "section": "overview",
+            "question": "Is an elevated admission marker associated with later transfer to intensive care?",
+            "study_type": "clinical_retrospective"
+          },
+          "summary": "{\"section\": \"overview\", \"question\": \"Is an elevated admission marker associated with later transfer to intensive care?\", \"study_type\": \"clinical_retrospective\"}"
+        },
+        {
+          "id": "r2",
+          "tool": "search_variant",
+          "arguments": {
+            "pubmed_query": "admission lactate AND ward AND intensive care transfer",
+            "europe_pmc_query": "admission lactate AND ward AND intensive care transfer",
+            "filters": [],
+            "method": "confirmed concepts"
+          },
+          "data_class": "public",
+          "value": {
+            "pubmed_query": "admission lactate AND ward AND intensive care transfer",
+            "europe_pmc_query": "admission lactate AND ward AND intensive care transfer",
+            "filters": [],
+            "method": "confirmed concepts",
+            "pubmed": [
+              {
+                "pmid": "33738169",
+                "title": "Admission lactate and subsequent ICU transfer in ward patients",
+                "year": "",
+                "journal": ""
+              }
+            ],
+            "europe_pmc": [
+              {
+                "source": "MED",
+                "reference": "PMID 33738169",
+                "pmcid": "",
+                "title": "Admission lactate and subsequent ICU transfer in ward patients",
+                "preprint": false
+              }
+            ],
+            "pubmed_hits": 1,
+            "europe_pmc_hits": 1,
+            "pubmed_returned": 1,
+            "europe_pmc_returned": 1
+          },
+          "summary": "{\"pubmed_query\": \"admission lactate AND ward AND intensive care transfer\", \"europe_pmc_query\": \"admission lactate AND ward AND intensive care transfer\", \"filters\": [], \"method\": \"confirmed concepts\", \"pubmed\": [{\"pmid…"
+        },
+        {
+          "id": "r3",
+          "tool": "search_variant",
+          "arguments": {
+            "pubmed_query": "lactate AND (ICU transfer OR escalation of care)",
+            "europe_pmc_query": "lactate AND (ICU transfer OR escalation of care)",
+            "filters": [],
+            "method": "synonyms"
+          },
+          "data_class": "public",
+          "value": {
+            "pubmed_query": "lactate AND (ICU transfer OR escalation of care)",
+            "europe_pmc_query": "lactate AND (ICU transfer OR escalation of care)",
+            "filters": [],
+            "method": "synonyms",
+            "pubmed": [
+              {
+                "pmid": "33738169",
+                "title": "Admission lactate and subsequent ICU transfer in ward patients",
+                "year": "",
+                "journal": ""
+              },
+              {
+                "pmid": "42194686",
+                "title": "Physiological changes before rapid response and transfer to intensive care",
+                "year": "",
+                "journal": ""
+              }
+            ],
+            "europe_pmc": [
+              {
+                "source": "MED",
+                "reference": "PMID 42194686",
+                "pmcid": "",
+                "title": "Physiological changes before rapid response and transfer to intensive care",
+                "preprint": false
+              }
+            ],
+            "pubmed_hits": 2,
+            "europe_pmc_hits": 1,
+            "pubmed_returned": 2,
+            "europe_pmc_returned": 1
+          },
+          "summary": "{\"pubmed_query\": \"lactate AND (ICU transfer OR escalation of care)\", \"europe_pmc_query\": \"lactate AND (ICU transfer OR escalation of care)\", \"filters\": [], \"method\": \"synonyms\", \"pubmed\": [{\"pmid\": \"33738169\", \"title\"…"
+        },
+        {
+          "id": "r4",
+          "tool": "search_variant",
+          "arguments": {
+            "pubmed_query": "ward deterioration AND (biomarker OR lactate)",
+            "europe_pmc_query": "ward deterioration AND (biomarker OR lactate)",
+            "filters": [],
+            "method": "broader terms"
+          },
+          "data_class": "public",
+          "value": {
+            "pubmed_query": "ward deterioration AND (biomarker OR lactate)",
+            "europe_pmc_query": "ward deterioration AND (biomarker OR lactate)",
+            "filters": [],
+            "method": "broader terms",
+            "pubmed": [
+              {
+                "pmid": "42194686",
+                "title": "Physiological changes before rapid response and transfer to intensive care",
+                "year": "",
+                "journal": ""
+              }
+            ],
+            "europe_pmc": [
+              {
+                "source": "MED",
+                "reference": "PMID 33738169",
+                "pmcid": "",
+                "title": "Admission lactate and subsequent ICU transfer in ward patients",
+                "preprint": false
+              },
+              {
+                "source": "MED",
+                "reference": "PMID 42194686",
+                "pmcid": "",
+                "title": "Physiological changes before rapid response and transfer to intensive care",
+                "preprint": false
+              }
+            ],
+            "pubmed_hits": 1,
+            "europe_pmc_hits": 2,
+            "pubmed_returned": 1,
+            "europe_pmc_returned": 2
+          },
+          "summary": "{\"pubmed_query\": \"ward deterioration AND (biomarker OR lactate)\", \"europe_pmc_query\": \"ward deterioration AND (biomarker OR lactate)\", \"filters\": [], \"method\": \"broader terms\", \"pubmed\": [{\"pmid\": \"42194686\", \"title\":…"
+        },
+        {
+          "id": "r5",
+          "tool": "search_yield",
+          "arguments": {},
+          "data_class": "public",
+          "value": {
+            "queries": [
+              {
+                "pubmed_query": "admission lactate AND ward AND intensive care transfer",
+                "europe_pmc_query": "admission lactate AND ward AND intensive care transfer",
+                "method": "confirmed concepts",
+                "filters": [],
+                "pubmed_hits": 1,
+                "europe_pmc_hits": 1,
+                "pubmed_returned": 1,
+                "europe_pmc_returned": 1,
+                "unique_returned": 1,
+                "new_records": 1,
+                "overlap": 0
+              },
+              {
+                "pubmed_query": "lactate AND (ICU transfer OR escalation of care)",
+                "europe_pmc_query": "lactate AND (ICU transfer OR escalation of care)",
+                "method": "synonyms",
+                "filters": [],
+                "pubmed_hits": 2,
+                "europe_pmc_hits": 1,
+                "pubmed_returned": 2,
+                "europe_pmc_returned": 1,
+                "unique_returned": 2,
+                "new_records": 1,
+                "overlap": 1
+              },
+              {
+                "pubmed_query": "ward deterioration AND (biomarker OR lactate)",
+                "europe_pmc_query": "ward deterioration AND (biomarker OR lactate)",
+                "method": "broader terms",
+                "filters": [],
+                "pubmed_hits": 1,
+                "europe_pmc_hits": 2,
+                "pubmed_returned": 1,
+                "europe_pmc_returned": 2,
+                "unique_returned": 2,
+                "new_records": 0,
+                "overlap": 2
+              }
+            ],
+            "unique": 2,
+            "pmids": [
+              "33738169",
+              "42194686"
+            ],
+            "other_sources": [],
+            "saturated": true,
+            "capped_retrieval": false
+          },
+          "summary": "{\"queries\": [{\"pubmed_query\": \"admission lactate AND ward AND intensive care transfer\", \"europe_pmc_query\": \"admission lactate AND ward AND intensive care transfer\", \"method\": \"confirmed concepts\", \"filters\": [], \"pub…"
+        }
+      ],
+      "warnings": [],
+      "output": {
+        "headline": "Review the retrieved literature candidates.",
+        "adequacy": "limited",
+        "reason": "The small candidate set needs eligibility screening.",
+        "saturation_note": "The broader search repeated previously retrieved citations.",
+        "receipts": [
+          "r5"
+        ]
+      },
+      "cost_usd": 0.002536,
+      "tree_cost_usd": 0.002536,
+      "input_tokens": 4500,
+      "output_tokens": 460,
+      "review_id": "638eb8c0d7592494e1b1ec75e36786bb81dd26fb6fdc21e4ff2623cfd30ed337",
+      "stop_requested": false
+    }
+  ]
+}

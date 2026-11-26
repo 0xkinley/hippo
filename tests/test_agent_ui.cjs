@@ -80,3 +80,28 @@ test("an automatic post-save trigger references only the saved analysis ID", asy
   assert.deepEqual(JSON.parse(JSON.stringify(calls)), [["/api/test/agents/start",
     {page:"analyse",trigger:"analysis_saved",analysis_id:"abc"}]]);
 });
+
+test("evidence results offer human screening and distinguish paired source readings", () => {
+  const ui = renderer({document:{addEventListener() {}, querySelector:() => ({addEventListener() {}})}});
+  for (const file of ["review.js", "lifecycle.js"]) {
+    vm.runInContext(readFileSync(path.join(__dirname, "../evolab/ui", file), "utf8"), ui);
+  }
+  const evidence = ui.agentFindings({id:"search",name:"search_strategist",status:"done",receipts:[],
+    output:{headline:"Search complete", adequacy:"limited", reason:"<scope>", receipts:[]}});
+  assert.match(evidence, /Send records to Know screening/);
+  assert.match(evidence, /limited/);
+  assert.match(evidence, /&lt;scope&gt;/);
+  assert.match(ui.screeningAgreement({agreed:2,paired:3,kappa:0.5}), /2 of 3.*0.50/);
+  assert.match(ui.screeningAgreement({agreed:3,paired:3,kappa:null}), /undefined/);
+  assert.match(ui.paperReference({pmid:"PPR:PPR42",title:"A preprint"}), /europepmc.org\/article\/PPR\/PPR42/);
+  const judgements = ui.evidenceAppraisal({assessed:1,high:1,included:3,studies:[
+    {pmid:"4321",framework:"SYRCLE",risk:"high",judgements:[{domain:"Allocation concealment",risk:"high",
+      reason:"The allocation sequence was visible.",quote:"<visible>",location:"Methods"}]}]});
+  assert.match(judgements, /1 of 1 assessed/);
+  assert.match(judgements, /2 included studies await/);
+  assert.match(judgements, /&lt;visible&gt;/);
+  const measurements = ui.evidenceMeasurements({cards:[{outcome:"Fraction",field:"spread",status:"disputed",
+    reason:"Labels disagree",pmid:"4321",extractor:{value:"SD",quote:"<SD>"},verifier:{value:"SE",quote:"SE"}}]});
+  assert.match(measurements, /disputed/);
+  assert.match(measurements, /Extractor.*&lt;SD&gt;.*Verifier/);
+});

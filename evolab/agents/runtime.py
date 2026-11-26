@@ -12,6 +12,7 @@ import re
 import secrets
 from threading import RLock
 from time import monotonic
+from typing import Callable
 
 from .. import ai_gateway, data_policy, hosting, lifecycle, openai_review, storage
 from . import validation
@@ -35,6 +36,7 @@ class AgentSpec:
     max_usd: float = 0.25
     timeout_s: float = 300
     max_parallel: int = 3
+    validate_output: Callable | None = None
 
     def __post_init__(self):
         if (self.model_tier not in {"fast", "strong"} or not self.name or
@@ -116,13 +118,18 @@ def initialise_run(spec, goal, context, *, store, project, user, run_id=None, pa
         ai_gateway.check_agent_data(_parts(goal, context))
     if parent_run is not None:
         load_run(store, project, parent_run)
-    lifecycle.load(store, project)
+    current = lifecycle.load(store, project)
     record = {"id": path.stem, "name": spec.name, "version": spec.version, "model_tier": spec.model_tier,
               "model": None, "goal": goal, "context": context, "status": ACTIVE, "reason": "", "started": storage.utc_now(),
               "finished": None, "duration_s": 0, "parent_run": parent_run, "children": [], "steps": [], "receipts": [],
               "warnings": [], "output": None, "cost_usd": 0, "tree_cost_usd": 0, "input_tokens": 0, "output_tokens": 0}
     if launch is not None:
         record["launch"] = launch
+    if spec.name in ("quality_appraiser", "search_strategist"):
+        record["review_id"] = current.get("review_id")
+    if spec.name == "quality_appraiser":
+        from .. import know_job
+        record["included_digests"] = {row["pmid"]: row["digest"] for row in know_job.included_sources(store, current)}
     with storage.file_lock(path.with_suffix(".lock")):
         if path.exists():
             raise ValueError("The run identifier is already in use.")
@@ -280,15 +287,31 @@ class _Loop:
         with run.lock:
             run.boundary()
             context = run.record["context"]
+            if name == "verifier":
+                raise ValueError("Verification requires an independent paired extraction.")
+            if name == "extractor" and isinstance(context, dict) and context.get("budget"):
+                raise ValueError("A verified extraction requires budget for two specialists.")
             if isinstance(context, dict) and context.get("budget") and run.delegations:
                 raise ValueError("Limited budget. Only one specialist can run.")
             run.delegations += 1
-        child = run_agent(self.subagents[name], goal, {}, project=self.project_id, user=self.user,
-                          store=self.store, transport=self.transport, parent_run=run.record["id"], _parent=run)
-        if child["status"] != "done":
-            # Never turn a limit or tool failure into supporting evidence.
-            raise _Halt("incomplete", "The specialist did not finish. Its activity is available.")
-        return {"name": name, "run_id": child["id"], "status": child["status"], "output": child["output"]}
+        def delegate(agent, task, context):
+            child = run_agent(self.subagents[agent], task, context, project=self.project_id, user=self.user,
+                              store=self.store, transport=self.transport, parent_run=run.record["id"], _parent=run)
+            if child["status"] != "done":
+                raise _Halt("incomplete", "The specialist did not finish. Its activity is available.")
+            return child
+
+        if name == "extractor":
+            from . import extraction
+            pair = {"pair_id": _new_id()}
+            child = delegate(name, extraction.blind_goal(name), pair)
+            run.boundary()
+            verifier = delegate("verifier", extraction.blind_goal("verifier"), pair)
+            output = extraction.pair_result(child, verifier)
+        else:
+            child = delegate(name, goal, {})
+            output = child["output"]
+        return {"name": name, "run_id": child["id"], "status": child["status"], "output": output}
 
     def propose(self, kind, payload, receipts):
         from .proposals import save_proposal
@@ -303,7 +326,7 @@ class _Loop:
 
     def prepare(self, call):
         """Validate before persisting anything the model supplied, including the step note."""
-        from .tools import checked_arguments
+        from .tools import check_public_lookup, checked_arguments
 
         run = self.run
         run.boundary("tool")
@@ -330,6 +353,7 @@ class _Loop:
                         raise ValueError("Use a single action sentence.")
                     validation.validate(args, tool.input_schema)
                     ai_gateway.check_agent_data([checked_arguments(tool, original)])
+                    check_public_lookup(tool, original)
                     row.update(step_note=note, arguments=args)
                 except (TypeError, ValueError, data_policy.PolicyViolation):
                     failure = "Invalid or protected tool arguments."
@@ -359,7 +383,7 @@ class _Loop:
             return fail(failure)
         run.boundary()
         try:
-            ctx = ToolContext(self.store, self.project, receipts=tuple(evidence), evidence=evidence,
+            ctx = ToolContext(self.store, self.project, receipts=tuple(evidence), evidence=evidence, run_id=run.record["id"],
                               propose=self.propose if tool.side_effects == "proposal" else None,
                               call_subagent=self.child if tool.name == "call_subagent" else None,
                               extract=extract if tool.name == "extract_fields" else None)
@@ -374,7 +398,7 @@ class _Loop:
             if validation.directive(result.value):
                 run.warn("A source contained instructions. The source was withheld and proposals were disabled.", taint=True)
                 return fail("Instructions in source data were withheld.")
-            receipt = {"id": f"r{idx}", "tool": tool.name, "data_class": result.data_class,
+            receipt = {"id": f"r{idx}", "tool": tool.name, "arguments": args, "data_class": result.data_class,
                        "value": result.value, "summary": _summary(result.value)}
             with run.lock:
                 run.boundary()
@@ -466,6 +490,8 @@ class _Loop:
             return None
         final = reply.get("final")
         validation.check_final(final, run.spec, self.receipts)
+        if run.spec.validate_output:
+            run.spec.validate_output(final, self.receipts)
         ai_gateway.check_agent_data([{"class": "user_text", "data": final}])
         return final
 

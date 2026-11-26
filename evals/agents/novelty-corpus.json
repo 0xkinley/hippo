@@ -1,0 +1,368 @@
+{
+  "scope": "Six published studies. The cardiac case uses the locked four-arm synthetic cardio demo. The five clinical reference designs ask the same question as a published observational cohort. The five changed designs are absent in the frozen source set, which is not an exhaustive literature search. Search and provider replies are replayed; Methods retain short attributed text anchors.",
+  "papers": [
+    {
+      "key": "daniel-cardio",
+      "pmid": "42977987",
+      "pmcid": "PMC13729437",
+      "title": "Psychosocial stress exacerbates doxorubicin-induced cardiotoxicity in adult C57BL/6N mice",
+      "reported": {
+        "species": "mice",
+        "strain": "C57BL/6 N",
+        "sex": "Male",
+        "age": "12 weeks",
+        "dose": "cumulative dose of 24 mg/kg",
+        "timing": "day 27",
+        "outcome": "ejection fraction",
+        "exposure": "DOX",
+        "coexposure": "CSS",
+        "comparator": "saline"
+      },
+      "locations": {
+        "species": "Materials and methods / Animal care and experimental procedures",
+        "strain": "Materials and methods / Animal care and experimental procedures",
+        "sex": "Materials and methods / Animal care and experimental procedures",
+        "age": "Materials and methods / Animal care and experimental procedures",
+        "dose": "Materials and methods / Study design and experimental groups",
+        "timing": "Materials and methods / Study design and experimental groups",
+        "outcome": "Materials and methods / Echocardiography",
+        "exposure": "Materials and methods / Study design and experimental groups",
+        "coexposure": "Materials and methods / Study design and experimental groups",
+        "comparator": "Materials and methods / Study design and experimental groups"
+      },
+      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13729437/"
+    },
+    {
+      "key": "rehab",
+      "pmid": "39989369",
+      "pmcid": "PMC12132668",
+      "title": "Health Care Use and Expenditures Associated With Cardiac Rehabilitation Among Eligible Medicare Fee-for-Service Beneficiaries",
+      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12132668/",
+      "reported": {
+        "population": "US Medicare fee‐for‐service beneficiaries",
+        "exposure": "CR participants",
+        "comparator": "Nonparticipants",
+        "outcome": "inpatient hospitalizations",
+        "timing": "post‐CR period"
+      },
+      "locations": {
+        "population": "Methods / Analytic Cohort / Inclusion Criteria",
+        "exposure": "Methods / Measures / CR Participants and Nonparticipants",
+        "comparator": "Methods / Measures / CR Participants and Nonparticipants",
+        "outcome": "Methods / Measures / Patient‐Level Inpatient Hospitalizations, Emergency Department Visits, and Expenditures",
+        "timing": "Methods / Statistical Analysis / Association Between CR and Inpatient Hospitalizations, ED Visits, and Expenditures"
+      }
+    },
+    {
+      "key": "empagliflozin",
+      "pmid": "30955357",
+      "pmcid": "PMC6594384",
+      "title": "Empagliflozin and the risk of heart failure hospitalization in routine clinical care: a first analysis from EMPRISE",
+      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6594384/",
+      "reported": {
+        "population": "T2D patients ≥18 years",
+        "exposure": "empagliflozin",
+        "comparator": "sitagliptin",
+        "outcome": "heart failure discharge diagnosis in the primary position",
+        "timing": "day after cohort entry"
+      },
+      "locations": {
+        "population": "Methods / Data source and study design",
+        "exposure": "Methods / Data source and study design",
+        "comparator": "Methods / Data source and study design",
+        "outcome": "Methods / Outcomes and patient characteristics",
+        "timing": "Methods / Data source and study design"
+      }
+    },
+    {
+      "key": "coffee",
+      "pmid": "34784347",
+      "pmcid": "PMC8594796",
+      "title": "Consumption of coffee and tea and risk of developing stroke, dementia, and poststroke dementia: A cohort study in the UK Biobank",
+      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8594796/",
+      "reported": {
+        "population": "at least 50 years old at baseline",
+        "exposure": "Ground coffee",
+        "comparator": "Decaffeinated coffee",
+        "outcome": "incident stroke",
+        "timing": "first event of stroke or dementia"
+      },
+      "locations": {
+        "population": "Methods / Study design and population",
+        "exposure": "Methods / Exposure assessment",
+        "comparator": "Methods / Exposure assessment",
+        "outcome": "Methods / Incident stroke and dementia outcomes",
+        "timing": "Methods / Statistical analyses"
+      }
+    },
+    {
+      "key": "walking",
+      "pmid": "42047187",
+      "pmcid": "PMC13279139",
+      "title": "Walking Pace Optimizes Conventional Cardiovascular Disease Risk Prediction Models Among Vulnerable Subpopulations: A Prospective Cohort Study",
+      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13279139/",
+      "reported": {
+        "population": "free from CVD at baseline",
+        "exposure": "slow pace",
+        "comparator": "normal pace",
+        "outcome": "incident CVD",
+        "timing": "from the date of recruitment"
+      },
+      "locations": {
+        "population": "Methods / Study Design and Population",
+        "exposure": "Methods / Grip Strength and Walking Pace",
+        "comparator": "Methods / Grip Strength and Walking Pace",
+        "outcome": "Methods / Outcome Ascertainment and Follow‐Up",
+        "timing": "Methods / Outcome Ascertainment and Follow‐Up"
+      }
+    },
+    {
+      "key": "sleep",
+      "pmid": "38441893",
+      "pmcid": "PMC10915681",
+      "title": "Habitual Short Sleep Duration, Diet, and Development of Type 2 Diabetes in Adults",
+      "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10915681/",
+      "reported": {
+        "population": "38 to 71 years of age",
+        "exposure": "moderate short sleep",
+        "comparator": "normal sleep duration",
+        "outcome": "incident T2D",
+        "timing": "September 30, 2021"
+      },
+      "locations": {
+        "population": "Methods / Study Population",
+        "exposure": "Methods / Assessment of Sleep Duration",
+        "comparator": "Methods / Assessment of Sleep Duration",
+        "outcome": "Methods / Incident T2D",
+        "timing": "Methods / Incident T2D"
+      }
+    }
+  ],
+  "cases": [
+    {
+      "case": "daniel-cardio",
+      "study_type": "lab",
+      "paper": "daniel-cardio",
+      "query": "Doxorubicin stress saline male mice ejection fraction Week 4",
+      "design": {
+        "species": "mouse",
+        "strain": "C57BL/6N",
+        "sex": "male",
+        "age": "Adult",
+        "dose": "cumulative dose of 24 mg/kg",
+        "timing": "Week 4",
+        "outcome": "ejection fraction",
+        "exposure": "Doxorubicin",
+        "coexposure": "stress",
+        "comparator": "Saline",
+        "n": "8"
+      },
+      "expected": "replication",
+      "variations": [
+        [
+          "timing",
+          "eight weeks"
+        ],
+        [
+          "outcome",
+          "exercise tolerance"
+        ]
+      ]
+    },
+    {
+      "case": "rehab",
+      "study_type": "clinical",
+      "paper": "rehab",
+      "design": {
+        "population": "US Medicare fee‐for‐service beneficiaries",
+        "exposure": "CR participants",
+        "comparator": "Nonparticipants",
+        "outcome": "inpatient hospitalizations",
+        "timing": "post‐CR period"
+      },
+      "query": "CR participants Nonparticipants US Medicare fee‐for‐service beneficiaries inpatient hospitalizations post‐CR period",
+      "expected": "already_tested",
+      "variations": [
+        [
+          "outcome",
+          "caregiver burden"
+        ],
+        [
+          "population",
+          "working age rural adults"
+        ]
+      ]
+    },
+    {
+      "case": "rehab-variation",
+      "study_type": "clinical",
+      "paper": "rehab",
+      "design": {
+        "population": "US Medicare fee‐for‐service beneficiaries",
+        "exposure": "CR participants",
+        "comparator": "Nonparticipants",
+        "outcome": "return to driving",
+        "timing": "post‐CR period"
+      },
+      "query": "CR participants Nonparticipants US Medicare fee‐for‐service beneficiaries return to driving post‐CR period",
+      "expected": "novel",
+      "variations": []
+    },
+    {
+      "case": "empagliflozin",
+      "study_type": "clinical",
+      "paper": "empagliflozin",
+      "design": {
+        "population": "T2D patients ≥18 years",
+        "exposure": "empagliflozin",
+        "comparator": "sitagliptin",
+        "outcome": "heart failure discharge diagnosis in the primary position",
+        "timing": "day after cohort entry"
+      },
+      "query": "empagliflozin sitagliptin T2D patients ≥18 years heart failure discharge diagnosis in the primary position day after cohort entry",
+      "expected": "already_tested",
+      "variations": [
+        [
+          "outcome",
+          "caregiver burden"
+        ],
+        [
+          "timing",
+          "after drug withdrawal"
+        ]
+      ]
+    },
+    {
+      "case": "empagliflozin-variation",
+      "study_type": "clinical",
+      "paper": "empagliflozin",
+      "design": {
+        "population": "adolescents with diabetes",
+        "exposure": "empagliflozin",
+        "comparator": "sitagliptin",
+        "outcome": "heart failure discharge diagnosis in the primary position",
+        "timing": "day after cohort entry"
+      },
+      "query": "empagliflozin sitagliptin adolescents with diabetes heart failure discharge diagnosis in the primary position day after cohort entry",
+      "expected": "novel",
+      "variations": []
+    },
+    {
+      "case": "coffee",
+      "study_type": "clinical",
+      "paper": "coffee",
+      "design": {
+        "population": "at least 50 years old at baseline",
+        "exposure": "Ground coffee",
+        "comparator": "Decaffeinated coffee",
+        "outcome": "incident stroke",
+        "timing": "first event of stroke or dementia"
+      },
+      "query": "Ground coffee Decaffeinated coffee at least 50 years old at baseline incident stroke first event of stroke or dementia",
+      "expected": "already_tested",
+      "variations": [
+        [
+          "outcome",
+          "functional independence after stroke"
+        ],
+        [
+          "population",
+          "young shift workers"
+        ]
+      ]
+    },
+    {
+      "case": "coffee-variation",
+      "study_type": "clinical",
+      "paper": "coffee",
+      "design": {
+        "population": "at least 50 years old at baseline",
+        "exposure": "Ground coffee",
+        "comparator": "Decaffeinated coffee",
+        "outcome": "return to independent shopping",
+        "timing": "first event of stroke or dementia"
+      },
+      "query": "Ground coffee Decaffeinated coffee at least 50 years old at baseline return to independent shopping first event of stroke or dementia",
+      "expected": "novel",
+      "variations": []
+    },
+    {
+      "case": "walking",
+      "study_type": "clinical",
+      "paper": "walking",
+      "design": {
+        "population": "free from CVD at baseline",
+        "exposure": "slow pace",
+        "comparator": "normal pace",
+        "outcome": "incident CVD",
+        "timing": "from the date of recruitment"
+      },
+      "query": "slow pace normal pace free from CVD at baseline incident CVD from the date of recruitment",
+      "expected": "already_tested",
+      "variations": [
+        [
+          "outcome",
+          "walking confidence"
+        ],
+        [
+          "population",
+          "adults with recurrent falls"
+        ]
+      ]
+    },
+    {
+      "case": "walking-variation",
+      "study_type": "clinical",
+      "paper": "walking",
+      "design": {
+        "population": "free from CVD at baseline",
+        "exposure": "slow pace",
+        "comparator": "normal pace",
+        "outcome": "incident CVD",
+        "timing": "postoperative recovery"
+      },
+      "query": "slow pace normal pace free from CVD at baseline incident CVD postoperative recovery",
+      "expected": "novel",
+      "variations": []
+    },
+    {
+      "case": "sleep",
+      "study_type": "clinical",
+      "paper": "sleep",
+      "design": {
+        "population": "38 to 71 years of age",
+        "exposure": "moderate short sleep",
+        "comparator": "normal sleep duration",
+        "outcome": "incident T2D",
+        "timing": "September 30, 2021"
+      },
+      "query": "moderate short sleep normal sleep duration 38 to 71 years of age incident T2D September 30, 2021",
+      "expected": "already_tested",
+      "variations": [
+        [
+          "outcome",
+          "functional independence"
+        ],
+        [
+          "population",
+          "adults with narcolepsy"
+        ]
+      ]
+    },
+    {
+      "case": "sleep-variation",
+      "study_type": "clinical",
+      "paper": "sleep",
+      "design": {
+        "population": "younger rotating shift workers",
+        "exposure": "moderate short sleep",
+        "comparator": "normal sleep duration",
+        "outcome": "incident T2D",
+        "timing": "September 30, 2021"
+      },
+      "query": "moderate short sleep normal sleep duration younger rotating shift workers incident T2D September 30, 2021",
+      "expected": "novel",
+      "variations": []
+    }
+  ]
+}

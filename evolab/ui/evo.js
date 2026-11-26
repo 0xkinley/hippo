@@ -98,7 +98,8 @@ async function askEvoWhatIf(project, scenario, live) {
 }
 
 const agentLabel = "AI agent · check before relying";
-const agentNames = {evo:"Evo", project_summariser:"Project summariser"};
+const agentNames = {evo:"Evo", project_summariser:"Project summariser", search_strategist:"Search strategist",
+  novelty_checker:"Novelty checker", extractor:"Extractor", verifier:"Verifier", quality_appraiser:"Quality appraiser"};
 const agentStatuses = {running:"Running", queued:"Queued", done:"Done", incomplete:"Incomplete", failed:"Failed",
   stopped:"Stopped", interrupted:"Interrupted", stopping:"Stopping"};
 const agentInProgress = run => ["queued","running","stopping"].includes(run.status);
@@ -137,6 +138,17 @@ function agentSteps(run) {
     (step.receipt_id ? agentReceiptButtons(run, [step.receipt_id]) : '') + '</li>').join("") + '</ol>';
 }
 
+function agentEvidenceValue(value) {
+  if (Array.isArray(value)) {
+    return value.length ? '<ul>' + value.map(item => '<li>' + agentEvidenceValue(item) + '</li>').join("") + '</ul>' : "None";
+  }
+  if (value && typeof value === "object") {
+    return '<dl>' + Object.entries(value).map(([key, item]) => '<dt>' + escapeHTML(agentName(key)) +
+      '</dt><dd>' + agentEvidenceValue(item) + '</dd>').join("") + '</dl>';
+  }
+  return escapeHTML(value ?? "Unreported");
+}
+
 function agentFindings(run) {
   const output = run.final_output || run.output;
   if (!output) return "";
@@ -145,7 +157,18 @@ function agentFindings(run) {
   const conflicts = (output.conflicts || []).map(conflict => '<section class="agent-conflict"><h5>Researcher decision</h5><small>' +
     escapeHTML((conflict.agents || []).map(agentName).join(" / ")) + '</small><p>' + escapeHTML(conflict.text) +
     '</p>' + agentReceiptButtons(run, conflict.receipts) + '</section>').join("");
-  return (output.headline ? '<p class="agent-headline">' + escapeHTML(output.headline) + '</p>' : '') +
+  const name = run.spec || run.name;
+  const action = name === "search_strategist" && run.status === "done" ?
+    '<button type="button" class="secondary" data-agent-action="screen-search" data-agent-run="' +
+    escapeHTML(run.id) + '">Send records to Know screening</button>' : '';
+  const evidence = (output.receipts || []).length ? agentReceiptButtons(run, output.receipts) : "";
+  const verdict = output.verdict ? '<p><strong>Novelty verdict</strong> · ' + escapeHTML(agentName(output.verdict)) + '</p>' :
+    output.adequacy ? '<p><strong>Search adequacy</strong> · ' + escapeHTML(output.adequacy) + '</p>' : "";
+  const details = Object.entries(output).filter(([key]) =>
+    !["headline","findings","conflicts","proposals","next_action","receipts","adequacy","verdict"].includes(key));
+  const report = details.length ? '<details><summary>Evidence report</summary><dl>' + details.map(([key, value]) =>
+    '<dt>' + escapeHTML(agentName(key)) + '</dt><dd>' + agentEvidenceValue(value) + '</dd>').join("") + '</dl></details>' : '';
+  return (output.headline ? '<p class="agent-headline">' + escapeHTML(output.headline) + '</p>' : '') + verdict + report + evidence + action +
     (findings ? '<ul class="agent-findings">' + findings + '</ul>' : '') + conflicts +
     (output.next_action ? '<p><strong>Recommended next action</strong> ' + escapeHTML(output.next_action) + '</p>' : '');
 }
@@ -162,8 +185,9 @@ function agentRunCard(run, nested = false) {
     '" data-agent-run="' + escapeHTML(run.id) + '">' + actions[1] + '</button>' : '';
   const reason = run.reason ? '<p class="agent-reason">' + escapeHTML(run.reason) + '</p>' : '';
   const steps = agentSteps(run);
-  const details = nested ? steps : steps && ('<details data-agent-disclosure="steps-' + escapeHTML(run.id) +
-    '"><summary>Evo’s steps</summary>' + steps + '</details>');
+  const details = nested && (run.steps?.length || 0) <= 5 ? steps : steps &&
+    ('<details data-agent-disclosure="steps-' + escapeHTML(run.id) + '"><summary>' +
+     escapeHTML(name) + '’s steps</summary>' + steps + '</details>');
   const children = run.children?.length ? '<div class="agent-children">' +
     run.children.map(child => agentRunCard(child, true)).join("") + '</div>' : '';
   const body = reason + details + children + agentFindings(run) + controls;
@@ -192,8 +216,9 @@ function agentFeed(state) {
 
 function agentBudget(state) {
   if (!state.available) return state.reason || "AI agents are unavailable. The rule-based next step is available above.";
-  const amount = Number.isFinite(state.estimate_usd) ? " · Estimated " + agentCost(state.estimate_usd) : "";
-  return "Uses AI budget · Evo can ask the Project summariser to review this project." + amount +
+  const amount = Number.isFinite(state.estimate_usd) ? " · Estimated " + agentCost(state.estimate_usd) +
+    " for a short summary" + (Number.isFinite(state.run_limit_usd) ? " · Run limit " + agentCost(state.run_limit_usd) : "") : "";
+  return "Uses AI budget · Evo can delegate a project summary, literature search, novelty check or evidence review." + amount +
     (state.budget_limited ? " Budget is low. Evo will prioritise one check." : "");
 }
 
@@ -208,12 +233,17 @@ function agentReceiptDialog(dialog, receipt, name) {
 
 let agentPanel = null;
 
+function agentDesignSelection(page) {
+  const id = page === "design" && globalThis.document?.querySelector("[data-agent-gap]")?.dataset.agentGap;
+  return id && /^[a-f0-9]{64}$/.test(id) ? {gap_id:id} : {};
+}
+
 async function evoStageTrigger(id, page, trigger, analysisId) {
   // The server derives the project context. Browser form values and clinical records never enter this request.
   const panel = agentPanel?.id === id && agentPanel.host.isConnected ? agentPanel : null;
   if (panel?.available === false) return;
   try {
-    await api(lcPath(id, "/agents/start"), {page, trigger, ...(analysisId ? {analysis_id:analysisId} : {})});
+    await api(lcPath(id, "/agents/start"), {page, trigger, ...agentDesignSelection(page), ...(analysisId ? {analysis_id:analysisId} : {})});
     if (panel?.host.isConnected) await panel.refresh();
   } catch (error) {
     if (panel?.host.isConnected) panel.error.textContent = error.message;
@@ -283,7 +313,7 @@ async function mountAgentFeed(project, page, live, anchor) {
     submitting = button.disabled = true;
     error.textContent = "";
     try {
-      await api(lcPath(project.id, "/agents/start"), {page, trigger:"manual", request});
+      await api(lcPath(project.id, "/agents/start"), {page, trigger:"manual", request, ...agentDesignSelection(page)});
       if (viewing()) {
         form.reset();
         await refresh();
@@ -303,13 +333,17 @@ async function mountAgentFeed(project, page, live, anchor) {
       if (receipt) agentReceiptDialog(host.querySelector("dialog"), receipt, agentName(run.spec || run.name));
       return;
     }
-    if (!["stop","retry","apply","dismiss"].includes(agentAction)) return;
+    if (!["stop","retry","apply","dismiss","screen-search"].includes(agentAction)) return;
     const target = agentProposal ? "proposals/" + encodeURIComponent(agentProposal) : encodeURIComponent(agentRun);
     control.disabled = true;
     error.textContent = "";
     try {
       await api(lcPath(project.id, "/agents/" + target + "/" + agentAction), {});
       if (viewing()) await refresh();
+      if (agentAction === "screen-search" && viewing()) {
+        control.textContent = "Records sent to Know screening";
+        status.textContent = control.textContent;
+      }
     } catch (problem) { if (viewing()) error.textContent = problem.message; }
     finally { control.disabled = false; }
   });

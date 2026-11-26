@@ -327,6 +327,18 @@ def check_search_term(term):
         raise GatewayRefused(exc.rule) from None
 
 
+def check_literature_arguments(fields):
+    """Check just the proposed outbound terms, references and public note before recording the action."""
+    ctx = current_scope()
+    try:
+        if ctx is None or not ctx.literature_search:
+            raise GatewayRefused("scope")
+        data_policy.inspect_value(fields, "public", _protected_matcher(ctx, search=True))
+    except data_policy.PolicyViolation as exc:
+        _audit(ctx, {"rule": exc.rule, "classes": ["public"]})
+        raise GatewayRefused(exc.rule) from None
+
+
 def _identity(user):
     value = str(user or "").strip().lower()
     return value if re.fullmatch(r"[a-f0-9]{64}", value) else hashlib.sha256(value.encode()).hexdigest()
@@ -905,12 +917,12 @@ def _agent_output(response):
 
 def agent_turn(purpose, parts, *, tools, schema, instructions, tier, send=None, timeout=90, usage=None):
     return complete(purpose, parts, schema=schema, instructions=instructions, send=send, timeout=timeout,
-                    usage=usage, _agent_tools=tools, _agent_tier=tier)
+                    usage=usage, _agent_tools=tools, model_tier=tier)
 
 
 def complete(purpose, parts, *, project_id=None, user=None, schema=None, instructions="", send=None,
              wire="responses", timeout=90, max_output_tokens=2048, model=None, usage=None,
-             _agent_tools=None, _agent_tier=None):
+             _agent_tools=None, model_tier=None):
     """Return validated JSON and provider model. Injected transports still pass the same policy and accounting."""
     ctx = current_scope()
     classes = _classes(parts)
@@ -932,8 +944,8 @@ def complete(purpose, parts, *, project_id=None, user=None, schema=None, instruc
         if (send is None and (ctx is None or not ctx.user)) or (ctx is not None and not ctx.user_action):
             raise GatewayRefused("scope", "Open the project and request this AI feature to use it.")
         model = (model if send is not None else None) or _model(provider)
-        if _agent_tools is not None:
-            model = _tier_model(provider, _agent_tier)
+        if model_tier is not None:
+            model = _tier_model(provider, model_tier)
         if not isinstance(model, str) or not _MODEL.fullmatch(model):
             raise GatewayRefused("model")
         if wire not in {"responses", "generate", "chat"} or type(max_output_tokens) is not int or not 16 <= max_output_tokens <= 32768:
@@ -954,7 +966,7 @@ def complete(purpose, parts, *, project_id=None, user=None, schema=None, instruc
         if send is not None and wire != "responses":
             # Legacy fake providers inspect the wire shape; real hosted calls always use Responses.
             url = "http://localhost:11434/api/" + wire
-        rates = _rates(provider, model, send is not None, tier=_agent_tier)
+        rates = _rates(provider, model, send is not None, tier=model_tier)
         # Reserve one token per input byte plus envelope overhead before any concurrent call can spend it.
         inputs, outputs = len(raw) + 256, max_output_tokens
         reserved = _nano_cost(rates, inputs, outputs)

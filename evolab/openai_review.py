@@ -17,5 +17,6 @@ def is_author(label):
     return isinstance(label, str) and bool(re.fullmatch(r"[\w.:/-]+ \((?:OpenAI API|AI), check before relying\)", label))
 
 
-def ask(parts, schema, send=None, *, purpose, instructions="", timeout=90, usage=None):
-    return ai_gateway.complete(purpose, parts, instructions=instructions, schema=schema, send=send or SEND, timeout=timeout, usage=usage)
+def ask(parts, schema, send=None, *, purpose, instructions="", timeout=90, usage=None, model_tier=None):
+    return ai_gateway.complete(purpose, parts, instructions=instructions, schema=schema, send=send or SEND,
+                               timeout=timeout, usage=usage, model_tier=model_tier)

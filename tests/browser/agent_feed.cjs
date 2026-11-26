@@ -5,7 +5,7 @@ const {writeFileSync} = require("node:fs");
 const {join} = require("node:path");
 const {setTimeout: delay} = require("node:timers/promises");
 
-const [chrome, profile, origin, project, evidence] = process.argv.slice(2);
+const [chrome, profile, origin, project, mode, evidence] = process.argv.slice(2);
 const browser = spawn(chrome, [
   "--headless", "--remote-debugging-pipe", "--no-first-run", "--disable-extensions",
   "--disable-default-apps", "--disable-background-networking", "--disable-component-update",
@@ -91,19 +91,29 @@ async function main() {
   await send("Page.enable");
   await send("Page.navigate", {url: origin + "/#research/" + project + "/ask"});
   await waitFor("document.querySelector('.agent-question button')?.disabled === false");
-  await evaluate(`document.querySelector('.agent-question textarea').value = 'Summarise this project and suggest a next action.';
+  const goal = mode === "search" ? "Search the confirmed question and assess coverage." : "Summarise this project and suggest a next action.";
+  await evaluate(`document.querySelector('.agent-question textarea').value = ${JSON.stringify(goal)};
                   document.querySelector('.agent-question').requestSubmit()`);
 
   const completed = "!!document.querySelector('.agent-run > .kit-row [data-status=done]') && !!document.querySelector('.agent-child')";
   await waitFor(completed);
   await evaluate("document.querySelector('.agent-child').open = true");
-  await evaluate("document.querySelector('.agent-child [data-agent-receipt]').click()");
-  await waitFor("document.querySelector('.agent-receipt-drawer[open] pre')?.textContent.includes('study_type')");
+  if (mode === "search") {
+    await evaluate("[...document.querySelectorAll('.agent-child [data-agent-receipt]')].findLast(button => button.textContent.includes('search yield')).click()");
+  } else {
+    await evaluate("document.querySelector('.agent-child [data-agent-receipt]').click()");
+  }
+  await waitFor("document.querySelector('.agent-receipt-drawer[open] pre')?.textContent.includes(" +
+    JSON.stringify(mode === "search" ? "pubmed" : "study_type") + ")");
   await evaluate("document.querySelector('.agent-receipt-drawer').close()");
   await checkLayout("light", 1060, 900);
   await checkLayout("dark", 375, 820);
   await send("Page.reload");
   await waitFor(completed);
+  if (mode === "search") {
+    await evaluate("document.querySelector('.agent-child').open = true; document.querySelector('[data-agent-action=screen-search]').click()");
+    await waitFor("document.querySelector('[data-agent-action=screen-search]')?.textContent.includes('Records sent')");
+  }
   assert.deepEqual(pageErrors, []);
   assert.ok(requests.every(url => url.startsWith(origin + "/") || url.startsWith("data:") || url.startsWith("about:")));
   console.log("Nested Evo feed, receipt, reload and both screen sizes passed. Captured requests:", requests.length);
