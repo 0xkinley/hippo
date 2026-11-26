@@ -1,0 +1,27 @@
+{
+  "lab-welfare": {
+    "clarifications": [],
+    "priorities": ["humane_endpoints", "replacement", "Sample size"],
+    "proposals": [
+      ["sample_size", "The protocol will describe [effect, variation and assumptions] underlying the planned sample size."],
+      ["humane_endpoints", "If [locally reviewed welfare criterion] is reached, [responsible team member] will follow [approved action and escalation plan]."],
+      ["replacement", "The team will evaluate [replacement approach] against [criterion for answering the research question]."],
+      ["reduction", "The proposed number of animals will be justified using [verified effect and variation], [design assumptions] and [power calculation]."],
+      ["refinement", "The team will review [potential welfare burden] with [responsible welfare professional] and record [approved refinement]."]
+    ]
+  },
+  "lab-vague-refinement": {
+    "priorities": ["refinement", "Sample size"],
+    "clarifications": [{"field":"refinement","quote":"The team will consider welfare.","question":"Which welfare burden does the refinement address, and who will monitor it?"}],
+    "proposals": [["sample_size","Before collection, the team will document [effect, variation and assumptions] underlying the planned sample size."]]
+  },
+  "clinical-pending": {
+    "clarifications": [],
+    "priorities": ["ethics_followup", "consent_plan", "Study size"],
+    "proposals": [
+      ["study_size", "The protocol will describe [sample-size assumptions], their sources and the rationale for the available records."],
+      ["ethics_followup", "Before using observed records, the researcher will verify [institutional decision] and enter [required supporting documentation] in the protocol."],
+      ["consent_plan", "Before chart abstraction, the researcher will document [institutional consent determination] and [where the supporting record is held]."]
+    ]
+  }
+}

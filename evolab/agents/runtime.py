@@ -272,6 +272,11 @@ class _Loop:
         from .tools import REGISTRY
         self.run, self.store, self.project_id, self.user = run, store, project, user
         self.project = lifecycle.load(store, project)
+        if run.spec.name == "devils_advocate":
+            from . import design_gate
+            item = design_gate.draft(self.project)
+            run.record["reviewed_design"] = design_gate.signature(self.project, item)
+            run.record["reviewed_candidate"] = design_gate.candidate_id(self.project, item)
         self.transport, self.subagents = transport, subagents
         self.registry = {name: REGISTRY[name] for name in run.spec.tools}
         self.tools = _definitions(run.spec, self.registry)
@@ -311,6 +316,12 @@ class _Loop:
         else:
             child = delegate(name, goal, {})
             output = child["output"]
+            if name == "feasibility_planner":
+                # The parent can cite the actual budget and calendar without
+                # asking a model to transcribe or recompute the calculator table.
+                calculation = next(r for r in reversed(child["receipts"])
+                                   if r["tool"] == "feasibility_calc" and r["id"] in output["receipts"])
+                output = {**output, "calculation": calculation["value"]}
         return {"name": name, "run_id": child["id"], "status": child["status"], "output": output}
 
     def propose(self, kind, payload, receipts):
@@ -497,8 +508,14 @@ class _Loop:
 
     def execute_loop(self):
         run = self.run
+        required = (run.record.get("launch") or {}).get("required_reviews", [])
         while True:
             try:
+                if required:
+                    calls = [{"name": "call_subagent", "arguments": {"name": name, "goal": task,
+                              "step_note": task}} for name, task in required]
+                    required = []
+                    self.dispatch(calls)
                 final = self.turn()
                 if final is not None:
                     run.record["output"] = final

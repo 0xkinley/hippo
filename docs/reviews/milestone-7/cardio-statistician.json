@@ -1,0 +1,328 @@
+{
+  "run": {
+    "id": "7d06855c0f066c4f",
+    "name": "evo",
+    "version": "3",
+    "model_tier": "fast",
+    "model": "gpt-4.1-mini",
+    "goal": "Review animal numbers and the available power evidence.",
+    "context": {
+      "page": "ask",
+      "trigger": "manual"
+    },
+    "status": "done",
+    "reason": "",
+    "started": "2026-11-26T18:16:17+00:00",
+    "finished": "2026-11-26T18:16:17+00:00",
+    "duration_s": 0.039,
+    "parent_run": null,
+    "children": [
+      "11ddb19b94aed87c"
+    ],
+    "steps": [
+      {
+        "tool": null,
+        "arguments": {},
+        "step_note": "Reviewing the available evidence.",
+        "started": "2026-11-26T18:16:17+00:00",
+        "duration_s": 0.007,
+        "status": "done",
+        "receipt_id": null,
+        "result_digest": null,
+        "result_summary": "",
+        "cost_usd": 0.000444,
+        "input_tokens": 650,
+        "output_tokens": 115
+      },
+      {
+        "tool": "call_subagent",
+        "step_note": "Ask the specialist to inspect the saved study.",
+        "arguments": {
+          "name": "statistician",
+          "goal": "Review animal numbers and the available power evidence."
+        },
+        "status": "done",
+        "started": "2026-11-26T18:16:17+00:00",
+        "duration_s": 0.023,
+        "receipt_id": "r1",
+        "result_digest": "2f8f8a24fdc70977456bcc31e8a5acffea92aabdd2fc64e50ff34c5dc98a5081",
+        "result_summary": "{\"name\": \"statistician\", \"run_id\": \"11ddb19b94aed87c\", \"status\": \"done\", \"output\": {\"headline\": \"Review the planned total of 184 mice.\", \"issues\": [{\"code\": \"animal_numbers\", \"severity\": \"moderate\", \"field\": \"animal_t…",
+        "cost_usd": 0,
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      {
+        "tool": null,
+        "arguments": {},
+        "step_note": "Reviewing the available evidence.",
+        "started": "2026-11-26T18:16:17+00:00",
+        "duration_s": 0.004,
+        "status": "done",
+        "receipt_id": null,
+        "result_digest": null,
+        "result_summary": "",
+        "cost_usd": 0.000444,
+        "input_tokens": 650,
+        "output_tokens": 115
+      }
+    ],
+    "receipts": [
+      {
+        "id": "r1",
+        "tool": "call_subagent",
+        "arguments": {
+          "name": "statistician",
+          "goal": "Review animal numbers and the available power evidence."
+        },
+        "data_class": "user_text",
+        "value": {
+          "name": "statistician",
+          "run_id": "11ddb19b94aed87c",
+          "status": "done",
+          "output": {
+            "headline": "Review the planned total of 184 mice.",
+            "issues": [
+              {
+                "code": "animal_numbers",
+                "severity": "moderate",
+                "field": "animal_total",
+                "quote": "184",
+                "observation": "Review the planned balance between test sensitivity and total animal use.",
+                "fix": "Review verified effect sizes before adopting a smaller group size.",
+                "receipts": [
+                  "r1"
+                ]
+              }
+            ],
+            "receipts": [
+              "r1",
+              "r2"
+            ],
+            "power_status": "insufficient",
+            "sensitivity": [],
+            "reductions": []
+          }
+        },
+        "summary": "{\"name\": \"statistician\", \"run_id\": \"11ddb19b94aed87c\", \"status\": \"done\", \"output\": {\"headline\": \"Review the planned total of 184 mice.\", \"issues\": [{\"code\": \"animal_numbers\", \"severity\": \"moderate\", \"field\": \"animal_t…"
+      }
+    ],
+    "warnings": [],
+    "output": {
+      "headline": "Review the planned total of 184 mice.",
+      "findings": [
+        {
+          "text": "Review the planned total of 184 mice. Comparable verified source measurements are missing.",
+          "agent": "statistician",
+          "receipts": [
+            "r1"
+          ]
+        }
+      ],
+      "conflicts": [],
+      "proposals": [],
+      "next_action": "Review the power evidence before confirming enrolment."
+    },
+    "cost_usd": 0.000888,
+    "tree_cost_usd": 0.002184,
+    "input_tokens": 1300,
+    "output_tokens": 230,
+    "launch": {
+      "stamp": null,
+      "manual_key": "12bf0d00e2102641a6475a9a2f05a5df060bf76069f60569ef8f55bf42c341b9",
+      "job": "b62a98bdd6283f502c7510b1",
+      "order": 1795716977407731000,
+      "trigger": "manual",
+      "page": "ask",
+      "analysis_id": null,
+      "retry_of": null,
+      "required_reviews": []
+    }
+  },
+  "children": [
+    {
+      "id": "11ddb19b94aed87c",
+      "name": "statistician",
+      "version": "1",
+      "model_tier": "fast",
+      "model": "gpt-4.1-mini",
+      "goal": "Review animal numbers and the available power evidence.",
+      "context": {},
+      "status": "done",
+      "reason": "",
+      "started": "2026-11-26T18:16:17+00:00",
+      "finished": "2026-11-26T18:16:17+00:00",
+      "duration_s": 0.021,
+      "parent_run": "7d06855c0f066c4f",
+      "children": [],
+      "steps": [
+        {
+          "tool": null,
+          "arguments": {},
+          "step_note": "Reviewing the available evidence.",
+          "started": "2026-11-26T18:16:17+00:00",
+          "duration_s": 0.004,
+          "status": "done",
+          "receipt_id": null,
+          "result_digest": null,
+          "result_summary": "",
+          "cost_usd": 0.000432,
+          "input_tokens": 600,
+          "output_tokens": 120
+        },
+        {
+          "tool": "inspect_study_design",
+          "step_note": "Inspect the saved plan.",
+          "arguments": {},
+          "status": "done",
+          "started": "2026-11-26T18:16:17+00:00",
+          "duration_s": 0.001,
+          "receipt_id": "r1",
+          "result_digest": "cf82a809d9e847209be1214859eab0edd6514e8b13baaa8fb33d029b514b89f5",
+          "result_summary": "{\"kind\": \"lab\", \"fields\": {\"primary_outcome\": \"Ejection fraction\", \"question\": \"Synthetic practice project. How do doxorubicin and stress affect cardiac outcomes in mice?\", \"layout\": \"factorial_2x2\", \"experimental_uni…",
+          "cost_usd": 0,
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        {
+          "tool": null,
+          "arguments": {},
+          "step_note": "Reviewing the available evidence.",
+          "started": "2026-11-26T18:16:17+00:00",
+          "duration_s": 0.004,
+          "status": "done",
+          "receipt_id": null,
+          "result_digest": null,
+          "result_summary": "",
+          "cost_usd": 0.000432,
+          "input_tokens": 600,
+          "output_tokens": 120
+        },
+        {
+          "tool": "verified_design_power",
+          "step_note": "Check verified power inputs.",
+          "arguments": {},
+          "status": "done",
+          "started": "2026-11-26T18:16:17+00:00",
+          "duration_s": 0.001,
+          "receipt_id": "r2",
+          "result_digest": "6f8f01268dddbb5b682722e190d9e9e3349a6a4f8d1880de3ea5666b7d845811",
+          "result_summary": "{\"status\": \"insufficient\", \"reason\": \"The verified sources did not supply a complete comparable contrast for the saved arms, dose, endpoint, visits and study layout.\", \"sources\": [], \"sensitivity\": [], \"reductions\": […",
+          "cost_usd": 0,
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        {
+          "tool": null,
+          "arguments": {},
+          "step_note": "Reviewing the available evidence.",
+          "started": "2026-11-26T18:16:17+00:00",
+          "duration_s": 0.004,
+          "status": "done",
+          "receipt_id": null,
+          "result_digest": null,
+          "result_summary": "",
+          "cost_usd": 0.000432,
+          "input_tokens": 600,
+          "output_tokens": 120
+        }
+      ],
+      "receipts": [
+        {
+          "id": "r1",
+          "tool": "inspect_study_design",
+          "arguments": {},
+          "data_class": "user_text",
+          "value": {
+            "kind": "lab",
+            "fields": {
+              "primary_outcome": "Ejection fraction",
+              "question": "Synthetic practice project. How do doxorubicin and stress affect cardiac outcomes in mice?",
+              "layout": "factorial_2x2",
+              "experimental_unit": "Animal",
+              "randomisation": "Use a computer-generated allocation sequence before exposure.",
+              "blinding": "Synthetic demonstration only",
+              "exclusions": "Document unusable acquisitions",
+              "reference_control": "Gapdh for qPCR and total protein for western blot",
+              "strategy": "factorial",
+              "factorial_contrast": "interaction",
+              "primary_method": "factorial_anova",
+              "primary_comparison": "Difference of the factor A effects between factor B levels",
+              "assessment_time": "Week 4",
+              "secondary_outcomes": "Nppa expression, Bax protein abundance",
+              "secondary_corrections": "Holm across secondary outcomes",
+              "time_points": "Baseline / Week 2 / Week 4",
+              "arms": "Saline / Doxorubicin / Stress / Doxorubicin + stress",
+              "animal_total": "184"
+            },
+            "checks": [
+              {
+                "code": "animal_numbers",
+                "severity": "moderate",
+                "field": "animal_total",
+                "quote": "184",
+                "fix": "Review the total with the investigator and compare powered reduction options before enrolment."
+              }
+            ],
+            "review_topics": [
+              "allocation",
+              "blinding",
+              "clustering",
+              "timing",
+              "alternative explanation",
+              "null interpretation"
+            ]
+          },
+          "summary": "{\"kind\": \"lab\", \"fields\": {\"primary_outcome\": \"Ejection fraction\", \"question\": \"Synthetic practice project. How do doxorubicin and stress affect cardiac outcomes in mice?\", \"layout\": \"factorial_2x2\", \"experimental_uni…"
+        },
+        {
+          "id": "r2",
+          "tool": "verified_design_power",
+          "arguments": {},
+          "data_class": "user_text",
+          "value": {
+            "status": "insufficient",
+            "reason": "The verified sources did not supply a complete comparable contrast for the saved arms, dose, endpoint, visits and study layout.",
+            "sources": [],
+            "sensitivity": [],
+            "reductions": [],
+            "assumptions": [
+              "Planning target 0.8, alpha 0.05, attrition 0.",
+              "Sensitivity evaluates half, three quarters and all of the observed mean contrast. It is a planning range, not a confidence interval.",
+              "SEM is converted to individual SD using the reported arm size. Confirm transferability of population, procedures and outcome units."
+            ]
+          },
+          "summary": "{\"status\": \"insufficient\", \"reason\": \"The verified sources did not supply a complete comparable contrast for the saved arms, dose, endpoint, visits and study layout.\", \"sources\": [], \"sensitivity\": [], \"reductions\": […"
+        }
+      ],
+      "warnings": [],
+      "output": {
+        "headline": "Review the planned total of 184 mice.",
+        "issues": [
+          {
+            "code": "animal_numbers",
+            "severity": "moderate",
+            "field": "animal_total",
+            "quote": "184",
+            "observation": "Review the planned balance between test sensitivity and total animal use.",
+            "fix": "Review verified effect sizes before adopting a smaller group size.",
+            "receipts": [
+              "r1"
+            ]
+          }
+        ],
+        "receipts": [
+          "r1",
+          "r2"
+        ],
+        "power_status": "insufficient",
+        "sensitivity": [],
+        "reductions": []
+      },
+      "cost_usd": 0.001296,
+      "tree_cost_usd": 0.001296,
+      "input_tokens": 1800,
+      "output_tokens": 360,
+      "stop_requested": false
+    }
+  ]
+}

@@ -14,7 +14,8 @@ function clinicalPreparation(p, locked) {
     '<div class="chart-actions"><a class="primary" href="' + lcHref(p.id, "analyse") + '">Open data collection</a>' +
     '<a class="secondary" href="' + lcHref(p.id, "simulate") + '">Expected results</a></div>' +
     '<details class="lc-disclosure"><summary>Protocol, chart pull and ethics</summary>' +
-    chartLinks(p, [["protocol", "Locked protocol"], ["chart-pull", "Chart-pull checklist"], ["ethics", "Ethics draft"]]) + '</details>');
+    chartLinks(p, [["protocol", "Locked protocol"], ["chart-pull", "Chart-pull checklist"], ["ethics", "Ethics draft"]]) +
+    (typeof runKitEthicsReviewButton === "function" ? runKitEthicsReviewButton(p.id) : "") + '</details>');
 }
 
 function chartNumber(value) {

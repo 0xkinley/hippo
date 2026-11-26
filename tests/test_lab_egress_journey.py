@@ -17,6 +17,9 @@ from zipfile import ZipFile
 from evolab import (ai_gateway, design_workflow, egress, experiment_design, know_job, lab_workflow,
                     lifecycle, manuscript, paper_export, run_kit)
 from evolab.storage import Store
+from evolab.agents import design_gate, evo, runtime
+from journey_lock_replay import LockReplay
+from scripts import eval_design_review
 
 
 QUESTION = "How does light exposure affect size and speed in mice?"
@@ -67,6 +70,8 @@ class LabEgressJourneyTests(unittest.TestCase):
         if url.hostname == "api.openai.com":
             body = json.loads(req.data)
             self.assertIs(body["store"], False)
+            if body.get("tools"):
+                return io.BytesIO(json.dumps(self.review.response(body)).encode())
             output = self.provider_output(body)
             response = {"status": "completed", "model": ai_gateway.DEFAULT_MODEL,
                         "usage": {"input_tokens": 25, "output_tokens": 10},
@@ -106,6 +111,7 @@ class LabEgressJourneyTests(unittest.TestCase):
 
     def test_ask_through_manuscript_export_keeps_lab_rows_out_of_every_provider_request(self):
         self.wire = []
+        self.review = LockReplay("lab")
         store = Store(self.enterContext(tempfile.TemporaryDirectory()))
         self.enterContext(patch.dict(os.environ, {"EVOLAB_AI_PROVIDER": "openai", "OPENAI_API_KEY": "fake-test-key",
                                                  "EVOLAB_AI_CALLS_PER_MINUTE_PER_USER": "100",
@@ -132,8 +138,20 @@ class LabEgressJourneyTests(unittest.TestCase):
         plan_id = next(c["review"]["plan_id"] for r in matrix["rows"] for c in r["cells"] if c["review"].get("plan_id"))
         proposed = experiment_design.propose(store, pid, {"revision": 0, "plan_id": plan_id}, matrix, rows)
         self.assertFalse(proposed["notice"], proposed)
-        designed = experiment_design.lock(store, pid, {"revision": proposed["revision"], "design": proposed["draft"]},
-                                          matrix, rows, power_result={"n_per_group": 8, "source": "Synthetic fixture"})
+        raw = {**proposed["draft"], "blinding": eval_design_review.corpus()[1]["no-blinding"]["quote"]}
+        saved = experiment_design.save(store, pid, {"revision": proposed["revision"], "design": raw},
+                                       matrix, rows, power_result={"n_per_group": 8, "source": "Synthetic fixture"})
+        project = lifecycle.load(store, pid)
+        started = evo.start(store, project, "lab-researcher", {"trigger":"before_lock", "page":"design"})
+        reviewed = self.wait_for_job(lambda: runtime.load_run(store, pid, started["id"]))
+        self.assertEqual(reviewed["status"], "done", reviewed["reason"])
+        gate = design_gate.status(store, project)
+        self.assertEqual([item["code"] for item in gate["issues"]], ["blinding"])
+        for issue in gate["issues"]:
+            gate = design_gate.acknowledge(store, pid, {"run_id":issue["run_id"], "code":issue["code"], "decision":"dismissed",
+                                        "reason":"This synthetic journey retains an unblinded comparator to test the review gate."})
+        self.assertEqual(gate["state"], "ready")
+        designed = experiment_design.lock(store, pid, {"revision": saved["revision"], "design": saved["draft"]}, matrix, rows)
         version = designed["versions"][-1]
         project = lifecycle.load(store, pid)
         kit = run_kit.start(store, project, {"seed": 42, "start_date": "2026-12-04"})["run"]

@@ -1,0 +1,110 @@
+{
+  "lab_tools": [
+    [
+      "feasibility_inputs",
+      {},
+      "Checking the design and local assumptions."
+    ],
+    [
+      "cost_lookup",
+      {
+        "items": [
+          "mouse_usd",
+          "housing_usd",
+          "drug_usd",
+          "echo_usd",
+          "qpcr_usd",
+          "western_usd",
+          "staff_usd"
+        ]
+      },
+      "Checking the editable project cost sheet."
+    ],
+    [
+      "feasibility_calc",
+      {},
+      "Calculating the workload, schedule and costs."
+    ]
+  ],
+  "clinical_tools": [
+    [
+      "feasibility_inputs",
+      {},
+      "Checking the protocol and hospital planning facts."
+    ],
+    [
+      "feasibility_calc",
+      {},
+      "Checking accrual against the target allocation."
+    ]
+  ],
+  "reports": {
+    "factorial-cardiac": {
+      "verdict": "constrained",
+      "headline": "The confirmed schedule has resource constraints.",
+      "open_questions": [],
+      "findings": [
+        "Echo volume exceeds the scanner capacity of a scheduled day."
+      ],
+      "next_action": "Reserve additional scanner days or revise the assessment schedule."
+    },
+    "parallel-echo": {
+      "verdict": "within_resources",
+      "headline": "The confirmed schedule fits the recorded resources.",
+      "open_questions": [],
+      "findings": [
+        "Recheck local rates and bookings when the design changes."
+      ],
+      "next_action": "Recheck local rates and bookings when the design changes."
+    },
+    "retrospective-cardiac": {
+      "verdict": "not_reachable",
+      "headline": "The required sample exceeds the available allocation.",
+      "open_questions": [],
+      "findings": [
+        "Review the usable period, eligible admissions or allocation with the study statistician."
+      ],
+      "next_action": "Review the usable period, eligible admissions or allocation with the study statistician."
+    },
+    "factorial-cardiac-unknowns": {
+      "verdict": "needs_inputs",
+      "headline": "The plan needs local information.",
+      "open_questions": [
+        "Days housed per mouse, including acclimatisation?",
+        "Echo sessions available per scanner day?",
+        "qPCR equipment available?"
+      ],
+      "findings": [
+        "Days housed per mouse, including acclimatisation?"
+      ],
+      "next_action": "Days housed per mouse, including acclimatisation?"
+    },
+    "parallel-echo-unknowns": {
+      "verdict": "needs_inputs",
+      "headline": "The plan needs local information.",
+      "open_questions": [
+        "How many work units per scheduled day for Acclimatisation (zero if unused)?",
+        "Which project days are scheduled for Echo assessments?",
+        "Project staff per hour (USD)?"
+      ],
+      "findings": [
+        "How many work units per scheduled day for Acclimatisation (zero if unused)?"
+      ],
+      "next_action": "How many work units per scheduled day for Acclimatisation (zero if unused)?"
+    },
+    "retrospective-cardiac-unknowns": {
+      "verdict": "needs_inputs",
+      "headline": "The plan needs local information.",
+      "open_questions": [
+        "Eligible admissions per year before filtering on exposure?",
+        "Fraction of eligible admissions with the exposure (0 to 1)?",
+        "Years of usable records in the protocol period?",
+        "Abstraction minutes per chart?"
+      ],
+      "findings": [
+        "Eligible admissions per year before filtering on exposure?"
+      ],
+      "next_action": "Eligible admissions per year before filtering on exposure?"
+    }
+  }
+}

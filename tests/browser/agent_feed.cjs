@@ -6,6 +6,7 @@ const {join} = require("node:path");
 const {setTimeout: delay} = require("node:timers/promises");
 
 const [chrome, profile, origin, project, mode, evidence] = process.argv.slice(2);
+const design = mode === "cardio" || mode === "clinical";
 const browser = spawn(chrome, [
   "--headless", "--remote-debugging-pipe", "--no-first-run", "--disable-extensions",
   "--disable-default-apps", "--disable-background-networking", "--disable-component-update",
@@ -79,7 +80,8 @@ async function checkLayout(theme, width, height) {
               width: Math.min(innerWidth, Math.ceil(bounds.width + 8)), height: Math.ceil(bounds.height + 8), scale: 1};
     })()`);
     const {data} = await send("Page.captureScreenshot", {format: "png", captureBeyondViewport: true, clip});
-    writeFileSync(join(evidence, `agents-${theme}-${width}.png`), Buffer.from(data, "base64"));
+    const filename = design ? `design-${mode}-${width}.png` : `agents-${theme}-${width}.png`;
+    writeFileSync(join(evidence, filename), Buffer.from(data, "base64"));
   }
 }
 
@@ -91,20 +93,27 @@ async function main() {
   await send("Page.enable");
   await send("Page.navigate", {url: origin + "/#research/" + project + "/ask"});
   await waitFor("document.querySelector('.agent-question button')?.disabled === false");
-  const goal = mode === "search" ? "Search the confirmed question and assess coverage." : "Summarise this project and suggest a next action.";
+  const goals = {search: "Search the confirmed question and assess coverage.", cardio: "Review animal numbers and the available power evidence.",
+                 clinical: "Conduct a pre-mortem on the chart-review protocol.", summary: "Summarise this project and suggest a next action."};
+  const goal = goals[mode];
   await evaluate(`document.querySelector('.agent-question textarea').value = ${JSON.stringify(goal)};
                   document.querySelector('.agent-question').requestSubmit()`);
 
   const completed = "!!document.querySelector('.agent-run > .kit-row [data-status=done]') && !!document.querySelector('.agent-child')";
   await waitFor(completed);
   await evaluate("document.querySelector('.agent-child').open = true");
+  if (design) {
+    const label = mode === "cardio" ? "Statistician" : "Devil’s advocate";
+    const headline = mode === "cardio" ? "184 mice" : "Admission lactate classification";
+    await waitFor(`document.querySelector('.agent-child').innerText.includes(${JSON.stringify(label)}) && document.querySelector('.agent-child').innerText.includes(${JSON.stringify(headline)})`);
+  }
   if (mode === "search") {
     await evaluate("[...document.querySelectorAll('.agent-child [data-agent-receipt]')].findLast(button => button.textContent.includes('search yield')).click()");
   } else {
     await evaluate("document.querySelector('.agent-child [data-agent-receipt]').click()");
   }
   await waitFor("document.querySelector('.agent-receipt-drawer[open] pre')?.textContent.includes(" +
-    JSON.stringify(mode === "search" ? "pubmed" : "study_type") + ")");
+    JSON.stringify(design ? (mode === "cardio" ? "animal_total" : "outcome_window") : mode === "search" ? "pubmed" : "study_type") + ")");
   await evaluate("document.querySelector('.agent-receipt-drawer').close()");
   await checkLayout("light", 1060, 900);
   await checkLayout("dark", 375, 820);

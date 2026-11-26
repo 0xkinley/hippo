@@ -12,7 +12,7 @@ from datetime import date, datetime, timedelta, timezone
 from xml.etree import ElementTree
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
-from . import lab_data, virtual_mouse
+from . import experiment_design, lab_data, virtual_mouse
 from .spreadsheet import csv_cell, literal_cell
 
 _DOC_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
@@ -528,6 +528,9 @@ def _ethics(version):
         "Approval reference and date are still pending.",
         "The researcher still needs to supply the investigator and institutional details, welfare and care arrangements, "
         "and supporting justification required by the institution.",
+    ]), ("Replacement, reduction and refinement", [
+        key.capitalize() + " · " + (version["design"].get(key) or "[Researcher to complete]")
+        for key in experiment_design.WELFARE_FIELDS
     ]), *_protocol_sections(version)]
     preview = [title]
     preview.extend("\n".join([heading, *values]) for heading, values in sections)

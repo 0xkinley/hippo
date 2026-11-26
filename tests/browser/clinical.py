@@ -35,6 +35,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
 from clinical_fixtures import APPROVED
 import lab_demo
+from journey_lock_replay import LockReplay
 from test_clinical_analysis import LOCKED
 from test_hosting import TEAM, AUDIENCE, signing_keys, access_environment
 from evolab import ai_gateway, egress, hosting, lifecycle, server
@@ -170,11 +171,15 @@ def run(folder, workspace, args):
         started.set()
         return http
 
+    lock_replay = LockReplay("clinical")
+
     def public_source(req, **kwargs):
         url = urlsplit(req.full_url)
         wire.append(req.full_url.encode() + (req.data or b""))
         if url.hostname == "api.openai.com":
-            reply = {"status":"completed","model":"test-model","output":[{"type":"message","content":[
+            body = json.loads(req.data)
+            reply = lock_replay.response(body) if body.get("tools") else {
+                "status":"completed","model":"test-model","output":[{"type":"message","content":[
                 {"type":"output_text","text":json.dumps(fields)}]}]}
         elif url.hostname == "clinicaltrials.gov":
             reply = {"studies":[]}
@@ -189,6 +194,7 @@ def run(folder, workspace, args):
         child_env["CLINICAL_CDP_DEBUG"] = "1"
     with ExitStack() as stack:
         stack.enter_context(patch.dict(os.environ, {"EVOLAB_AI_PROVIDER":"openai", "OPENAI_API_KEY":"fixture-only",
+                                                   "EVOLAB_AI_CALLS_PER_MINUTE_PER_USER":"60",
                                                    "MPLCONFIGDIR":str(folder / "mpl")}, clear=True))
         stack.enter_context(patch.object(server, "ThreadingHTTPServer", fixture_server))
         stack.enter_context(patch.object(egress, "open", wraps=egress.open))

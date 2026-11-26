@@ -1,0 +1,314 @@
+[
+  {
+    "name": "factorial-cardiac",
+    "kind": "lab",
+    "groups": 4,
+    "n": 8,
+    "assays": [
+      "qpcr",
+      "western"
+    ],
+    "values": {
+      "mouse_usd": 50,
+      "housing_usd": 1,
+      "housing_days": 35,
+      "drug_mg": 10,
+      "drug_usd": 2,
+      "echo_usd": 10,
+      "qpcr_usd": 100,
+      "western_usd": 200,
+      "staff_usd": 20,
+      "acclim_hours": 1,
+      "dosing_hours": 1,
+      "stress_hours": 1,
+      "echo_hours": 0.25,
+      "qpcr_hours": 1,
+      "western_hours": 1,
+      "analysis_hours": 1,
+      "echo_available": true,
+      "qpcr_available": true,
+      "western_available": true,
+      "echo_capacity": 16,
+      "budget": 4500,
+      "staff_capacity": 20,
+      "schedule": {
+        "acclim": {
+          "units": 1,
+          "days": [
+            1
+          ]
+        },
+        "dosing": {
+          "units": 1,
+          "days": [
+            8,
+            15
+          ]
+        },
+        "stress": {
+          "units": 1,
+          "days": [
+            8,
+            15
+          ]
+        },
+        "echo": {
+          "units": 32,
+          "days": [
+            7,
+            35
+          ]
+        },
+        "qpcr": {
+          "units": 2,
+          "days": [
+            35
+          ]
+        },
+        "western": {
+          "units": 1,
+          "days": [
+            35
+          ]
+        },
+        "analysis": {
+          "units": 4,
+          "days": [
+            36
+          ]
+        }
+      }
+    },
+    "expected": {
+      "verdict": "constrained",
+      "animals": 32,
+      "total_usd": 4340,
+      "costs_usd": {
+        "purchase": 1600,
+        "housing": 1120,
+        "drug": 20,
+        "echo": 640,
+        "qpcr": 200,
+        "western": 200,
+        "staff": 560
+      },
+      "timeline": [
+        {
+          "phase": "Acclimatisation",
+          "start_day": 1,
+          "end_day": 1,
+          "sessions": 1,
+          "units_per_session": 1
+        },
+        {
+          "phase": "Echo assessments",
+          "start_day": 7,
+          "end_day": 35,
+          "sessions": 2,
+          "units_per_session": 32,
+          "scanner_days_per_session": 2
+        },
+        {
+          "phase": "Dosing",
+          "start_day": 8,
+          "end_day": 15,
+          "sessions": 2,
+          "units_per_session": 1
+        },
+        {
+          "phase": "Stress protocol",
+          "start_day": 8,
+          "end_day": 15,
+          "sessions": 2,
+          "units_per_session": 1
+        },
+        {
+          "phase": "qPCR assessments",
+          "start_day": 35,
+          "end_day": 35,
+          "sessions": 1,
+          "units_per_session": 2
+        },
+        {
+          "phase": "Western blots",
+          "start_day": 35,
+          "end_day": 35,
+          "sessions": 1,
+          "units_per_session": 1
+        },
+        {
+          "phase": "Analysis",
+          "start_day": 36,
+          "end_day": 36,
+          "sessions": 1,
+          "units_per_session": 4
+        }
+      ],
+      "staff_hours_by_week": {
+        "1": 9,
+        "2": 2,
+        "3": 2,
+        "5": 11,
+        "6": 4
+      },
+      "risks": [
+        "Echo volume exceeds the scanner capacity of a scheduled day."
+      ]
+    },
+    "withhold": [
+      "echo_capacity",
+      "qpcr_available",
+      "housing_days"
+    ],
+    "questions": [
+      "Days housed per mouse, including acclimatisation?",
+      "Echo sessions available per scanner day?",
+      "qPCR equipment available?"
+    ]
+  },
+  {
+    "name": "parallel-echo",
+    "kind": "lab",
+    "groups": 2,
+    "n": 4,
+    "assays": [],
+    "values": {
+      "mouse_usd": 25,
+      "housing_usd": 0.5,
+      "housing_days": 7,
+      "drug_mg": 0,
+      "echo_usd": 5,
+      "staff_usd": 20,
+      "acclim_hours": 0.5,
+      "echo_hours": 0.25,
+      "analysis_hours": 1,
+      "echo_available": true,
+      "echo_capacity": 8,
+      "budget": 400,
+      "staff_capacity": 8,
+      "schedule": {
+        "acclim": {
+          "units": 1,
+          "days": [
+            1
+          ]
+        },
+        "dosing": {
+          "units": 0,
+          "days": []
+        },
+        "stress": {
+          "units": 0,
+          "days": []
+        },
+        "echo": {
+          "units": 8,
+          "days": [
+            7
+          ]
+        },
+        "qpcr": {
+          "units": 0,
+          "days": []
+        },
+        "western": {
+          "units": 0,
+          "days": []
+        },
+        "analysis": {
+          "units": 1,
+          "days": [
+            8
+          ]
+        }
+      }
+    },
+    "expected": {
+      "verdict": "within_resources",
+      "animals": 8,
+      "total_usd": 338,
+      "costs_usd": {
+        "purchase": 200,
+        "housing": 28,
+        "drug": 0,
+        "echo": 40,
+        "staff": 70
+      },
+      "timeline": [
+        {
+          "phase": "Acclimatisation",
+          "start_day": 1,
+          "end_day": 1,
+          "sessions": 1,
+          "units_per_session": 1
+        },
+        {
+          "phase": "Echo assessments",
+          "start_day": 7,
+          "end_day": 7,
+          "sessions": 1,
+          "units_per_session": 8,
+          "scanner_days_per_session": 1
+        },
+        {
+          "phase": "Analysis",
+          "start_day": 8,
+          "end_day": 8,
+          "sessions": 1,
+          "units_per_session": 1
+        }
+      ],
+      "staff_hours_by_week": {
+        "1": 2.5,
+        "2": 1
+      },
+      "risks": []
+    },
+    "withhold": [
+      "schedule.acclim.units",
+      "schedule.echo.days",
+      "staff_usd"
+    ],
+    "questions": [
+      "How many work units per scheduled day for Acclimatisation (zero if unused)?",
+      "Which project days are scheduled for Echo assessments?",
+      "Project staff per hour (USD)?"
+    ]
+  },
+  {
+    "name": "retrospective-cardiac",
+    "kind": "clinical",
+    "target_per_group": 100,
+    "target_total": 200,
+    "values": {
+      "admissions": 100,
+      "exposure_fraction": 0.2,
+      "years": 4,
+      "minutes": 15
+    },
+    "expected": {
+      "verdict": "not_reachable",
+      "required_charts": 200,
+      "required_per_group": 100,
+      "expected_eligible_charts": 400,
+      "expected_exposed_charts": 80,
+      "expected_comparison_charts": 320,
+      "years_to_required": 5,
+      "hours_for_target": 50,
+      "hours_for_available": 100,
+      "reachable": false
+    },
+    "withhold": [
+      "admissions",
+      "exposure_fraction",
+      "years",
+      "minutes"
+    ],
+    "questions": [
+      "Eligible admissions per year before filtering on exposure?",
+      "Fraction of eligible admissions with the exposure (0 to 1)?",
+      "Years of usable records in the protocol period?",
+      "Abstraction minutes per chart?"
+    ]
+  }
+]

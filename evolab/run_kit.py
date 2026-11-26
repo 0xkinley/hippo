@@ -354,6 +354,8 @@ def _ethics_check(version):
     design = version["design"]
     checklist = experiment_design._arrive(design)
     outstanding = [f"{item['item']} · {item['detail']}" for item in checklist if item["status"] == "missing"]
+    outstanding.extend(f"{key.capitalize()} · Supply the study-specific justification."
+                       for key in experiment_design.WELFARE_FIELDS if not design.get(key))
     options = ["Check whether suitable existing samples or data can answer any secondary question before collecting more."]
     if len(design["time_points"]) > 1:
         options.append("Review whether the approved repeated measurements can use the same animals at each compatible visit.")

@@ -1,0 +1,18 @@
+{
+  "cardio": {
+    "agent": "statistician",
+    "goal": "Review animal numbers and the available power evidence.",
+    "headline": "Review the planned total of 184 mice.",
+    "issue": {"code":"animal_numbers","severity":"moderate","field":"animal_total","quote":"184","observation":"Review the planned balance between test sensitivity and total animal use.","fix":"Review verified effect sizes before adopting a smaller group size.","receipts":["r1"]},
+    "summary": "Review the planned total of 184 mice. Comparable verified source measurements are missing.",
+    "next_action": "Review the power evidence before confirming enrolment."
+  },
+  "clinical": {
+    "agent": "devils_advocate",
+    "goal": "Conduct a pre-mortem on the chart-review protocol.",
+    "headline": "Admission lactate classification depends on the applicable reference range.",
+    "issue": {"code":"operational_definition","severity":"moderate","field":"exposure","quote":"Elevated admission lactate according to the local reference range.","observation":"A change in laboratory reference ranges could change exposure classification during the study period.","fix":"Record the applicable reference range at each admission and prespecify how to handle changes.","receipts":["r1"]},
+    "summary": "A change in laboratory reference ranges could change exposure classification during the study period.",
+    "next_action": "Specify the reference-range rule before locking the protocol."
+  }
+}

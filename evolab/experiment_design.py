@@ -16,6 +16,7 @@ STRATEGIES = {"parallel": "Parallel groups", "replication": "Independent replica
 TEXT_FIELDS = ("title", "question", "species", "strain", "sex", "age", "primary_outcome",
                "reference_control", "randomisation", "blinding", "exclusions", "humane_endpoints",
                "experimental_unit")
+WELFARE_FIELDS = ("replacement", "reduction", "refinement")
 ARM_TEXT = ("name", "intervention", "coexposure", "route", "schedule", "stressor_protocol")
 ARM_DOSE = ("dose_mg_kg", "cumulative_dose_mg_kg")
 ASSAYS = {"continuous", "qpcr", "western"}
@@ -122,6 +123,10 @@ def _validate(raw, gap, refs):
         raise ValueError("Choose or edit a proposed design first.")
     design = {k: lifecycle.text_field(raw.get(k, ""), k, 1000, int(k in ("title", "question", "primary_outcome")))
               for k in TEXT_FIELDS}
+    for key in WELFARE_FIELDS:
+        wording = lifecycle.text_field(raw.get(key, ""), key, 1000)
+        if wording:
+            design[key] = wording
     layout = raw.get("layout")
     if layout not in LAYOUTS:
         raise ValueError("Choose a supported study design.")
@@ -442,6 +447,7 @@ def _same_protocol(previous, current):
     return (previous is not None and _power_basis(previous) == _power_basis(current)
             and trajectories(previous) == trajectories(current)
             and previous.get("summary_statistics", {}) == current.get("summary_statistics", {})
+            and all(previous.get(key, "") == current.get(key, "") for key in WELFARE_FIELDS)
             and all(previous.get(key) == current.get(key) for key in fields))
 
 
@@ -489,6 +495,8 @@ def _modify(store, identifier, payload, matrix, rows, *, locking, power_result, 
             raise ValueError("Describe why the design changed after locking.")
         if locking:
             if changed:
+                from .agents import design_gate
+                design_gate.enforce(store, project, design)
                 entry = {"version": len(versions) + 1, "design": design, "locked_at": utc_now(),
                          "reason": reason if previous else "", "parent": versions[-1]["fingerprint"] if previous else None}
                 versions.append({**entry, "fingerprint": _hash(entry)})

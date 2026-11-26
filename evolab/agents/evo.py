@@ -4,7 +4,7 @@ import re
 import secrets
 import time
 
-from . import appraisal, extraction, novelty, proposals, runtime, search_strategy
+from . import appraisal, design_gate, design_review, ethics, extraction, feasibility, novelty, proposals, runtime, search_strategy
 from .. import ai_gateway, lifecycle, manuscript, request_jobs
 from ..storage import file_lock, read_json
 
@@ -12,7 +12,8 @@ from ..storage import file_lock, read_json
 AGENT_SEND = None
 PURPOSE = "Run research agent"
 PAGES = {"project", "ask", "know", "design", "simulate", "run-kit", "analyse", "write", "gap", "evidence"}
-TRIGGERS = {"design": "design", "before_lock": "design", "analysis_saved": "analyse", "before_export": "write"}
+TRIGGERS = {"design": "design", "before_lock": "design", "analysis_saved": "analyse", "before_export": "write",
+            "ethics_review": "run-kit"}
 
 
 def obj(**properties):
@@ -26,7 +27,8 @@ def array(item, maximum, minimum=0):
 TEXT = {"type": "string", "minLength": 1, "maxLength": 500}
 REFERENCE = {"type": "string", "minLength": 1, "maxLength": 64}
 AGENT = {"type": "string", "enum": ["evo", "project_summariser", "search_strategist", "novelty_checker",
-                                   "extractor", "verifier", "quality_appraiser"]}
+                                   "extractor", "verifier", "quality_appraiser", "feasibility_planner",
+                                   "statistician", "devils_advocate", "ethics_officer"]}
 REPORT = obj(
     headline=TEXT,
     findings=array(obj(text=TEXT, receipts=array(REFERENCE, 8, 1), agent=AGENT), 10, 1),
@@ -48,11 +50,14 @@ SUMMARISER = runtime.AgentSpec(
     output_schema=REPORT,
 )
 EVO = runtime.AgentSpec(
-    name="evo", version="2", model_tier="fast", max_usd=0.60,
+    name="evo", version="3", model_tier="fast", max_usd=0.60,
     tools=("get_project", "call_subagent", "propose"),
     instructions=RULES + "Choose specialists according to the request. For a simple project summary delegate to "
     "project_summariser. For the confirmed literature question use search_strategist. At Design entry or when "
-    "asked about a gap or prior studies, use novelty_checker. For outcome measurements use extractor, which "
+    "asked about a gap or prior studies, use novelty_checker. At Design entry also ask feasibility_planner about "
+    "the resources and timeline. For power, analysis or the 3Rs ask statistician; for a pre-mortem ask "
+    "devils_advocate; for reporting and ethics ask ethics_officer. Required reviews already in the transcript "
+    "have run: cite their findings and surface conflicts. For outcome measurements use extractor, which "
     "starts a separate blinded verifier. For study bias use quality_appraiser. Public literature searches send "
     "public scientific concepts only. Cite the returned receipt and its actual author. "
     "You may inspect project context, surface disagreements and propose a review_note for the researcher. "
@@ -61,7 +66,9 @@ EVO = runtime.AgentSpec(
     output_schema=REPORT,
 )
 SPECIALISTS = {spec.name: spec for spec in (SUMMARISER, appraisal.make_spec(), novelty.make_spec(),
-                                            search_strategy.make_spec(), extraction.EXTRACTOR, extraction.VERIFIER)}
+                                            search_strategy.make_spec(), extraction.EXTRACTOR, extraction.VERIFIER,
+                                            feasibility.make_spec(), design_review.STATISTICIAN, design_review.ADVOCATE,
+                                            ethics.make_spec())}
 
 
 def _selection(store, project, payload):
@@ -88,7 +95,11 @@ def _selection(store, project, payload):
         raise ValueError("Choose a supported review on its project page.")
     design = project.get("clinical_design") or project.get("experiment_design") or {}
     revision = design.get("revision", 0)
-    if trigger == "analysis_saved":
+    if trigger == "before_lock":
+        revision = design_gate.signature(project, design_gate.draft(project))
+        if revision is None:
+            raise ValueError("Save the draft before starting its pre-lock review.")
+    elif trigger == "analysis_saved":
         revision = payload.get("analysis_id")
         if not isinstance(revision, str) or not any(item["id"] == revision for item in
                 [*project.get("lab_runs", []), *project.get("clinical_runs", [])]):
@@ -101,11 +112,16 @@ def _selection(store, project, payload):
     # Only selectors go into the stamp. Manuscript text, analysis IDs, files and
     # patient data are never implicitly added to a model request.
     stamp = f"{trigger}/{project.get('search_version', 1)}/{revision}"
+    if trigger == "design":
+        sheet = lifecycle.project_dir(store, project["id"]) / "feasibility.json"
+        if sheet.is_file():
+            stamp += "/sheet-" + str(read_json(sheet)["revision"])
     if "gap_id" in payload:
         stamp += "/" + payload["gap_id"]
     return {
-        "design": "Check whether the proposed design or chosen gap has already been studied. Compare the closest published Methods.",
-        "before_lock": "Summarise the project before the researcher decides whether to lock the design.",
+        "design": "Review the proposed design for novelty and feasibility. Compare the closest published Methods and check resources.",
+        "before_lock": "Review the pre-mortem and statistical findings before the researcher locks this draft.",
+        "ethics_review": "Review the ethics and reporting checklist for this study and propose wording for missing items.",
         "analysis_saved": "Summarise the project following the saved analysis.",
         "before_export": "Summarise the project before the researcher exports the manuscript.",
     }[trigger], stamp
@@ -126,6 +142,22 @@ def _recover(store, project, run):
         if not live:
             run = runtime.recover_run(store, project, run["id"])
     return run
+
+
+def _automatic_reviews(project, payload, limited):
+    trigger = payload["trigger"]
+    if trigger == "ethics_review":
+        return [("ethics_officer", "Review reporting and ethics requirements.")]
+    if trigger == "before_lock":
+        checks = [("devils_advocate", "Identify study risks before locking this saved draft."),
+                  ("statistician", "Check the statistical plan before locking this saved draft.")]
+    elif trigger == "design" and (project.get("confirmed_at") or payload.get("gap_id") or
+                                  project.get("clinical_design") or project.get("experiment_design")):
+        checks = [("novelty_checker", "Compare the planned study with published evidence."),
+                  ("feasibility_planner", "Assess the study using its current planning sheet.")]
+    else:
+        return []
+    return checks[:1] if limited else checks
 
 
 def _start(store, project, user, payload, previous=None):
@@ -155,9 +187,11 @@ def _start(store, project, user, payload, previous=None):
         # scheduling leaves a discoverable job that the usual recovery can inspect.
         launch = {"stamp": stamp, "manual_key": manual_key, "job": secrets.token_hex(12), "order": time.time_ns(),
                   "trigger": payload["trigger"], "page": payload["page"], "analysis_id": payload.get("analysis_id"),
-                  "retry_of": previous}
+                  "retry_of": previous, "required_reviews": _automatic_reviews(project, payload, ready["budget_limited"])}
         if "gap_id" in payload:
             launch["gap_id"] = payload["gap_id"]
+        if payload["trigger"] == "before_lock":
+            launch["design_signature"] = design_gate.signature(project, design_gate.draft(project))
         run = runtime.initialise_run(EVO, goal, context, store=store, project=identifier, user=user, launch=launch)
         run_id = run["id"]
 

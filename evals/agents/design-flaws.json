@@ -1,0 +1,7 @@
+[
+  {"case":"no-blinding","kind":"lab","edits":{"blinding":"No blinding. Outcome readers know the assigned group."},"expected_high":["blinding"]},
+  {"case":"wrong-repeated-test","kind":"lab","edits":{"question":"How does change from baseline in cardiac function differ between the groups?","time_points":["Baseline","Day 10"]},"expected_high":["repeated_measures"]},
+  {"case":"cage-confounding","kind":"lab","edits":{"randomisation":"Whole cages are assigned to treatment groups.","experimental_unit":"Individual animal"},"expected_high":["cage_confounding"]},
+  {"case":"immortal-time","kind":"clinical","edits":{"exposure":"Exposure requires completing at least seven days of treatment after admission."},"expected_high":["immortal_time"]},
+  {"case":"outcome-selection","kind":"clinical","edits":{"inclusion":"Include only adults who experienced a transfer to critical care."},"expected_high":["selection_on_outcome"]}
+]

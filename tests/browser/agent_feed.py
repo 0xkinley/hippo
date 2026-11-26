@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
 
 import lab_demo
+import design_demos
 from evolab import egress, lifecycle, literature_http, pubmed_review, server
 from evolab.agents import evo
 from evolab.storage import Store
@@ -24,7 +25,7 @@ from scripts.run_agent_evals import Replay
 from scripts.eval_search_strategy import LiteratureReplay
 
 
-def run(temp, chrome, evidence, search):
+def run(temp, chrome, evidence, search, design=None):
     store = Store(temp / "workspace")
     ready = threading.Event()
     browser_env = {key: os.environ[key] for key in ("HOME", "PATH", "TMPDIR", "LANG") if key in os.environ}
@@ -32,7 +33,10 @@ def run(temp, chrome, evidence, search):
                    "EVOLAB_AI_DAILY_USD_PER_USER": "20", "MPLCONFIGDIR": str(temp / "mpl")}
 
     with ExitStack() as stack:
-        if search:
+        if design:
+            project, replay = design_demos.seed(store, design)
+            environment["EVOLAB_AI_MODEL_STRONG"] = "gpt-4.1"
+        elif search:
             case = next(c for c in json.loads((ROOT / "evals/agents/project-summary.json").read_text())
                         if c["case"] == "clinical")
             project = lifecycle.create(store, case["question"], case["study_type"])
@@ -69,7 +73,7 @@ def run(temp, chrome, evidence, search):
             raise AssertionError("The fixture server did not start.")
         try:
             command = ["node", str(Path(__file__).with_suffix(".cjs")), chrome, str(temp / "chrome"),
-                       f"http://127.0.0.1:{http.server_port}", project["id"], "search" if search else "summary"]
+                       f"http://127.0.0.1:{http.server_port}", project["id"], design or ("search" if search else "summary")]
             if evidence:
                 evidence.mkdir(parents=True, exist_ok=True)
                 command.append(str(evidence))
@@ -78,10 +82,13 @@ def run(temp, chrome, evidence, search):
             http.shutdown()
             thread.join(5)
         network.assert_not_called()
-        if search and evidence:
+        if (search or design) and evidence:
             parent_run, = evo._runs(lifecycle.project_dir(store, project["id"]) / "agents")
             children = [evo.runtime.load_run(store, project["id"], key) for key in parent_run["children"]]
-            (evidence / "clinical-search.json").write_text(json.dumps({"run":parent_run,"children":children},
+            filename = {"cardio":"cardio-statistician.json", "clinical":"clinical-devils-advocate.json"}.get(design, "clinical-search.json")
+            if parent_run["status"] != "done" or len(children) != 1 or children[0]["status"] != "done":
+                raise AssertionError("Expected a completed parent and specialist transcript.")
+            (evidence / filename).write_text(json.dumps({"run":parent_run,"children":children},
                                                                       indent=2, ensure_ascii=False) + "\n")
 
 
@@ -90,7 +97,9 @@ if __name__ == "__main__":
     default = os.getenv("CHROME_BIN") or shutil.which("chromium") or shutil.which("google-chrome") or "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
     parser.add_argument("--chrome", default=default, help="Chrome or Chromium executable (or set CHROME_BIN).")
     parser.add_argument("--evidence", type=Path, help="Write the Paper desktop and Dark mobile screenshots here.")
-    parser.add_argument("--search", action="store_true", help="Exercise the clinical search and human handoff to Know.")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--design", choices=("cardio","clinical"), help="Replay the Statistician or Devil's advocate in the nested feed.")
+    mode.add_argument("--search", action="store_true", help="Exercise the clinical search and human handoff to Know.")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as temp:
-        run(Path(temp), args.chrome, args.evidence, args.search)
+        run(Path(temp), args.chrome, args.evidence, args.search, args.design)

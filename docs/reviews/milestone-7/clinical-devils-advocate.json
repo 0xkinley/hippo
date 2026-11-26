@@ -1,0 +1,265 @@
+{
+  "run": {
+    "id": "760b5367f312c871",
+    "name": "evo",
+    "version": "3",
+    "model_tier": "fast",
+    "model": "gpt-4.1-mini",
+    "goal": "Conduct a pre-mortem on the chart-review protocol.",
+    "context": {
+      "page": "ask",
+      "trigger": "manual"
+    },
+    "status": "done",
+    "reason": "",
+    "started": "2026-11-26T18:16:18+00:00",
+    "finished": "2026-11-26T18:16:18+00:00",
+    "duration_s": 0.036,
+    "parent_run": null,
+    "children": [
+      "39ee34f19f597b7c"
+    ],
+    "steps": [
+      {
+        "tool": null,
+        "arguments": {},
+        "step_note": "Reviewing the available evidence.",
+        "started": "2026-11-26T18:16:18+00:00",
+        "duration_s": 0.008,
+        "status": "done",
+        "receipt_id": null,
+        "result_digest": null,
+        "result_summary": "",
+        "cost_usd": 0.000444,
+        "input_tokens": 650,
+        "output_tokens": 115
+      },
+      {
+        "tool": "call_subagent",
+        "step_note": "Ask the specialist to inspect the saved study.",
+        "arguments": {
+          "name": "devils_advocate",
+          "goal": "Conduct a pre-mortem on the chart-review protocol."
+        },
+        "status": "done",
+        "started": "2026-11-26T18:16:18+00:00",
+        "duration_s": 0.018,
+        "receipt_id": "r1",
+        "result_digest": "55b3fb2db1a6b5259bad1956ea2071ee1f80607b0624781f2dc0b80722365c1f",
+        "result_summary": "{\"name\": \"devils_advocate\", \"run_id\": \"39ee34f19f597b7c\", \"status\": \"done\", \"output\": {\"headline\": \"Admission lactate classification depends on the applicable reference range.\", \"issues\": [{\"code\": \"operational_defini…",
+        "cost_usd": 0,
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      {
+        "tool": null,
+        "arguments": {},
+        "step_note": "Reviewing the available evidence.",
+        "started": "2026-11-26T18:16:18+00:00",
+        "duration_s": 0.006,
+        "status": "done",
+        "receipt_id": null,
+        "result_digest": null,
+        "result_summary": "",
+        "cost_usd": 0.000444,
+        "input_tokens": 650,
+        "output_tokens": 115
+      }
+    ],
+    "receipts": [
+      {
+        "id": "r1",
+        "tool": "call_subagent",
+        "arguments": {
+          "name": "devils_advocate",
+          "goal": "Conduct a pre-mortem on the chart-review protocol."
+        },
+        "data_class": "user_text",
+        "value": {
+          "name": "devils_advocate",
+          "run_id": "39ee34f19f597b7c",
+          "status": "done",
+          "output": {
+            "headline": "Admission lactate classification depends on the applicable reference range.",
+            "issues": [
+              {
+                "code": "operational_definition",
+                "severity": "moderate",
+                "field": "exposure",
+                "quote": "Elevated admission lactate according to the local reference range.",
+                "observation": "A change in laboratory reference ranges could change exposure classification during the study period.",
+                "fix": "Record the applicable reference range at each admission and prespecify how to handle changes.",
+                "receipts": [
+                  "r1"
+                ]
+              }
+            ],
+            "receipts": [
+              "r1"
+            ]
+          }
+        },
+        "summary": "{\"name\": \"devils_advocate\", \"run_id\": \"39ee34f19f597b7c\", \"status\": \"done\", \"output\": {\"headline\": \"Admission lactate classification depends on the applicable reference range.\", \"issues\": [{\"code\": \"operational_defini…"
+      }
+    ],
+    "warnings": [],
+    "output": {
+      "headline": "Admission lactate classification depends on the applicable reference range.",
+      "findings": [
+        {
+          "text": "A change in laboratory reference ranges could change exposure classification during the study period.",
+          "agent": "devils_advocate",
+          "receipts": [
+            "r1"
+          ]
+        }
+      ],
+      "conflicts": [],
+      "proposals": [],
+      "next_action": "Specify the reference-range rule before locking the protocol."
+    },
+    "cost_usd": 0.000888,
+    "tree_cost_usd": 0.001752,
+    "input_tokens": 1300,
+    "output_tokens": 230,
+    "launch": {
+      "stamp": null,
+      "manual_key": "a399ac6df63f85cff67e107a02cab04ffb00202c871fc1f96eab599d20af54dc",
+      "job": "9175eeaa0ca157de8439fbeb",
+      "order": 1795716978172578000,
+      "trigger": "manual",
+      "page": "ask",
+      "analysis_id": null,
+      "retry_of": null,
+      "required_reviews": []
+    }
+  },
+  "children": [
+    {
+      "id": "39ee34f19f597b7c",
+      "name": "devils_advocate",
+      "version": "1",
+      "model_tier": "strong",
+      "model": "gpt-4.1",
+      "goal": "Conduct a pre-mortem on the chart-review protocol.",
+      "context": {},
+      "status": "done",
+      "reason": "",
+      "started": "2026-11-26T18:16:18+00:00",
+      "finished": "2026-11-26T18:16:18+00:00",
+      "duration_s": 0.016,
+      "parent_run": "760b5367f312c871",
+      "children": [],
+      "steps": [
+        {
+          "tool": null,
+          "arguments": {},
+          "step_note": "Reviewing the available evidence.",
+          "started": "2026-11-26T18:16:18+00:00",
+          "duration_s": 0.005,
+          "status": "done",
+          "receipt_id": null,
+          "result_digest": null,
+          "result_summary": "",
+          "cost_usd": 0.000432,
+          "input_tokens": 600,
+          "output_tokens": 120
+        },
+        {
+          "tool": "inspect_study_design",
+          "step_note": "Inspect the saved plan.",
+          "arguments": {},
+          "status": "done",
+          "started": "2026-11-26T18:16:18+00:00",
+          "duration_s": 0.001,
+          "receipt_id": "r1",
+          "result_digest": "dbee28f0c737f9b9d07c73390bbf4a82b2515de4778fe3b7e4c0e776beb7c61e",
+          "result_summary": "{\"kind\": \"clinical\", \"fields\": {\"inclusion\": \"Adult ward patients with a documented index admission.\", \"exclusion\": \"No index admission time recorded.\", \"exposure\": \"Elevated admission lactate according to the local r…",
+          "cost_usd": 0,
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        {
+          "tool": null,
+          "arguments": {},
+          "step_note": "Reviewing the available evidence.",
+          "started": "2026-11-26T18:16:18+00:00",
+          "duration_s": 0.005,
+          "status": "done",
+          "receipt_id": null,
+          "result_digest": null,
+          "result_summary": "",
+          "cost_usd": 0.000432,
+          "input_tokens": 600,
+          "output_tokens": 120
+        }
+      ],
+      "receipts": [
+        {
+          "id": "r1",
+          "tool": "inspect_study_design",
+          "arguments": {},
+          "data_class": "user_text",
+          "value": {
+            "kind": "clinical",
+            "fields": {
+              "inclusion": "Adult ward patients with a documented index admission.",
+              "exclusion": "No index admission time recorded.",
+              "exposure": "Elevated admission lactate according to the local reference range.",
+              "comparison": "Admission lactate in the reference range.",
+              "outcome": "Transfer to intensive care.",
+              "outcome_window": "From admission to discharge.",
+              "confounders": "Age and baseline illness severity.",
+              "primary_analysis": "Adjusted logistic regression.",
+              "secondary_analyses": "",
+              "missing_data": "Summarise missing baseline lactate by ward and compare the sensitivity analysis.",
+              "question": "Is an elevated admission marker associated with later transfer to intensive care?",
+              "primary_test": "auto",
+              "paired_test": "paired_t",
+              "confounder_adjustment": "selected",
+              "sampling": "cohort",
+              "time_to_event": "not selected"
+            },
+            "checks": [],
+            "review_topics": [
+              "confounding",
+              "survivorship",
+              "selection",
+              "timing",
+              "alternative explanation",
+              "null interpretation"
+            ]
+          },
+          "summary": "{\"kind\": \"clinical\", \"fields\": {\"inclusion\": \"Adult ward patients with a documented index admission.\", \"exclusion\": \"No index admission time recorded.\", \"exposure\": \"Elevated admission lactate according to the local r…"
+        }
+      ],
+      "warnings": [],
+      "output": {
+        "headline": "Admission lactate classification depends on the applicable reference range.",
+        "issues": [
+          {
+            "code": "operational_definition",
+            "severity": "moderate",
+            "field": "exposure",
+            "quote": "Elevated admission lactate according to the local reference range.",
+            "observation": "A change in laboratory reference ranges could change exposure classification during the study period.",
+            "fix": "Record the applicable reference range at each admission and prespecify how to handle changes.",
+            "receipts": [
+              "r1"
+            ]
+          }
+        ],
+        "receipts": [
+          "r1"
+        ]
+      },
+      "cost_usd": 0.000864,
+      "tree_cost_usd": 0.000864,
+      "input_tokens": 1200,
+      "output_tokens": 240,
+      "reviewed_design": "223c8ad8481ae92b9e58f38a36d12571c5881f494feeda33583c5492f7754e33",
+      "reviewed_candidate": "clinical",
+      "stop_requested": false
+    }
+  ]
+}

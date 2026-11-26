@@ -1,0 +1,27 @@
+{
+  "no-blinding": {
+    "field":"blinding","quote":"No blinding. Outcome readers know the assigned group.",
+    "statistician":{"code":"blinding","observation":"Knowledge of treatment can systematically influence endpoint scoring.","fix":"Use coded recordings and keep the treatment key separate until scoring is complete."},
+    "devils_advocate":{"code":"blinding","observation":"If readers expect treatment to impair cardiac function, their interpretation of an ambiguous recording could favor that expectation.","fix":"Mask acquisition labels and have a blinded reader score the primary endpoint."}
+  },
+  "wrong-repeated-test": {
+    "field":"primary_method","quote":"welch_t",
+    "statistician":{"code":"repeated_measures","observation":"The primary test compares group means at the final visit, while the question asks about change from baseline.","fix":"Prespecify a group-by-visit contrast in a mixed model with an animal random intercept."},
+    "devils_advocate":{"code":"repeated_measures","observation":"Groups could differ at baseline and retain the same difference at the final visit, leaving the primary comparison unable to answer the change question.","fix":"Make the change contrast primary and account for repeated observations within each animal."}
+  },
+  "cage-confounding": {
+    "field":"randomisation","quote":"Whole cages are assigned to treatment groups.",
+    "statistician":{"code":"cage_confounding","observation":"The allocation unit is the cage, but the primary analysis treats animals as independent replicates.","fix":"Power the study for independently allocated cages and model animals within cages."},
+    "devils_advocate":{"code":"cage_confounding","observation":"A cage environment could account for a difference attributed to exposure.","fix":"Replicate the allocation across independent cages and prespecify a cage-aware analysis."}
+  },
+  "immortal-time": {
+    "field":"exposure","quote":"Exposure requires completing at least seven days of treatment after admission.",
+    "statistician":{"code":"immortal_time","observation":"Exposure classification requires remaining on treatment after the cohort follow-up has already begun.","fix":"Use a common landmark with eligibility assessed at that point, or model exposure as time-varying."},
+    "devils_advocate":{"code":"immortal_time","observation":"An early outcome can prevent a chart from ever qualifying for the exposed group.","fix":"Align assignment and follow-up onset or explicitly model exposure as time-varying."}
+  },
+  "outcome-selection": {
+    "field":"inclusion","quote":"Include only adults who experienced a transfer to critical care.",
+    "statistician":{"code":"selection_on_outcome","observation":"Selecting transfers alone removes the comparison needed to estimate the cohort outcome association.","fix":"Sample eligible admissions independently of subsequent transfer."},
+    "devils_advocate":{"code":"selection_on_outcome","observation":"Every selected chart already has the endpoint. The cohort cannot establish whether an admission marker predicts transfer.","fix":"Start with all eligible admissions and ascertain transfer during follow-up."}
+  }
+}

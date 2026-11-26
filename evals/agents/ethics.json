@@ -1,0 +1,9 @@
+[
+  {"case":"lab-welfare","study_type":"lab","framework":"ARRIVE","missing":["sample_size","humane_endpoints","replacement","reduction","refinement"]},
+  {"case":"lab-vague-refinement","study_type":"lab","framework":"ARRIVE","missing":["sample_size"],"clarify":["refinement"],
+   "welfare_wording":{"humane_endpoints":"The veterinary lead will assess the prespecified mobility criterion at scheduled checks and initiate the locally reviewed response when it is reached.",
+     "replacement":"Existing recordings can address the rhythm outcome. Investigators plan to use those before requesting animals for the tissue outcome.",
+     "reduction":"The comparison uses shared controls with the animal as the independent experimental unit, subject to confirmation of effect and variability inputs.",
+     "refinement":"The team will consider welfare."}},
+  {"case":"clinical-pending","study_type":"clinical","framework":"STROBE","missing":["study_size","ethics_followup","consent_plan"]}
+]

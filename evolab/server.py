@@ -55,6 +55,7 @@ STATIC = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascri
           "/styles.css": ("styles.css", "text/css"), "/multisite.js": ("multisite.js", "text/javascript"),
           "/methods.js": ("methods.js", "text/javascript"), "/review.js": ("review.js", "text/javascript"),
           "/design.js": ("design.js", "text/javascript"),
+          "/design-review.js": ("design-review.js", "text/javascript"), "/feasibility.js": ("feasibility.js", "text/javascript"),
           "/clinical-design.js": ("clinical-design.js", "text/javascript"), "/clinical-design.css": ("clinical-design.css", "text/css"),
           "/clinical.js": ("clinical.js", "text/javascript"), "/clinical.css": ("clinical.css", "text/css"),
           "/simulate.js": ("simulate.js", "text/javascript"),
@@ -597,6 +598,14 @@ def serve(store, port, *, hosting_options=None):
                     result = know_job.stop(self.store, identifier)
                 else:
                     raise FileNotFoundError(self.path)
+            elif action == ["feasibility"] and method in ("GET", "POST"):
+                from . import feasibility
+                result = (feasibility.load_sheet(self.store, project) if method == "GET" else
+                          feasibility.save_sheet(self.store, project, payload))
+            elif action == ["design", "lock-review"] and method in ("GET", "POST"):
+                from .agents import design_gate
+                result = (design_gate.status(self.store, project) if method == "GET" else
+                          design_gate.acknowledge(self.store, identifier, payload))
             elif action[:1] == ["design"] and project["study_type"] == study_types.CLINICAL:
                 from . import clinical_design, clinical_power
 

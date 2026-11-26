@@ -255,8 +255,22 @@ async function main() {
   await api(base+"/know/start",{});
   await wait("(async()=>{const r=await fetch("+JSON.stringify(base+"/know")+");const s=await r.json();return s.job?.status==='done'||s.status==='done';})()",35000);
   const design=await api(base+"/design");
-  await api(base+"/design/lock",{revision:design.revision,review_id:design.review_id,question_fingerprint:design.question_fingerprint,
-    protocol:input.protocol,collection_fields:input.collection_fields,time_to_event:true,analysis_plan:{adjust:true,adjust_age:true}});
+  const protocol={revision:design.revision,review_id:design.review_id,question_fingerprint:design.question_fingerprint,
+    protocol:input.protocol,collection_fields:input.collection_fields,time_to_event:true,analysis_plan:{adjust:true,adjust_age:true}};
+  const savedProtocol=await api(base+"/design/save",protocol);
+  const run=await api(base+"/agents/start",{page:"design",trigger:"before_lock"});
+  await wait("(async()=>{const r=await fetch("+JSON.stringify(base+"/agents")+");const s=await r.json();"+
+    "return s.runs.some(run=>run.id==="+JSON.stringify(run.id)+" && run.status!=='running');})()",35000);
+  const feed=await api(base+"/agents");
+  const completed=feed.runs.find(item=>item.id===run.id);
+  assert.equal(completed.status,"done",completed.reason);
+  let gate=await api(base+"/design/lock-review");
+  for(const issue of gate.issues.filter(i=>!i.decision)){
+    gate=await api(base+"/design/lock-review",{run_id:issue.run_id,code:issue.code,decision:"dismissed",
+      reason:"The researcher recorded the limitation for this synthetic workflow exercise."});
+  }
+  assert.equal(gate.state,"ready");
+  await api(base+"/design/lock",{...protocol,revision:savedProtocol.revision});
   await api(base+"/clinical/rates");
   assert.ok(await evaluate("(async()=> (await fetch("+JSON.stringify(base+"/clinical/template/chart-pull")+")).ok)()"));
   const state=await api(base+"/clinical");

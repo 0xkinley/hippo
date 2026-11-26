@@ -321,6 +321,7 @@ async function openClinicalDesign(p, live) {
   let power, powerInputs, powerChanged, busy = false;
   content.innerHTML = lcHeader(p, "Design your chart review", "design") + '<div id="clinical-design-stage"></div>';
   const host = document.getElementById("clinical-design-stage");
+  const review = mountDesignSupport(p, host, live);
 
   function render(message = "") {
     const latest = state.versions.at(-1);
@@ -350,6 +351,7 @@ async function openClinicalDesign(p, live) {
       lockedSummary) + locked + (!editing && latest ? clinicalPreparation(p, latest) : '');
     const form = host.querySelector("#clinical-protocol-form");
     if (form) clinicalLoadPowerSources(form, powerInputs, state.power_sources || []);
+    review.controls();
     if (message) host.querySelector("[data-cd-status]").focus();
   }
 
@@ -375,24 +377,30 @@ async function openClinicalDesign(p, live) {
     form.inert = true;
     try {
       feedback("");
-      if (locking) await globalThis.evoStageTrigger?.(p.id, "design", "before_lock");
-      const saved = await api(base + (locking ? "/lock" : "/save"), {revision:state.revision, protocol, ...settings,
+      const requestedLock = locking;
+      const payload = {revision:state.revision, protocol, ...settings,
         review_id:state.review_id, question_fingerprint:state.question_fingerprint,
-        reason:fields.get("amendment_reason") || "", power_inputs:powerInputs});
+        reason:fields.get("amendment_reason") || "", power_inputs:powerInputs};
+      if (locking) {
+        const result = await review.lock(payload);
+        state = result.saved;
+        locking = result.locked;
+      } else state = await api(base + "/save", payload);
       if (!live()) return;
-      state = saved;
-      amendment = Boolean(saved.draft && saved.versions.length);
+      review.saved();
+      amendment = Boolean(state.draft && state.versions.length);
       if (goToKnow) {
         location.hash = lcHref(p.id, "know");
         return;
       }
       if (locking) stampStageDone("design");
-      render(locking ? "Protocol locked." : "Draft saved.");
+      render(locking ? "Protocol locked." : requestedLock ? "Draft saved for pre-lock review." : "Draft saved.");
     } catch (error) {
       if (live()) feedback(error.message);
     } finally {
       busy = control.disabled = false;
       form.inert = false;
+      review.controls();
     }
   }
 
@@ -425,14 +433,17 @@ async function openClinicalDesign(p, live) {
     if (button.hasAttribute("data-cd-add-field")) {
       const fields = host.querySelector("[data-cd-fields]");
       if (fields.children.length >= 20) return feedback("A case form can have up to 20 additional fields.");
+      review.edited();
       fields.insertAdjacentHTML("beforeend", clinicalCollectionField());
       fields.lastElementChild.querySelector("input").focus();
     } else if (button.hasAttribute("data-cd-remove-field")) {
       button.closest(".cd-collection-field").remove();
+      review.edited();
       host.querySelector("[data-cd-add-field]").focus();
     } else if (button.hasAttribute("data-cd-save-know")) await save(false, button, true);
     else if (button.hasAttribute("data-cd-amend")) {
       amendment = true;
+      review.edited();
       render("Amendment opened. Give a reason before saving changes.");
     } else if (button.hasAttribute("data-cd-lock")) {
       const form = button.form;
@@ -441,11 +452,15 @@ async function openClinicalDesign(p, live) {
       form.elements.ethics_committee.required = ethics === "approved";
       form.elements.ethics_date.required = ["approved", "waiver"].includes(ethics);
       form.elements.consent_waiver.required = form.elements.consent_status.value === "waived";
-      if (form.reportValidity()) dialog.showModal();
+      if (form.reportValidity()) {
+        if (button.dataset.reviewMode === "review") await save(true, button);
+        else dialog.showModal();
+      }
     }
     else if (button.hasAttribute("data-cd-cancel-lock")) dialog.close();
     else if (button.hasAttribute("data-cd-confirm-lock")) await save(true, button);
     else if (button.hasAttribute("data-cd-clear-power")) {
+      review.edited();
       if (!powerChanged) power = powerInputs = null;
       powerChanged = false;
       const form = button.form, sources = state.power_sources || [];

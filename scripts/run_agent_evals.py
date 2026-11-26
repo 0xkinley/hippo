@@ -17,7 +17,7 @@ if __package__ in (None, ""):
 from evolab import ai_gateway, lifecycle
 from evolab.agents import evo, runtime
 from evolab.storage import Store
-from scripts import eval_extraction, eval_novelty, eval_search_strategy
+from scripts import eval_design_review, eval_ethics, eval_extraction, eval_feasibility, eval_novelty, eval_search_strategy
 
 
 class Replay:
@@ -72,7 +72,9 @@ def main():
     parser.add_argument("--live", action="store_true", help="Opt in to metered provider calls outside CI.")
     parser.add_argument("--budget", type=float, default=2.0)
     suites = {"summary": run_cases, "search": eval_search_strategy.run_cases,
-              "novelty": eval_novelty.run_cases, "extraction": eval_extraction.run_cases}
+              "novelty": eval_novelty.run_cases, "extraction": eval_extraction.run_cases,
+              "feasibility": eval_feasibility.run_cases, "design": eval_design_review.run_cases,
+              "ethics": eval_ethics.run_cases}
     parser.add_argument("--suite", choices=["all", *suites], default="all")
     args = parser.parse_args()
     if not math.isfinite(args.budget) or not 0 < args.budget <= 2:

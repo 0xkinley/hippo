@@ -198,6 +198,9 @@ def save(store, project_id, payload, *, locking=False):
 
         if locking:
             if changed:
+                from .agents import design_gate
+                design_gate.enforce(store, project, {"protocol": protocol, "power": power,
+                                                     "power_inputs": inputs, **settings})
                 version = {"version": len(versions) + 1, "parent": previous["fingerprint"] if previous else None,
                            "locked_at": utc_now(), "reason": reason if previous else "", "protocol": protocol,
                            "power": power, "power_inputs": inputs, "by": "Checked by researcher",

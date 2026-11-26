@@ -16,6 +16,31 @@ function step(id, title, status, extras = {}) {
   return {id, title, status, ...extras};
 }
 
+test("the lab and clinical preparation actions request the locked ethics review without sending form fields", async () => {
+  const calls = [];
+  let click, next = {id:"run", status:"running"};
+  const ui = vm.createContext({escapeHTML:String, lcPanel:(_title, body) => body, lcHref:() => "#",
+    lcPath:() => "/protocol", document:{addEventListener:(_event, fn) => {click = fn;}},
+    evoStageTrigger:async (...args) => {calls.push(args); return next;}});
+  for (const file of ["run-kit.js", "clinical.js"]) {
+    vm.runInContext(readFileSync(path.join(__dirname, "../evolab/ui", file), "utf8"), ui);
+  }
+  assert.match(ui.runKitView({available:true},base,{projectId:"study"}), /data-ethics-review="study"/);
+  assert.match(ui.clinicalPreparation({id:"study"},{version:1}), /data-ethics-review="study"/);
+  const steps = [step("ethics-check", "Review ethics", "done")];
+  assert.match(ui.runKitView({available:true,run:{id:"kit",status:"done",steps}},base,{projectId:"study"}), /Ask the Ethics officer/);
+  assert.doesNotMatch(ui.runKitView({available:true,run:{id:"kit",status:"done",current:false,steps}},base,{projectId:"study"}), /data-ethics-review/);
+  const button = {disabled:false, dataset:{ethicsReview:"study"}, nextElementSibling:{textContent:""}};
+  const event = {target:{closest:() => button}};
+  await click(event);
+  assert.deepEqual(calls, [["study","run-kit","ethics_review"]]);
+  assert.match(button.nextElementSibling.textContent, /Open Ask Evo/);
+  next = {status:"unavailable"};
+  await click(event);
+  assert.match(button.nextElementSibling.textContent, /AI review is unavailable/);
+  assert.equal(button.disabled, false);
+});
+
 test("a locked animal design offers a single start action and keeps the user's chosen date and seed", () => {
   assert.equal(context.runKitView({available:false}, base), "");
   const html = context.runKitView({available:true}, base);

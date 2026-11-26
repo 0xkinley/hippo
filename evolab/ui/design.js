@@ -165,7 +165,8 @@ function designQuestion(d) {
 function designGroups(d) {
   const animals = [["species","Species"], ["strain","Strain"], ["sex","Sex"], ["age","Age"], ["experimental_unit","Experimental unit"]];
   const bias = [["randomisation","Randomisation plan"], ["blinding","Blinding plan"], ["exclusions","Eligibility and exclusion criteria"],
-    ["humane_endpoints","Humane endpoints"]];
+    ["humane_endpoints","Humane endpoints"], ["replacement","Replacement · alternatives to animal use"],
+    ["reduction","Reduction · justification for animal numbers"], ["refinement","Refinement · reducing welfare burden"]];
   return '<div class="m2-field-block"><h4 data-design-arm-count>Groups and interventions (' + d.arms.length + ')</h4>' +
     '<div data-design-arms>' + d.arms.map(designArmFields).join("") + '</div>' +
     '<button class="secondary" type="button" data-design-add-arm' + (d.arms.length >= 24 ? ' disabled' : '') + '>Add group</button></div>' +
@@ -246,6 +247,10 @@ function readStudyDesign(form, base) {
   const data = {...base};
   for (const key of ["title","question","layout","species","strain","sex","age","experimental_unit","primary_outcome",
     "reference_control","randomisation","blinding","exclusions","humane_endpoints"]) data[key] = form.elements.namedItem(key).value.trim();
+  for (const key of ["replacement", "reduction", "refinement"]) {
+    const field = form.elements.namedItem(key);
+    if (field) data[key] = field.value.trim();
+  }
   data.alpha = form.elements.alpha.valueAsNumber;
   if (data.layout === "factorial_2x2") data.factorial_contrast = form.elements.factorial_contrast.value;
   else delete data.factorial_contrast;
@@ -338,6 +343,7 @@ async function openDesignStage(p, live, requestedPlan) {
   let busy = false;
   content.innerHTML = lcHeader(p,"Plan what your study will test.","design") + '<div id="m2-design-stage"></div>';
   const host = document.getElementById("m2-design-stage");
+  const review = mountDesignSupport(p, host, live);
 
   // A locked revision and its original proposal share a candidate ID but have different fields.
   function formKey(design) {
@@ -355,6 +361,7 @@ async function openDesignStage(p, live, requestedPlan) {
     if (propose) propose.disabled = value || p.stages.know.status !== "done";
     const form = host.querySelector("#m2-design-form");
     if (form) form.inert = value;
+    if (!value) review.controls();
   }
 
   function render() {
@@ -395,6 +402,7 @@ async function openDesignStage(p, live, requestedPlan) {
   }
 
   function markEdited(form) {
+    review.edited();
     if (form.dataset.dirty) return;
     form.dataset.dirty = "true";
     form.querySelector(".m2-editor-state").textContent = "Unsaved changes";
@@ -504,6 +512,7 @@ async function openDesignStage(p, live, requestedPlan) {
       const candidate = button.hasAttribute("data-design-revise") ? state.versions.at(-1).design :
         state.candidates.find(c => c.candidate_id === button.dataset.designPick);
       editing = state.draft?.candidate_id === candidate.candidate_id ? state.draft : candidate;
+      if (editing !== state.draft) review.edited();
       selected = editing.plan_id;
       render();
       host.querySelector(".m2-builder-head").focus();
@@ -525,21 +534,27 @@ async function openDesignStage(p, live, requestedPlan) {
     if (form.id !== "m2-design-form") return;
     event.preventDefault();
     if (busy) return;
-    const action = event.submitter?.value || "save";
+    let action = event.submitter?.value || "save";
     const errorLine = form.querySelector('[data-design-error]');
     errorLine.textContent = "";
     setBusy(true);
     try {
       const d = readStudyDesign(form,editing);
       const power = readDesignPower(form,d);
-      if (action === "lock") await globalThis.evoStageTrigger?.(p.id, "design", "before_lock");
-      state = await api(base + "/" + action,{revision:state.revision,design:d,
-        power_inputs:power,clear_power:power === null,reason:form.elements.namedItem("reason")?.value || ""});
+      const payload = {revision:state.revision,design:d, power_inputs:power,clear_power:power === null,
+        reason:form.elements.namedItem("reason")?.value || ""};
+      if (action === "lock") {
+        const result = await review.lock(payload);
+        state = result.saved;
+        if (!result.locked) action = "review";
+      } else state = await api(base + "/save", payload);
       if (!live()) return;
+      review.saved();
       if (action === "lock") forms.clear();
       else { forms.delete(formKey(editing)); forms.delete(d.candidate_id); }
       editing = state.draft;
-      feedback = action === "lock" ? "Locked version " + state.versions.at(-1).version + "." : "Draft saved.";
+      feedback = action === "lock" ? "Locked version " + state.versions.at(-1).version + "." :
+        action === "review" ? "Draft saved for pre-lock review." : "Draft saved.";
       setBusy(false);
       render();
       if (action === "lock") {
@@ -552,7 +567,7 @@ async function openDesignStage(p, live, requestedPlan) {
         const saved = host.querySelector('[data-design-edit-note]');
         saved.textContent = editing.power ? "Draft saved. Power analysis gives " + editing.n_per_group + " animals per group." : "Draft saved.";
         saved.tabIndex = -1;
-        saved.focus();
+        if (action !== "review") saved.focus();
       }
     } catch (error) {
       errorLine.textContent = error.message;

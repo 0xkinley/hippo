@@ -99,7 +99,8 @@ async function askEvoWhatIf(project, scenario, live) {
 
 const agentLabel = "AI agent · check before relying";
 const agentNames = {evo:"Evo", project_summariser:"Project summariser", search_strategist:"Search strategist",
-  novelty_checker:"Novelty checker", extractor:"Extractor", verifier:"Verifier", quality_appraiser:"Quality appraiser"};
+  novelty_checker:"Novelty checker", extractor:"Extractor", verifier:"Verifier", quality_appraiser:"Quality appraiser",
+  feasibility_planner:"Feasibility planner", statistician:"Statistician", devils_advocate:"Devil’s advocate", ethics_officer:"Ethics officer"};
 const agentStatuses = {running:"Running", queued:"Queued", done:"Done", incomplete:"Incomplete", failed:"Failed",
   stopped:"Stopped", interrupted:"Interrupted", stopping:"Stopping"};
 const agentInProgress = run => ["queued","running","stopping"].includes(run.status);
@@ -158,6 +159,10 @@ function agentFindings(run) {
     escapeHTML((conflict.agents || []).map(agentName).join(" / ")) + '</small><p>' + escapeHTML(conflict.text) +
     '</p>' + agentReceiptButtons(run, conflict.receipts) + '</section>').join("");
   const name = run.spec || run.name;
+  const estimate = name === "feasibility_planner" && run.receipts?.findLast(r =>
+    r.tool === "feasibility_calc" && output.receipts.includes(r.id));
+  const calculation = estimate ? '<p>Planning sheet revision ' + escapeHTML(estimate.value.sheet_revision) +
+    ' · Design revision ' + escapeHTML(estimate.value.design_revision) + '</p>' + feasibilityResult(estimate.value) : "";
   const action = name === "search_strategist" && run.status === "done" ?
     '<button type="button" class="secondary" data-agent-action="screen-search" data-agent-run="' +
     escapeHTML(run.id) + '">Send records to Know screening</button>' : '';
@@ -168,7 +173,7 @@ function agentFindings(run) {
     !["headline","findings","conflicts","proposals","next_action","receipts","adequacy","verdict"].includes(key));
   const report = details.length ? '<details><summary>Evidence report</summary><dl>' + details.map(([key, value]) =>
     '<dt>' + escapeHTML(agentName(key)) + '</dt><dd>' + agentEvidenceValue(value) + '</dd>').join("") + '</dl></details>' : '';
-  return (output.headline ? '<p class="agent-headline">' + escapeHTML(output.headline) + '</p>' : '') + verdict + report + evidence + action +
+  return (output.headline ? '<p class="agent-headline">' + escapeHTML(output.headline) + '</p>' : '') + calculation + verdict + report + evidence + action +
     (findings ? '<ul class="agent-findings">' + findings + '</ul>' : '') + conflicts +
     (output.next_action ? '<p><strong>Recommended next action</strong> ' + escapeHTML(output.next_action) + '</p>' : '');
 }
@@ -202,9 +207,11 @@ function agentProposal(proposal, runs) {
   const choices = proposal.status === "pending" ? ["Apply","Dismiss"] : proposal.status === "applying" ? ["Apply"] : [];
   const controls = choices.length ? '<div class="agent-actions">' + choices.map(verb =>
     '<button type="button" class="secondary" data-agent-action="' + verb.toLowerCase() +
-    '" data-agent-proposal="' + escapeHTML(proposal.id) + '">' + verb + '</button>').join("") + '</div>' :
+    '" data-agent-proposal="' + escapeHTML(proposal.id) + '">' +
+    (verb === "Apply" && proposal.kind === "ethics_text" ? "Add draft to notebook" : verb) + '</button>').join("") + '</div>' :
     '<small>' + escapeHTML(proposal.status === "applied" ? "Applied" : "Dismissed") + '</small>';
-  return '<article class="agent-proposal"><h4>Proposed review note</h4><small>' + agentLabel + '</small><p>' +
+  const title = proposal.kind === "ethics_text" ? "Proposed ethics wording · " + agentName(proposal.payload.field) : "Proposed review note";
+  return '<article class="agent-proposal"><h4>' + escapeHTML(title) + '</h4><small>' + agentLabel + '</small><p>' +
     escapeHTML(proposal.payload?.text) + '</p>' + (run ? agentReceiptButtons(run, proposal.receipts) : '') + controls + '</article>';
 }
 
@@ -218,7 +225,7 @@ function agentBudget(state) {
   if (!state.available) return state.reason || "AI agents are unavailable. The rule-based next step is available above.";
   const amount = Number.isFinite(state.estimate_usd) ? " · Estimated " + agentCost(state.estimate_usd) +
     " for a short summary" + (Number.isFinite(state.run_limit_usd) ? " · Run limit " + agentCost(state.run_limit_usd) : "") : "";
-  return "Uses AI budget · Evo can delegate a project summary, literature search, novelty check or evidence review." + amount +
+  return "Uses AI budget · Evo can review the project, literature, study design, feasibility and ethics." + amount +
     (state.budget_limited ? " Budget is low. Evo will prioritise one check." : "");
 }
 
@@ -241,10 +248,12 @@ function agentDesignSelection(page) {
 async function evoStageTrigger(id, page, trigger, analysisId) {
   // The server derives the project context. Browser form values and clinical records never enter this request.
   const panel = agentPanel?.id === id && agentPanel.host.isConnected ? agentPanel : null;
-  if (panel?.available === false) return;
+  if (panel?.available === false && trigger !== "before_lock") return {status:"unavailable", reason:"AI reviews are unavailable."};
   try {
-    await api(lcPath(id, "/agents/start"), {page, trigger, ...agentDesignSelection(page), ...(analysisId ? {analysis_id:analysisId} : {})});
+    const result = await api(lcPath(id, "/agents/start"), {page, trigger,
+      ...(trigger === "before_lock" ? {} : agentDesignSelection(page)), ...(analysisId ? {analysis_id:analysisId} : {})});
     if (panel?.host.isConnected) await panel.refresh();
+    return result;
   } catch (error) {
     if (panel?.host.isConnected) panel.error.textContent = error.message;
   }

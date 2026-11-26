@@ -17,6 +17,26 @@ function runKitActive(run) {
   return ["queued", "running", "stopping"].includes(run?.status);
 }
 
+function runKitEthicsReviewButton(projectId) {
+  if (!projectId) return "";
+  return '<div><button type="button" class="secondary" data-ethics-review="' + escapeHTML(projectId) +
+    '">Ask the Ethics officer</button> <small role="status"></small></div>';
+}
+
+globalThis.document?.addEventListener?.("click", async event => {
+  const button = event.target.closest?.("button[data-ethics-review]");
+  if (!button || button.disabled) return;
+  const status = button.nextElementSibling;
+  button.disabled = true;
+  try {
+    const started = await evoStageTrigger(button.dataset.ethicsReview, "run-kit", "ethics_review");
+    status.textContent = started?.id ? "Open Ask Evo to see the ethics review and its status." :
+      "The AI review is unavailable. The planning checklist is available.";
+  } finally {
+    button.disabled = false;
+  }
+});
+
 function runKitButton(action, label, step = "", primary = false) {
   return '<button type="button" class="' + (primary ? 'primary' : 'secondary') +
     '" data-kit-action="' + action + '" value="' + escapeHTML(step) + '">' + label + '</button>';
@@ -66,7 +86,7 @@ function runKitDownloadCards(steps, base, analyseHref) {
     '</section>').join("") + '</div>');
 }
 
-function runKitStep(step, base, {stepOpen, mutable, startDate}) {
+function runKitStep(step, base, {stepOpen, mutable, startDate, projectId}) {
   const helper = runKitHelpers[step.id], output = step.outputs || {};
   const status = step.placeholder ? "Coming soon" : runKitStatuses[step.status] || step.status;
   const stamp = output.data_kind === "SIMULATED – virtual mouse" ?
@@ -104,7 +124,7 @@ function runKitStep(step, base, {stepOpen, mutable, startDate}) {
   if (["queued", "running", "planned"].includes(step.status)) return '<div class="kit-row">' + row + '</div>';
   return '<details data-kit-step="' + escapeHTML(step.id) + '"' + (stepOpen.has(step.id) ? " open" : "") +
     '><summary class="kit-row">' + row + '</summary><div class="kit-step-output">' +
-    stamp + verdict + summary + findings + error +
+    stamp + verdict + summary + findings + error + (step.id === "ethics-check" ? runKitEthicsReviewButton(projectId) : "") +
     (receipts ? '<div class="kit-receipts">' + receipts + '</div>' : "") +
     preview + (step.id === "templates" && files ? runKitTemplateNote : "") + files + retry + approval + '</div></details>';
 }
@@ -141,7 +161,7 @@ function runKitStartPayload(form) {
   return {...(startDate ? {start_date:startDate} : {}), ...(seed !== "" ? {seed:Number(seed)} : {})};
 }
 
-function runKitView(state, base, {open = false, stepOpen = new Set(), analyseHref = "", revealed = null} = {}) {
+function runKitView(state, base, {open = false, stepOpen = new Set(), analyseHref = "", revealed = null, projectId = ""} = {}) {
   const run = state.run;
   if (state.study_type === "clinical_retrospective") {
     return lcPanel("Prepare your chart review",
@@ -150,7 +170,7 @@ function runKitView(state, base, {open = false, stepOpen = new Set(), analyseHre
       runKitActivity(state.steps || [], base, {stepOpen, mutable:false}) + '</details>');
   }
   if (!state.available) return "";
-  if (!run) return lcPanel("Prepare your experiment", runKitStartForm(),
+  if (!run) return lcPanel("Prepare your experiment", runKitStartForm() + runKitEthicsReviewButton(projectId),
     "The rule-based run kit turns your locked design into a calendar, data sheets and a protocol draft.");
   const active = runKitActive(run), stale = run.current === false;
   const steps = run.steps || [];
@@ -175,7 +195,8 @@ function runKitView(state, base, {open = false, stepOpen = new Set(), analyseHre
   ];
   const details = '<details class="kit-activity"' + (open ? ' open' : '') +
     '><summary>Activity feed <span>' + done + ' of ' + steps.length + ' done</span></summary>' +
-    runKitActivity(steps, downloads, {stepOpen, mutable:!active && !stale, startDate:run.start_date, revealed}) + '</details>';
+    runKitActivity(steps, downloads, {stepOpen, mutable:!active && !stale, startDate:run.start_date, revealed,
+      projectId:stale ? "" : projectId}) + '</details>';
   const header = '<div class="kit-controls"><p data-kit-progress>' +
     (active ? '<span class="kit-progress-spinner" aria-hidden="true"></span>' : "") +
     escapeHTML(summary) + '</p>' + controls + '</div>' +
@@ -249,7 +270,7 @@ function mountRunKit(project, live) {
     const focusedAction = focusAction || (view.contains(active) && active?.matches("button[data-kit-action]") ? active : null);
     const focusedHref = view.contains(active) && active?.matches("a") ? active.getAttribute("href") : null;
     const open = starting || (feed ? feed.open : next.run && next.run.status !== "done");
-    view.innerHTML = runKitView(next, base, {open, stepOpen, analyseHref, revealed});
+    view.innerHTML = runKitView(next, base, {open, stepOpen, analyseHref, revealed, projectId:project.id});
     snapshot = key;
     scheduleReveal();
 

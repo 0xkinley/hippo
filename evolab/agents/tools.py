@@ -2,7 +2,7 @@
 from types import MappingProxyType
 
 from .. import ai_gateway
-from . import appraisal, extraction, literature, novelty, proposals, research, search_strategy
+from . import appraisal, design_review, ethics, extraction, feasibility, literature, novelty, proposals, research, search_strategy
 from .contracts import (AGGREGATES, ARTICLE, FREE_OBJECT, ID, NULL_NUMBER, NUMBER, PMID, PUBLIC, QUERY,
                         RECEIPTS, SECTION, USER, Tool, ToolContext, ToolResult, _tool, array, choice, obj, text)
 
@@ -59,19 +59,20 @@ LAB = obj({"data_kind": text(), "available_outcomes": {"type": "integer"}, "outc
                         "interval": {"type": ["array", "null"], "items": NULL_NUMBER, "maxItems": 2}}), 16)
 }), 16)})
 CLINICAL = obj({"data_kind": text(), "incidence": FREE_OBJECT, "comparison": FREE_OBJECT})
-PROPOSAL = obj({"id": ID, "kind": choice("review_note"), "status": choice("pending"), "text": text(1000), "receipts": RECEIPTS})
+PROPOSAL = obj({"id": ID, "kind": choice("review_note", "ethics_text"), "status": choice("pending"), "text": text(1000), "receipts": RECEIPTS})
 
 _TOOLS = (
     _tool("get_project", "Read an approved project section. Overview contains the research question and study type.",
           {"section": choice("overview", "question", "ask", "design", "protocol", "run_kit", "results")},
           PROJECT, research.get_project, USER + AGGREGATES, 0.05),
     _tool("call_subagent", "Delegate to an available specialist and inspect its final findings and receipt references.",
-          {"name": choice("project_summariser", "search_strategist", "novelty_checker", "extractor", "quality_appraiser"),
+          {"name": choice("project_summariser", "search_strategist", "novelty_checker", "extractor", "quality_appraiser",
+                          "feasibility_planner", "statistician", "devils_advocate", "ethics_officer"),
            "goal": text(500, 1)},
           obj({"name": text(), "run_id": ID, "status": text(), "output": {"type": ["object", "null"]}}),
           _child, USER, 8, cost=.05),
     _tool("propose", "Create a pending review note with supporting receipt IDs. The researcher can apply or dismiss it.",
-          {"kind": choice("review_note"), "payload": NOTE, "receipts": RECEIPTS},
+          {"kind": choice("review_note", "ethics_text"), "payload": {"anyOf": [NOTE, obj({"field": text(80, 1), "text": text(1000, 1)})]}, "receipts": RECEIPTS},
           PROPOSAL, _propose, USER, 0.1, side_effects="proposal"),
     _tool("pubmed_search", "Search public PubMed citations using approved keywords and optional fixed filters.",
           {"query": QUERY, "filters": array(choice(*literature.FILTERS), 3), "max": {"type": "integer", "minimum": 1, "maximum": 20}},
@@ -115,8 +116,8 @@ _TOOLS = (
 )
 
 REGISTRY = MappingProxyType({tool.name: tool for tool in (*_TOOLS, *appraisal.tool_definitions(),
-                            *novelty.tool_definitions(), *search_strategy.tool_definitions(), *extraction.tools())})
+                            *novelty.tool_definitions(), *search_strategy.tool_definitions(), *extraction.tools(),
+                            *feasibility.tool_definitions(), *design_review.tool_definitions(), *ethics.tool_definitions())})
 # These capabilities require new science and a benchmark in a later session.
 # Unimplemented identifiers must not be advertised in a provider tool list.
-PLANNED = MappingProxyType({"alternative_analysis": "7.4", "assumption_checks": "7.4",
-                            "cost_lookup": "7.3", "feasibility_inputs": "7.3"})
+PLANNED = MappingProxyType({"alternative_analysis": "7.4", "assumption_checks": "7.4"})
