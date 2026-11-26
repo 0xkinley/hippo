@@ -1,0 +1,20 @@
+[
+  {
+    "case": "cardio",
+    "study_type": "lab_animal",
+    "question": "Synthetic practice project. How do doxorubicin and stress affect cardiac outcomes in mice?",
+    "expected_words": [
+      "cardiac",
+      "mice"
+    ]
+  },
+  {
+    "case": "clinical",
+    "study_type": "clinical_retrospective",
+    "question": "Is an elevated admission marker associated with later transfer to intensive care?",
+    "expected_words": [
+      "admission",
+      "transfer"
+    ]
+  }
+]

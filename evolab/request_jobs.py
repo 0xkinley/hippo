@@ -34,8 +34,8 @@ def _prune(folder):
             continue
 
 
-def start(store, label, work, *, research_project=None):
-    identifier = secrets.token_hex(12)
+def start(store, label, work, *, research_project=None, identifier=None):
+    identifier = identifier or secrets.token_hex(12)
     path = _path(store, identifier)
     owner = ExitStack()
     task = {"id": identifier, "label": label, "status": "running", "started": utc_now()}
@@ -43,6 +43,8 @@ def start(store, label, work, *, research_project=None):
         task["research_project"] = research_project
     try:
         owner.enter_context(file_lock(path.with_suffix(".lock")))
+        if path.exists():
+            raise ValueError("This background job already exists.")
         _prune(path.parent)
         write_json(path, task)
 

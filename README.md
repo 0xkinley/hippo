@@ -29,7 +29,7 @@ Projects and the workflow registry are stored under `.evolab/`. Use `--root PATH
 
 The pilot runs behind Cloudflare Access on an encrypted Linux VM. AI is off by default. Researchers can practise with synthetic lab files and clinical records. Private lab uploads open after the owner verifies the storage and each researcher accepts the consent card. Researchers can export their saved work or delete their account under **Account and data controls**. **Where your data goes** shows what each feature can send to AI. [Deployment and monthly recovery drill](docs/deploy-cloudflare.md) · [Monitoring](docs/monitoring.md)
 
-To run the regression suites, install Node.js, `age` and `age-keygen` on your PATH and prepare the pinned browser runtime. The backup tests encrypt and restore a temporary workspace.
+To run the regression suites, install Node.js and prepare the pinned browser runtime. The backup tests encrypt and restore a temporary workspace. On macOS, `brew install age` installs both `age` and `age-keygen`. Local runs skip these tests with an explanation when either binary is missing. A missing binary fails the suite when `CI=true` or `EVOLAB_REQUIRE_AGE=1`. Set `EVOLAB_REQUIRE_AGE=1` in the CI test job.
 
 ```sh
 python scripts/fetch_pyodide.py
@@ -46,6 +46,8 @@ The adaptive search workflow improved mean held-out task accuracy by **6.97 perc
 The [research report](.evolab/projects/50cb36a64a4b/report.md), [manifest](.evolab/projects/50cb36a64a4b/manifest.json), and per-trial evidence are included in the local project. The report records unsuccessful configurations alongside successful ones.
 
 ## Start a research project
+
+**Next step** gives an immediate rule-based suggestion. **Ask Evo** starts a background AI review when the provider and budget are available. In this release Evo can ask the **Project summariser** to read the project and recommend a next action. Expand the nested activity feed to inspect steps and receipts. A proposed review note enters the notebook when the researcher clicks **Apply**. The existing single-call features, such as abstract screening, keep their own controls. [Agent configuration and replay checks](docs/ai-provider.md)
 
 For clinical Analyse on a fresh checkout, first install its pinned browser runtime with `python3 scripts/fetch_pyodide.py` from the repository root. The analysis then runs in a dedicated worker in the browser. You can practise with synthetic chart records on the hosted pilot. Observed records require a locked approval or waiver, its date and the researcher’s attestation. Keep the original or downloaded de-identified CSV on your hospital computer. EvoLab saves only the result package after small-cell and complementary suppression. The default threshold is 5 and is configured with `EVOLAB_MIN_CELL`. Lab practice and public-source imports remain available on the pilot.
 

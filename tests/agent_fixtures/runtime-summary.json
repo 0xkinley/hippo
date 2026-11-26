@@ -1,0 +1,19 @@
+[
+  {
+    "status": "completed",
+    "model": "gpt-4.1-mini",
+    "output": [
+      {"type": "reasoning", "summary": [{"text": "FIXTURE-PRIVATE-REASONING"}]},
+      {"type": "function_call", "name": "get_project", "arguments": "{\"section\":\"overview\",\"step_note\":\"Reading the project overview.\"}"}
+    ],
+    "usage": {"input_tokens": 212, "output_tokens": 34}
+  },
+  {
+    "status": "completed",
+    "model": "gpt-4.1-mini",
+    "output": [
+      {"type": "message", "content": [{"type": "output_text", "text": "{\"headline\":\"The project compares two groups.\",\"findings\":[{\"text\":\"The research question compares two groups.\",\"receipts\":[\"r1\"],\"agent\":\"project_summariser\"}],\"conflicts\":[],\"proposals\":[],\"next_action\":\"Review the question.\"}"}]}
+    ],
+    "usage": {"input_tokens": 280, "output_tokens": 66}
+  }
+]

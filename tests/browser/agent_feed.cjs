@@ -1,0 +1,115 @@
+// Drive the real feed and receipt drawer over Chrome's DevTools pipe.
+const assert = require("node:assert/strict");
+const {spawn} = require("node:child_process");
+const {writeFileSync} = require("node:fs");
+const {join} = require("node:path");
+const {setTimeout: delay} = require("node:timers/promises");
+
+const [chrome, profile, origin, project, evidence] = process.argv.slice(2);
+const browser = spawn(chrome, [
+  "--headless", "--remote-debugging-pipe", "--no-first-run", "--disable-extensions",
+  "--disable-default-apps", "--disable-background-networking", "--disable-component-update",
+  "--no-default-browser-check", "--no-proxy-server",
+  "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1",
+  "--user-data-dir=" + profile, "about:blank"
+], {stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"]});
+
+let serial = 0;
+let pending = Buffer.alloc(0);
+let page;
+const waiting = new Map();
+const pageErrors = [];
+const requests = [];
+
+function send(method, params = {}, sessionId = page) {
+  return new Promise((resolve, reject) => {
+    const id = ++serial;
+    waiting.set(id, {resolve, reject});
+    browser.stdio[3].write(JSON.stringify({id, method, params, sessionId}) + "\0");
+  });
+}
+
+browser.stdio[4].on("data", chunk => {
+  pending = Buffer.concat([pending, chunk]);
+  let end;
+  while ((end = pending.indexOf(0)) !== -1) {
+    const message = JSON.parse(pending.subarray(0, end));
+    pending = pending.subarray(end + 1);
+    if (message.id) {
+      const task = waiting.get(message.id);
+      waiting.delete(message.id);
+      if (message.error) task.reject(new Error(message.error.message));
+      else task.resolve(message.result);
+    } else if (message.method === "Runtime.exceptionThrown") {
+      const details = message.params.exceptionDetails;
+      pageErrors.push(details.exception?.description || details.text);
+    } else if (message.method === "Network.requestWillBeSent") {
+      requests.push(message.params.request.url);
+    }
+  }
+});
+browser.on("exit", () => {
+  for (const task of waiting.values()) task.reject(new Error("Chrome exited."));
+});
+
+async function evaluate(expression) {
+  const result = await send("Runtime.evaluate", {expression, returnByValue: true, awaitPromise: true});
+  if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text);
+  return result.result.value;
+}
+
+async function waitFor(expression) {
+  const deadline = Date.now() + 40000;
+  while (Date.now() < deadline) {
+    if (await evaluate(expression)) return;
+    await delay(75);
+  }
+  const panel = await evaluate("document.querySelector('[data-agent-panel]')?.innerText || document.title");
+  throw new Error("Timeout waiting for " + expression + "\n" + panel.slice(0, 700));
+}
+
+async function checkLayout(theme, width, height) {
+  await send("Emulation.setDeviceMetricsOverride", {width, height, deviceScaleFactor: 1, mobile: false});
+  await evaluate(`applyTheme(${JSON.stringify(theme)}); document.querySelector('[data-agent-feed]').scrollIntoView({block:'start'})`);
+  assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth"), "Feed overflows the viewport.");
+  if (evidence) {
+    const clip = await evaluate(`(() => {
+      const bounds = document.querySelector('[data-agent-panel]').getBoundingClientRect();
+      return {x: Math.max(0, Math.floor(bounds.x + scrollX - 4)), y: Math.max(0, Math.floor(bounds.y + scrollY - 4)),
+              width: Math.min(innerWidth, Math.ceil(bounds.width + 8)), height: Math.ceil(bounds.height + 8), scale: 1};
+    })()`);
+    const {data} = await send("Page.captureScreenshot", {format: "png", captureBeyondViewport: true, clip});
+    writeFileSync(join(evidence, `agents-${theme}-${width}.png`), Buffer.from(data, "base64"));
+  }
+}
+
+async function main() {
+  const {targetId} = await send("Target.createTarget", {url: "about:blank"});
+  ({sessionId: page} = await send("Target.attachToTarget", {targetId, flatten: true}));
+  await send("Runtime.enable");
+  await send("Network.enable");
+  await send("Page.enable");
+  await send("Page.navigate", {url: origin + "/#research/" + project + "/ask"});
+  await waitFor("document.querySelector('.agent-question button')?.disabled === false");
+  await evaluate(`document.querySelector('.agent-question textarea').value = 'Summarise this project and suggest a next action.';
+                  document.querySelector('.agent-question').requestSubmit()`);
+
+  const completed = "!!document.querySelector('.agent-run > .kit-row [data-status=done]') && !!document.querySelector('.agent-child')";
+  await waitFor(completed);
+  await evaluate("document.querySelector('.agent-child').open = true");
+  await evaluate("document.querySelector('.agent-child [data-agent-receipt]').click()");
+  await waitFor("document.querySelector('.agent-receipt-drawer[open] pre')?.textContent.includes('study_type')");
+  await evaluate("document.querySelector('.agent-receipt-drawer').close()");
+  await checkLayout("light", 1060, 900);
+  await checkLayout("dark", 375, 820);
+  await send("Page.reload");
+  await waitFor(completed);
+  assert.deepEqual(pageErrors, []);
+  assert.ok(requests.every(url => url.startsWith(origin + "/") || url.startsWith("data:") || url.startsWith("about:")));
+  console.log("Nested Evo feed, receipt, reload and both screen sizes passed. Captured requests:", requests.length);
+}
+
+main().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+}).finally(() => browser.kill());

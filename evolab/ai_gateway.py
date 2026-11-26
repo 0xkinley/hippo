@@ -25,6 +25,14 @@ class GatewayRefused(data_policy.PolicyViolation):
     pass
 
 
+class ProviderUnavailable(ValueError):
+    """An HTTP service failure cannot be repaired by asking for different JSON."""
+
+
+class ToolTranscript(dict):
+    """A checked, application-executed call. Untrusted JSON cannot assign this type."""
+
+
 class InvalidAIOutput(ValueError):
     """Validated schema location; contains no provider-returned text or value."""
     def __init__(self, path, reason):
@@ -60,6 +68,17 @@ class RequestScope:
 
 
 _SCOPE = ContextVar("evolab_ai_scope", default=None)
+_AGENT_BUDGET = ContextVar("evolab_agent_budget", default=None)
+
+
+@contextmanager
+def agent_budget(budget):
+    """Charge all model calls in this context, including calls made inside a tool."""
+    token = _AGENT_BUDGET.set(budget)
+    try:
+        yield
+    finally:
+        _AGENT_BUDGET.reset(token)
 
 
 def current_scope():
@@ -401,12 +420,18 @@ def _decimal(name, default):
         raise GatewayRefused("pricing", "An AI budget or model price needs configuration. You can continue without AI.") from None
 
 
-def _rates(provider, model, injected):
+def _rates(provider, model, injected, *, tier=None):
     if provider == "ollama":
         return Decimal(0), Decimal(0)
     known = injected or provider == "openai" and model in {DEFAULT_MODEL, "gpt-4.1-mini-2025-04-14"}
-    rates = (_decimal("EVOLAB_AI_INPUT_USD_PER_MILLION", ".40" if known else ""),
-             _decimal("EVOLAB_AI_OUTPUT_USD_PER_MILLION", "1.60" if known else ""))
+    prefix = "EVOLAB_AI_"
+    if tier:
+        tier_prefix = f"EVOLAB_AI_{tier.upper()}_"
+        if (model != _model(provider) and not injected or
+                any(os.getenv(tier_prefix + side + "_USD_PER_MILLION") for side in ("INPUT", "OUTPUT"))):
+            prefix = tier_prefix
+    rates = (_decimal(prefix + "INPUT_USD_PER_MILLION", ".40" if known else ""),
+             _decimal(prefix + "OUTPUT_USD_PER_MILLION", "1.60" if known else ""))
     if any(rate <= 0 for rate in rates):
         raise GatewayRefused("pricing", "Configure positive input and output prices for this AI model.")
     if not injected and provider == "openai" and known and (rates[0] < Decimal(".40") or rates[1] < Decimal("1.60")):
@@ -475,6 +500,65 @@ def _write_ledgers(ctx, document, identity):
     write_json(_global_path(ctx.hosting_root), document)
 
 
+def _remaining_limits(ledger, day, identity):
+    month_spend = sum(entry["nano_usd"] for stamp, users in ledger["days"].items()
+                      if stamp[:7] == day[:7] for entry in users.values())
+    month_spend += ledger.get("deleted_account_spend", {}).get(day[:7], 0)
+    daily_spend = ledger["days"].get(day, {}).get(identity, {}).get("nano_usd", 0)
+    return (_decimal("EVOLAB_AI_DAILY_USD_PER_USER", 1) * 10**9 - daily_spend,
+            _decimal("EVOLAB_AI_MONTHLY_USD_TOTAL", 20) * 10**9 - month_spend)
+
+
+def _tier_model(provider, tier):
+    if tier not in ("fast", "strong") or provider == "ollama":
+        raise GatewayRefused("agent_model", "Agents require a configured Responses provider.")
+    return os.getenv("EVOLAB_AI_MODEL_" + tier.upper(), _model(provider))
+
+
+def _require_replay_in_ci(send):
+    if send is None and os.environ.get("CI", "").lower() not in ("", "0", "false"):
+        raise GatewayRefused("ci_replay", "AI checks in CI require a recorded model response.")
+
+
+def agent_readiness(send=None):
+    """Read availability without reserving tokens, writing a ledger or contacting a provider."""
+    ctx = current_scope()
+    try:
+        _require_replay_in_ci(send)
+        provider = _provider(send is not None)
+        model = _tier_model(provider, "fast")
+        if not model or not _MODEL.fullmatch(model):
+            raise GatewayRefused("model", "Configure the fast agent model.")
+        _rates(provider, model, send is not None, tier="fast")
+        if send is None:
+            _credentials(provider)
+        _endpoint(provider, "responses")
+        now = time()
+        day = datetime.fromtimestamp(now, tz=timezone.utc).date().isoformat()
+        identity = _identity(ctx.user)
+        ledger = _ledger(_global_path(ctx.hosting_root))
+        daily, monthly = _remaining_limits(ledger, day, identity)
+        if min(daily, monthly) <= 0:
+            raise GatewayRefused("cap", DAILY_MESSAGE if daily <= 0 else MONTHLY_MESSAGE)
+        recent = sum(at > now - 60 for at in ledger["recent"].get(identity, []))
+        if recent >= _decimal("EVOLAB_AI_CALLS_PER_MINUTE_PER_USER", 10):
+            raise GatewayRefused("rate_cap", RATE_MESSAGE)
+        return {"available": True, "budget_limited": min(daily, monthly) < 600_000_000, "reason": None}
+    except GatewayRefused as error:
+        return {"available": False, "budget_limited": error.rule in ("cap", "rate_cap"), "reason": str(error)}
+
+
+def agent_estimate(send=None):
+    """Indicative price for a short parent/child review, using the configured tariff."""
+    try:
+        _require_replay_in_ci(send)
+        provider = _provider(send is not None)
+        rates = _rates(provider, _tier_model(provider, "fast"), send is not None, tier="fast")
+        return 4 * _nano_cost(rates, 2400, 350) / 10**9
+    except GatewayRefused:
+        return None
+
+
 def _reserve(ctx, estimate):
     path = _global_path(ctx.hosting_root)
     identity = _identity(ctx.user)
@@ -483,12 +567,10 @@ def _reserve(ctx, estimate):
         day = datetime.fromtimestamp(now, tz=timezone.utc).date().isoformat()
         ledger = _ledger(path)
         row = ledger["days"].setdefault(day, {}).setdefault(identity, {"calls": 0, "nano_usd": 0})
-        month_cost = sum(entry["nano_usd"] for date, users in ledger["days"].items()
-                         if date[:7] == day[:7] for entry in users.values())
-        month_cost += ledger.get("deleted_account_spend", {}).get(day[:7], 0)
-        if row["nano_usd"] + estimate > _decimal("EVOLAB_AI_DAILY_USD_PER_USER", 1) * 10**9:
+        daily, monthly = _remaining_limits(ledger, day, identity)
+        if estimate > daily:
             raise GatewayRefused("daily_cap", DAILY_MESSAGE)
-        if month_cost + estimate > _decimal("EVOLAB_AI_MONTHLY_USD_TOTAL", 20) * 10**9:
+        if estimate > monthly:
             raise GatewayRefused("monthly_cap", MONTHLY_MESSAGE)
         recent = [at for at in ledger["recent"].get(identity, []) if at > now - 60]
         limit = _decimal("EVOLAB_AI_CALLS_PER_MINUTE_PER_USER", 10)
@@ -651,7 +733,7 @@ def _classes(parts):
     return result or ["untagged"]
 
 
-def _payload(parts, instructions, schema, model, wire, limit, matcher):
+def _data_blocks(parts, matcher):
     if not isinstance(parts, list) or not parts:
         raise GatewayRefused("untagged")
     blocks = []
@@ -677,15 +759,56 @@ def _payload(parts, instructions, schema, model, wire, limit, matcher):
         # Escaping angle brackets prevents paper text closing the enclosing delimiter.
         text = (value if isinstance(value, str) else _json(value)).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
         blocks.append(f'<EVOLAB_DATA class="{label}">\n{text}\n</EVOLAB_DATA>')
+    return blocks
+
+
+def check_agent_data(parts):
+    """Apply the same boundary before storing an agent goal, note, arguments or receipt."""
+    ctx = current_scope()
+    try:
+        _data_blocks(parts, _protected_matcher(ctx))
+    except data_policy.PolicyViolation as exc:
+        _audit(ctx, {"rule": exc.rule, "classes": _classes(parts)})
+        raise GatewayRefused(exc.rule) from None
+
+
+def _payload(parts, instructions, schema, model, wire, limit, matcher, tools=None):
+    blocks = _data_blocks(parts, matcher)
     def inspect(value, field=""):
         data_policy.inspect_value(value, "user_text", matcher, field=field)
     inspect(instructions)
     strict_schema = _strict_schema(schema, inspect, keep_bounds=wire != "responses")
     source = "\n\n".join(blocks)
     if wire == "responses":
-        return {"model": model, "instructions": _SYSTEM, "input": instructions + "\n\n" + source, "store": False,
+        payload = {"model": model, "instructions": _SYSTEM, "input": instructions + "\n\n" + source, "store": False,
                 "max_output_tokens": limit, "text": {"format": {"type": "json_schema", "name": "research_record",
                                                                  "strict": True, "schema": strict_schema}}}
+        if tools is not None:
+            payload["instructions"] = _SYSTEM + "\n" + instructions
+            payload["tools"] = []
+            for tool in tools:
+                name = tool["name"]
+                if not re.fullmatch(r"[a-z][a-z0-9_]{0,63}", name) or tool.get("type") != "function":
+                    raise GatewayRefused("tool_schema")
+                inspect(name)
+                inspect(tool["description"])
+                payload["tools"].append({"type": "function", "name": name, "description": tool["description"],
+                                         "strict": True, "parameters": _strict_schema(tool["parameters"], inspect)})
+            # Replay only checked application data. No provider session, hidden reasoning
+            # or opaque response identifier is required for the next decision.
+            payload["input"] = []
+            for index, (part, block) in enumerate(zip(parts, blocks)):
+                result = part.get("data")
+                if (isinstance(part, ToolTranscript) and isinstance(result, dict) and {"tool", "arguments", "result"} <= result.keys()
+                        and any(t["name"] == result["tool"] for t in tools)):
+                    call_id = f"call_step_{index}"
+                    payload["input"].extend([
+                        {"type": "function_call", "call_id": call_id, "name": result["tool"],
+                         "arguments": _json(result["arguments"])},
+                        {"type": "function_call_output", "call_id": call_id, "output": block}])
+                else:
+                    payload["input"].append({"role": "user", "content": block})
+        return payload
     task = instructions + "\n\n" + source
     if wire == "generate":
         return {"model": model, "system": _SYSTEM, "prompt": task, "format": strict_schema, "stream": False,
@@ -713,7 +836,7 @@ def _transport(provider, url, raw, timeout, key):
             raise ValueError("The AI response exceeded the size limit.")
         return json.loads(body)
     except HTTPError as exc:
-        raise ValueError(f"The AI provider returned HTTP {exc.code}. You can continue without AI.") from None
+        raise ProviderUnavailable(f"The AI provider returned HTTP {exc.code}. You can continue without AI.") from None
     except URLError:
         raise OSError("The AI provider could not be reached. You can continue without AI.") from None
 
@@ -752,8 +875,42 @@ def _token_counts(response, wire, inputs, outputs):
     return inputs, outputs, "reserved_maximum"
 
 
+def _agent_output(response):
+    if (not isinstance(response, dict) or response.get("status") != "completed"
+            or not isinstance(response.get("model"), str) or not _MODEL.fullmatch(response["model"])):
+        raise InvalidAIOutput((), "incomplete")
+    items = response.get("output")
+    if not isinstance(items, list) or not all(isinstance(item, dict) for item in items):
+        raise InvalidAIOutput((), "output")
+    calls = []
+    for item in items:
+        if item.get("type") == "function_call":
+            if not isinstance(item.get("name"), str) or len(item["name"]) > 64:
+                raise InvalidAIOutput((), "name")
+            try:
+                arguments = json.loads(item["arguments"])
+            except (KeyError, ValueError, TypeError, RecursionError):
+                arguments = None
+            calls.append({"name": item["name"], "arguments": arguments})
+        elif item.get("type") not in {"message", "reasoning"}:
+            raise InvalidAIOutput((), "tool_type")
+    if calls:
+        return {"calls": calls}, response["model"]
+    try:
+        value, model = _output(response, "responses", response["model"])
+    except ValueError:
+        raise InvalidAIOutput((), "json") from None
+    return {"final": value}, model
+
+
+def agent_turn(purpose, parts, *, tools, schema, instructions, tier, send=None, timeout=90, usage=None):
+    return complete(purpose, parts, schema=schema, instructions=instructions, send=send, timeout=timeout,
+                    usage=usage, _agent_tools=tools, _agent_tier=tier)
+
+
 def complete(purpose, parts, *, project_id=None, user=None, schema=None, instructions="", send=None,
-             wire="responses", timeout=90, max_output_tokens=2048, model=None, usage=None):
+             wire="responses", timeout=90, max_output_tokens=2048, model=None, usage=None,
+             _agent_tools=None, _agent_tier=None):
     """Return validated JSON and provider model. Injected transports still pass the same policy and accounting."""
     ctx = current_scope()
     classes = _classes(parts)
@@ -770,10 +927,13 @@ def complete(purpose, parts, *, project_id=None, user=None, schema=None, instruc
             if project_id is not None:
                 _project_folder(ctx.workspace, project_id, ctx.project_kind)
                 ctx = replace(ctx, project_id=project_id)
+        _require_replay_in_ci(send)
         provider = _provider(send is not None)
         if (send is None and (ctx is None or not ctx.user)) or (ctx is not None and not ctx.user_action):
             raise GatewayRefused("scope", "Open the project and request this AI feature to use it.")
         model = (model if send is not None else None) or _model(provider)
+        if _agent_tools is not None:
+            model = _tier_model(provider, _agent_tier)
         if not isinstance(model, str) or not _MODEL.fullmatch(model):
             raise GatewayRefused("model")
         if wire not in {"responses", "generate", "chat"} or type(max_output_tokens) is not int or not 16 <= max_output_tokens <= 32768:
@@ -783,7 +943,7 @@ def complete(purpose, parts, *, project_id=None, user=None, schema=None, instruc
         sensitive = _protected_matcher(ctx)
         data_policy.inspect_value(purpose, "user_text", sensitive)
         data_policy.inspect_value(model, "public", sensitive)
-        payload = _payload(parts, instructions, schema, model, wire, max_output_tokens, sensitive)
+        payload = _payload(parts, instructions, schema, model, wire, max_output_tokens, sensitive, _agent_tools)
         if provider == "openai" and wire == "responses":
             payload["service_tier"] = "default"
         raw = _json(payload).encode()
@@ -794,17 +954,25 @@ def complete(purpose, parts, *, project_id=None, user=None, schema=None, instruc
         if send is not None and wire != "responses":
             # Legacy fake providers inspect the wire shape; real hosted calls always use Responses.
             url = "http://localhost:11434/api/" + wire
-        rates = _rates(provider, model, send is not None)
+        rates = _rates(provider, model, send is not None, tier=_agent_tier)
         # Reserve one token per input byte plus envelope overhead before any concurrent call can spend it.
         inputs, outputs = len(raw) + 256, max_output_tokens
         reserved = _nano_cost(rates, inputs, outputs)
-        reservation = _reserve(ctx, reserved) if ctx is not None else None
+        budget = _AGENT_BUDGET.get()
+        if budget is not None:
+            budget.reserve(reserved)
+        try:
+            reservation = _reserve(ctx, reserved) if ctx is not None else None
+        except BaseException:
+            if budget is not None:
+                budget.settle(reserved, 0)
+            raise
     except data_policy.PolicyViolation as exc:
         _audit(ctx, {"rule": exc.rule, "classes": classes})
         raise GatewayRefused(exc.rule, str(exc)) from None
     # Record only metadata before a provider can receive bytes. After a process interruption the
     # project drawer can still show what might have been transmitted and its reserved maximum cost.
-    preview = raw.decode()[:200] if wire == "responses" else _SYSTEM
+    preview = raw.decode()[:200] if wire == "responses" and _agent_tools is None else _SYSTEM
     entry = {"request_id": secrets.token_hex(16), "time": utc_now(), "purpose": purpose,
              "provider": provider, "model": model, "classes": classes, "bytes": len(raw),
              "input_tokens": inputs, "output_tokens": outputs, "estimated_cost_usd": reserved / 10**9,
@@ -813,6 +981,8 @@ def complete(purpose, parts, *, project_id=None, user=None, schema=None, instruc
     try:
         _audit(ctx, entry, pending=True)
     except (OSError, ValueError):
+        if budget is not None:
+            budget.settle(reserved, 0)
         if reservation is not None:
             _settle(ctx, reservation, -reserved, cancelled=True)
         raise
@@ -821,13 +991,14 @@ def complete(purpose, parts, *, project_id=None, user=None, schema=None, instruc
     try:
         response = send("POST", url, payload, timeout) if send is not None else _transport(provider, url, raw, timeout, key)
         inputs, outputs, usage_source = _token_counts(response, wire, inputs, outputs)
-        value, actual_model = _output(response, wire, model)
+        value, actual_model = _agent_output(response) if _agent_tools is not None else _output(response, wire, model)
         try:
             data_policy.inspect_value(actual_model, "public", sensitive)
         except data_policy.PolicyViolation:
             raise ValueError("The provider returned an invalid model identity.") from None
         model = actual_model
-        value = _validated(value, schema)
+        if _agent_tools is None:
+            value = _validated(value, schema)
         if provider == "ollama" and isinstance(usage, dict):
             metrics = ("prompt_eval_count", "eval_count", "prompt_eval_duration", "eval_duration",
                        "load_duration", "total_duration")
@@ -836,6 +1007,10 @@ def complete(purpose, parts, *, project_id=None, user=None, schema=None, instruc
         return value, model
     finally:
         cost = _nano_cost(rates, inputs, outputs)
+        if budget is not None:
+            budget.settle(reserved, cost)
+        if wire == "responses" and usage is not None:
+            usage.update(input_tokens=inputs, output_tokens=outputs, cost_usd=cost / 10**9, model=model)
         if reservation is not None and cost != reserved:
             _settle(ctx, reservation, cost - reserved)
         _audit(ctx, {**entry, "model": model, "input_tokens": inputs, "output_tokens": outputs,

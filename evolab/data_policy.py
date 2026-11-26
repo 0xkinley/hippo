@@ -110,6 +110,8 @@ def inspect_value(value, data_class, canary_match, *, field="", depth=0):
     field = field.lower()
     is_reference = (field in {"pmid", "pmids"} and re.fullmatch(r"\d{1,9}", raw) or
                     field in {"nct", "nct_id"} and re.fullmatch(r"(?:nct)?\d{8}", raw) or
+                    data_class == "public" and field in {"source", "pmcid", "reference"}
+                    and re.fullmatch(r"(?:pmc|ppr)[1-9]\d{0,8}", raw) or
                     field == "doi" and _REFERENCE.fullmatch(raw))
     remainder = "" if is_reference else _REFERENCE.sub("", raw)
     if _PHONE.search(remainder):

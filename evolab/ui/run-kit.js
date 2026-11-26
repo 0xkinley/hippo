@@ -151,7 +151,7 @@ function runKitView(state, base, {open = false, stepOpen = new Set(), analyseHre
   }
   if (!state.available) return "";
   if (!run) return lcPanel("Prepare your experiment", runKitStartForm(),
-    "Evo can turn your locked design into a calendar, data sheets and a protocol draft.");
+    "The rule-based run kit turns your locked design into a calendar, data sheets and a protocol draft.");
   const active = runKitActive(run), stale = run.current === false;
   const steps = run.steps || [];
   const downloads = base + "/download/" + encodeURIComponent(run.id);
@@ -186,7 +186,7 @@ function runKitView(state, base, {open = false, stepOpen = new Set(), analyseHre
     run.status === "done" ? '<details class="lc-disclosure" data-kit-rerun><summary>Prepare another kit</summary>' +
       '<p>Starting again makes a separate kit. The allocation holder can reuse the seed from the unblinding key.</p>' +
       runKitStartForm() + '</details>' : "";
-  return lcPanel("Evo’s experiment run", header + details) + (stale ? rerun + card : card + rerun);
+  return lcPanel("Evo’s experiment run", header + details, "Rule-based run kit") + (stale ? rerun + card : card + rerun);
 }
 
 function mountRunKit(project, live) {

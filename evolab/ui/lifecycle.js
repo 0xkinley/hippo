@@ -270,7 +270,8 @@ function aiLogView(entries) {
     return '<li><strong>' + escapeHTML(entry.purpose) + '</strong><p>' + escapeHTML(facts.join(" · ")) + '</p>' +
       (status ? '<p>' + escapeHTML(status) + '</p>' : '') +
       '<p>' + escapeHTML(entry.bytes) + ' bytes · ' + usage + ' · ' + escapeHTML(entry.input_tokens) + ' input tokens · ' +
-      escapeHTML(entry.output_tokens) + ' output tokens · estimated $' + escapeHTML(Number(entry.estimated_cost_usd || 0).toFixed(6)) + '</p>' +
+      escapeHTML(entry.output_tokens) + ' output tokens · ' + (Number.isFinite(entry.estimated_cost_usd) ?
+        'estimated $' + escapeHTML(entry.estimated_cost_usd.toFixed(6)) : 'Uses AI budget') + '</p>' +
       (entry.preview ? '<p>' + escapeHTML(entry.preview) + '</p>' : '') +
       '<details><summary>Request fingerprint</summary><code class="privacy-hash">' + escapeHTML(entry.sha256) + '</code></details></li>';
   }).join('') + '</ol>';

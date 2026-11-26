@@ -105,6 +105,46 @@ test("opening Write from a chart analysis selects that run without replacing a d
   assert.match(replacement, /data-write-form/);
 });
 
+test("Write registers the review before downloading the acknowledged revision", async () => {
+  const handlers = {}, downloads = [], triggers = [];
+  const ack = {checked:false, focus() {}};
+  const view = {querySelector: () => ack};
+  const elements = {"[data-write-view]":view, "[role=alert]":{}};
+  const host = {
+    addEventListener(name, handler) { handlers[name] = handler; },
+    querySelector(selector) { return elements[selector]; },
+  };
+  const control = {
+    matches: selector => selector === "[data-write-export]",
+    href:"https://pilot.invalid/export/md?revision=4", download:"draft.md",
+  };
+  let finishRegistration;
+  const registration = new Promise(resolve => { finishRegistration = resolve; });
+  const scope = vm.createContext({
+    URL, clearTimeout, lcPath:ui.lcPath, lcHeader:() => "",
+    api:async () => ({draft, runs}),
+    content:{querySelector: selector => selector === ".write-page" ? host : {}},
+    document:{createElement:() => ({click() { downloads.push([this.href, this.download]); }})},
+    evoStageTrigger:(...args) => { triggers.push(args); return registration; },
+  });
+  vm.runInContext(readFileSync(path.join(__dirname, "../evolab/ui/write.js"), "utf8"), scope);
+  scope.writeView = () => "";
+  await scope.openWriteStage(project, () => true);
+  let prevented = 0;
+  const event = {target:{closest:() => control}, preventDefault() { prevented++; }};
+  await handlers.click(event);
+  assert.match(elements["[role=alert]"].textContent, /originality/);
+  assert.equal(triggers.length, 0);
+  ack.checked = true;
+  const saving = handlers.click(event);
+  assert.equal(prevented, 2);
+  assert.deepEqual(triggers, [[project.id, "write", "before_export"]]);
+  assert.equal(downloads.length, 0);
+  finishRegistration();
+  await saving;
+  assert.deepEqual(downloads, [[control.href + "&acknowledge_originality=1", control.download]]);
+});
+
 test("private completions go only into the local Markdown download", async t => {
   const slots = [{label:"Primary outcome", marker:"[AUTHOR TO COMPLETE primary]"},
     {label:"Adjusted outcome", marker:"[AUTHOR TO COMPLETE adjusted]"}];

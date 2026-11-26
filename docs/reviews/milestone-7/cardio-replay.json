@@ -1,0 +1,218 @@
+{
+  "mode": "recorded provider responses; synthetic project; no charge",
+  "case": "cardio",
+  "passed": true,
+  "run": {
+    "id": "85201f3ec3dce1fb",
+    "name": "evo",
+    "version": "1",
+    "model_tier": "fast",
+    "model": "gpt-4.1-mini",
+    "goal": "Summarise the current research project.",
+    "context": {
+      "page": "project"
+    },
+    "status": "done",
+    "reason": "",
+    "started": "2026-11-25T18:19:27+00:00",
+    "finished": "2026-11-25T18:19:27+00:00",
+    "duration_s": 0.034,
+    "parent_run": null,
+    "children": [
+      "48b4e485e54f7135"
+    ],
+    "steps": [
+      {
+        "tool": null,
+        "arguments": {},
+        "step_note": "Reviewing the available evidence.",
+        "started": "2026-11-25T18:19:27+00:00",
+        "duration_s": 0.01,
+        "status": "done",
+        "receipt_id": null,
+        "result_digest": null,
+        "result_summary": "",
+        "cost_usd": 0.000352,
+        "input_tokens": 580,
+        "output_tokens": 75
+      },
+      {
+        "tool": "call_subagent",
+        "step_note": "Ask the project summariser to check the saved question.",
+        "arguments": {
+          "name": "project_summariser",
+          "goal": "Summarise the current project question."
+        },
+        "status": "done",
+        "started": "2026-11-25T18:19:27+00:00",
+        "duration_s": 0.01,
+        "receipt_id": "r1",
+        "result_digest": "687e3cbfbd608e73434f48f55efeb1984a1983fd7b746b67407b14687dcf1d4a",
+        "result_summary": "{\"name\": \"project_summariser\", \"run_id\": \"48b4e485e54f7135\", \"status\": \"done\", \"output\": {\"headline\": \"Project question reviewed.\", \"findings\": [{\"text\": \"The project studies cardiac outcomes in mice.\", \"receipts\": [\"…",
+        "cost_usd": 0,
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      {
+        "tool": null,
+        "arguments": {},
+        "step_note": "Reviewing the available evidence.",
+        "started": "2026-11-25T18:19:27+00:00",
+        "duration_s": 0.003,
+        "status": "done",
+        "receipt_id": null,
+        "result_digest": null,
+        "result_summary": "",
+        "cost_usd": 0.000496,
+        "input_tokens": 820,
+        "output_tokens": 105
+      }
+    ],
+    "receipts": [
+      {
+        "id": "r1",
+        "tool": "call_subagent",
+        "data_class": "user_text",
+        "value": {
+          "name": "project_summariser",
+          "run_id": "48b4e485e54f7135",
+          "status": "done",
+          "output": {
+            "headline": "Project question reviewed.",
+            "findings": [
+              {
+                "text": "The project studies cardiac outcomes in mice.",
+                "receipts": [
+                  "r1"
+                ],
+                "agent": "project_summariser"
+              }
+            ],
+            "conflicts": [],
+            "proposals": [],
+            "next_action": "Review the project question."
+          }
+        },
+        "summary": "{\"name\": \"project_summariser\", \"run_id\": \"48b4e485e54f7135\", \"status\": \"done\", \"output\": {\"headline\": \"Project question reviewed.\", \"findings\": [{\"text\": \"The project studies cardiac outcomes in mice.\", \"receipts\": [\"…"
+      }
+    ],
+    "warnings": [],
+    "output": {
+      "headline": "The project summary is ready to review.",
+      "findings": [
+        {
+          "text": "The project studies cardiac outcomes in mice.",
+          "receipts": [
+            "r1"
+          ],
+          "agent": "project_summariser"
+        }
+      ],
+      "conflicts": [],
+      "proposals": [],
+      "next_action": "Review the project question."
+    },
+    "cost_usd": 0.000848,
+    "tree_cost_usd": 0.001696,
+    "input_tokens": 1400,
+    "output_tokens": 180
+  },
+  "children": [
+    {
+      "id": "48b4e485e54f7135",
+      "name": "project_summariser",
+      "version": "1",
+      "model_tier": "fast",
+      "model": "gpt-4.1-mini",
+      "goal": "Summarise the current project question.",
+      "context": {},
+      "status": "done",
+      "reason": "",
+      "started": "2026-11-25T18:19:27+00:00",
+      "finished": "2026-11-25T18:19:27+00:00",
+      "duration_s": 0.008,
+      "parent_run": "85201f3ec3dce1fb",
+      "children": [],
+      "steps": [
+        {
+          "tool": null,
+          "arguments": {},
+          "step_note": "Reviewing the available evidence.",
+          "started": "2026-11-25T18:19:27+00:00",
+          "duration_s": 0.003,
+          "status": "done",
+          "receipt_id": null,
+          "result_digest": null,
+          "result_summary": "",
+          "cost_usd": 0.0004,
+          "input_tokens": 660,
+          "output_tokens": 85
+        },
+        {
+          "tool": "get_project",
+          "step_note": "Read the project question and study type.",
+          "arguments": {
+            "section": "overview"
+          },
+          "status": "done",
+          "started": "2026-11-25T18:19:27+00:00",
+          "duration_s": 0.0,
+          "receipt_id": "r1",
+          "result_digest": "930e5e26f805f680e07f8f3398d238ec84b7e771dc21b0425849866c861de3ac",
+          "result_summary": "{\"section\": \"overview\", \"question\": \"Synthetic practice project. How do doxorubicin and stress affect cardiac outcomes in mice?\", \"study_type\": \"lab_animal\"}",
+          "cost_usd": 0,
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        {
+          "tool": null,
+          "arguments": {},
+          "step_note": "Reviewing the available evidence.",
+          "started": "2026-11-25T18:19:27+00:00",
+          "duration_s": 0.003,
+          "status": "done",
+          "receipt_id": null,
+          "result_digest": null,
+          "result_summary": "",
+          "cost_usd": 0.000448,
+          "input_tokens": 740,
+          "output_tokens": 95
+        }
+      ],
+      "receipts": [
+        {
+          "id": "r1",
+          "tool": "get_project",
+          "data_class": "user_text",
+          "value": {
+            "section": "overview",
+            "question": "Synthetic practice project. How do doxorubicin and stress affect cardiac outcomes in mice?",
+            "study_type": "lab_animal"
+          },
+          "summary": "{\"section\": \"overview\", \"question\": \"Synthetic practice project. How do doxorubicin and stress affect cardiac outcomes in mice?\", \"study_type\": \"lab_animal\"}"
+        }
+      ],
+      "warnings": [],
+      "output": {
+        "headline": "Project question reviewed.",
+        "findings": [
+          {
+            "text": "The project studies cardiac outcomes in mice.",
+            "receipts": [
+              "r1"
+            ],
+            "agent": "project_summariser"
+          }
+        ],
+        "conflicts": [],
+        "proposals": [],
+        "next_action": "Review the project question."
+      },
+      "cost_usd": 0.000848,
+      "tree_cost_usd": 0.000848,
+      "input_tokens": 1400,
+      "output_tokens": 180,
+      "stop_requested": false
+    }
+  ]
+}

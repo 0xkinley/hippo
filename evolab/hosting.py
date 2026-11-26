@@ -162,6 +162,8 @@ def _metered(path, method):
     if parts[:2] != ["api", "research-projects"]:
         return False
     action = parts[3:]
+    if action == ["agents", "start"] or len(action) == 3 and action[0] == "agents" and action[2] == "retry":
+        return True
     return action in (["ask", "draft"], ["ask", "rerun"], ["know", "start"],
                       ["design", "propose"], ["gap", "phrase"], ["analyse", "orthology", "refresh"],
                       ["write", "polish"], ["write", "zenodo"]) or action[:2] == ["know", "trial-results"]
@@ -277,6 +279,7 @@ class Hosting:
 
     def _finish_deletion(self, account):
         from . import ai_gateway
+        from .agents.literature import clear_cache
 
         pending = self.controls / "deleting" / account
         if pending.exists():
@@ -290,6 +293,7 @@ class Hosting:
             with self.rate_mutex:
                 self.recent.pop(account, None)
             root = self.base_store.root / "users" / account
+            clear_cache(root)
             storage.unregister_quota(root)
             with _WORKSPACE_MUTEX:
                 _WORKSPACES.pop(root, None)
@@ -439,6 +443,7 @@ class WorkspaceRequest:
         return {"saved": True}
 
     def delete_project(self, payload):
+        from .agents.literature import clear_cache
         if payload.get("confirm") != "DELETE":
             raise ValueError("Type DELETE to remove this project.")
         identifier = payload.get("id")
@@ -447,6 +452,7 @@ class WorkspaceRequest:
         with _idle(folder):
             _delete_project_records(self.store.root, project)
             shutil.rmtree(folder)
+            clear_cache(self.store.root, identifier)
         return {"deleted": True}
 
     def delete_all(self, payload):

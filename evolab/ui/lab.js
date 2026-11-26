@@ -753,6 +753,7 @@ async function openLabStage(p, live) {
         if (!live()) return;
         result = loaded;
         if (action === "run") {
+          void globalThis.evoStageTrigger?.(p.id, "analyse", "analysis_saved", loaded.id);
           const dataset = state.datasets.find(item => item.id === loaded.dataset_id);
           state.runs = labAddSaved(state.runs, {id:loaded.id, data_kind:loaded.data_kind, created:loaded.created,
             run_kit_id:loaded.run_kit_id, files:dataset?.files, row_count:dataset?.row_count});

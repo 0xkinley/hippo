@@ -106,8 +106,13 @@ def find_trials(store, review_id, search=_search, terms=None):
     if terms is None:
         words = re.findall(r"[A-Za-z0-9-]{3,}", plan["terms"].replace(" AND ", " ").replace(" OR ", " "))
         terms = " ".join(word for word in words if word.upper() not in ("AND", "NOT"))[:300]
+    return search_public(terms, search)
+
+
+def search_public(terms, search=None):
+    """Read public registry metadata without creating a review or saving a snapshot."""
     found = []
-    response = search(terms)
+    response = (search or _search)(terms)
     if not isinstance(response, dict) or not isinstance(response.get("studies"), list):
         raise ValueError("ClinicalTrials.gov returned an unreadable search response. Please retry.")
     for study in response["studies"]:

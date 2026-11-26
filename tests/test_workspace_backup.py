@@ -23,8 +23,11 @@ def checksums(root):
 
 class WorkspaceBackupTests(unittest.TestCase):
     def setUp(self):
-        self.assertTrue(shutil.which("age") and shutil.which("age-keygen"),
-                        "Install age and age-keygen on PATH to run the encrypted backup and restore test.")
+        if not (shutil.which("age") and shutil.which("age-keygen")):
+            message = "Encrypted backup tests require age and age-keygen on PATH (macOS: brew install age)."
+            if os.environ.get("EVOLAB_REQUIRE_AGE") == "1" or os.environ.get("CI", "").lower() in {"1", "true"}:
+                self.fail(message + " CI or EVOLAB_REQUIRE_AGE=1 makes this mandatory.")
+            self.skipTest(message)
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.temp = Path(directory.name)

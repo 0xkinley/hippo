@@ -375,6 +375,7 @@ async function openClinicalDesign(p, live) {
     form.inert = true;
     try {
       feedback("");
+      if (locking) await globalThis.evoStageTrigger?.(p.id, "design", "before_lock");
       const saved = await api(base + (locking ? "/lock" : "/save"), {revision:state.revision, protocol, ...settings,
         review_id:state.review_id, question_fingerprint:state.question_fingerprint,
         reason:fields.get("amendment_reason") || "", power_inputs:powerInputs});

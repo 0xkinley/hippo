@@ -10,7 +10,7 @@ from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_ope
 
 
 LITERATURE = frozenset({"eutils.ncbi.nlm.nih.gov", "pubmed.ncbi.nlm.nih.gov", "www.ncbi.nlm.nih.gov",
-                        "clinicaltrials.gov", "www.informatics.jax.org"})
+                        "clinicaltrials.gov", "www.informatics.jax.org", "www.ebi.ac.uk"})
 OPENML = frozenset({"www.openml.org", "api.openml.org"})
 ZENODO = frozenset({"zenodo.org", "sandbox.zenodo.org"})
 _PURPOSES = {"literature", "openml", "publication", "certificates", "openai", "azure_openai", "dev_ollama"}
@@ -61,7 +61,14 @@ def _literature_request(parts):
         return bool(re.fullmatch(r"/[0-9]{1,12}/?", path)) and not parts.query
     if host == "www.ncbi.nlm.nih.gov":
         return path == "/geo/query/acc.cgi" and bool(re.fullmatch(r"acc=GSE[0-9]{1,12}", parts.query))
-    if host == "clinicaltrials.gov":
+    if host == "www.ebi.ac.uk":
+        prefix = "/europepmc/webservices/rest/"
+        if re.fullmatch(prefix + r"PMC[1-9][0-9]{0,8}/fullTextXML", path):
+            return not parts.query
+        if path != prefix + "search":
+            return False
+        allowed, term = {"format": "json", "pageSize": "10", "resultType": "lite"}, "query"
+    elif host == "clinicaltrials.gov":
         if re.fullmatch(r"/api/v2/studies/NCT[0-9]{8}", path):
             return not parts.query
         if path != "/api/v2/studies":
@@ -74,6 +81,8 @@ def _literature_request(parts):
     try:
         pairs = parse_qsl(parts.query, strict_parsing=True, keep_blank_values=True, max_num_fields=9)
         if len(pairs) != len(dict(pairs)):
+            return False
+        if host == "www.ebi.ac.uk" and set(dict(pairs)) != {*allowed, term}:
             return False
         for key, value in pairs:
             if key == term:

@@ -598,6 +598,7 @@ async function openClinicalAnalyse(p, live, selectedRun) {
     if (!event.target.closest("[data-chart-save]") || !proposal || !permitted()) return;
     work("Saving the protected aggregate results…", async active => {
       const saved = await api(base + "/results", {package:proposal, attested:kind.value === "real" && attest.checked});
+      void globalThis.evoStageTrigger?.(p.id, "analyse", "analysis_saved", saved.id);
       if (!active()) return;
       proposal = null;
       state.runs = [saved, ...state.runs.filter(run => run.id !== saved.id)];

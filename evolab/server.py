@@ -32,6 +32,7 @@ _STUDY_PURPOSES = ("Select prediction experiment", "Suggest prediction feature",
                    "hypothesis generation", "experiment code generation")
 _AI_ACTIONS = {
     "/api/research-projects/{id}/ask/draft": ("Structure research question",),
+    "/api/research-projects/{id}/agents/start": ("Run research agent",),
     "/api/research-projects/{id}/ask/rerun": _KNOW_PURPOSES,
     "/api/research-projects/{id}/know/start": _KNOW_PURPOSES,
     "/api/research-projects/{id}/design/propose": ("Propose study designs",),
@@ -460,6 +461,34 @@ def serve(store, port, *, hosting_options=None):
                 raise ValueError("Open this research project's Know stage to run or resume its saved search.")
 
         def research_project(self, method, parts):
+            if len(parts) > 1 and parts[1] == "agents":
+                from .agents import evo
+
+                project = lifecycle.load(self.store, parts[0])
+                action = parts[2:]
+                account = self.request_context.account
+                status = HTTPStatus.OK
+                if method == "GET" and not action:
+                    result = evo.feed(self.store, project, owner=self.is_owner())
+                elif method == "POST":
+                    payload = self.read_payload(max_bytes=8192, strict=True)
+                    if action == ["start"]:
+                        result = evo.start(self.store, project, account, payload)
+                        status = HTTPStatus.ACCEPTED
+                    elif not payload and len(action) == 2 and action[1] == "stop":
+                        run = evo.runtime.stop_run(self.store, project["id"], action[0])
+                        result = {"id": run["id"], "status": run["status"]}
+                    elif not payload and len(action) == 2 and action[1] == "retry":
+                        result = evo.retry(self.store, project, account, action[0])
+                        status = HTTPStatus.ACCEPTED
+                    elif not payload and len(action) == 3 and action[0] == "proposals" and action[2] in ("apply", "dismiss"):
+                        result = evo.proposals.decide(self.store, project["id"], action[1], action[2])
+                    else:
+                        raise FileNotFoundError("Agent action")
+                else:
+                    raise FileNotFoundError("Agent action")
+                self.json_response(result, status)
+                return
             if len(parts) > 1 and parts[1] == "analyse":
                 self.lab_project(method, parts[0], parts[2:])
                 return
@@ -492,6 +521,10 @@ def serve(store, port, *, hosting_options=None):
                 result = lifecycle.present(project)
             elif action == ["ai-log"] and method == "GET":
                 result = ai_gateway.project_log(self.store.root, identifier)
+                if not self.is_owner():
+                    for entry in result:
+                        if entry.get("purpose") == "Run research agent":
+                            entry.pop("estimated_cost_usd", None)
             elif action[:1] == ["evo"] and len(action) <= 2 and method == "GET":
                 from . import project_agent
 
@@ -979,10 +1012,12 @@ def serve(store, port, *, hosting_options=None):
                             project_id = lifecycle.load(self.store, parent)["id"]
                             legacy_parent = True
                     purposes = _AI_ACTIONS.get(route, ()) if method == "POST" else ()
+                    if method == "POST" and re.fullmatch(r"/api/research-projects/\{id\}/agents/[0-9a-f]{16}/retry", route):
+                        purposes = ("Run research agent",)
                     with ai_gateway.scope(self.store.root, project_id=project_id,
                                           user=request_context.account, hosting_root=host.base_store.root,
                                           user_action=bool(purposes), purposes=purposes, project_kind=project_kind,
-                                          workspace_canaries=legacy_parent,
+                                          workspace_canaries=legacy_parent or "Run research agent" in purposes,
                                           literature_search=(method, route) in _LITERATURE_SEARCH_ACTIONS):
                         self.dispatch(method)
             except hosting.RequestError as error:

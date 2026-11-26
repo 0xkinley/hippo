@@ -224,7 +224,7 @@ class DashboardProtectionTests(unittest.TestCase):
                     self.assertNotRegex(source, re.compile(pattern, re.I))
 
     def test_no_server_logging_call_receives_request_bodies(self):
-        for path in Path(server.__file__).parent.glob("*.py"):
+        for path in Path(server.__file__).parent.rglob("*.py"):
             tree = ast.parse(path.read_text())
             for call in (node for node in ast.walk(tree) if isinstance(node, ast.Call)):
                 func = call.func

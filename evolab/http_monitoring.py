@@ -23,6 +23,7 @@ _TEMPLATES += ["/api/research/" + action for action in (
     "review-plans/{id} review-plans/{id}/pubmed review-plans/{id}/manual-screen/{pmid} "
     "review-plans/{id}/screen review-plans/{id}/trials review-plans/{id}/trial-results/{id}").split()]
 _TEMPLATES += [_PROJECT] + [_PROJECT + "/" + action for action in (
+    "agents agents/start agents/{id}/stop agents/{id}/retry agents/proposals/{id}/apply agents/proposals/{id}/dismiss "
     "ai-log evo evo/approve evo/{stage} run-kit run-kit/start run-kit/stop run-kit/retry run-kit/approve "
     "run-kit/download/{id}/{file} stage/{stage} ask/draft ask/query ask/confirm ask/rerun pieces screening/{pmid} "
     "know know/start know/stop know/trial-results/{id} resources design design/job design/propose design/save design/lock "

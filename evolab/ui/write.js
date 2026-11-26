@@ -397,18 +397,23 @@ async function openWriteStage(project, live, requestedRun) {
       const fields = view.querySelectorAll("[data-private-estimate]");
       const ack = view.querySelector("[data-write-export-ack]");
       if (ack && !ack.checked) { error.textContent = "Review the originality notes before downloading."; ack.focus(); return; }
+      await globalThis.evoStageTrigger?.(project.id, "write", "before_export");
       try { await writePrivateMarkdown(base, state.draft, fields, ack?.checked); }
       catch (problem) { if (viewing()) error.textContent = problem.message; }
     } else if (control.matches("[data-write-export]")) {
+      event.preventDefault();
       const ack = view.querySelector("[data-write-export-ack]");
       if (ack && !ack.checked) {
-        event.preventDefault();
         error.textContent = "Review the originality notes before downloading.";
         ack.focus();
-      } else if (ack?.checked) {
+      } else {
         const href = new URL(control.href);
-        href.searchParams.set("acknowledge_originality", "1");
-        control.href = href;
+        if (ack?.checked) href.searchParams.set("acknowledge_originality", "1");
+        await globalThis.evoStageTrigger?.(project.id, "write", "before_export");
+        const download = document.createElement("a");
+        download.href = href.href;
+        download.download = control.download;
+        download.click();
       }
     } else if (control.dataset.writeSection) {
       selected = control.dataset.writeSection;
@@ -430,7 +435,7 @@ async function openWriteStage(project, live, requestedRun) {
     }
   });
 
-  host.addEventListener("submit", event => {
+  host.addEventListener("submit", async event => {
     const form = event.target;
     if (!form.matches("[data-write-form], [data-write-generate], [data-write-publication]")) return;
     event.preventDefault();
@@ -455,6 +460,7 @@ async function openWriteStage(project, live, requestedRun) {
       }
       if (ack?.checked) payload.acknowledge_originality = true;
       if (verb === "zenodo") payload.confirm_release = true;
+      await globalThis.evoStageTrigger?.(project.id, "write", "before_export");
       action(verb, payload, {success: verb === "zenodo" ? "Private Zenodo draft created." : "Citation package prepared."});
     } else {
       const payload = {revision: state.draft.revision, section: selected};

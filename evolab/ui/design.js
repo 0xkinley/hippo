@@ -531,6 +531,7 @@ async function openDesignStage(p, live, requestedPlan) {
     try {
       const d = readStudyDesign(form,editing);
       const power = readDesignPower(form,d);
+      if (action === "lock") await globalThis.evoStageTrigger?.(p.id, "design", "before_lock");
       state = await api(base + "/" + action,{revision:state.revision,design:d,
         power_inputs:power,clear_power:power === null,reason:form.elements.namedItem("reason")?.value || ""});
       if (!live()) return;
