@@ -343,7 +343,9 @@ def _review(item, decision, receipts, *, page_receipt=None):
         raise ValueError("This label requires source evidence.")
     quote = " ".join(e["quote"] for e in evidence)
     if label == "supported" and not all(_supports(item["text"],e["quote"]) for e in evidence):
-        raise ValueError("The quote lacks the exact quantities, polarity, context or claim wording.")
+        raise ValueError("The quote does not verify the complete claim. Use contradicted for an explicit conflicting "
+                         "result, citation_mismatch for a different subject in a cited paper, or unsupported if "
+                         "the available sources do not establish it. Cite a different passage only if it verifies the claim.")
     if label == "partially_supported":
         claim = item["text"]
         if (_quantities(claim) or CAUSAL.search(claim) or NULL.search(claim) or SUBGROUP.search(claim)) and not any(
@@ -355,7 +357,9 @@ def _review(item, decision, receipts, *, page_receipt=None):
                           r"lack|unavailable|only|insufficient|does not",reason,re.I) or
                 not _words(reason) & _words(item["text"]) or not any(
                     _candidate_score(item["text"],e["quote"]) >= .42 for e in evidence)):
-            raise ValueError("Identify the supported part and the specific assertion still missing evidence.")
+            raise ValueError("Identify the supported part and the specific assertion still missing evidence. "
+                             "If the passage addresses a different subject, use citation_mismatch for a cited "
+                             "paper or unsupported for a saved project source.")
     if label == "contradicted" and _plain(item["text"]) == _plain(quote):
         raise ValueError("The quoted passage repeats the claim without contradicting it.")
     validation.check_numbers(reason, [{"value":item["text"]},{"value":quote}])
@@ -439,25 +443,47 @@ def assess(ctx,args):
         raise ValueError("Read the manuscript claim page first.")
     pending = {c["anchor"]:c for c in rec["value"]["claims"] if c["label"] == "review"}
     supplied = {d["anchor"]:d for d in args["assessments"]}
-    problems = []
     if supplied.keys() - pending.keys() or len(supplied) != len(args["assessments"]):
-        problems.append("Supply each assessed claim exactly once, using an anchor from this page.")
-    decisions = []
+        raise validation.ReportProblems(["Supply each assessed claim exactly once, using an anchor from this page."])
+    # A page repair may submit only the outstanding anchors. Reuse decisions only
+    # from checked receipts bound to this exact manuscript page within the run.
+    decisions = {d["anchor"]:d for receipt in ctx.evidence.values() if receipt["tool"] == ASSESS
+                 and receipt.get("arguments",{}).get("page_receipt") == args["page_receipt"]
+                 for d in receipt["value"]["decisions"]}
+    previously_checked = len(decisions)
+    remaining = {}
     for anchor,item in pending.items():
+        if anchor in decisions:
+            continue
         decision = supplied.get(anchor)
         matches = _verbatim_evidence(item, ctx.evidence, reworded=decision is not None)
         if matches:
             decision = {"label":"supported", "reason":"The cited passage reports the same statement.", "evidence":matches}
         if decision is None:
-            problems.append(f"claim {anchor}: assess this unresolved claim.")
+            remaining[anchor] = "Assess this unresolved claim."
             continue
         try:
-            decisions.append(_review(item, decision, ctx.evidence, page_receipt=args["page_receipt"]))
+            decisions[anchor] = _review(item, decision, ctx.evidence, page_receipt=args["page_receipt"])
+        except validation.ReportProblems:
+            remaining[anchor] = "Use only numbers and references from this claim and its selected evidence in the reason."
         except ValueError as error:
-            problems.append(f"claim {item['anchor']}: {error}")
-    if problems:
-        raise validation.ReportProblems(problems)
-    return rec["data_class"], {"page":rec["value"]["page"], "decisions":decisions}
+            remaining[anchor] = str(error)
+    if remaining and len(decisions) == previously_checked:
+        raise validation.ReportProblems([f"claim {anchor}: {problem}" for anchor,problem in remaining.items()])
+    return rec["data_class"], {"page":rec["value"]["page"], "decisions":[decisions[a] for a in pending if a in decisions],
+                               "remaining":remaining}
+
+
+def _assessed_pages(receipts):
+    # Parallel calls on the same page can finish out of order. Prefer the
+    # assessment with the greatest coverage when selecting a receipt to report.
+    best = {}
+    for receipt in receipts.values():
+        if receipt["tool"] == ASSESS:
+            page = receipt["value"]["page"]
+            if page not in best or len(receipt["value"]["decisions"]) >= len(best[page]["value"]["decisions"]):
+                best[page] = receipt
+    return best
 
 
 def prepare_synthesis(receipts):
@@ -473,21 +499,34 @@ def prepare_synthesis(receipts):
         return [{"name":PAPER,"arguments":{"pmid":pmid,"part":"abstract",
                                            "step_note":"Open the paper cited in the saved manuscript."}}
                 for pmid in sorted(cited-opened)]
-    assessed = {r["value"]["page"] for r in receipts.values() if r["tool"] == ASSESS}
+    assessed = _assessed_pages(receipts)
     automatic, problems = [], []
     for number,(ref,page) in sorted(pages.items()):
+        assessment = assessed.get(number)
+        if assessment:
+            remaining = assessment["value"].get("remaining", {})
+            if not remaining:
+                continue
+            ref = assessment["arguments"]["page_receipt"]
+            page = receipts[ref]["value"]
+        else:
+            remaining = {}
         pending = [c for c in page["claims"] if c["label"] == "review"]
-        if number in assessed or not pending:
+        if not pending:
             continue
-        unresolved = [c for c in pending if not _verbatim_evidence(c,receipts)]
+        unresolved = [c for c in pending if (not assessment or c["anchor"] in remaining) and not _verbatim_evidence(c,receipts)]
         if unresolved:
             problems.append(f"Call {ASSESS} once with page_receipt {ref}. Decide each of these anchors using the "
                             "specified source choices. An @N expands to the full quote. Check its meaning before labelling.")
             for item in unresolved:
                 choices = []
                 if item.get("candidates"):
-                    choices.append(f"{ref} @1" + (f" through @{len(item['candidates'])}" if len(item["candidates"])>1 else "")
-                                   + " from this anchor's saved analysis or design")
+                    candidates = item["candidates"]
+                    option = f"{ref} @1" + (f" through @{len(candidates)}" if len(candidates)>1 else "")
+                    option += " from this anchor's saved analysis or design"
+                    if not any(_supports(item["text"], c["quote"]) for c in candidates):
+                        option += ". None verifies the full claim. Cite a conflicting result as contradicted or explain what lacks support"
+                    choices.append(option)
                 for rid,read in receipts.items():
                     if read["tool"] != PAPER or read["value"]["pmid"] not in item["pmids"]:
                         continue
@@ -498,9 +537,13 @@ def prepare_synthesis(receipts):
                                      if len(p["text"]) <= 1800),reverse=True)
                     if ranked:
                         matches = ", ".join("@"+str(n) for _,n in ranked[:2])
-                        choices.append(f"cited paper {rid}, inspect {matches}")
+                        option = f"cited paper {rid}, inspect {matches}"
+                        if not any(_supports(item["text"], passages[n-1]["text"]) for _,n in ranked[:2]):
+                            option += ". Neither a shared topic nor a shared word verifies the claim. Check for a different subject, a contrary result, or missing evidence"
+                        choices.append(option)
                 source = "; ".join(choices) if choices else "no independent source available; use unsupported with an empty evidence list"
-                problems.append(f"{item['anchor']}: {source}.")
+                repair = remaining.get(item["anchor"], "")
+                problems.append(f"{item['anchor']}: {source}. {repair}".rstrip())
         else:
             automatic.append({"name":ASSESS,"arguments":{"page_receipt":ref,"assessments":[],
                               "step_note":"Record statements verified verbatim in the cited papers."}})
@@ -520,24 +563,26 @@ def _completed(report, receipts):
     answers = {r["value"]["page"]:r for r in used if r["tool"] == ASSESS}
     if set(answers) - set(pages) or len(answers) != sum(r["tool"] == ASSESS for r in used):
         raise ValueError("Select one assessment per reviewed claim page.")
-    return _rulings(pages,answers,receipts)
+    return _rulings(pages,answers.values(),receipts)
 
 
 def _rulings(pages, answers, receipts, *, partial=False):
     output = []
+    rulings = {(answer["value"]["page"], decision["anchor"]):(answer,decision)
+               for answer in answers for decision in answer["value"]["decisions"]}
     for num, page in sorted(pages.items()):
-        rulings = {d["anchor"]:d for d in answers[num]["value"]["decisions"]} if num in answers else {}
         for row in page["value"]["claims"]:
             refs = [page["id"]]
             evidence = []
             if row["label"] == "review":
-                if row["anchor"] not in rulings:
+                key = (num,row["anchor"])
+                if key not in rulings:
                     if partial:
                         continue
                     raise ValueError("All non-verbatim claims require an assessment.")
-                decision = rulings[row["anchor"]]
+                answer, decision = rulings[key]
                 label,reason = decision["label"],decision["reason"]
-                refs.append(answers[num]["id"])
+                refs.append(answer["id"])
                 for proof in decision["evidence"]:
                     ref = receipts[proof["receipt"]]
                     if ref["tool"] == PAPER:
@@ -566,7 +611,7 @@ def decisions(run, draft, section_ids=None, *, include_known=False):
         # A stopped or capped check may already have validated a blocking finding.
         # Only a complete run can certify coverage; individual receipts can still block.
         pages = {r["value"]["page"]:r for r in receipts.values() if r["tool"] == PAGE}
-        answers = {r["value"]["page"]:r for r in receipts.values() if r["tool"] == ASSESS}
+        answers = (r for r in receipts.values() if r["tool"] == ASSESS)
         rulings = (d for d in _rulings(pages,answers,receipts,partial=True) if d["label"] in BLOCKING)
     else:
         return []
@@ -594,19 +639,21 @@ def tool_definitions():
                   {"pmid":PMID, "part":choice("abstract","full_text"),"section":text(160)},
                   obj({"pmid":PMID,"part":choice("abstract","full_text"),"passages":array(obj({"location":text(400),"text":text(16000)}),20)}),
                   open_paper,PUBLIC,1,optional=("section",)),
-            _tool(ASSESS,"Assess unresolved claims on one page. Omit complete verbatim matches. For a saved source set evidence.receipt to page_receipt and evidence.quote to @1 for this anchor's first candidate, @2 for its second, etc. For cited papers use that paper's receipt and passage @N. Verbatim quotes are also accepted.",
+            _tool(ASSESS,"Assess unresolved claims on one page. Omit complete verbatim matches. On repair send only remaining anchors. For a saved source set evidence.receipt to page_receipt and evidence.quote to @1 for this anchor's first candidate, @2 for its second, etc. For cited papers use that paper's receipt and passage @N. Verbatim quotes are also accepted.",
                   {"page_receipt":text(24,1),"assessments":array(decision,PAGE_SIZE)},
-                  obj({"page":PAGE_NUMBER,"decisions":array(FREE_OBJECT,PAGE_SIZE)}),assess,AGGREGATES,.1))
+                  obj({"page":PAGE_NUMBER,"decisions":array(FREE_OBJECT,PAGE_SIZE),"remaining":FREE_OBJECT}),assess,AGGREGATES,.1))
 
 
 def synthesis_evidence(receipts):
     """Give the final writer a compact index of the already checked claim decisions."""
     pages = {r["value"]["page"]: r for r in receipts.values() if r["tool"] == PAGE}
-    answered = {r["value"]["page"]: r for r in receipts.values() if r["tool"] == ASSESS}
+    answered = _assessed_pages(receipts)
     required, outcomes = [], set()
     for number, page in sorted(pages.items()):
-        required.append(page["id"])
         assessment = answered.get(number)
+        if assessment and (ref := assessment.get("arguments", {}).get("page_receipt")):
+            page = receipts[ref]
+        required.append(page["id"])
         labels = {}
         if assessment:
             required.append(assessment["id"])
@@ -614,6 +661,15 @@ def synthesis_evidence(receipts):
         for item in page["value"]["claims"]:
             outcomes.add(labels.get(item["anchor"], item["label"]))
     return {"required_report_receipts": required, "assessment_outcomes": sorted(outcomes)}
+
+
+def synthesis_schema(schema, receipts):
+    required = synthesis_evidence(receipts)["required_report_receipts"]
+    if required:
+        refs = schema["properties"]["receipts"]
+        refs["items"] = choice(*required)
+        refs["description"] = "Include each required manuscript page and complete assessment exactly once."
+    return schema
 
 
 def _validate(report,receipts):
@@ -633,8 +689,11 @@ def _validate(report,receipts):
     for page in range(1,page_count+1):
         if page not in pages:
             problems.append(f"page {page}: read and cite its manuscript claim page.")
-        elif any(row["label"] == "review" for row in pages[page]["value"]["claims"]) and page not in assessments:
-            problems.append(f"page {page}: assess its pending claims and cite the assessment.")
+        else:
+            expected = {row["anchor"] for row in pages[page]["value"]["claims"] if row["label"] == "review"}
+            answered = {row["anchor"] for row in assessments[page]["value"]["decisions"]} if page in assessments else set()
+            if expected != answered:
+                problems.append(f"page {page}: assess its pending claims and cite the complete assessment.")
     for page in assessments.keys() - pages.keys():
         problems.append(f"page {page}: cite the claim page for its assessment.")
     opened = {r["value"]["pmid"] for r in receipts.values() if r["tool"] == PAPER}
@@ -657,9 +716,10 @@ SPEC = runtime.AgentSpec(NAME,"1",
     "Apply supported only for complete support; partially_supported needs evidence and an explanation of what is missing. "
     "Use contradicted with the contradicting quote, citation_mismatch if the read source does not support attribution, otherwise unsupported. "
     "If source access fails, state what is missing. Never infer a protected estimate, causation or subgroup effect. "
-    "Call assess_manuscript_claims once per page requiring decisions. Omit simple complete verbatim claims from the assessments array. "
+    "Call assess_manuscript_claims for each page requiring decisions. For a repair submit only the remaining anchors on that page. "
+    "Omit simple complete verbatim claims from the assessments array. "
     "For paraphrases and qualified, compound or own-study claims supply explicit decisions. For the final report, "
     "copy required_report_receipts from the checked claim index. It includes both the manuscript page and its assessment.",
     (PAGE,PAPER,ASSESS), obj({"headline":choice(HEADLINE),"receipts":RECEIPTS}), model_tier="fast", synthesis_tier="strong",
-    prepare_synthesis=prepare_synthesis, synthesize_after=(ASSESS,), synthesis_evidence=synthesis_evidence,
-    validate_output=_validate)
+    prepare_synthesis=prepare_synthesis, synthesize_after=(PAGE,PAPER,ASSESS), synthesis_evidence=synthesis_evidence,
+    synthesis_schema=synthesis_schema, validate_output=_validate)

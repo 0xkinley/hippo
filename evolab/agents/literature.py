@@ -77,14 +77,15 @@ def _reference(ctx, value, *, resolved=False):
     return value
 
 
-def pubmed_search(ctx, args, *, with_totals=False):
+def pubmed_search(ctx, args, *, with_totals=False, best_match=False):
     query = args["query"]
     for choice in args["filters"]:
         query = f"({query}) AND {FILTERS[choice]}"
     ai_gateway.check_search_term(query)
 
     def read():
-        raw = pubmed_review._get("esearch.fcgi", term=query, retmode="json", retmax=20)
+        ranking = {"sort": "relevance"} if best_match else {}
+        raw = pubmed_review._get("esearch.fcgi", term=query, retmode="json", retmax=20, **ranking)
         result = json.loads(raw)["esearchresult"]
         ids = result["idlist"][:args["max"]]
         total = int(result["count"]) if "count" in result else None
@@ -96,7 +97,7 @@ def pubmed_search(ctx, args, *, with_totals=False):
         return {"total": total, "papers": [{"pmid": i, "title": records[i]["title"], "year": records[i]["date"][:4],
                             "journal": records[i]["journal"]} for i in ids if i in records]}
 
-    result = _cache(ctx, "pubmed", args, read)
+    result = _cache(ctx, "pubmed", (args, best_match), read)
     return result if with_totals else {"papers": result["papers"]}
 
 

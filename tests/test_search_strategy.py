@@ -32,6 +32,9 @@ class SearchStrategyTests(unittest.TestCase):
             self.assertTrue(ledger["saturated"])
             self.assertEqual(ledger["queries"][-1]["new_records"], 0)
             self.assertEqual(ledger["queries"][0]["pubmed_hits"], 1)
+            steps = row["run"]["steps"]
+            self.assertEqual(steps[-2]["tool"], "search_yield")
+            self.assertEqual(steps[-1]["model_tier"], "strong")
 
     def test_synthesis_cannot_declare_a_truncated_yield_adequate(self):
         receipts = {"r1": {"id": "r1", "tool": "search_variant", "value": {}},
@@ -40,6 +43,29 @@ class SearchStrategyTests(unittest.TestCase):
         fields = search_strategy.synthesis_schema(search_strategy.make_spec().output_schema, receipts)["properties"]
         self.assertEqual(fields["receipts"]["items"]["enum"], ["r2"])
         self.assertNotIn("adequate", fields["adequacy"]["enum"])
+        evidence = search_strategy.synthesis_evidence(receipts)
+        self.assertEqual(evidence["final_yield_receipt"], "r2")
+        self.assertEqual(evidence["unique_candidates"], 22)
+        self.assertEqual(fields["saturation_note"]["enum"], [evidence["saturation_note"]])
+        self.assertIn("Complete database retrieval was not established", evidence["saturation_note"])
+        wrong_note = {"adequacy": "limited", "receipts": ["r2"], "saturation_note": "Complete coverage."}
+        self.assertTrue(search_strategy.validate_final_problems(wrong_note, receipts))
+        search_strategy.validate_final({**wrong_note, "saturation_note": evidence["saturation_note"]}, receipts)
+        search_strategy.validate_final(wrong_note, receipts, bound_note=False)  # A legacy import uses its stored yield.
+
+    def test_strategy_uses_pubmed_best_match_without_reusing_a_differently_ranked_cache(self):
+        from evolab.agents import literature
+        from evolab.agents.contracts import ToolContext
+
+        ctx = ToolContext(self.store, self.project)
+        args = {"query": "cardiac", "filters": [], "max": 20}
+        with ai_gateway.scope(self.store.root, self.pid, "fixture", purposes={evo.PURPOSE}, literature_search=True):
+            with patch.object(pubmed_review, "_get", return_value='{"esearchresult":{"count":"0","idlist":[]}}') as get:
+                literature.pubmed_search(ctx, args)
+                with patch.object(literature, "europepmc_search", return_value={"total": 0, "papers": []}):
+                    search_strategy.search_variant(ctx, {"pubmed_query": "cardiac", "europe_pmc_query": "cardiac",
+                                                         "method": "confirmed concepts", "filters": []})
+        self.assertEqual([call.kwargs.get("sort") for call in get.call_args_list], [None, "relevance"])
 
     def test_human_import_includes_each_citation_once_and_respects_review_versions(self):
         replay = LiteratureReplay("cardio")

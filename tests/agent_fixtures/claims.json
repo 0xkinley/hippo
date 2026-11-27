@@ -14,46 +14,6 @@
   {
     "calls": [
       {
-        "id": "call_2",
-        "name": "inspect_manuscript_claims",
-        "arguments": {
-          "step_note": "Inspect the manuscript claims on this page.",
-          "page": 2
-        }
-      },
-      {
-        "id": "call_3",
-        "name": "inspect_manuscript_claims",
-        "arguments": {
-          "step_note": "Inspect the manuscript claims on this page.",
-          "page": 3
-        }
-      },
-      {
-        "id": "call_4",
-        "name": "open_claim_paper",
-        "arguments": {
-          "step_note": "Read the abstract of the cited study.",
-          "pmid": "73101",
-          "part": "abstract",
-          "section": ""
-        }
-      },
-      {
-        "id": "call_5",
-        "name": "open_claim_paper",
-        "arguments": {
-          "step_note": "Read the abstract of the cited study.",
-          "pmid": "73102",
-          "part": "abstract",
-          "section": ""
-        }
-      }
-    ]
-  },
-  {
-    "calls": [
-      {
         "id": "call_6",
         "name": "assess_manuscript_claims",
         "arguments": {

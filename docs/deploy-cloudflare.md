@@ -158,7 +158,7 @@ Verify from a signed-out client that only the health probe returns application d
    sudo journalctl -u evolab-backup.service --since today
    ```
 
-The timer runs nightly at 02:00 UTC and catches up after downtime. The backup takes an exclusive workspace lock while creating and encrypting the snapshot, then sends ciphertext to `s3://BUCKET/evolab-daily/evolab-YYYY-MM-DD.tar.gz.age`. The snapshot covers account folders, projects and the ledger under `EVOLAB_ROOT`. Protect the deployment configuration and tunnel credentials in the owner's separate secret store. Monitor the last successful job, the newest object and expiry of the oldest copies. For an offline fixture only, `EVOLAB_BACKUP_LOCAL_DIR` selects a local ciphertext destination in place of the bucket.
+The timer runs nightly at 02:00 UTC and catches up after downtime. The backup unit sets `HOME=/tmp` inside its private temporary directory. The snapshot excludes every `.aws/` directory, including those nested in account workspaces. The backup takes an exclusive workspace lock while creating and encrypting the snapshot, then sends ciphertext to `s3://BUCKET/evolab-daily/evolab-YYYY-MM-DD.tar.gz.age`. The snapshot covers account folders, projects and the ledger under `EVOLAB_ROOT`. Protect the deployment configuration and tunnel credentials in the owner's separate secret store. Monitor the last successful job, the newest object and expiry of the oldest copies. For an offline fixture only, `EVOLAB_BACKUP_LOCAL_DIR` selects a local ciphertext destination in place of the bucket.
 
 ## Monthly restore drill and disaster recovery
 

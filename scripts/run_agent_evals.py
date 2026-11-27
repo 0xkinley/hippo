@@ -3,11 +3,13 @@ import argparse
 from contextlib import nullcontext
 from dataclasses import replace
 from datetime import datetime, timezone
+from decimal import Decimal
 import json
 import math
 import os
 from pathlib import Path
 import secrets
+import subprocess
 import sys
 import tempfile
 from unittest.mock import patch
@@ -113,13 +115,17 @@ class LiveCases(list):
         print(self.suite, entry["case"], "pass" if entry["passed"] else "fail", flush=True)
 
 
-def run_live(suites, budget):
-    from scripts.eval_meter import LiveMeter
-    from scripts.eval_diagnostics import Capture
+def live_directory():
     stamp = datetime.now(timezone.utc)
     directory = ROOT / "evals/agents/live-runs" / stamp.date().isoformat() / (stamp.strftime("%H%M%SZ-") + secrets.token_hex(2))
     directory.mkdir(parents=True, mode=0o700, exist_ok=False)
     print("Saving live results in", directory.relative_to(ROOT), flush=True)
+    return directory
+
+
+def live_batch(suites, budget, directory):
+    from scripts.eval_meter import LiveMeter
+    from scripts.eval_diagnostics import Capture
     passed = []
     failed = []
     with Capture(directory) as capture, LiveMeter(budget, directory) as meter:
@@ -148,14 +154,54 @@ def run_live(suites, budget):
                     failed.append(case)
     summary = {**meter.summary(), "passed":passed, "failed":failed}
     (directory / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+    return summary
+
+
+def run_live(suites, budget):
+    directory = live_directory()
+    summary = live_batch(suites, budget, directory)
+    passed, failed = summary["passed"], summary["failed"]
     total = len(passed) + len(failed)
     message = (f"**{len(passed)}/{total} passed.** Provider usage USD {summary['provider_cost_usd']:.7f}. "
                f"Unconfirmed charges bounded by USD {summary['unknown_max_usd']:.7f}. Cap USD {budget:.2f}.")
     print(message)
     link = "../../" + (directory / "summary.json").relative_to(ROOT).as_posix()
     with (ROOT / "docs/reviews/milestone-7-evals.md").open("a") as report:
-        report.write(f"\n## Live run {stamp:%Y-%m-%d %H:%M UTC}\n\n{message} [Case results and usage]({link})\n")
+        report.write(f"\n## Live run {datetime.now(timezone.utc):%Y-%m-%d %H:%M UTC}\n\n{message} [Case results and usage]({link})\n")
     return int(bool(failed))
+
+
+def consistency_run(budget):
+    """Run the entire benchmark once, then three fresh paired stability checks."""
+    from scripts.eval_meter import NANO
+    ceiling = int(Decimal(str(budget)) * NANO)
+    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    # Prevent the recorded revision from referring to different agents, gold or scorers.
+    subprocess.run(["git", "diff", "--quiet", "HEAD", "--", "evolab", "scripts", "tests", "evals/agents"],
+                   cwd=ROOT, check=True)
+    directory = live_directory()
+    record = {"commit": revision, "cap_nano_usd": ceiling, "provider_cost_nano_usd": 0,
+              "unknown_max_nano_usd": 0, "batches": []}
+    repeats = {name: SUITES[name] for name in ("novelty", "extraction")}
+    batches = [("sweep", SUITES)] + [(f"consistency-{n}", repeats) for n in (1, 2, 3)]
+    for label, suites in batches:
+        remaining = ceiling - record["provider_cost_nano_usd"] - record["unknown_max_nano_usd"]
+        batch_dir = directory / label
+        batch_dir.mkdir(mode=0o700)
+        print(f"Starting {label} on {revision[:12]}", flush=True)
+        if remaining > 0:
+            # Each invocation keeps its original USD 2 maximum. Its meter drains
+            # every worker and accounts for uncertain charges before the next starts.
+            summary = live_batch(suites, min(remaining, 2 * NANO) / NANO, batch_dir)
+            record["provider_cost_nano_usd"] += summary["provider_cost_nano_usd"]
+            record["unknown_max_nano_usd"] += summary["unknown_max_nano_usd"]
+            result = {"path": label, "passed": len(summary["passed"]), "failed": len(summary["failed"])}
+        else:
+            result = {"path": label, "omission": "budget_exhausted"}
+        record["batches"].append(result)
+        (directory / "campaign.json").write_text(json.dumps(record, indent=2) + "\n")
+        print(result, flush=True)
+    return int(any(batch.get("failed") or batch.get("omission") for batch in record["batches"]))
 
 
 def main():
@@ -164,7 +210,15 @@ def main():
     parser.add_argument("--budget", type=float, default=2.0)
     parser.add_argument("--suite", choices=["all", *SUITES], action="append",
                         help="Evaluate a named suite. Repeat to run several under one shared cap. Defaults to all.")
+    parser.add_argument("--consistency", action="store_true",
+                        help="Run one clean live sweep and three additional novelty/extraction passes under one total cap.")
     args = parser.parse_args()
+    if args.consistency:
+        if not args.live or args.suite or not math.isfinite(args.budget) or not 0 < args.budget <= 3:
+            parser.error("--consistency requires --live, all suites, and a total budget above zero and at most USD 3.")
+        if os.environ.get("CI", "").lower() not in ("", "0", "false"):
+            parser.error("CI requires recorded fixtures.")
+        return consistency_run(args.budget)
     if not math.isfinite(args.budget) or not 0 < args.budget <= 2:
         parser.error("Choose a total budget above zero and at most USD 2.")
     selected = args.suite or ["all"]

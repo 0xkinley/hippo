@@ -1,5 +1,6 @@
 """Regression checks for manuscript evidence, quantitative scope and disclosure."""
 from contextlib import ExitStack
+from copy import deepcopy
 import json
 import os
 import tempfile
@@ -147,6 +148,35 @@ class ClaimCheckerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"this claim page"):
             claims._review(b,{**d,"evidence":[{"receipt":"r2","quote":"@1"}]},refs,page_receipt="r1")
 
+    def test_partial_page_repair_preserves_verified_rulings_and_requires_complete_final(self):
+        turns = json.loads(eval_claims.FIXTURE.read_text())
+        calls = [c for turn in turns for c in turn.get("calls", []) if c["name"] == claims.ASSESS]
+        last = calls[-1]
+        repair = deepcopy(last)
+        broken = {"discussion.25.1", "discussion.30.1"}
+        repair["arguments"]["assessments"] = [d for d in repair["arguments"]["assessments"] if d["anchor"] in broken]
+        for decision in last["arguments"]["assessments"]:
+            if decision["anchor"] in broken:
+                decision["label"] = "supported"
+        final = deepcopy(turns[-1])
+        final["output"]["receipts"][-1] = "r9"
+        replay = eval_claims.Replay()
+        replay.turns = iter([turns[0], {"calls": calls}, {"calls": [repair]}, final])
+        with patch.object(eval_claims, "Replay", return_value=replay):
+            result, = eval_claims.run_cases()
+        self.assertTrue(result["passed"], result["run"]["reason"])
+        self.assertEqual(result["metrics"], {"detected_of_ten":10, "false_flags_on_twenty":0, "claims_checked":30})
+        receipts = {r["id"]: r for r in result["run"]["receipts"]}
+        partial = receipts["r8"]["value"]
+        self.assertEqual(set(partial["remaining"]), broken)
+        self.assertEqual({d["anchor"] for d in partial["decisions"]}, {"discussion.26.1", "discussion.27.1"})
+        self.assertEqual(receipts["r9"]["value"]["remaining"], {})
+        self.assertTrue(all(d in receipts["r9"]["value"]["decisions"] for d in partial["decisions"]))
+        self.assertTrue(claims._validate(turns[-1]["output"], receipts))
+        with self.assertRaisesRegex(ValueError, "require an assessment"):
+            claims._completed(turns[-1]["output"], receipts)
+        self.assertEqual(len(replay.wire), 4)
+
     def test_paraphrases_preserve_actor_objects_timing_and_endpoint_identity(self):
         for c,q in (("Safety outcomes were recorded.","The investigators recorded safety outcomes."),
                     ("Eligible records were retained in the analysis.","The analysis retained eligible records."),
@@ -260,7 +290,6 @@ class ClaimCheckerTests(unittest.TestCase):
             binding = {**writing_target.binding(draft,"discussion"),"page":"write","trigger":"check_claims"}
             replay = eval_claims.Replay()
             replay.turns = iter([{"calls":[{"id":"a","name":claims.PAGE,"arguments":{"step_note":"Read the selected manuscript claims."}}]},
-                                 {"output":{"ready_for_synthesis":True}},
                                  {"output":{"headline":claims.HEADLINE,"receipts":["r1"]}}])
             with ai_gateway.scope(store.root,project["id"],"fixture",purposes={runtime.PURPOSE}):
                 task = runtime.initialise_run(claims.SPEC,eval_claims.GOAL,{},store=store,project=project["id"],user="fixture",launch=binding)

@@ -82,25 +82,6 @@
     },
     {
       "status": "completed",
-      "model": "gpt-4.1-mini",
-      "output": [
-        {
-          "type": "message",
-          "content": [
-            {
-              "type": "output_text",
-              "text": "{\"ready_for_synthesis\":true}"
-            }
-          ]
-        }
-      ],
-      "usage": {
-        "input_tokens": 730,
-        "output_tokens": 8
-      }
-    },
-    {
-      "status": "completed",
       "model": "gpt-4.1",
       "output": [
         {
@@ -108,7 +89,7 @@
           "content": [
             {
               "type": "output_text",
-              "text": "{\"headline\": \"Review the retrieved literature candidates.\", \"adequacy\": \"limited\", \"reason\": \"The small candidate set needs eligibility screening.\", \"saturation_note\": \"The broader search repeated previously retrieved citations.\", \"receipts\": [\"r5\"]}"
+              "text": "{\"headline\": \"Review the retrieved literature candidates.\", \"adequacy\": \"limited\", \"reason\": \"The small candidate set needs eligibility screening.\", \"saturation_note\": \"The last variant returned more previously retrieved candidates than new candidates.\", \"receipts\": [\"r5\"]}"
             }
           ]
         }

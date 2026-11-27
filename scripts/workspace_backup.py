@@ -85,6 +85,9 @@ def exclusive(path):
 
 
 def workspace_member(member):
+    # Returning None for a directory also prunes its children from tarfile's walk.
+    if member.isdir() and PurePosixPath(member.name).name == ".aws":
+        return None
     if member.name in ("workspace/.backup.lock", "workspace/.backup-publisher.lock") and member.isfile():
         return None
     if not (member.isdir() or member.isfile()):

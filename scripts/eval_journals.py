@@ -103,6 +103,15 @@ def seed(store, case, replay):
     return project, draft
 
 
+def _matches_case(case, output, *, live):
+    matches = output.get("journals", [])
+    if not case["anchor"]:
+        return output.get("status") == "limited" and not matches
+    venues = {m["journal"].strip().casefold() for m in matches}
+    return (output.get("status") == "matched" and 3 <= len(matches) <= 5 and len(venues) == len(matches)
+            and (live or {m["pmid"] for m in matches} == set(case["expected_pmids"])))
+
+
 def run_cases(*, live=False, budget=2.0, case_results=None):
     if not math.isfinite(budget) or not 0 < budget <= 2 or live and os.getenv("CI", "").lower() not in ("", "0", "false"):
         raise ValueError("Use replay in CI and a shared budget within USD 2.")
@@ -127,11 +136,7 @@ def run_cases(*, live=False, budget=2.0, case_results=None):
             output = run["output"] or {}
             matches = output.get("journals", [])
             captured = json.dumps([replay.requests, replay.lookups, run]) if replay else json.dumps(run)
-            ids = {m["pmid"] for m in matches}
-            status = "matched" if case["anchor"] else "limited"
-            passed = (run["status"] == "done" and output.get("status") == status and PRIVATE not in captured and
-                      (live or ids == set(case["expected_pmids"])) and
-                      len({m["journal"] for m in matches}) == len(matches))
+            passed = run["status"] == "done" and PRIVATE not in captured and _matches_case(case, output, live=live)
             results.append({"case": case["case"], "passed": passed, "run": run,
                             "metrics": {"verified_journals": len(matches), "public_searches": sum(
                                 r["tool"] == journals.SEARCH for r in run["receipts"])}})

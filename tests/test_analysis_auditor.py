@@ -28,6 +28,32 @@ class AnalysisAuditorTests(unittest.TestCase):
                 self.assertNotIn("plot_points", json.dumps(record["run"]["receipts"]))
                 self.assertNotIn(eval_audit.CANARY, json.dumps(record["run"]))
 
+    def test_report_schema_excludes_clear_diagnostics_and_damaged_sensitivity_text(self):
+        saved = eval_audit.ROOT / "evals/agents/live-runs/2026-11-27/123106Z-21e1"
+        for case in ("balanced-control", "planted-outlier"):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as tmp:
+                store = Store(tmp)
+                project = eval_audit._lab(store, case)
+                check, alternative = audit.tool_definitions()
+                evidence = {}
+                ctx = ToolContext(store, project, evidence=evidence)
+                for key, tool, args in (("r1", check, {}), ("r2", alternative, {"method": calc.HC3}),
+                                        ("r3", alternative, {"method": calc.CLASSICAL})):
+                    evidence[key] = {"id": key, "tool": tool.name, "value": tool.handler(ctx, args).value}
+                spec = audit.make_spec()
+                schema = spec.synthesis_schema(deepcopy(spec.output_schema), evidence)
+                failed = json.loads((saved / f"audit-audit-{case}.json").read_text())["run"]["final_draft"]
+                self.assertTrue(validation.schema_problems(failed, schema))
+                verdict, statements = audit._report(list(evidence.values()))
+                findings = [{"text": text, "agent": spec.name, "receipts": [key]} for text, key in statements]
+                repaired = {**failed, "findings": findings}
+                self.assertEqual(schema["properties"]["verdict"]["enum"], [verdict])
+                self.assertEqual(validation.schema_problems(repaired, schema), [])
+                audit.validate_final(repaired, evidence)
+                repaired["findings"][-1]["receipts"] = ["r1"]
+                with self.assertRaises(ValueError):
+                    audit.validate_final(repaired, evidence)
+
     def test_same_estimand_for_two_arm_factorial_block_and_repeated_pairs(self):
         for layout, options in (("two_group", {}), ("one_way", {}), ("factorial_2x2", {"factorial_contrast":"main_a"}),
                                 ("two_group", {"block_adjustment": True}), ("repeated", {"visits":["Day 0", "Day 14"]})):

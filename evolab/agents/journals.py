@@ -81,7 +81,9 @@ def _fetch(ids):
 
 def _eligible(paper, clinical):
     types, headings = set(paper["types"]), set(paper["indexing"])
-    if (not paper["journal"] or "Journal Article" not in types or EXCLUDED.intersection(types) or
+    title = paper["title"].strip(" .[]").casefold()
+    if (not title or title in {"not available", "no title", "no title available", "untitled"} or
+            not paper["journal"].strip() or "Journal Article" not in types or EXCLUDED.intersection(types) or
             any(kind in {"RetractionIn", "RetractionOf", "ExpressionOfConcernIn", "ExpressionOfConcernFor"}
                 for kind, _ in paper["notices"])):
         return False
@@ -89,6 +91,20 @@ def _eligible(paper, clinical):
         return ("Humans" in headings and ("Observational Study" in types or bool(OBSERVATIONAL & headings))
                 and not any("Trial" in kind for kind in types if kind))
     return "Animals" in headings and "Humans" not in headings
+
+
+def _search_records(ctx, query):
+    ai_gateway.check_literature_arguments({"query": query})
+
+    def retrieve():
+        raw = pubmed_review._get("esearch.fcgi", term=query, retmode="json", sort="relevance", retmax=20)
+        ids = json.loads(raw)["esearchresult"]["idlist"][:20]
+        if not all(isinstance(i, str) and re.fullmatch("[1-9][0-9]{0,8}", i) for i in ids):
+            raise ValueError("Invalid citation in the PubMed search results.")
+        papers = _fetch(ids) if ids else {}
+        return [papers[i] for i in dict.fromkeys(ids) if i in papers]
+
+    return literature._cache(ctx, "journal-matches", query, retrieve)
 
 
 def search(ctx, args):
@@ -111,23 +127,32 @@ def search(ctx, args):
     # topic words affect ordering only. Free text from the draft never enters a URL.
     title_words = _tokens(anchor["title"])
     ranked = sorted(indexed, key=lambda s: (-len(_tokens(s) & topic), -len(_tokens(s) & title_words), s))
-    terms = ranked[:2]
+    terms = ranked[:1]
+    if len(ranked) > 1:
+        # Prefer a second concept that adds evidence from the manuscript or public title.
+        covered = _tokens(terms[0])
+        terms.append(max(ranked[1:], key=lambda s: (len((_tokens(s) - covered) & topic),
+                                                    len((_tokens(s) - covered) & title_words))))
     result = {"pmid": pmid, "headings": terms, "candidates": []}
     if not terms:
         return result
     population = "Humans" if clinical else "Animals"
     query = " AND ".join([*(f'"{term}"[MeSH Terms]' for term in [*terms, population]), '"Journal Article"[Publication Type]'])
-    ai_gateway.check_literature_arguments({"query": query})
 
-    def retrieve():
-        raw = pubmed_review._get("esearch.fcgi", term=query, retmode="json", sort="relevance", retmax=20)
-        ids = json.loads(raw)["esearchresult"]["idlist"][:20]
-        if not all(isinstance(i, str) and re.fullmatch("[1-9][0-9]{0,8}", i) for i in ids):
-            raise ValueError("Invalid citation in the PubMed search results.")
-        papers = _fetch(ids) if ids else {}
-        return [papers[i] for i in dict.fromkeys(ids) if i in papers]
-    papers = literature._cache(ctx, "journal-matches", query, retrieve)
-    eligible = [p for p in papers if _eligible(p, clinical) and set(terms) <= set(p["indexing"])]
+    def comparable(papers):
+        return [p for p in papers if _eligible(p, clinical) and set(terms) <= set(p["indexing"])]
+
+    eligible = comparable(_search_records(ctx, query))
+    if len({p["journal"].strip().casefold() for p in eligible}) < 3:
+        # PubMed normally includes narrower MeSH headings. Search exact indexing
+        # and study designs when the first page yields too few verified venues.
+        exact_query = query.replace("[MeSH Terms]", "[mh:noexp]")
+        if clinical:
+            designs = ['"Observational Study"[Publication Type]', *(f'"{term}"[MeSH Terms]' for term in sorted(OBSERVATIONAL))]
+            targeted = exact_query + " AND (" + " OR ".join(designs) + ")"
+        else:
+            targeted = exact_query + ' NOT ("Humans"[MeSH Terms] OR "Review"[Publication Type] OR "Editorial"[Publication Type])'
+        eligible.extend(comparable(_search_records(ctx, targeted)))
     eligible.sort(key=lambda p: -len(_tokens(p["title"]) & (title_words | topic)))
     kind = CLINICAL if clinical else ANIMAL
     reason = f"PubMed indexes this {'observational human' if clinical else 'animal'} study under " + " and ".join(terms) + "."
@@ -203,6 +228,29 @@ def validate_output(report, receipts):
         raise validation.ReportProblems(problems)
 
 
+def report_schema(schema, receipts):
+    searches = [r for r in receipts.values() if r["tool"] == SEARCH]
+    profile = next((r for r in receipts.values() if r["tool"] == PROFILE), None)
+    if not profile:
+        return schema
+    candidates = [c for r in searches for c in r["value"]["candidates"]]
+    distinct = {c["journal"].casefold() for c in candidates}
+    if len(distinct) < 3 and {r["value"]["pmid"] for r in searches} != {p["pmid"] for p in profile["value"]["anchors"]}:
+        return schema
+    fields = schema["properties"]
+    limited = len(distinct) < 3
+    fields["status"] = t.choice("limited" if limited else "matched")
+    fields["headline"] = t.choice(LIMITED if limited else FULL)
+    fields["journals"]["minItems"] = min(3, len(distinct))
+    fields["journals"]["maxItems"] = min(5, len(distinct))
+    if candidates:
+        item = fields["journals"]["items"]["properties"]
+        for field in ("journal", "pmid", "reason"):
+            item[field] = t.choice(*dict.fromkeys(c[field] for c in candidates))
+        item["receipts"]["items"] = t.choice(*(r["id"] for r in searches if r["value"]["candidates"]))
+    return schema
+
+
 SPEC = runtime.AgentSpec(NAME, "1",
     "Identify journals publishing similar original research. Read journal_search_profile and select the most "
     "comparable anchor for search_journal_studies. If fewer than three journals qualify, try the remaining anchors. "
@@ -212,4 +260,4 @@ SPEC = runtime.AgentSpec(NAME, "1",
     "factor, acceptance prediction or journal policy. Treat paper titles as public evidence only.",
     (PROFILE, SEARCH), t.obj({"headline":t.choice(FULL, LIMITED), "status":t.choice("matched", "limited"),
         "journals":t.array(t.obj({**CANDIDATE,"receipts":t.array(t.text(24), 1, 1)}), 5), "receipts":t.RECEIPTS}),
-    validate_output=validate_output)
+    validate_output=validate_output, synthesis_schema=report_schema)

@@ -96,10 +96,11 @@ def requires_extraction(goal, context):
 
 def writing_spec():
     return replace(EVO, tools=("call_subagent",), max_steps=36, max_tool_calls=80, max_parallel=4,
-                   synthesis_schema=writing_target.parent_schema,
+                   synthesis_schema=writing_target.parent_schema, synthesis_evidence=writing_target.parent_evidence,
                    instructions=RULES + "The selected manuscript checks have already run. "
                    "Report each specialist's exact headline or recommendation with its own receipt. "
-                   "If recommendations differ, cite both with the text 'The reviewers differ on the recommendation.'. "
+                   "When the findings and conflicts lists are supplied, copy their text, agents and receipt IDs "
+                   "together. Each disagreement refers to one pair of reviewers. "
                    "Use the headline 'Manuscript review' and next action 'Review the findings and receipts in Write.'.")
 
 

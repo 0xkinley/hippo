@@ -1,4 +1,5 @@
 """Exercise the production age snapshot and fresh-directory restore with a local destination."""
+from configparser import ConfigParser
 from datetime import datetime, timedelta, timezone
 import fcntl
 import hashlib
@@ -19,6 +20,15 @@ SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 def checksums(root):
     return {str(file.relative_to(root)): hashlib.sha256(file.read_bytes()).hexdigest()
             for file in root.rglob("*") if file.is_file() and file.relative_to(root).as_posix() not in (".backup.lock", ".backup-publisher.lock")}
+
+
+class BackupServiceTests(unittest.TestCase):
+    def test_backup_uses_a_private_temporary_home(self):
+        unit = ConfigParser()
+        unit.read(SCRIPTS.parent / "deploy" / "systemd" / "evolab-backup.service")
+        self.assertEqual(unit["Unit"]["Description"], "Encrypt and upload a hippo workspace snapshot")
+        self.assertEqual(unit["Service"]["Environment"], "HOME=/tmp")
+        self.assertTrue(unit["Service"].getboolean("PrivateTmp"))
 
 
 class WorkspaceBackupTests(unittest.TestCase):
@@ -61,7 +71,12 @@ class WorkspaceBackupTests(unittest.TestCase):
         (pending / "partial.age").write_bytes(b"interrupted ciphertext")
         unrelated = self.backups / "unrelated.age"
         unrelated.write_bytes(b"keep")
+        (self.live / ".aws-notes").write_text("workspace notes")
         expected = checksums(self.live)
+        for base in (self.live, self.live / "users"):
+            private = base / ".aws" / "cli" / "cache"
+            private.mkdir(parents=True)
+            (private / "session.json").write_text("synthetic credential fixture")
         self.invoke("backup.sh")
         daily = list(self.backups.glob("evolab-*.tar.gz.age"))
         self.assertEqual({p.name for p in daily}, {f"evolab-{today - timedelta(days=i)}.tar.gz.age" for i in range(14)})
@@ -74,6 +89,7 @@ class WorkspaceBackupTests(unittest.TestCase):
         self.assertNotIn(b"rows.csv", ciphertext)
         target = self.temp / "restored"
         self.invoke("restore.sh", latest, target)
+        self.assertEqual(list(target.rglob(".aws")), [])
         self.assertTrue((target / "empty folder").is_dir())
         self.assertEqual(expected, checksums(target))
         self.assertEqual(target.stat().st_mode & 0o777, 0o700)

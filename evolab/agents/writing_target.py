@@ -1,4 +1,5 @@
 """Pin writing reviews to the researcher's saved manuscript and screen excerpts locally."""
+from itertools import combinations
 import re
 
 from .. import ai_gateway, clinical_manuscript, data_policy, experiment_design, lifecycle, manuscript
@@ -114,23 +115,49 @@ def safe_text(ctx, draft, text):
     return not quantitative or text in draft["_clinical_passages"]
 
 
+def _writing_children(receipts):
+    return {key: r["value"] for key, r in receipts.items() if r["tool"] == "call_subagent"
+            and r["value"]["status"] == "done" and r["value"]["name"] in SPECIALISTS}
+
+
+def parent_evidence(receipts):
+    """Expose the exact attributed statements and pairs of differing recommendations to the final writer."""
+    children = _writing_children(receipts)
+    findings = [{"text": c["output"]["headline"], "agent": c["name"], "receipts": [ref]}
+                for ref, c in children.items()]
+    reviewers = [(ref, c) for ref, c in children.items() if c["name"] in LENSES]
+    conflicts = [{"text": "The reviewers differ on the recommendation.",
+                  "receipts": [first_ref, second_ref], "agents": [first["name"], second["name"]]}
+                 for (first_ref, first), (second_ref, second) in combinations(reviewers, 2)
+                 if first["output"]["recommendation"] != second["output"]["recommendation"]]
+    return {"findings": findings, "conflicts": conflicts,
+            "recommendations": {ref: c["output"]["recommendation"] for ref, c in reviewers}}
+
+
 def parent_schema(schema, receipts):
-    children = {key: r["value"] for key, r in receipts.items() if r["tool"] == "call_subagent"
-                and r["value"]["name"] in SPECIALISTS}
+    children = _writing_children(receipts)
     if not children:
         return schema
     fields = schema["properties"]
     fields["headline"] = {"type": "string", "enum": ["Manuscript review"]}
     fields["next_action"] = {"type": "string", "enum": ["Review the findings and receipts in Write."]}
+    fields["findings"].update(minItems=len(children), maxItems=len(children))
     finding = fields["findings"]["items"]["properties"]
     options = [c["output"][key] for c in children.values() for key in ("headline", "recommendation")
                if c["output"].get(key)]
     finding["text"] = {"type": "string", "enum": list(dict.fromkeys(options))}
     finding["agent"] = {"type": "string", "enum": list(dict.fromkeys(c["name"] for c in children.values()))}
     finding["receipts"]["items"] = {"type": "string", "enum": list(children)}
+    finding["receipts"]["maxItems"] = 1
+    conflicts = parent_evidence(receipts)["conflicts"]
+    fields["conflicts"]["maxItems"] = len(conflicts)
     conflict = fields["conflicts"]["items"]["properties"]
     conflict["text"] = {"type": "string", "enum": ["The reviewers differ on the recommendation."]}
-    conflict["receipts"]["items"] = {"type":"string", "enum": list(children)}
+    if conflicts:
+        fields["conflicts"]["minItems"] = 1
+        conflict["agents"]["items"] = {"type": "string", "enum": sorted({name for pair in conflicts for name in pair["agents"]})}
+        conflict["receipts"]["items"] = {"type": "string", "enum": sorted({ref for pair in conflicts for ref in pair["receipts"]})}
+        conflict["receipts"]["maxItems"] = 2
     return schema
 
 
@@ -146,18 +173,25 @@ def validate_parent(report, receipts):
         problems.append("headline: use 'Manuscript review'.")
     if report["next_action"] != "Review the findings and receipts in Write.":
         problems.append("next_action: use 'Review the findings and receipts in Write.'.")
+    found = set()
     for index, finding in enumerate(report["findings"], 1):
-        if not any((child := children.get(k)) and child["name"] == finding["agent"] and
-                   finding["text"] in {child["output"].get("headline"), child["output"].get("recommendation")}
-                   for k in finding["receipts"]):
+        refs = finding["receipts"]
+        child = children.get(refs[0]) if len(refs) == 1 else None
+        if (not child or child["status"] != "done" or child["name"] != finding["agent"] or
+                finding["text"] not in {child["output"].get("headline"), child["output"].get("recommendation")}):
             problems.append(f"finding {index}: quote the actual specialist's headline or recommendation.")
-    for name in sorted(reviewed - {f["agent"] for f in report["findings"]}):
+        if finding["agent"] in found:
+            problems.append(f"finding {index}: include only one finding per specialist.")
+        found.add(finding["agent"])
+    for name in sorted(reviewed - found):
         problems.append(f"findings: cite the completed {name} review.")
     recommendations = {c["name"]:c["output"]["recommendation"] for c in children.values() if c["name"] in LENSES}
     disagreements = set()
     for index, conflict in enumerate(report["conflicts"], 1):
         authors = conflict["agents"]
-        if (len(authors) != 2 or not all(a in recommendations for a in authors) or recommendations[authors[0]] == recommendations[authors[1]]
+        refs = conflict["receipts"]
+        if (len(authors) != 2 or len(refs) != 2 or {children[k]["name"] for k in refs if k in children} != set(authors)
+                or not all(a in recommendations for a in authors) or recommendations[authors[0]] == recommendations[authors[1]]
                 or conflict["text"] != "The reviewers differ on the recommendation."):
             problems.append(f"conflict {index}: cite reviewers with differing recommendations and use 'The reviewers differ on the recommendation.'.")
             continue

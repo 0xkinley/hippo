@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 
 from evolab import ai_gateway, clinical_design, clinical_workflow, egress, lab_workflow, lifecycle, manuscript
-from evolab.agents import panel, runtime, validation, writing_target
+from evolab.agents import evo, panel, runtime, validation, writing_target
 from evolab.agents.contracts import ToolContext
 from evolab.storage import Store, read_json, write_json
 from scripts import eval_panel
@@ -37,6 +37,55 @@ class ReviewerPanelTests(unittest.TestCase):
                     self.assertEqual((child["model"],child["model_tier"],child["parent_run"]),
                                      ("gpt-4.1","strong",result["run"]["id"]))
                     self.assertTrue(all(r["tool"] in {panel.DRAFT_TOOL,panel.SECTION_TOOL} for r in child["receipts"]))
+
+    def test_parent_receives_each_disagreement_as_a_pair_of_attributed_receipts(self):
+        # The saved cardio run's three validated reviews included two different recommendations.
+        spec = evo.writing_spec()
+        receipts = {}
+        for ref, author, verdict in (("r8", "relevance_reviewer", "insufficient evidence"),
+                                     ("r4", "methods_reviewer", "major revision"),
+                                     ("r2", "domain_reviewer", "major revision")):
+            receipts[ref] = {"id": ref, "tool": "call_subagent", "value": {
+                "name": author, "status": "done", "output": {"headline": author + " headline", "recommendation": verdict}}}
+        evidence = spec.synthesis_evidence(receipts)
+        self.assertEqual({tuple(c["receipts"]) for c in evidence["conflicts"]}, {("r8","r4"), ("r8","r2")})
+        report = {"headline": "Manuscript review", "next_action": "Review the findings and receipts in Write.",
+                  "findings": evidence["findings"], "conflicts": evidence["conflicts"], "proposals": []}
+        validation.check_final(report, spec, receipts)
+        writing_target.validate_parent(report, receipts)
+        # A completed panel cannot credit disagreement between two reviewers who agreed.
+        report["conflicts"] = [{"text": "The reviewers differ on the recommendation.",
+                                "agents": ["methods_reviewer", "domain_reviewer"], "receipts": ["r4", "r2"]}]
+        with self.assertRaisesRegex(ValueError, "differing recommendations"):
+            writing_target.validate_parent(report, receipts)
+
+    def test_strong_repair_keeps_identical_headlines_bound_to_individual_reviewers(self):
+        project, replay = eval_panel.demo(self.store, "cardio")
+        for review in replay.reviews.values():
+            review["headline"] = "Review the manuscript before submission."
+        replay.reviews["relevance_reviewer"]["recommendation"] = "insufficient evidence"
+        parent_calls = []
+
+        def send(method, url, payload, timeout):
+            if "The selected manuscript checks have already run." not in payload["instructions"]:
+                return replay(method, url, payload, timeout)
+            parent_calls.append(payload)
+            block = payload["input"][0]["content"].split("\n", 1)[1].rsplit("\n", 1)[0]
+            evidence = json.loads(block)
+            findings = evidence["findings"]
+            if len(parent_calls) == 1:
+                findings[0]["receipts"].append(findings[1]["receipts"][0])
+            report = {"headline": "Manuscript review", "findings": findings, "conflicts": evidence["conflicts"],
+                      "proposals": [], "next_action": "Review the findings and receipts in Write."}
+            return replay._response(payload, [{"type": "message", "content": [
+                {"type": "output_text", "text": json.dumps(report)}]}])
+
+        run = eval_panel.execute(self.store, project, send=send)
+        self.assertEqual(run["status"], "done", run["reason"])
+        self.assertEqual([c["model"] for c in parent_calls], ["gpt-4.1", "gpt-4.1"])
+        self.assertIn("rejected_draft", str(parent_calls[-1]["input"]))
+        self.assertEqual({f["agent"] for f in run["output"]["findings"]}, set(panel.NAMES))
+        self.assertEqual(len(run["output"]["conflicts"]), 2)
 
     def test_review_responses_are_idempotent_scoped_and_exported_with_both_receipts(self):
         project,run,_ = self.review()

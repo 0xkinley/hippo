@@ -44,7 +44,8 @@ def search_variant(ctx, args):
     query = (args["pubmed_query"], args["europe_pmc_query"])
     if any(query == (v["pubmed_query"], v["europe_pmc_query"]) for v in previous):
         raise validation.ReportProblems(["search_variant: this query already ran. Use a distinct query."])
-    pubmed = literature.pubmed_search(ctx, {"query": query[0], "filters": args["filters"], "max": 20}, with_totals=True)
+    pubmed = literature.pubmed_search(ctx, {"query": query[0], "filters": args["filters"], "max": 20},
+                                      with_totals=True, best_match=True)
     europe = literature.europepmc_search(ctx, {"query": query[1], "include_preprints": True}, with_totals=True)
     return {**args, "pubmed": pubmed["papers"], "europe_pmc": europe["papers"],
             "pubmed_hits": pubmed["total"], "europe_pmc_hits": europe["total"],
@@ -99,6 +100,30 @@ def prepare_synthesis(receipts):
     return [{"name": "search_yield", "arguments": {"step_note": "Calculate the yield of the completed search variants."}}]
 
 
+def _latest_yield(receipts):
+    variants = _variants(receipts)
+    return next((r for r in reversed(list(receipts.values())) if r["tool"] == "search_yield"
+                 and len(r["value"]["queries"]) == len(variants)), None)
+
+
+def _saturation_note(value):
+    if value["saturated"]:
+        note = "The last variant returned more previously retrieved candidates than new candidates."
+    else:
+        note = "The last variant did not show saturation among the returned candidates."
+    if value["capped_retrieval"]:
+        note += " Complete database retrieval was not established for every variant."
+    return note
+
+
+def synthesis_evidence(receipts):
+    latest = _latest_yield(receipts)
+    value = latest["value"]
+    return {"final_yield_receipt": latest["id"], "queries": value["queries"], "unique_candidates": value["unique"],
+            "capped_retrieval": value["capped_retrieval"], "saturation_note": _saturation_note(value),
+            "study_counts": {r["id"]: r["value"] for r in receipts.values() if r["tool"] == "count_records"}}
+
+
 def tool_definitions():
     criteria = {"pubmed_query": t.QUERY, "europe_pmc_query": t.QUERY, "filters": t.array(t.choice(*literature.FILTERS), 3),
                 "method": t.choice(*METHODS)}
@@ -121,7 +146,7 @@ def tool_definitions():
                     {}, summary, search_yield, t.PUBLIC, .05))
 
 
-def validate_final_problems(output, receipts):
+def validate_final_problems(output, receipts, *, bound_note=True):
     problems = []
     cited = [receipts[key] for key in output["receipts"] if key in receipts]
     yields = [r for r in cited if r["tool"] == "search_yield"]
@@ -137,25 +162,25 @@ def validate_final_problems(output, receipts):
             problems.append(f"receipts: recalculate {record['id']} after adding variants.")
         if output["adequacy"] == "adequate" and (report["unique"] < 10 or not report["saturated"] or report["capped_retrieval"]):
             problems.append(f"adequacy: {record['id']} shows a small, truncated or unsaturated search.")
+        if bound_note and output["saturation_note"] != _saturation_note(report):
+            problems.append(f"saturation_note: copy the verified saturation note supplied for {record['id']}.")
     return problems
 
 
-def validate_final(output, receipts):
-    problems = validate_final_problems(output, receipts)
+def validate_final(output, receipts, *, bound_note=True):
+    problems = validate_final_problems(output, receipts, bound_note=bound_note)
     if problems:
         raise ValueError("\n".join(problems))
 
 
 def synthesis_schema(schema, receipts):
-    variants = _variants(receipts)
-    current = [r for r in receipts.values() if r["tool"] == "search_yield"
-               and len(r["value"]["queries"]) == len(variants)]
-    if current:
-        latest = current[-1]
+    latest = _latest_yield(receipts)
+    if latest:
         fields = schema["properties"]
         fields["receipts"]["items"]["enum"] = [latest["id"], *(
             r["id"] for r in receipts.values() if r["tool"] == "count_records")]
         totals = latest["value"]
+        fields["saturation_note"]["enum"] = [_saturation_note(totals)]
         if totals["unique"] < 10 or not totals["saturated"] or totals["capped_retrieval"]:
             fields["adequacy"]["enum"] = ["limited", "inadequate"]
     return schema
@@ -163,11 +188,15 @@ def synthesis_schema(schema, receipts):
 
 def make_spec():
     from .runtime import AgentSpec
-    return AgentSpec(name="search_strategist", version="2", model_tier="fast", synthesis_tier="strong", max_parallel=1,
+    return AgentSpec(name="search_strategist", version="3", model_tier="fast", synthesis_tier="strong", max_parallel=1,
         tools=("get_project", "search_variant", "search_yield","count_records"),
         instructions=("Find relevant literature for the confirmed question. Inspect the project question and Ask fields. "
             "Build three to six distinct variants using synonyms, MeSH, alternate exposure names and the appropriate "
-            "population filter. Call search_variant sequentially; use the preceding returns to decide the next query. "
+            "population filter. Call search_variant sequentially; use the returned titles to decide the next query. "
+            "For intervention questions include a primary-study variant using intervention names, comparators or "
+            "trial names found in the returned titles. If reviews dominate, narrow to primary reports with a "
+            "publication-type filter or title/abstract terms appropriate to each database. For a question about joint "
+            "exposures, keep both in a focused variant before broadening. "
             "If the relevant set looks sparse, deliberately widen remaining variants, choose the matching broader method "
             "and explain what changed in step_note. Search the exposure and main endpoint with common public names, "
             "and run a broad exposure-only variant when the specific population or endpoint retrieves few records. "
@@ -175,10 +204,12 @@ def make_spec():
             "Call search_yield to get the de-duplicated record set and per-variant hit counts. Rate adequacy and explain "
             "scope, retrieved limits, remaining gaps and saturation. Titles are candidates for human-approved screening. "
             "Finish after search_yield returns a receipt. Cite that final yield and any count_records receipt used for study counts. "
-            "Keep the reason to two short sentences and the saturation note to one."),
+            "Use one short sentence on the query coverage and one on its limitations. Describe candidate records "
+            "only. Leave eligible-study counts to screening. Copy the supplied saturation note."),
         output_schema=t.obj({"headline":t.text(350, 1), "adequacy":t.choice("adequate", "limited", "inadequate"),
                              "reason":t.text(500, 1), "saturation_note":t.text(350, 1), "receipts":t.array(t.text(12,2),8,1)}),
-        validate_output=validate_final_problems, prepare_synthesis=prepare_synthesis, synthesis_schema=synthesis_schema)
+        validate_output=validate_final_problems, prepare_synthesis=prepare_synthesis, synthesize_after=("search_yield",),
+        synthesis_schema=synthesis_schema, synthesis_evidence=synthesis_evidence)
 
 
 def _external_record(identifier, item):
@@ -198,7 +229,8 @@ def apply(store, project_id, run_id):
     if run["status"] != "done" or run["name"] != "search_strategist":
         raise ValueError("Choose a completed search strategy from this project.")
     receipts = {r["id"]: r for r in run["receipts"]}
-    validate_final(run["output"], receipts)
+    # Earlier completed runs used free-text saturation notes with the same verified yield.
+    validate_final(run["output"], receipts, bound_note=run.get("version") not in (None, "1", "2"))
     summary = next(receipts[key]["value"] for key in run["output"]["receipts"] if receipts[key]["tool"] == "search_yield")
     with file_lock(folder / "project.lock", blocking=True):
         project = lifecycle.load(store, project_id)

@@ -99,8 +99,21 @@ class JournalMatcherTests(unittest.TestCase):
             journals.validate_output({"headline": journals.LIMITED, "status": "limited",
                                       "journals": [], "receipts": ["r1"]}, {"r1": receipts["r1"]})
 
+    def test_live_score_requires_three_to_five_distinct_venues_or_an_empty_control(self):
+        matched, control = json.loads(benchmark.CASES.read_text())
+        def score(case, names, status):
+            entries = [{"journal": name, "pmid": str(i + 1)} for i, name in enumerate(names)]
+            return benchmark._matches_case(case, {"status": status, "journals": entries}, live=True)
+        for names in ([], ["One"], ["One", "Two"], ["One", "Two", "one"], list("ABCDEF")):
+            with self.subTest(names=names):
+                self.assertFalse(score(matched, names, "matched"))
+        for names in (list("ABC"), list("ABCDE")):
+            self.assertTrue(score(matched, names, "matched"))
+        self.assertTrue(score(control, [], "limited"))
+        self.assertFalse(score(control, ["One"], "limited"))
+
     def test_candidate_type_and_publisher_policy_for_both_manuscript_types(self):
-        base = {"journal": "PLOS One", "types": ["Journal Article"], "notices": [],
+        base = {"journal": "PLOS One", "title": "A cohort study", "types": ["Journal Article"], "notices": [],
                 "indexing": ["Humans", "Cohort Studies"]}
         self.assertTrue(journals._eligible(base, True))
         self.assertFalse(journals._eligible(base, False))
@@ -109,6 +122,7 @@ class JournalMatcherTests(unittest.TestCase):
                       ["Journal Article", "Randomized Controlled Trial"]):
             self.assertFalse(journals._eligible({**base, "types": types}, True))
         self.assertFalse(journals._eligible({**base, "notices": [["RetractionIn", "111"]]}, True))
+        self.assertFalse(journals._eligible({**base, "title": "[Not Available]."}, True))
         for clinical, expected in ((True, "STROBE"), (False, "ARRIVE")):
             policy = journals._policy("PLoS One", clinical)
             self.assertIn(expected, policy["guideline"])
@@ -118,6 +132,50 @@ class JournalMatcherTests(unittest.TestCase):
         self.assertIn("3000", journals._policy("JAMA", True)["word_limit"])
         self.assertEqual("", journals._policy("JAMA", False)["policy_url"])
         self.assertIn("unverified", journals._policy("JAMA Internal Medicine", True)["word_limit"])
+
+    def test_sparse_search_rechecks_design_and_requires_matching_indexed_studies(self):
+        case = json.loads(benchmark.CASES.read_text())[0]
+        for recover in (True, False):
+            with self.subTest(recover=recover), tempfile.TemporaryDirectory() as tmp:
+                replay = benchmark.Replay(case)
+                anchor = replay.papers[case["anchor"]]
+                anchor["indexing"].append("Critical Care")
+                replay.papers["101"] = {**anchor, "pmid": "101", "journal": "No title", "title": "[Not Available]."}
+                replay.papers["102"] = {**anchor, "pmid": "102", "journal": "Missing topic",
+                                        "indexing": ["Humans", "Cohort Studies", "Intensive Care Units"]}
+                queries = []
+
+                def lookup(endpoint, **params):
+                    if endpoint == "efetch.fcgi":
+                        return replay.lookup(endpoint, **params)
+                    self.assertEqual(endpoint, "esearch.fcgi")
+                    queries.append(params["term"])
+                    ids = list(replay.papers) if recover and len(queries) == 2 else ["101", "102", case["anchor"]]
+                    return json.dumps({"esearchresult": {"idlist": ids}}).encode()
+
+                store = Store(tmp)
+                project, _ = benchmark.seed(store, case, replay)
+                evidence = {}
+                ctx = ToolContext(store, project, evidence=evidence)
+                with ai_gateway.scope(store.root, project["id"], "fixture", literature_search=True), \
+                     patch.object(pubmed_review, "_get", side_effect=lookup):
+                    evidence["r1"] = {"id": "r1", "tool": journals.PROFILE, "data_class": "user_text",
+                                      "value": journals.profile(ctx, {})}
+                    result = journals.search(ctx, {"pmid": case["anchor"]})
+                self.assertEqual(len(queries), 2)
+                self.assertEqual(queries[0], case["query"])
+                self.assertTrue(queries[1].startswith(queries[0].replace("[MeSH Terms]", "[mh:noexp]") + " AND "))
+                self.assertIn('"Observational Study"[Publication Type]', queries[1])
+                self.assertNotIn(benchmark.PRIVATE, str(queries))
+                expected = set(case["expected_pmids"]) if recover else {case["anchor"]}
+                self.assertEqual({c["pmid"] for c in result["candidates"]}, expected)
+                evidence["r2"] = {"id": "r2", "tool": journals.SEARCH, "data_class": "public", "value": result}
+                report = {"headline": journals.FULL if recover else journals.LIMITED,
+                          "status": "matched" if recover else "limited", "receipts": ["r1", "r2"],
+                          "journals": [{**c, "receipts": ["r2"]} for c in result["candidates"]]}
+                schema = journals.report_schema(deepcopy(journals.SPEC.output_schema), evidence)
+                self.assertEqual(validation.schema_problems(report, schema), [])
+                journals.validate_output(report, evidence)
 
     def test_public_lookup_rejects_unselected_and_changed_papers(self):
         case = json.loads(benchmark.CASES.read_text())[0]

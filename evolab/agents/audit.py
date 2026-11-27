@@ -155,6 +155,24 @@ def _report(records):
     return verdict, findings
 
 
+def report_schema(schema, receipts):
+    used = [r for r in receipts.values() if r["tool"] in ("assumption_checks", "alternative_analysis")]
+    try:
+        verdict, findings = _report(used)
+    except ValueError:
+        # The planner can still request a missing diagnostic or sensitivity.
+        return schema
+    fields = schema["properties"]
+    fields["verdict"] = choice(verdict)
+    fields["headline"] = choice(HEADLINES[verdict])
+    fields["receipts"] = array(choice(*(r["id"] for r in used)), len(used), len(used))
+    item = obj({"text": choice(*dict.fromkeys(statement for statement, _ in findings)),
+                "agent": choice("analysis_auditor"),
+                "receipts": array(choice(*dict.fromkeys(key for _, key in findings)), 1, 1)})
+    fields["findings"] = array(item, len(findings), len(findings))
+    return schema
+
+
 def validate_final(output, receipts):
     used = [r for r in receipts.values() if r["tool"] in ("assumption_checks", "alternative_analysis")]
     verdict, required = _report(used)
@@ -195,11 +213,12 @@ def make_spec():
         "findings": array(obj({"text": text(550), "agent": choice("analysis_auditor"), "receipts": RECEIPTS}), 24, 1),
         "receipts": RECEIPTS})
     return runtime.AgentSpec(name="analysis_auditor", version="1", tools=("assumption_checks", "alternative_analysis"),
-        output_schema=schema, validate_output=validate_final, max_parallel=1, instructions=(
+        output_schema=schema, validate_output=validate_final, synthesis_schema=report_schema, max_parallel=1, instructions=(
             "Audit the pinned locked primary. Read assumption_checks, then choose one to three distinct allowed sensitivities "
             "based on the diagnosed issues, e.g. robust covariance for unequal variance. Do not run unavailable methods. "
             "Copy each flagged diagnostic summary, each unavailable lab diagnostic, nonempty limitation, and every labelled sensitivity summary verbatim "
-            "into separate findings with its own receipt. A changed direction or decision, a flagged primary lab diagnostic, "
+            "into separate findings with its own receipt. Omit clear checks and any extra p-values. Include each required finding once. "
+            "A changed direction or decision, a flagged primary lab diagnostic, "
             "or a flagged primary adjusted-model check makes the result fragile. With supplementary-only, unavailable or "
             "incomplete primary diagnostics report insufficient. Otherwise report robust to the selected sensitivity. "
             "Use the matching headline from the schema; cite every tool receipt. Never replace the locked primary."))
