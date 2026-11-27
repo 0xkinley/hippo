@@ -91,8 +91,8 @@ def template(version, format, question=""):
         return f"{name}-codebook.csv", "text/csv; charset=utf-8", _csv(_codebook(schema))
     if format == "forms":
         notes = ["Google Forms question layout", "Use the locked definitions in Design and the field codes below as question titles.",
-                 "Use demo data in Google Forms through this workflow. Use the EvoLab browser form or a hospital-managed spreadsheet for patient data.",
-                 "Export Form responses as CSV or XLSX. EvoLab ignores columns outside the locked case form.", ""]
+                 "Use demo data in Google Forms through this workflow. Use the hippo browser form or a hospital-managed spreadsheet for patient data.",
+                 "Export Form responses as CSV or XLSX. hippo ignores columns outside the locked case form.", ""]
         for key, label, kind, required, unit, low, high, choices, instructions in list(_codebook(schema))[1:]:
             parts = [label, f"{kind}; required: {required.lower()}", instructions]
             if unit:

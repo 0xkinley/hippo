@@ -16,7 +16,7 @@ STORAGE = {
     "environment only": "Service environment only",
 }
 BROWSER = {
-    "allowed": "May pass to EvoLab", "EvoLab only": "Sent only to EvoLab",
+    "allowed": "May pass to hippo", "hippo only": "Sent only to hippo",
     "never": "Stays in this tab", "after suppression": "Only protected summaries leave this tab",
 }
 AI = {

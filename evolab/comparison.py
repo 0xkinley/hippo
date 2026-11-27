@@ -271,7 +271,7 @@ def write_report(output, summary, results):
         lines.extend(cost_lines(summary, cost))
     lines += [
         "", "## Data", "",
-        "- UCI train-cohort images came from a separate writer group from the original EvoLab data. "
+        "- UCI train-cohort images came from a separate writer group from the original hippo data. "
         f"{protocol['prior_uci_duplicates_removed']} exact pixel matches were excluded before sampling. "
         "[UCI Optical Recognition of Handwritten Digits](https://doi.org/10.24432/C50P49).",
         "- Fashion-MNIST images were area-pooled to 8 × 8 and split into disjoint clothing and footwear/bag "

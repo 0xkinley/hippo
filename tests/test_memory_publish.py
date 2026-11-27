@@ -84,7 +84,7 @@ class PublishTests(unittest.TestCase):
             digits_study(store, "aaaaaaaaaaaa", "2026-01-01T00:00:00+00:00")
             record = publish.build(store, "aaaaaaaaaaaa", self.authors)
             folder = Path(directory) / "projects" / "aaaaaaaaaaaa" / "publication"
-            self.assertIn("EvoLab is not listed as an author", (folder / "paper.md").read_text())
+            self.assertIn("hippo is not listed as an author", (folder / "paper.md").read_text())
             self.assertIn('orcid: "https://orcid.org/0000-0002-1825-0097"', (folder / "CITATION.cff").read_text())
             self.assertIsNone(record["doi"])
             calls = []

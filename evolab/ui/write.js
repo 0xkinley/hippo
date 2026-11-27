@@ -24,7 +24,8 @@ function writeParagraphList(paragraphs, anchors = false) {
   if (!paragraphs?.length) return '<p>No prose has been added yet.</p>';
   return '<ol class="write-provenance">' + paragraphs.map(({id, text, by, kind}) =>
     '<li' + (anchors ? ' id="write-paragraph-' + escapeHTML(id) + '" tabindex="-1"' : '') + '><p>' + escapeHTML(text) + '</p><small>' +
-    escapeHTML(by || (kind === "researcher" ? "Written by you" : "Unverified author")) + '</small></li>').join("") + '</ol>';
+    escapeHTML(kind === "template" && by === "EvoLab template" ? "hippo template" :
+      by || (kind === "researcher" ? "Written by you" : "Unverified author")) + '</small></li>').join("") + '</ol>';
 }
 
 function writeSources(sources) {

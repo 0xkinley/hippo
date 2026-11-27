@@ -67,7 +67,7 @@ def assess(store, ids, question, target=None):
         explanation = "These sources record different outcomes. Combine sources that measure the same event or choose another outcome present in each file."
     elif len(sources) > 1:
         explanation = ("The sources record " + next(iter(endpoints)) + ". " if len(groups) == 1 and sum(map(len, groups.values())) == len(sources) else "")
-        explanation += "Review shared measurements, units and outcome labels. EvoLab trains on the development source and tests at each other source. A pooled follow-up can then hold out one source at a time."
+        explanation += "Review shared measurements, units and outcome labels. hippo trains on the development source and tests at each other source. A pooled follow-up can then hold out one source at a time."
     else:
         explanation = "Review the outcome and the measurements that were available before it happened."
     age_summary = None

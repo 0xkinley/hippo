@@ -40,7 +40,7 @@ function openDemoTour() {
   let projectId = saved?.id;
   let step = Number(sessionStorage.getItem("evolab-tour-step"));
   if (!Number.isInteger(step) || step < 0 || step >= demoTourSteps.length) step = 0;
-  content.innerHTML = '<header class="home-head"><h1 class="section-title">Try EvoLab in a minute.</h1>' +
+  content.innerHTML = '<header class="home-head"><h1 class="section-title">Try hippo in a minute.</h1>' +
     '<p class="lab-stamp" data-source="synthetic">SYNTHETIC · practice project</p></header>' +
     '<div data-tour><p role="status" data-tour-status></p><p role="alert" class="form-error"></p><div data-tour-view></div></div>';
   const host = content.querySelector("[data-tour]");

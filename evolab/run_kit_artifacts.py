@@ -122,7 +122,7 @@ def _sheet(title, rows, *, formulas=None, notes=()):
             cell.alignment = Alignment(wrap_text=True, vertical="center")
             guide.row_dimensions[index].height = max(24, 16 * len(textwrap.wrap(text, 84)))
     stream = io.BytesIO()
-    book.properties.creator = "EvoLab"
+    book.properties.creator = "hippo"
     book.properties.created = datetime(1980, 1, 1)
     book.save(stream)
     with ZipFile(stream) as source:
@@ -206,7 +206,7 @@ def _calendar(kit_id, version, visits):
     if locked_at.tzinfo:
         locked_at = locked_at.astimezone(timezone.utc)
     stamp = locked_at.strftime("%Y%m%dT%H%M%SZ")
-    calendar = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//EvoLab//Run kit//EN", "CALSCALE:GREGORIAN"]
+    calendar = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//hippo//Run kit//EN", "CALSCALE:GREGORIAN"]
     for index, (day, title, detail) in enumerate(visits, 1):
         uid = hashlib.sha256(f"{kit_id}\0{title}\0{day}\0{index}".encode()).hexdigest()
         calendar.extend(["BEGIN:VEVENT", f"UID:{uid}@evolab.local", f"DTSTAMP:{stamp}",
@@ -415,10 +415,14 @@ def _docx(title, sections, *, figures=(), manuscript=False):
         f'<Types xmlns="{_PACK_CONTENT}"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
         f'<Default Extension="xml" ContentType="application/xml"/>{extra_types}'
         '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>'
+        '<Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>'
         '</Types>'
     )
     links = (f'<Relationships xmlns="{_PACK_REL}"><Relationship Id="rId1" Type="{_WORD_REL}officeDocument" '
-             'Target="word/document.xml"/></Relationships>')
+             f'Target="word/document.xml"/><Relationship Id="rId2" Type="{_WORD_REL}extended-properties" '
+             'Target="docProps/app.xml"/></Relationships>')
+    application = ('<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties">'
+                   '<Application>hippo</Application></Properties>')
     assets = []
     if figures:
         image_links = []
@@ -428,7 +432,7 @@ def _docx(title, sections, *, figures=(), manuscript=False):
             image_links.append(f'<Relationship Id="rId{index}" Type="{_WORD_REL}image" Target="{path}"/>')
         assets.append(("word/_rels/document.xml.rels",
                        f'<Relationships xmlns="{_PACK_REL}">{"".join(image_links)}</Relationships>'))
-    return _archive([("[Content_Types].xml", content), ("_rels/.rels", links),
+    return _archive([("[Content_Types].xml", content), ("_rels/.rels", links), ("docProps/app.xml", application),
                      ("word/document.xml", ElementTree.tostring(document, encoding="utf-8", xml_declaration=True)),
                      *assets])
 
@@ -440,7 +444,7 @@ def _pdf(title, sections):
     stream = io.BytesIO()
     figure = Figure(figsize=(8.5, 11), facecolor="white")
     y = .94
-    with PdfPages(stream, metadata={"Title": title, "Creator": "EvoLab", "CreationDate": None, "ModDate": None}) as pages:
+    with PdfPages(stream, metadata={"Title": title, "Creator": "hippo", "CreationDate": None, "ModDate": None}) as pages:
         def put(text, *, size=10, bold=False):
             nonlocal y, figure
             lines = textwrap.wrap(_clean_text(text), width=max(45, int(90 * 10 / size))) or [""]

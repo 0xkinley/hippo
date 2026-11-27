@@ -256,7 +256,7 @@ def _recommend(gap, refs, strategies, send):
         return proposals, openai_review.by(model), notice
     except (ValueError, KeyError, TypeError, OSError) as error:
         picks = [{"strategy": s, "pmids": list(refs)} for s in strategies[:2]]
-        return picks, "EvoLab rule-based design", str(error) if isinstance(error, openai_review.ai_gateway.GatewayRefused) else "AI did not return validated proposals. These are editable rule-based candidates."
+        return picks, "hippo rule-based design", str(error) if isinstance(error, openai_review.ai_gateway.GatewayRefused) else "AI did not return validated proposals. These are editable rule-based candidates."
 
 
 def _candidate(selection, by, gap, refs, factors, visits):

@@ -19,6 +19,22 @@ function phase(name, state, detail, done = 0, total = 0, failed = 0) {
   return { name, state, detail, done, total, failed };
 }
 
+test("saved evidence distinguishes unreported and unverified samples and offers a full-text reading", () => {
+  const row = {status:"extracted", pmid:"32694326", title:"Test paper", digest:"pinned", findings:[]};
+  for (const [value, message] of [[null, "not reported in the title or abstract"], ["not verified", "not verified"]]) {
+    const html = context.evidenceRow({...row, n:value});
+    assert.ok(html.includes("Sample size · " + message));
+    assert.match(html, /data-lc="extract-full-text" data-pmid="32694326" data-digest="pinned"/);
+  }
+  const reported = context.evidenceRow({...row, n:218});
+  assert.match(reported, /Sample size · n = 218/);
+  assert.doesNotMatch(reported, /extract-full-text/);
+  const reread = context.evidenceRow({...row, n:null, full_text_sample:{pmcid:"PMC123", passages:[
+    {location:"Methods", value:"218", quote:"We included 218 patients."}]}});
+  assert.match(reread, /PMC123[\s\S]*Candidate n · 218[\s\S]*Methods[\s\S]*218 patients/);
+  assert.doesNotMatch(reread, /extract-full-text/);
+});
+
 function panel(status, step, phases, other = {}) {
   const project = {id: "project", confirmed_at: "yesterday", query: "test query", review_id: "review"};
   return context.jobPanel(project, {status, step, phases, message: "", errors: {}, ...other});
@@ -44,6 +60,23 @@ test("an active extraction names the public paper and shows saved work", () => {
   assert.match(html, /Sleep &lt;duration&gt; and memory/);
   assert.match(html, /<progress[^>]*aria-label="[^"]*1 of 3[^"]*"/);
   assert.match(html, /data-lc="stop"[^>]*>[^<]*paper/i);
+});
+
+test("Know keeps the saved screening and extraction progress visible while the AI limit clears", () => {
+  for (const step of ["Screening", "Extraction"]) {
+    const phases = [phase(step, "running", "Processing papers.", 2, 7)];
+    for (const seconds of [19, 7]) {
+      const message = "Waiting for AI rate limit, continuing in " + seconds + " s";
+      const html = panel("running", step, phases, {message});
+      assert.ok(html.includes(message));
+      assert.match(html, /value="2" max="7"/);
+      assert.match(html, /data-lc="stop"/);
+      assert.doesNotMatch(html, /Resume search|needs attention/i);
+    }
+    const resumed = panel("running", step, phases, {message:"Processing the next paper."});
+    assert.match(resumed, /Processing the next paper/);
+    assert.doesNotMatch(resumed, /Waiting for AI rate limit/);
+  }
 });
 
 test("attempting every extraction can still require a retry", () => {

@@ -25,5 +25,5 @@ def runtime_assets():
 def software(code_version):
     release = read_json(DIRECTORY / "pyodide-lock.json")
     packages = release["packages"]
-    return {"EvoLab browser analysis": code_version, "Pyodide": DIRECTORY.name, "Python": release["info"]["python"],
+    return {"hippo browser analysis": code_version, "Pyodide": DIRECTORY.name, "Python": release["info"]["python"],
             **{name: packages[name]["version"] for name in ("numpy", "scipy", "statsmodels")}}

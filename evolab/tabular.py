@@ -398,8 +398,8 @@ def draft_plan(store, payload):
         "ai_code": bool(ai.get("used") and payload.get("use_agent", True) and payload.get("ai_code", True)),
         "success": "The locked winner must beat the baseline on the sealed final exam, with a 95% interval for the gain that stays above zero, "
                    "and must give identical predictions when re-run.",
-        "planner": (f"{ai['model']} via the AI gateway, checked by EvoLab's rules" if ai.get("used") else
-                    "EvoLab rule-based planner" + (" using memory from earlier studies" if knowledge["studies"] else "")),
+        "planner": (f"{ai['model']} via the AI gateway, checked by hippo's rules" if ai.get("used") else
+                    "hippo rule-based planner" + (" using memory from earlier studies" if knowledge["studies"] else "")),
     }
     if basket:
         plan["basket"] = basket
@@ -546,7 +546,7 @@ def write_feature_step(store, state, plan, scored, parent, worker, stats, deadli
 
 
 def search(store, state, plan, scored, seen, record, deadline, worker=None, stats=None):
-    """Choose experiments one at a time: the AI agent decides, EvoLab's rules check it and fill in."""
+    """Choose experiments one at a time: the AI agent decides, hippo's rules check it and fill in."""
     by_key = {key: (change, name, why) for key, change, name, why in CHANGES}
     notes = {idea["id"]: idea.get("note") or by_key[idea["id"]][2] for idea in plan["ideas"]}
     order = [idea["id"] for idea in plan["ideas"]]
@@ -558,7 +558,7 @@ def search(store, state, plan, scored, seen, record, deadline, worker=None, stat
     if base_value >= CEILING:
         trace["steps"].append({"n": 1, "source": "rules", "thought": "", "rejected": None, "finished": True,
                                "why": f"The starting model already scores {base_value:.3f} on practice data. There is no room left to improve, "
-                                      "so EvoLab skips the search. A near-perfect score can also mean a column gives the answer away."})
+                                      "so hippo skips the search. A near-perfect score can also mean a column gives the answer away."})
         event(store, state, f"Baseline already near-perfect ({plan['metric_name']} {base_value:.3f}); skipping the search. "
                             "Check that no column gives the answer away.")
         trace["status"] = "done"
@@ -615,7 +615,7 @@ def search(store, state, plan, scored, seen, record, deadline, worker=None, stat
                 step["rejected"] = reason
                 event(store, state, f"Guardrail rejected the agent's move: {reason}")
                 if failures >= agent.MAX_FAILURES:
-                    event(store, state, f"The agent failed {failures} times in a row; EvoLab's rules choose the remaining experiments.", "error")
+                    event(store, state, f"The agent failed {failures} times in a row; hippo's rules choose the remaining experiments.", "error")
             elif config is None:
                 step.update(source="agent", finished=True)
                 trace["steps"].append(step)

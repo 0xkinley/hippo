@@ -155,5 +155,5 @@ def review(state, use_ai=True, send=None):
             record["verdict"] = max(floor, verdict, key=ORDER.get)
         except (OSError, ValueError, KeyError, TypeError) as error:
             message = validation_message(error, "AI review is unavailable.")
-            record["ai"] = {"used": False, "reason": message + " EvoLab completed its rule checks."}
+            record["ai"] = {"used": False, "reason": message + " hippo completed its rule checks."}
     return record

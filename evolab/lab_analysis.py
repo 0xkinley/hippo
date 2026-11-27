@@ -851,5 +851,5 @@ def analyse(design, dataset, *, study_type="lab_animal", design_fingerprint=None
     findings = _findings(outcomes, design, dataset, registry["reviewer_rules"])
     return {"data_kind": data_kind, "data_label": DATA_LABELS[data_kind], "groups": groups,
             "time_points": design["time_points"], "design_fingerprint": design_fingerprint, "outcomes": outcomes,
-            "reviewer": {"by": "EvoLab deterministic lab rules", "verdict": reviewer.rule_verdict(findings),
+            "reviewer": {"by": "hippo deterministic lab rules", "verdict": reviewer.rule_verdict(findings),
                          "findings": findings}}

@@ -1,4 +1,4 @@
-"""Run and verify EvoLab's exploratory ICU study."""
+"""Run and verify hippo's exploratory ICU study."""
 
 import time
 from pathlib import Path

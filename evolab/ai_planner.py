@@ -70,5 +70,5 @@ def plan(context, send=None):
         result = validate(data, context)
     except (OSError, ValueError, KeyError, TypeError) as error:
         message = validation_message(error, "AI planning is unavailable.")
-        return {"used": False, "reason": message + " EvoLab used the rule-based plan."}
+        return {"used": False, "reason": message + " hippo used the rule-based plan."}
     return {"used": True, "model": model, **result}

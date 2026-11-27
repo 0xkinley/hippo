@@ -317,6 +317,8 @@ def _public_run(store, project_id, run, owner):
     fields = ("id", "name", "status", "model", "version", "started", "finished", "duration_s",
               "reason", "warnings", "parent_run", "receipts", "output", "stop_requested")
     record = {key: run[key] for key in fields if key in run}
+    if run["status"] == "running" and run.get("rate_limit_until") and not run.get("stop_requested"):
+        record["rate_limit_message"] = ai_gateway.rate_wait_message(run["rate_limit_until"])
     if (run.get("launch") or {}).get("analysis_id"):
         record["analysis_id"] = run["launch"]["analysis_id"]
     launch = run.get("launch", {})

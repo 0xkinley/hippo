@@ -56,7 +56,7 @@ def _status(draft):
     if draft["data_kind"] != "real":
         return "SYNTHETIC — practice manuscript. Observed Results and figures are pending."
     if all(section["status"] == "accepted" for section in draft["sections"]):
-        return "Manuscript draft. All sections have been accepted in EvoLab."
+        return "Manuscript draft. All sections have been accepted in hippo."
     return "Manuscript draft. Some sections are waiting for author review."
 
 

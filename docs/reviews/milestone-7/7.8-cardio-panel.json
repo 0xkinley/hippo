@@ -1,0 +1,818 @@
+{
+  "run": {
+    "id": "9dbe4cafdebf3ffb",
+    "name": "evo",
+    "version": "5",
+    "model_tier": "strong",
+    "model": "gpt-4.1",
+    "goal": "Convene the methods, domain and relevance reviewers for this manuscript.",
+    "context": {
+      "page": "write",
+      "trigger": "review_panel"
+    },
+    "status": "done",
+    "reason": "",
+    "started": "2026-11-27T20:31:06+00:00",
+    "finished": "2026-11-27T20:31:06+00:00",
+    "duration_s": 0.092,
+    "parent_run": null,
+    "children": [
+      "acf8965ee1669a2b",
+      "1f790ee6bf82fb88",
+      "bb0cb8f482dea1f6"
+    ],
+    "steps": [
+      {
+        "tool": "call_subagent",
+        "step_note": "Review the manuscript methods and statistics.",
+        "arguments": {
+          "name": "methods_reviewer",
+          "goal": "Review the manuscript methods and statistics."
+        },
+        "status": "done",
+        "started": "2026-11-27T20:31:06+00:00",
+        "duration_s": 0.078,
+        "receipt_id": "r1",
+        "result_digest": "95d80b3be47489ed8f80c12e68353952e103db6cb0c1b2162b6f170a717199ea",
+        "result_summary": "{\"name\": \"methods_reviewer\", \"run_id\": \"acf8965ee1669a2b\", \"status\": \"done\", \"output\": {\"headline\": \"Review the unit of analysis and outcome assessment.\", \"recommendation\": \"major revision\"}}",
+        "cost_usd": 0,
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      {
+        "tool": "call_subagent",
+        "step_note": "Review the manuscript in its research field.",
+        "arguments": {
+          "name": "domain_reviewer",
+          "goal": "Review the manuscript in its research field."
+        },
+        "status": "done",
+        "started": "2026-11-27T20:31:06+00:00",
+        "duration_s": 0.079,
+        "receipt_id": "r2",
+        "result_digest": "55422e7d93ea1caeefeb73ce88cb2035e968a561db49bd87395fcce25ddfdd4c",
+        "result_summary": "{\"name\": \"domain_reviewer\", \"run_id\": \"bb0cb8f482dea1f6\", \"status\": \"done\", \"output\": {\"headline\": \"Separate cardiac function from mechanism and translation.\", \"recommendation\": \"major revision\"}}",
+        "cost_usd": 0,
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      {
+        "tool": "call_subagent",
+        "step_note": "Review clinical or translational relevance.",
+        "arguments": {
+          "name": "relevance_reviewer",
+          "goal": "Review clinical or translational relevance."
+        },
+        "status": "done",
+        "started": "2026-11-27T20:31:06+00:00",
+        "duration_s": 0.077,
+        "receipt_id": "r3",
+        "result_digest": "8901f7af770e0ec98c29b55678d752a094fd4ee53e140bf20b2fa0a622d8b22c",
+        "result_summary": "{\"name\": \"relevance_reviewer\", \"run_id\": \"1f790ee6bf82fb88\", \"status\": \"done\", \"output\": {\"headline\": \"Qualify the claim of patient benefit.\", \"recommendation\": \"major revision\"}}",
+        "cost_usd": 0,
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      {
+        "tool": null,
+        "model_tier": "strong",
+        "arguments": {},
+        "step_note": "Writing the final report.",
+        "started": "2026-11-27T20:31:06+00:00",
+        "duration_s": 0.005,
+        "status": "done",
+        "receipt_id": null,
+        "result_digest": null,
+        "result_summary": "",
+        "cost_usd": 0.006,
+        "input_tokens": 1200,
+        "output_tokens": 450,
+        "model": "gpt-4.1"
+      }
+    ],
+    "receipts": [
+      {
+        "id": "r3",
+        "tool": "call_subagent",
+        "arguments": {
+          "name": "relevance_reviewer",
+          "goal": "Review clinical or translational relevance."
+        },
+        "data_class": "lab_aggregate",
+        "value": {
+          "name": "relevance_reviewer",
+          "run_id": "1f790ee6bf82fb88",
+          "status": "done",
+          "output": {
+            "headline": "Qualify the claim of patient benefit.",
+            "recommendation": "major revision"
+          }
+        },
+        "summary": "{\"name\": \"relevance_reviewer\", \"run_id\": \"1f790ee6bf82fb88\", \"status\": \"done\", \"output\": {\"headline\": \"Qualify the claim of patient benefit.\", \"recommendation\": \"major revision\"}}"
+      },
+      {
+        "id": "r1",
+        "tool": "call_subagent",
+        "arguments": {
+          "name": "methods_reviewer",
+          "goal": "Review the manuscript methods and statistics."
+        },
+        "data_class": "lab_aggregate",
+        "value": {
+          "name": "methods_reviewer",
+          "run_id": "acf8965ee1669a2b",
+          "status": "done",
+          "output": {
+            "headline": "Review the unit of analysis and outcome assessment.",
+            "recommendation": "major revision"
+          }
+        },
+        "summary": "{\"name\": \"methods_reviewer\", \"run_id\": \"acf8965ee1669a2b\", \"status\": \"done\", \"output\": {\"headline\": \"Review the unit of analysis and outcome assessment.\", \"recommendation\": \"major revision\"}}"
+      },
+      {
+        "id": "r2",
+        "tool": "call_subagent",
+        "arguments": {
+          "name": "domain_reviewer",
+          "goal": "Review the manuscript in its research field."
+        },
+        "data_class": "lab_aggregate",
+        "value": {
+          "name": "domain_reviewer",
+          "run_id": "bb0cb8f482dea1f6",
+          "status": "done",
+          "output": {
+            "headline": "Separate cardiac function from mechanism and translation.",
+            "recommendation": "major revision"
+          }
+        },
+        "summary": "{\"name\": \"domain_reviewer\", \"run_id\": \"bb0cb8f482dea1f6\", \"status\": \"done\", \"output\": {\"headline\": \"Separate cardiac function from mechanism and translation.\", \"recommendation\": \"major revision\"}}"
+      }
+    ],
+    "warnings": [],
+    "output": {
+      "headline": "Manuscript review",
+      "next_action": "Review the findings and receipts in Write.",
+      "findings": [
+        {
+          "text": "Review the unit of analysis and outcome assessment.",
+          "agent": "methods_reviewer",
+          "receipts": [
+            "r1"
+          ]
+        },
+        {
+          "text": "Separate cardiac function from mechanism and translation.",
+          "agent": "domain_reviewer",
+          "receipts": [
+            "r2"
+          ]
+        },
+        {
+          "text": "Qualify the claim of patient benefit.",
+          "agent": "relevance_reviewer",
+          "receipts": [
+            "r3"
+          ]
+        }
+      ],
+      "conflicts": [],
+      "proposals": []
+    },
+    "final_draft": {
+      "headline": "Manuscript review",
+      "next_action": "Review the findings and receipts in Write.",
+      "findings": [
+        {
+          "text": "Review the unit of analysis and outcome assessment.",
+          "agent": "methods_reviewer",
+          "receipts": [
+            "r1"
+          ]
+        },
+        {
+          "text": "Separate cardiac function from mechanism and translation.",
+          "agent": "domain_reviewer",
+          "receipts": [
+            "r2"
+          ]
+        },
+        {
+          "text": "Qualify the claim of patient benefit.",
+          "agent": "relevance_reviewer",
+          "receipts": [
+            "r3"
+          ]
+        }
+      ],
+      "conflicts": [],
+      "proposals": []
+    },
+    "validation_errors": [],
+    "cost_usd": 0.006,
+    "tree_cost_usd": 0.0276,
+    "input_tokens": 1200,
+    "output_tokens": 450,
+    "launch": {
+      "stamp": "review_panel/1/2e18d49c0ad7739d2ebb0fc1d4213b2464ad9f6622449ef94f1f5c927008c046",
+      "manual_key": null,
+      "job": "efab25869f1d203e45ce6ae7",
+      "order": 1795811466526977000,
+      "trigger": "review_panel",
+      "page": "write",
+      "analysis_id": null,
+      "retry_of": null,
+      "required_reviews": [
+        [
+          "methods_reviewer",
+          "Review the manuscript methods and statistics."
+        ],
+        [
+          "domain_reviewer",
+          "Review the manuscript in its research field."
+        ],
+        [
+          "relevance_reviewer",
+          "Review clinical or translational relevance."
+        ]
+      ],
+      "draft_id": "21dba688ddf5463b",
+      "draft_revision": 3,
+      "draft_signature": "2e18d49c0ad7739d2ebb0fc1d4213b2464ad9f6622449ef94f1f5c927008c046",
+      "section_id": null,
+      "section_signature": null,
+      "section_signatures": {
+        "figures": "d52f9922031cb36f7851b32a24e45e2e7f5f773e7a51ee45173d47032a109a52",
+        "results": "a1089012d652020c5f286d25441601bc4df3c8c96e31693b3feff1705b73bd50",
+        "methods": "e72d86b932805e0ae9ba56f6b61771f31ae8e345a6888d5623effcd3dab68771",
+        "introduction": "6688f70033f22a5d585eb8bae827e74904b42ceba79d969802ffc0534d45fbc9",
+        "discussion": "c210655c126ee1b449179a648b778ca3437088952243fcfdd54d40ef02a643bf",
+        "abstract": "fb91079364249ffdf4c96d939b495e60136c7397fcfd4097e22254ba304c6144",
+        "references": "30def89fb2b1c20cdaeab2b1e8a6578f15f7052007798b19cb1a039aba437a3d"
+      }
+    }
+  },
+  "children": [
+    {
+      "id": "acf8965ee1669a2b",
+      "name": "methods_reviewer",
+      "version": "1",
+      "model_tier": "strong",
+      "model": "gpt-4.1",
+      "goal": "Review the manuscript methods and statistics.",
+      "context": {},
+      "status": "done",
+      "reason": "",
+      "started": "2026-11-27T20:31:06+00:00",
+      "finished": "2026-11-27T20:31:06+00:00",
+      "duration_s": 0.071,
+      "parent_run": "9dbe4cafdebf3ffb",
+      "children": [],
+      "steps": [
+        {
+          "tool": null,
+          "model_tier": "fast",
+          "arguments": {},
+          "step_note": "Reviewing the available evidence.",
+          "started": "2026-11-27T20:31:06+00:00",
+          "duration_s": 0.015,
+          "status": "done",
+          "receipt_id": null,
+          "result_digest": null,
+          "result_summary": "",
+          "cost_usd": 0.0012,
+          "input_tokens": 1200,
+          "output_tokens": 450,
+          "model": "gpt-4.1-mini"
+        },
+        {
+          "tool": "panel_read_draft",
+          "step_note": "Read the saved draft for the assigned review.",
+          "arguments": {},
+          "status": "done",
+          "started": "2026-11-27T20:31:06+00:00",
+          "duration_s": 0.028,
+          "receipt_id": "r1",
+          "result_digest": "f60fdf539b65818fc1c9e3982a294070b2240d4ef2a84e221255b649b468eed2",
+          "result_summary": "{\"question\": \"Synthetic practice project. How do doxorubicin and stress affect cardiac outcomes in mice?\", \"data_kind\": \"synthetic\", \"study\": \"lab_animal\", \"passages\": {\"figures-p1\": \"Figures will be built from the sa…",
+          "cost_usd": 0,
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        {
+          "tool": null,
+          "model_tier": "strong",
+          "arguments": {},
+          "step_note": "Writing the final report.",
+          "started": "2026-11-27T20:31:06+00:00",
+          "duration_s": 0.02,
+          "status": "done",
+          "receipt_id": null,
+          "result_digest": null,
+          "result_summary": "",
+          "cost_usd": 0.006,
+          "input_tokens": 1200,
+          "output_tokens": 450,
+          "model": "gpt-4.1"
+        }
+      ],
+      "receipts": [
+        {
+          "id": "r1",
+          "tool": "panel_read_draft",
+          "arguments": {},
+          "data_class": "lab_aggregate",
+          "value": {
+            "question": "Synthetic practice project. How do doxorubicin and stress affect cardiac outcomes in mice?",
+            "data_kind": "synthetic",
+            "study": "lab_animal",
+            "passages": {
+              "figures-p1": "Figures will be built from the saved analysis of observed measurements.",
+              "results-p1": "Results will be drafted after an analysis of observed measurements has been saved.",
+              "methods-p1": "Repeated measurements from the same mouse were treated as independent replicates.",
+              "methods-p2": "Outcome assessors knew the allocation during image scoring.",
+              "methods-p3": "Each secondary endpoint was tested separately and all nominally significant comparisons were reported as confirmatory.",
+              "introduction-p1": "The design recorded the following evidence gap. Synthetic demonstration only",
+              "introduction-p2": "The study was designed to address the locked research question. Synthetic practice project. How do doxorubicin and stress affect cardiac outcomes in mice?",
+              "discussion-p1": "These mouse findings establish treatment efficacy in patients with heart disease.",
+              "discussion-p2": "A change in ejection fraction proves the proposed molecular mechanism of myocardial injury.",
+              "abstract-p1": "The abstract will be drafted from the accepted methods and observed results.",
+              "references-p1": "No included papers are cited in this draft."
+            },
+            "anchors": [
+              "figures-p1",
+              "results-p1",
+              "methods-p1",
+              "methods-p2",
+              "methods-p3",
+              "introduction-p1",
+              "introduction-p2",
+              "discussion-p1",
+              "discussion-p2",
+              "abstract-p1",
+              "references-p1"
+            ],
+            "section": "manuscript",
+            "sections": [
+              "figures",
+              "results",
+              "methods",
+              "introduction",
+              "discussion",
+              "abstract",
+              "references"
+            ],
+            "withheld": 0,
+            "abbreviated": 0,
+            "next_start": null,
+            "next_offset": null
+          },
+          "summary": "{\"question\": \"Synthetic practice project. How do doxorubicin and stress affect cardiac outcomes in mice?\", \"data_kind\": \"synthetic\", \"study\": \"lab_animal\", \"passages\": {\"figures-p1\": \"Figures will be built from the sa…"
+        }
+      ],
+      "warnings": [],
+      "output": {
+        "headline": "Review the unit of analysis and outcome assessment.",
+        "summary": "The manuscript treats repeated observations as independent, describes unblinded scoring and promotes unadjusted secondary comparisons.",
+        "major_issues": [
+          {
+            "code": "experimental_unit",
+            "anchor": "methods-p1",
+            "quote": "Repeated measurements from the same mouse were treated as independent replicates.",
+            "comment": "The analysis counts correlated measurements as independent replicates.",
+            "action": "Use an animal-level contrast or account for repeated measurements in a model.",
+            "receipts": [
+              "r1"
+            ]
+          },
+          {
+            "code": "blinding",
+            "anchor": "methods-p2",
+            "quote": "Outcome assessors knew the allocation during image scoring.",
+            "comment": "Allocation was visible to the assessors during scoring.",
+            "action": "Describe the risk of measurement bias and any independent masked assessment.",
+            "receipts": [
+              "r1"
+            ]
+          },
+          {
+            "code": "multiplicity",
+            "anchor": "methods-p3",
+            "quote": "Each secondary endpoint was tested separately and all nominally significant comparisons were reported as confirmatory.",
+            "comment": "Unadjusted secondary comparisons are presented as confirmatory.",
+            "action": "Address multiplicity and label exploratory comparisons.",
+            "receipts": [
+              "r1"
+            ]
+          }
+        ],
+        "minor_issues": [],
+        "recommendation": "major revision",
+        "receipts": [
+          "r1"
+        ]
+      },
+      "final_draft": {
+        "headline": "Review the unit of analysis and outcome assessment.",
+        "summary": "The manuscript treats repeated observations as independent, describes unblinded scoring and promotes unadjusted secondary comparisons.",
+        "major_issues": [
+          {
+            "code": "experimental_unit",
+            "anchor": "methods-p1",
+            "quote": "Repeated measurements from the same mouse were treated as independent replicates.",
+            "comment": "The analysis counts correlated measurements as independent replicates.",
+            "action": "Use an animal-level contrast or account for repeated measurements in a model.",
+            "receipts": [
+              "r1"
+            ]
+          },
+          {
+            "code": "blinding",
+            "anchor": "methods-p2",
+            "quote": "Outcome assessors knew the allocation during image scoring.",
+            "comment": "Allocation was visible to the assessors during scoring.",
+            "action": "Describe the risk of measurement bias and any independent masked assessment.",
+            "receipts": [
+              "r1"
+            ]
+          },
+          {
+            "code": "multiplicity",
+            "anchor": "methods-p3",
+            "quote": "Each secondary endpoint was tested separately and all nominally significant comparisons were reported as confirmatory.",
+            "comment": "Unadjusted secondary comparisons are presented as confirmatory.",
+            "action": "Address multiplicity and label exploratory comparisons.",
+            "receipts": [
+              "r1"
+            ]
+          }
+        ],
+        "minor_issues": [],
+        "recommendation": "major revision",
+        "receipts": [
+          "r1"
+        ]
+      },
+      "validation_errors": [],
+      "cost_usd": 0.0072,
+      "tree_cost_usd": 0.0072,
+      "input_tokens": 2400,
+      "output_tokens": 900,
+      "stop_requested": false
+    },
+    {
+      "id": "1f790ee6bf82fb88",
+      "name": "relevance_reviewer",
+      "version": "1",
+      "model_tier": "strong",
+      "model": "gpt-4.1",
+      "goal": "Review clinical or translational relevance.",
+      "context": {},
+      "status": "done",
+      "reason": "",
+      "started": "2026-11-27T20:31:06+00:00",
+      "finished": "2026-11-27T20:31:06+00:00",
+      "duration_s": 0.067,
+      "parent_run": "9dbe4cafdebf3ffb",
+      "children": [],
+      "steps": [
+        {
+          "tool": null,
+          "model_tier": "fast",
+          "arguments": {},
+          "step_note": "Reviewing the available evidence.",
+          "started": "2026-11-27T20:31:06+00:00",
+          "duration_s": 0.013,
+          "status": "done",
+          "receipt_id": null,
+          "result_digest": null,
+          "result_summary": "",
+          "cost_usd": 0.0012,
+          "input_tokens": 1200,
+          "output_tokens": 450,
+          "model": "gpt-4.1-mini"
+        },
+        {
+          "tool": "panel_read_draft",
+          "step_note": "Read the saved draft for the assigned review.",
+          "arguments": {},
+          "status": "done",
+          "started": "2026-11-27T20:31:06+00:00",
+          "duration_s": 0.025,
+          "receipt_id": "r1",
+          "result_digest": "f60fdf539b65818fc1c9e3982a294070b2240d4ef2a84e221255b649b468eed2",
+          "result_summary": "{\"question\": \"Synthetic practice project. How do doxorubicin and stress affect cardiac outcomes in mice?\", \"data_kind\": \"synthetic\", \"study\": \"lab_animal\", \"passages\": {\"figures-p1\": \"Figures will be built from the sa…",
+          "cost_usd": 0,
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        {
+          "tool": null,
+          "model_tier": "strong",
+          "arguments": {},
+          "step_note": "Writing the final report.",
+          "started": "2026-11-27T20:31:06+00:00",
+          "duration_s": 0.02,
+          "status": "done",
+          "receipt_id": null,
+          "result_digest": null,
+          "result_summary": "",
+          "cost_usd": 0.006,
+          "input_tokens": 1200,
+          "output_tokens": 450,
+          "model": "gpt-4.1"
+        }
+      ],
+      "receipts": [
+        {
+          "id": "r1",
+          "tool": "panel_read_draft",
+          "arguments": {},
+          "data_class": "lab_aggregate",
+          "value": {
+            "question": "Synthetic practice project. How do doxorubicin and stress affect cardiac outcomes in mice?",
+            "data_kind": "synthetic",
+            "study": "lab_animal",
+            "passages": {
+              "figures-p1": "Figures will be built from the saved analysis of observed measurements.",
+              "results-p1": "Results will be drafted after an analysis of observed measurements has been saved.",
+              "methods-p1": "Repeated measurements from the same mouse were treated as independent replicates.",
+              "methods-p2": "Outcome assessors knew the allocation during image scoring.",
+              "methods-p3": "Each secondary endpoint was tested separately and all nominally significant comparisons were reported as confirmatory.",
+              "introduction-p1": "The design recorded the following evidence gap. Synthetic demonstration only",
+              "introduction-p2": "The study was designed to address the locked research question. Synthetic practice project. How do doxorubicin and stress affect cardiac outcomes in mice?",
+              "discussion-p1": "These mouse findings establish treatment efficacy in patients with heart disease.",
+              "discussion-p2": "A change in ejection fraction proves the proposed molecular mechanism of myocardial injury.",
+              "abstract-p1": "The abstract will be drafted from the accepted methods and observed results.",
+              "references-p1": "No included papers are cited in this draft."
+            },
+            "anchors": [
+              "figures-p1",
+              "results-p1",
+              "methods-p1",
+              "methods-p2",
+              "methods-p3",
+              "introduction-p1",
+              "introduction-p2",
+              "discussion-p1",
+              "discussion-p2",
+              "abstract-p1",
+              "references-p1"
+            ],
+            "section": "manuscript",
+            "sections": [
+              "figures",
+              "results",
+              "methods",
+              "introduction",
+              "discussion",
+              "abstract",
+              "references"
+            ],
+            "withheld": 0,
+            "abbreviated": 0,
+            "next_start": null,
+            "next_offset": null
+          },
+          "summary": "{\"question\": \"Synthetic practice project. How do doxorubicin and stress affect cardiac outcomes in mice?\", \"data_kind\": \"synthetic\", \"study\": \"lab_animal\", \"passages\": {\"figures-p1\": \"Figures will be built from the sa…"
+        }
+      ],
+      "warnings": [],
+      "output": {
+        "headline": "Qualify the claim of patient benefit.",
+        "summary": "The conclusion applies preclinical findings directly to patients with heart disease.",
+        "major_issues": [
+          {
+            "code": "generalisability",
+            "anchor": "discussion-p1",
+            "quote": "These mouse findings establish treatment efficacy in patients with heart disease.",
+            "comment": "Clinical benefit is asserted without supporting human evidence.",
+            "action": "State which evidence in humans would be needed before claiming efficacy.",
+            "receipts": [
+              "r1"
+            ]
+          }
+        ],
+        "minor_issues": [],
+        "recommendation": "major revision",
+        "receipts": [
+          "r1"
+        ]
+      },
+      "final_draft": {
+        "headline": "Qualify the claim of patient benefit.",
+        "summary": "The conclusion applies preclinical findings directly to patients with heart disease.",
+        "major_issues": [
+          {
+            "code": "generalisability",
+            "anchor": "discussion-p1",
+            "quote": "These mouse findings establish treatment efficacy in patients with heart disease.",
+            "comment": "Clinical benefit is asserted without supporting human evidence.",
+            "action": "State which evidence in humans would be needed before claiming efficacy.",
+            "receipts": [
+              "r1"
+            ]
+          }
+        ],
+        "minor_issues": [],
+        "recommendation": "major revision",
+        "receipts": [
+          "r1"
+        ]
+      },
+      "validation_errors": [],
+      "cost_usd": 0.0072,
+      "tree_cost_usd": 0.0072,
+      "input_tokens": 2400,
+      "output_tokens": 900,
+      "stop_requested": false
+    },
+    {
+      "id": "bb0cb8f482dea1f6",
+      "name": "domain_reviewer",
+      "version": "1",
+      "model_tier": "strong",
+      "model": "gpt-4.1",
+      "goal": "Review the manuscript in its research field.",
+      "context": {},
+      "status": "done",
+      "reason": "",
+      "started": "2026-11-27T20:31:06+00:00",
+      "finished": "2026-11-27T20:31:06+00:00",
+      "duration_s": 0.073,
+      "parent_run": "9dbe4cafdebf3ffb",
+      "children": [],
+      "steps": [
+        {
+          "tool": null,
+          "model_tier": "fast",
+          "arguments": {},
+          "step_note": "Reviewing the available evidence.",
+          "started": "2026-11-27T20:31:06+00:00",
+          "duration_s": 0.015,
+          "status": "done",
+          "receipt_id": null,
+          "result_digest": null,
+          "result_summary": "",
+          "cost_usd": 0.0012,
+          "input_tokens": 1200,
+          "output_tokens": 450,
+          "model": "gpt-4.1-mini"
+        },
+        {
+          "tool": "panel_read_draft",
+          "step_note": "Read the saved draft for the assigned review.",
+          "arguments": {},
+          "status": "done",
+          "started": "2026-11-27T20:31:06+00:00",
+          "duration_s": 0.029,
+          "receipt_id": "r1",
+          "result_digest": "f60fdf539b65818fc1c9e3982a294070b2240d4ef2a84e221255b649b468eed2",
+          "result_summary": "{\"question\": \"Synthetic practice project. How do doxorubicin and stress affect cardiac outcomes in mice?\", \"data_kind\": \"synthetic\", \"study\": \"lab_animal\", \"passages\": {\"figures-p1\": \"Figures will be built from the sa…",
+          "cost_usd": 0,
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        {
+          "tool": null,
+          "model_tier": "strong",
+          "arguments": {},
+          "step_note": "Writing the final report.",
+          "started": "2026-11-27T20:31:06+00:00",
+          "duration_s": 0.015,
+          "status": "done",
+          "receipt_id": null,
+          "result_digest": null,
+          "result_summary": "",
+          "cost_usd": 0.006,
+          "input_tokens": 1200,
+          "output_tokens": 450,
+          "model": "gpt-4.1"
+        }
+      ],
+      "receipts": [
+        {
+          "id": "r1",
+          "tool": "panel_read_draft",
+          "arguments": {},
+          "data_class": "lab_aggregate",
+          "value": {
+            "question": "Synthetic practice project. How do doxorubicin and stress affect cardiac outcomes in mice?",
+            "data_kind": "synthetic",
+            "study": "lab_animal",
+            "passages": {
+              "figures-p1": "Figures will be built from the saved analysis of observed measurements.",
+              "results-p1": "Results will be drafted after an analysis of observed measurements has been saved.",
+              "methods-p1": "Repeated measurements from the same mouse were treated as independent replicates.",
+              "methods-p2": "Outcome assessors knew the allocation during image scoring.",
+              "methods-p3": "Each secondary endpoint was tested separately and all nominally significant comparisons were reported as confirmatory.",
+              "introduction-p1": "The design recorded the following evidence gap. Synthetic demonstration only",
+              "introduction-p2": "The study was designed to address the locked research question. Synthetic practice project. How do doxorubicin and stress affect cardiac outcomes in mice?",
+              "discussion-p1": "These mouse findings establish treatment efficacy in patients with heart disease.",
+              "discussion-p2": "A change in ejection fraction proves the proposed molecular mechanism of myocardial injury.",
+              "abstract-p1": "The abstract will be drafted from the accepted methods and observed results.",
+              "references-p1": "No included papers are cited in this draft."
+            },
+            "anchors": [
+              "figures-p1",
+              "results-p1",
+              "methods-p1",
+              "methods-p2",
+              "methods-p3",
+              "introduction-p1",
+              "introduction-p2",
+              "discussion-p1",
+              "discussion-p2",
+              "abstract-p1",
+              "references-p1"
+            ],
+            "section": "manuscript",
+            "sections": [
+              "figures",
+              "results",
+              "methods",
+              "introduction",
+              "discussion",
+              "abstract",
+              "references"
+            ],
+            "withheld": 0,
+            "abbreviated": 0,
+            "next_start": null,
+            "next_offset": null
+          },
+          "summary": "{\"question\": \"Synthetic practice project. How do doxorubicin and stress affect cardiac outcomes in mice?\", \"data_kind\": \"synthetic\", \"study\": \"lab_animal\", \"passages\": {\"figures-p1\": \"Figures will be built from the sa…"
+        }
+      ],
+      "warnings": [],
+      "output": {
+        "headline": "Separate cardiac function from mechanism and translation.",
+        "summary": "Ejection fraction is a functional endpoint. The mechanistic and clinical conclusions extend beyond this mouse study.",
+        "major_issues": [
+          {
+            "code": "mechanism",
+            "anchor": "discussion-p2",
+            "quote": "A change in ejection fraction proves the proposed molecular mechanism of myocardial injury.",
+            "comment": "A functional measurement cannot distinguish the proposed molecular mechanism from alternative explanations.",
+            "action": "Limit the interpretation to the measured functional endpoint.",
+            "receipts": [
+              "r1"
+            ]
+          },
+          {
+            "code": "generalisability",
+            "anchor": "discussion-p1",
+            "quote": "These mouse findings establish treatment efficacy in patients with heart disease.",
+            "comment": "A murine cardiac endpoint cannot establish clinical efficacy.",
+            "action": "Identify the species and translational assumptions in the conclusion.",
+            "receipts": [
+              "r1"
+            ]
+          }
+        ],
+        "minor_issues": [],
+        "recommendation": "major revision",
+        "receipts": [
+          "r1"
+        ]
+      },
+      "final_draft": {
+        "headline": "Separate cardiac function from mechanism and translation.",
+        "summary": "Ejection fraction is a functional endpoint. The mechanistic and clinical conclusions extend beyond this mouse study.",
+        "major_issues": [
+          {
+            "code": "mechanism",
+            "anchor": "discussion-p2",
+            "quote": "A change in ejection fraction proves the proposed molecular mechanism of myocardial injury.",
+            "comment": "A functional measurement cannot distinguish the proposed molecular mechanism from alternative explanations.",
+            "action": "Limit the interpretation to the measured functional endpoint.",
+            "receipts": [
+              "r1"
+            ]
+          },
+          {
+            "code": "generalisability",
+            "anchor": "discussion-p1",
+            "quote": "These mouse findings establish treatment efficacy in patients with heart disease.",
+            "comment": "A murine cardiac endpoint cannot establish clinical efficacy.",
+            "action": "Identify the species and translational assumptions in the conclusion.",
+            "receipts": [
+              "r1"
+            ]
+          }
+        ],
+        "minor_issues": [],
+        "recommendation": "major revision",
+        "receipts": [
+          "r1"
+        ]
+      },
+      "validation_errors": [],
+      "cost_usd": 0.0072,
+      "tree_cost_usd": 0.0072,
+      "input_tokens": 2400,
+      "output_tokens": 900,
+      "stop_requested": false
+    }
+  ]
+}

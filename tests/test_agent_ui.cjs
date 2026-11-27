@@ -55,6 +55,19 @@ test("pending decisions require an explicit click, conflicts stay visible and pa
   assert.match(ui.agentRunCard({...parent,status:"interrupted"}),/data-agent-action="retry"/);
 });
 
+test("a rate-limited specialist and its parent show the countdown and keep the active run controls", () => {
+  const ui = renderer();
+  const waiting = "Waiting for AI rate limit, continuing in 16 s";
+  const specialist = {...child, status:"running", rate_limit_message:waiting};
+  const run = {...parent, status:"running", rate_limit_message:waiting, children:[specialist]};
+  const html = ui.agentRunCard(run);
+  assert.equal(html.split(waiting).length - 1, 2);
+  assert.match(html, /<summary class="kit-row">[^]*Waiting for AI rate limit[^]*?<\/summary>/);
+  assert.match(html, /data-agent-action="stop"/);
+  assert.doesNotMatch(html, /data-agent-action="retry"/);
+  assert.doesNotMatch(ui.agentRunCard({...parent, status:"done", rate_limit_message:waiting}), /Waiting for AI rate limit/);
+});
+
 test("AI-off keeps free guidance and manual review discloses the budget before starting", () => {
   const ui = renderer();
   assert.match(ui.agentBudget({available:false}), /rule-based next step/);

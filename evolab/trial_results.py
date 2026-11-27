@@ -1,6 +1,6 @@
 """Find registered trials with posted results and import their arm-level outcomes.
 
-Works for any ClinicalTrials.gov study. EvoLab contacts clinicaltrials.gov only when the user
+Works for any ClinicalTrials.gov study. hippo contacts clinicaltrials.gov only when the user
 asks it to search or import, and stores the raw registry record next to the review so the
 comparison can be re-checked later.
 """

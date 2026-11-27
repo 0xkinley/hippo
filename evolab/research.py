@@ -476,7 +476,7 @@ def report(project, state):
         lines += [
             "", "## Generated experiment code", "",
             f"EvoScientist {generation['version']} selected the numerical kernel implementations with {generation['model']} "
-            f"in {generation['seconds']:.1f} seconds. EvoLab emitted the Python [estimator]({generation['source_file']}). "
+            f"in {generation['seconds']:.1f} seconds. hippo emitted the Python [estimator]({generation['source_file']}). "
             "The generated code passed synthetic checks for centroid, kNN, and ridge before real candidates ran. "
             "Candidate configurations reused this generated implementation. The baseline used the project’s "
             "reference implementation. [Code generation evidence](code-generation.json).",
@@ -484,7 +484,7 @@ def report(project, state):
             f"Each seed ran in a fresh container limited to {limits['cpu_cores']} CPU cores, "
             f"{limits['memory_mib']} MiB of memory, and {limits['pids']} processes. "
             "Workers ran as an unprivileged user with a read-only filesystem, disabled networking, and no host mounts. "
-            "EvoLab prepared the data and scored predictions outside the containers. Evaluation labels stayed on the host.",
+            "hippo prepared the data and scored predictions outside the containers. Evaluation labels stayed on the host.",
         ]
     lines += ["", "## Sources", ""]
     lines.extend(f"- {source['note']} [{source['title']}]({source['url']})." for source in SOURCES.values())

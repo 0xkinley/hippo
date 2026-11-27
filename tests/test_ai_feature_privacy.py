@@ -37,14 +37,14 @@ class FeaturePrivacyTests(unittest.TestCase):
     def test_each_cap_preserves_manual_ask_and_explains_fallback(self):
         for name, message in (("EVOLAB_AI_DAILY_USD_PER_USER", ai_gateway.DAILY_MESSAGE),
                               ("EVOLAB_AI_MONTHLY_USD_TOTAL", ai_gateway.MONTHLY_MESSAGE),
-                              ("EVOLAB_AI_CALLS_PER_MINUTE_PER_USER", ai_gateway.RATE_MESSAGE)):
+                              ("EVOLAB_AI_CALLS_PER_MINUTE_PER_USER", ai_gateway.RATE_DISABLED_MESSAGE)):
             with self.subTest(name=name), tempfile.TemporaryDirectory() as root, patch.dict(os.environ, {name: "0"}):
                 store = Store(root)
                 project = lifecycle.create(store, "Does the public intervention change activity?")
                 with ai_gateway.scope(store.root, project["id"], "researcher"), patch.object(lifecycle, "ASK_SEND") as wire:
                     draft = lifecycle.propose(store, project["id"])
                     self.assertIn(message, draft["reason"])
-                    self.assertEqual(draft["by"], "EvoLab editable form")
+                    self.assertEqual(draft["by"], "hippo editable form")
                     wire.assert_not_called()
                     self.assertEqual(set(draft["fields"]), set(lifecycle.FIELDS))
                     self.assertEqual(set(ai_gateway.project_log(root, project["id"])[0]), {"rule", "classes"})

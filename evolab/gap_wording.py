@@ -11,8 +11,8 @@ TEMPLATES = (
     "For {comparison} {context}, the extracted findings from the reviewed abstracts have no entry for {endpoint}.",
 )
 COMBINATION = "For the combination {comparison} {context}, this map has no finding on {endpoint} in the reviewed abstracts."
-RULE_BY = "EvoLab evidence map (rule-based wording)"
-PRODUCER = "EvoLab gap wording"
+RULE_BY = "hippo evidence map (rule-based wording)"
+PRODUCER = "hippo gap wording"
 
 
 def _options(gap):
@@ -63,7 +63,7 @@ def cached_phrase(folder, gap, send=None):
                 saved = read_json(path)
             except ValueError:
                 saved = None
-            if (isinstance(saved, dict) and saved.get("producer") == PRODUCER and saved.get("gap") == gap
+            if (isinstance(saved, dict) and saved.get("producer") in (PRODUCER, "EvoLab gap wording") and saved.get("gap") == gap
                     and openai_review.is_author(saved.get("by")) and saved.get("text") in options.values()):
                 return {"text": saved["text"], "by": saved["by"]}
         result = phrase(gap, send)

@@ -236,7 +236,7 @@ class HostingTests(unittest.TestCase):
             self.assertEqual(request.store.root, self.base.root)
             self.assertFalse(request.privacy()["hosted"])
             self.assertIsNone(request.privacy()["storage_limit"])
-        with self.assertRaisesRegex(ValueError, "same EvoLab"):
+        with self.assertRaisesRegex(ValueError, "same hippo"):
             with config.request("POST", "/", {"Host": "127.0.0.1:8765", "Origin": "https://example.org"}):
                 pass
         with self.assertRaisesRegex(ValueError, "Enable Cloudflare Access"):

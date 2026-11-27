@@ -203,3 +203,39 @@ Search, novelty, extraction, independent verification, claim checking and the th
 The earlier claim-checker run made six full-text lookups that returned no passages. The reader now falls back to the cited PMID’s abstract and retains which part it actually opened. A complete unqualified statement found verbatim in every cited paper can receive a code-verified supported decision. For a proposed decision about study methods, the checker can also match active and passive wording when the action, subject, timing and any named actor agree. Quantified or qualified claims, compound statements, endpoint identity and the researcher’s own results retain separate evidence checks. The strong writer receives a compact index of the checked pages and assessment receipts.
 
 Each live invocation saves its case scores, screened final drafts, validation errors, ordered tool and model steps, and child runs under a dated directory. The usage ledger reconciles cached, uncached and output tokens and retains the maximum reservation when usage is unknown. The live evaluation review records the targets, case failures and total spend. [Live results](milestone-7-evals.md)
+
+## 7.8 · Know extraction, rate limits and hosted account controls
+
+### Know evidence
+
+Know recognises study counts with comma, space and thin-space thousands separators, and counts followed by inclusion, enrolment or analysis language. For a failed extraction, the repair turn includes the screened rejected draft and the specific validation error. A proposed count that still fails its source check appears as **not verified**. A missing count appears as **not reported**. Both leave the other validated findings available. An unsupported finding or invalid passage reference still requires correction. [Extraction tests](../../tests/test_evidence.py) · [PubMed regression fixtures](../../tests/fixtures/know-sample-size-pubmed.json)
+
+| Paper | Verified study population | Source distinction |
+| --- | ---: | --- |
+| Heiden et al. | 218 | The authors initially identified 485 patients. Only 218 met the inclusion criteria. [PMID 32694326](https://pubmed.ncbi.nlm.nih.gov/32694326/) |
+| Warren et al. | 7,947 | The weight-bearing subgroup comprised 5,845 patients. [PMID 31134326](https://pubmed.ncbi.nlm.nih.gov/31134326/) |
+| Kristensen et al. | 25,354 | The abstract uses a space inside the count and separately reports an age threshold and study years. [PMID 27591269](https://pubmed.ncbi.nlm.nih.gov/27591269/) |
+
+When the abstract lacks a verified sample size, the researcher can select **Extract sample size from full text**. The action opens the current included paper through PubMed Central, saves the section and passage supporting each candidate, and keeps that evidence separate from the abstract extraction. Some papers lack accessible full text. Several populations, treatment arms or visits can have different counts, so choosing the cohort can require reading the methods. [Full-text route tests](../../tests/test_lifecycle.py) · [Evidence UI tests](../../tests/test_know_progress.cjs)
+
+### Background AI work
+
+Know and the agent activity feed show **Waiting for AI rate limit, continuing in N s** while a worker waits for the next slot. The same call resumes automatically. On wakeup the gateway checks the current data policy, spending limits and available slot again. Researchers can stop queued Know and agent runs. A shared wait across parallel specialists counts once toward their parent’s elapsed waiting time. Provider work remains subject to its timeout. The daily and monthly dollar caps still stop AI work and preserve completed evidence. [Know stop and resume tests](../../tests/test_know_job.py) · [Gateway tests](../../tests/test_ai_gateway.py) · [Agent runtime tests](../../tests/test_agent_runtime.py)
+
+The role tables in sessions 7.1–7.5 document each specialist’s tools, limits, tier and replay cost. Fresh Chrome captures show the parent and all three manuscript reviewers on both practice tracks. Their transcripts include the steps, receipts and fixture usage. [Desktop feed](milestone-7/7.8-panel-cardio-1060.png) · [Phone feed](milestone-7/7.8-panel-clinical-375.png) · [Cardio transcript](milestone-7/7.8-cardio-panel.json) · [Clinical transcript](milestone-7/7.8-clinical-panel.json)
+
+### Account and exports
+
+The hosted dashboard includes **Sign out** in its navigation and footer. Both links use the same-origin Cloudflare Access logout endpoint. Local mode omits the links. Current pages, policy text, generated downloads and export metadata use **hippo**. The Python module, storage identifiers and protocol headers retain their existing names. Legacy screening decisions and de-identified CSVs remain readable. [Hosted and local UI tests](../../tests/test_http_monitoring.py) · [Export metadata tests](../../tests/test_run_kit_artifacts.py) · [CSV compatibility tests](../../tests/test_clinical_data.py)
+
+### Verification
+
+All 589 Python tests, 149 JavaScript tests and 62 recorded agent benchmarks passed. Python required `age` and restored an encrypted backup. Nine headless Chrome agent journeys passed, covering search, design, analysis, manuscript reviews and the activity feed. Model responses came from fixtures. A separate live PubMed GET retrieved all three complete abstracts. The parser accepted each study population and rejected the screened, subgroup and incidental numbers listed in the regression fixtures. CI uses attributed abstract excerpts and runs offline. [Chrome harness](../../tests/browser/agent_feed.py) · [Replay runner](../../scripts/run_agent_evals.py)
+
+A tenth Chrome journey followed both hosted sign-out links to a local signed test edge. The local dashboard rendered neither link. The signed clinical journey also passed browser-to-Python parity and analysed 20,000 synthetic records. Its disclosure checks covered 235 requests and 23 request bodies. Signing out of a deployed Cloudflare Access session remains an owner check. [Signed browser regression](../../tests/browser/clinical.py)
+
+### Owner checks
+
+- [ ] Use a disposable account on the deployed pilot. Follow each sign-out link and check that reopening the dashboard requires signing in.
+- [ ] Open the three papers in Know. Compare each saved cohort size with its source, then try full-text extraction on an included paper with a missing count.
+- [ ] On a disposable project, run Know with a low positive minute limit. Watch the countdown, stop while queued, resume, and confirm that completed papers appear once.

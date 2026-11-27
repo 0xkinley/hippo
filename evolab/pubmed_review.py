@@ -7,7 +7,7 @@ from urllib.parse import urlencode
 import xml.etree.ElementTree as ET
 
 from . import literature_http, openai_review, review_plan
-from .screening import agreement, DEFAULT_CRITERIA, MANUAL, is_decision, summary_fingerprint
+from .screening import agreement, DEFAULT_CRITERIA, MANUAL, current_labels, is_decision, summary_fingerprint
 from .storage import file_lock, read_json, utc_now, write_json
 
 
@@ -88,7 +88,7 @@ def view(store, identifier):
     managed = review_plan.managed_by_know(store, plan)
     rows, counts = [], dict(included=0, excluded=0, uncertain=0, pending=0)
     for record in search["records"]:
-        decision = screening.get("decisions", {}).get(record["pmid"], {})
+        decision = current_labels(screening.get("decisions", {}).get(record["pmid"], {}))
         if decision.get("digest") != record["digest"] or search["query"] != query:
             decision = {"status": "pending", "reason": "This version of the record awaits screening."}
         elif managed and not is_decision(decision, openai_review.is_author):
@@ -102,13 +102,13 @@ def view(store, identifier):
     complete = (not managed and (not fingerprint or fingerprint == summary_fingerprint(search, screening))
                 and not counts["pending"] and len(rows) == len(screening.get("decisions", {}))
                 and search["query"] == query and bool(screening.get("summary")))
-    unrecorded = "not recorded: written outside EvoLab's screening step, so treat it as unverified"
+    unrecorded = "not recorded: written outside hippo's screening step, so treat it as unverified"
     screened_by = sorted({row.get("by") or unrecorded for row in rows if row["status"] != "pending"})
     return {**base, "query": search["query"], "searched_at": search["searched_at"], "translation": search["translation"],
             "total": len(rows), "counts": counts, "agreement": agreement(rows), "rows": rows, "summary": screening["summary"] if complete else [],
             "gaps": screening.get("gaps", []) if complete else [], "method": screening.get("method", "") if complete else "",
             "screened_by": screened_by,
-            "summary_by": (screening.get("summary_by") or "not recorded: written outside EvoLab's pipeline, so treat it as unverified")
+            "summary_by": (screening.get("summary_by") or "not recorded: written outside hippo's pipeline, so treat it as unverified")
                           if complete else ""}
 
 

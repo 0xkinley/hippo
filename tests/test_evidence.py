@@ -48,7 +48,7 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(row["by"], evidence.openai_review.by("test"))
         def offline(*args):
             raise OSError("model unavailable")
-        bad_values = [{"n": True}, {"n": -1}, {"n": 23}, {"model": "weekly for 6 weeks"},
+        bad_values = [{"model": "weekly for 6 weeks"},
                       {"key_numbers": ["24 rabbits"]}, {"species": "ammalian"}, {"confidence": 1},
                       {"findings": [{**FINDING, "direction": "protective"}]},
                       {"findings": [{**FINDING, "quote": "mass tripled"}]},
@@ -77,6 +77,115 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(result["findings"][0]["quote"], "Activity fell.")
         result = evidence.extract_record(source, fake({**template, "key_numbers": [999]}))
         self.assertEqual(result["status"], "needs attention")
+
+    def test_sample_size_from_real_abstract_populations(self):
+        fixtures = json.loads((Path(__file__).parent / "fixtures" / "know-sample-size-pubmed.json").read_text())
+        for fixture in fixtures:
+            with self.subTest(pmid=fixture["pmid"]):
+                record = {**RECORD, **fixture, "abstract": fixture["abstract_excerpts"]}
+                source = " ".join(record["abstract"])
+                value = {**OUTPUT, "species":"human", "n":fixture["included_n"], "key_numbers":[], "findings":[]}
+                row = evidence.extract_record(record, fake(value))
+                self.assertEqual(row["n"], fixture["included_n"], row.get("reason"))
+                self.assertTrue(row["n_context"])
+                for other in fixture["other_counts"]:
+                    self.assertFalse(evidence._reported_n(source, other))
+                inputs = []
+                def correct_population(method, url, body, timeout):
+                    inputs.append(body["input"])
+                    proposed = fixture["other_counts"][0] if len(inputs) == 1 else fixture["included_n"]
+                    return fake({**value, "n":proposed})(method, url, body, timeout)
+                row = evidence.extract_record(record, correct_population)
+                self.assertEqual(row["n"], fixture["included_n"])
+                self.assertEqual(len(inputs), 2)
+                self.assertIn(str(fixture["other_counts"][0]) + " is not identifiable", inputs[1])
+        for separator in (" ", "\u2009", "\u202f", "\u00a0"):
+            self.assertTrue(evidence._reported_n("25" + separator + "354 patients", 25354))
+            self.assertFalse(evidence._reported_n("25" + separator + "354 patients", 354))
+        for phrase in ("were included", "were analysed", "were analyzed", "were enrolled"):
+            self.assertTrue(evidence._reported_n("A total of 218 " + phrase, 218))
+        self.assertTrue(evidence._reported_n("a total of 5845 patients", 5845))
+
+    def test_unconfirmed_n_preserves_validated_fields_and_repair_is_informed(self):
+        for guess in (23, -1, True):
+            with self.subTest(guess=guess):
+                inputs = []
+                def reply(method, url, body, timeout):
+                    inputs.append(body["input"])
+                    return fake({**OUTPUT, "n":guess})(method, url, body, timeout)
+                row = evidence.extract_record(RECORD, reply)
+                self.assertEqual(len(inputs), 2)
+                self.assertIn('"validation_error":"n:', inputs[1])
+                self.assertIn('"rejected_draft":', inputs[1])
+                self.assertIn('"n":' + json.dumps(guess), inputs[1])
+                self.assertEqual((row["status"], row["n"], row["n_context"]), ("extracted", "not verified", ""))
+                self.assertEqual(row["findings"], [FINDING])
+                self.assertEqual(row["key_numbers"], ["The experiment included 24 mice."])
+        evidence.save_record(self.folder, row)
+        self.assertEqual(evidence.correct(self.folder, row["pmid"], {"confidence":"high"})["n"], "not verified")
+        self.assertEqual(evidence.correct(self.folder, row["pmid"], {"n":24})["n"], 24)
+        bad = evidence.extract_record(RECORD, fake({**OUTPUT, "n":23, "model":"500 doses"}))
+        self.assertFalse(evidence.usable(bad))
+        responses = iter(({**OUTPUT, "n":23}, {**OUTPUT, "n":23, "model":"500 doses"}))
+        preserved = evidence.extract_record(RECORD, lambda *args: fake(next(responses))(*args))
+        self.assertEqual((preserved["n"], preserved["model"], preserved["findings"]), ("not verified", "", [FINDING]))
+        for error in (OSError("offline"), evidence.ai_gateway.GatewayRefused("daily_cap", evidence.ai_gateway.DAILY_MESSAGE)):
+            attempts = []
+            def interrupted(*args):
+                attempts.append(1)
+                if len(attempts) == 2:
+                    raise error
+                return fake({**OUTPUT, "n":23})(*args)
+            with self.subTest(error=type(error).__name__):
+                saved = evidence.extract_record(RECORD, interrupted)
+                self.assertEqual(len(attempts), 2)
+                if isinstance(error, OSError):
+                    self.assertEqual((saved["status"], saved["n"], saved["findings"]), ("extracted", "not verified", [FINDING]))
+                else:
+                    self.assertEqual((saved["status"], saved["ai_refusal"]), ("needs attention", "daily_cap"))
+        absent = evidence.extract_record({**RECORD, "abstract":["Study population was unspecified."]},
+                                         fake({**OUTPUT, "n":None, "key_numbers":[], "findings":[]}))
+        self.assertTrue(evidence.usable(absent))
+        self.assertIsNone(absent["n"])
+
+    def test_repair_reports_the_semantic_field_and_screens_rejected_text_before_progress(self):
+        inputs = []
+        wrong = {**OUTPUT, "findings":[{**FINDING, "endpoint":"activity at 90 weeks"}]}
+        def repair(method, url, body, timeout):
+            inputs.append(body["input"])
+            return fake(wrong if len(inputs) == 1 else OUTPUT)(method, url, body, timeout)
+        self.assertTrue(evidence.usable(evidence.extract_record(RECORD, repair)))
+        self.assertIn("findings[0].endpoint: a number in this field does not appear", inputs[1])
+        self.assertIn('"endpoint":"activity at 90 weeks"', inputs[1])
+        with_secret = {**OUTPUT, "n":23, "model":"contact@example.com"}
+        progress = []
+        refused = evidence.extract_record(RECORD, fake(with_secret), on_retry=progress.append)
+        self.assertEqual(refused["ai_refusal"], "email")
+        self.assertEqual(progress, [])
+        self.assertNotIn("contact@example.com", str(refused))
+
+    def test_malformed_json_repair_uses_screened_text_and_decoder_position(self):
+        cases = [('{"n":\n?}', None), ('{"model":"contact@example.com",\n}', "email"),
+                 (r'{"model":"contact\u0040example.com",}', "email"), (r'{"patient\u005frows":[],}', "forbidden_class")]
+        for raw, refusal in cases:
+            prompts, messages = [], []
+            def reply(method, url, body, timeout):
+                prompts.append(body["input"])
+                response = fake(OUTPUT)(method, url, body, timeout)
+                if len(prompts) == 1:
+                    response["output"][0]["content"][0]["text"] = raw
+                return response
+            with self.subTest(raw=raw):
+                row = evidence.extract_record(RECORD, reply, on_retry=messages.append)
+                if refusal:
+                    self.assertEqual(row["ai_refusal"], refusal)
+                    self.assertNotIn("contact@example.com", str(row))
+                    self.assertEqual((len(prompts), messages), (1, []))
+                else:
+                    self.assertEqual(row["status"], "extracted")
+                    self.assertEqual(messages, ["extraction: invalid JSON at line 2, column 1."])
+                    self.assertIn(messages[0], prompts[1])
+                    self.assertIn('"rejected_draft":' + json.dumps(raw), prompts[1])
 
     def test_correction_validates_cites_and_survives_worker(self):
         row = evidence.extract_record(RECORD, fake(OUTPUT))

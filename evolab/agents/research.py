@@ -1,4 +1,4 @@
-"""Read-only project projections and adapters to EvoLab's deterministic calculators."""
+"""Read-only project projections and adapters to hippo's deterministic calculators."""
 
 import re
 

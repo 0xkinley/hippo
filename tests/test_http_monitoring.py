@@ -67,6 +67,20 @@ class HttpMonitoringTests(unittest.TestCase):
         self.keys.assert_not_called()
         self.assertFalse((self.store.root / "users").exists())
 
+    def test_dashboard_has_sign_out_in_header_and_footer_only_when_hosted(self):
+        record, dashboard = self.request("/", signed=True)
+        self.assertEqual(record["status"], 200)
+        link = b'<a href="/cdn-cgi/access/logout">Sign out</a>'
+        self.assertIn(link, dashboard.split(b"<header", 1)[1].split(b"</header>", 1)[0])
+        self.assertIn(link, dashboard.split(b'<footer class="site-footer">', 1)[1].split(b"</footer>", 1)[0])
+
+        with patch.object(server, "ThreadingHTTPServer") as http, patch("builtins.print"):
+            server.serve(self.store, 8765, hosting_options={"env": {}})
+        self.handler = http.call_args.args[1]
+        record, dashboard = self.request("/", host="localhost:8765")
+        self.assertEqual(record["status"], 200)
+        self.assertNotIn(b"/cdn-cgi/access/logout", dashboard)
+
     def test_structured_logs_mask_success_refusal_failure_and_parser_errors(self):
         canary = "CANARY-identifier-and-filename"
         hashed = hashlib.sha256(self.email.encode()).hexdigest()

@@ -81,7 +81,7 @@ function trialResultsHTML(trial) {
     escapeHTML(r.stat.toLowerCase().replaceAll('_',' ') + ' · ' + r.unit) + '</small></th>' +
     r.values.map(v => '<td>' + trialCell(v,r) + '</td>').join('') + '</tr>').join('');
   return '<section class="trial-comparison"><h3>' + escapeHTML(trial.title) + '</h3><p class="form-hint">' +
-    escapeHTML(trial.arms.join(' vs ')) + '. Numbers as posted by the trial team; EvoLab does not re-analyse them.</p>' +
+    escapeHTML(trial.arms.join(' vs ')) + '. Numbers as posted by the trial team; hippo does not re-analyse them.</p>' +
     '<details open><summary>Posted outcomes (' + trial.rows.length + ')</summary><div class="scroll"><table><thead><tr><th scope="col">Outcome</th>' +
     trial.arms.map(name => '<th scope="col">' + escapeHTML(name) + '</th>').join('') + '</tr></thead><tbody>' + rows +
     '</tbody></table></div></details><p class="form-hint">Group results posted ' + escapeHTML(trial.posted) +
@@ -106,7 +106,7 @@ async function useTrialResults(button) {
 }
 
 function screeningAttribution(row) {
-  return row.producer === "EvoLab screening" ? row.by || "unverified" :
+  return row.producer === "hippo screening" ? row.by || "unverified" :
     [row.by, "unverified"].filter(Boolean).join(" · ");
 }
 
@@ -133,7 +133,7 @@ function screenGroup(result, key, label, controls) {
   return '<details class="screen-group" data-screen-group="' + escapeHTML(key) + '"' +
     (key === "included" ? ' open' : '') + '><summary>' + label + ' (' + rows.length +
     ')</summary><ol>' + rows.map(r => {
-      const original = controls && r.producer === "EvoLab researcher inclusion" && r.original_decision;
+      const original = controls && r.producer === "hippo researcher inclusion" && r.original_decision;
       const automated = original || r;
       return '<li data-screen-pmid="' + escapeHTML(r.pmid) + '"><small>' +
       escapeHTML([r.author, r.journal, r.date, r.group, r.design, r.population].filter(Boolean).join(" · ")) +

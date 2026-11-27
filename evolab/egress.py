@@ -27,7 +27,7 @@ def _deny(host, purpose):
     host = host if re.fullmatch(r"[a-z0-9.:_-]{1,253}", host or "") else "invalid"
     _LOG.warning("Blocked outbound HTTP host=%s caller=%s", host, purpose if purpose in _PURPOSES else "unknown")
     if purpose == "openml":
-        raise EgressBlocked("EvoLab only downloads from openml.org using approved public dataset URLs.")
+        raise EgressBlocked("hippo only downloads from openml.org using approved public dataset URLs.")
     raise EgressBlocked("The outbound request is outside the permitted destinations or data rules.")
 
 

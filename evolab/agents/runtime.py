@@ -1,6 +1,6 @@
 """Bounded, project-scoped agent execution. Model output can select registered tools only."""
 from concurrent.futures import Future, TimeoutError as FutureTimeout
-from contextlib import nullcontext
+from contextlib import contextmanager, nullcontext
 from copy import deepcopy
 from dataclasses import dataclass
 from decimal import Decimal
@@ -160,11 +160,50 @@ class _Run:
         self.lock = parent.lock if parent else RLock()
         self.ancestors = (self, *parent.ancestors) if parent else (self,)
         self.started = monotonic()
-        self.deadline = min(self.started + spec.timeout_s, parent.deadline if parent else math.inf)
+        self.active_deadline = self.started + spec.timeout_s
+        self.waiters = {}
+        self.wait_started = None
         self.limit = int(Decimal(str(spec.max_usd)) * 10**9)
         self.spent = self.reserved = self.local_spend = self.steps = self.calls = 0
         self.tainted = False
         self.delegations = 0
+
+    @property
+    def deadline(self):
+        with self.lock:
+            now = monotonic()
+            return min(r.active_deadline + (now - r.wait_started if r.wait_started is not None else 0)
+                       for r in self.ancestors)
+
+    @contextmanager
+    def waiting(self, until):
+        # Siblings can share one minute window. Exclude its elapsed time only once
+        # from each affected active-time budget. Wall duration still includes the wait.
+        token = object()
+        registered = []
+        try:
+            with self.lock:
+                self.boundary()
+                for r in self.ancestors:
+                    if not r.waiters:
+                        r.wait_started = monotonic()
+                    r.waiters[token] = until
+                    registered.append(r)
+                    r.record["rate_limit_until"] = min(r.waiters.values())
+                    r.save()
+            yield self.boundary
+        finally:
+            with self.lock:
+                for r in registered:
+                    del r.waiters[token]
+                    if r.waiters:
+                        r.record["rate_limit_until"] = min(r.waiters.values())
+                    else:
+                        r.active_deadline += monotonic() - r.wait_started
+                        r.wait_started = None
+                        r.record.pop("rate_limit_until", None)
+                for r in registered:
+                    r.save()
 
     def save(self):
         with self.lock:
@@ -246,10 +285,14 @@ def _submit(store, work):
 
 
 def _await(future, run):
-    try:
-        return future.result(timeout=max(0, run.deadline - monotonic()))
-    except FutureTimeout:
-        raise _Halt("incomplete", "Time limit reached.") from None
+    while True:
+        try:
+            return future.result(timeout=max(0, run.deadline - monotonic()))
+        except FutureTimeout:
+            # A descendant may have queued for a rate slot after result() began.
+            run.boundary()
+            if future.done():
+                return future.result()
 
 
 def _definitions(spec, registry):
@@ -471,7 +514,9 @@ class _Loop:
         except _Halt:
             raise
         except data_policy.PolicyViolation as error:
-            if error.rule in {"daily_cap", "monthly_cap", "rate_cap", "agent_budget"}:
+            if error.rule in {"daily_cap", "monthly_cap"}:
+                raise _Halt("incomplete", str(error)) from None
+            if error.rule in {"rate_cap", "agent_budget"}:
                 raise _Halt("incomplete", "AI budget or call limit reached.") from None
             return fail("The tool result was withheld by the data policy.",
                         {"kind": "policy", "rule": error.rule, "data_class": category})
@@ -742,7 +787,9 @@ class _Loop:
                     run.record["output"] = final
                     return "done", ""
             except ai_gateway.GatewayRefused as error:
-                if error.rule in {"agent_budget","daily_cap","monthly_cap","rate_cap","agent_model","off","provider","credentials","pricing"}:
+                if error.rule in {"daily_cap","monthly_cap"}:
+                    return "incomplete", str(error)
+                if error.rule in {"agent_budget","rate_cap","agent_model","off","provider","credentials","pricing"}:
                     return "incomplete", "AI is unavailable or the run reached its budget. The free next step is available."
                 return "failed", "The data policy withheld this request."
             except _Halt as stop:
@@ -787,7 +834,7 @@ def run_agent(spec, goal, context, *, project, user, store=None, parent_run=None
                     _parent.record["children"].append(run_id)
                     _parent.save()
             try:
-                with ai_gateway.agent_budget(run):
+                with ai_gateway.agent_budget(run), ai_gateway.background_rate_wait(run.waiting):
                     if not _parent and isinstance(context, dict) and context.get("budget"):
                         run.warn("Limited AI budget. Evo can run one specialist for this review.")
                     loop = _Loop(run, store, project, user, transport, subagents or {})

@@ -10,7 +10,7 @@ restricts the answer to that menu.
 There is deliberately no tool for the final exam. The agent only ever sees practice
 (validation) scores; the verifier opens the sealed test rows after the agent finishes.
 Every proposal is validated. A rejected or failed proposal is recorded in the trace and the
-step falls back to EvoLab's rule search, so a weak model can't stall or corrupt a study.
+step falls back to hippo's rule search, so a weak model can't stall or corrupt a study.
 """
 
 import json

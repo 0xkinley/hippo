@@ -93,7 +93,7 @@ def _flow(dataset, groups, incidence):
         "duplicates": raw.get("duplicates", 0), "included": included,
         "groups": {group: {"included": len(groups[group]), "analysed": incidence[group]["total"],
                            "missing_outcome": len(groups[group]) - incidence[group]["total"]} for group in GROUPS},
-        "reason": "Flow counts cover datasets imported into EvoLab. Document eligibility exclusions before import separately.",
+        "reason": "Flow counts cover datasets imported into hippo. Document eligibility exclusions before import separately.",
     }
 
 
@@ -423,7 +423,7 @@ def analyse(locked, dataset, *, literature=()):
               "design_fingerprint": locked["fingerprint"], "protocol_version": locked["version"], "data_kind": kind}
     return {
         "source": source, "data_kind": kind, "data_label": DATA_LABELS[kind], "design_fingerprint": locked["fingerprint"],
-        "group_labels": {**GROUP_LABELS, **schema.get("group_labels", {})}, "by": "EvoLab · local calculations",
+        "group_labels": {**GROUP_LABELS, **schema.get("group_labels", {})}, "by": "hippo · local calculations",
         "outcome": locked["protocol"]["outcome"], "outcome_window": locked["protocol"]["outcome_window"],
         "missing_data_plan": locked["protocol"]["missing_data"],
         "flow": _flow(dataset, grouped, incidence), "table1": table, "missingness": missingness,

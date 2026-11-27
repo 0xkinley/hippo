@@ -29,11 +29,11 @@ def _setup(store):
               "alpha": .05, "pmids": [], "source_records": [],
               "gap": {"endpoint": OUTCOME, "reason": "Synthetic demonstration with no published evidence."},
               "randomisation": "Use a computer-generated allocation sequence before exposure.",
-              "by": "EvoLab synthetic demo", "original_by": "EvoLab synthetic demo"}
+              "by": "hippo synthetic demo", "original_by": "hippo synthetic demo"}
     version = {"version": 1, "parent": None, "locked_at": utc_now(), "reason": "",
                "design": experiment_design._annotate(design)}
     version["fingerprint"] = experiment_design._hash(version)
-    project.update(demo=True, confirmed_at=version["locked_at"], question_by="EvoLab synthetic demo",
+    project.update(demo=True, confirmed_at=version["locked_at"], question_by="hippo synthetic demo",
                    experiment_design={**experiment_design._initial(), "versions": [version]})
     project["stages"]["ask"] = {"status": "done", "summary": "Practice question for a generated dataset."}
     project["stages"]["design"] = {"status": "done", "summary": "Locked practice groups, measurement and analysis plan."}

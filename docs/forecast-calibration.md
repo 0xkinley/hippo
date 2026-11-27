@@ -1,6 +1,6 @@
 # Forecast calibration
 
-When a researcher saves an observed lab analysis, EvoLab checks its measurements against the first registered interval forecast for each matching setting. Simulate shows the number of observations inside the issued interval, the number with the predicted direction, and the mean absolute error on the forecast's scale. Each workspace has its own record. Calculations run in Python.
+When a researcher saves an observed lab analysis, hippo checks its measurements against the first registered interval forecast for each matching setting. Simulate shows the number of observations inside the issued interval, the number with the predicted direction, and the mean absolute error on the forecast's scale. Each workspace has its own record. Calculations run in Python.
 
 ## Which observations count
 

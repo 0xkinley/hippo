@@ -75,7 +75,7 @@ class ManualScreeningTests(unittest.TestCase):
         self.assertEqual(self.job(project)["status"], "done")
         checked, = evidence.load_rows(folder)
         self.assertTrue(evidence.usable(checked))
-        self.assertEqual(checked["producer"], "EvoLab researcher edit")
+        self.assertEqual(checked["producer"], "hippo researcher edit")
         self.provider.assert_not_called()
 
     def test_failed_resynthesis_preserves_current_summary_and_invalidates_it_after_a_decision_or_source_change(self):

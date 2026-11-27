@@ -46,6 +46,7 @@ _AI_ACTIONS = {
     "/api/projects/{id}/resume": _STUDY_PURPOSES,
 }
 _LITERATURE_SEARCH_ACTIONS = {
+    ("POST", "/api/research-projects/{id}/evidence/full-text"),
     ("POST", "/api/research-projects/{id}/ask/rerun"),
     ("POST", "/api/research-projects/{id}/know/start"),
     ("POST", "/api/research/review-plans/{id}/pubmed"),
@@ -143,14 +144,14 @@ def serve(store, port, *, hosting_options=None):
         def project_file(self, state, filename):
             project = self.store.project_dir(state["id"])
             if filename == "package.zip":
-                self.send(research_package(project), "application/zip", filename=f"evolab-{state['id']}.zip")
+                self.send(research_package(project), "application/zip", filename=f"hippo-{state['id']}.zip")
                 return
             if filename == "publication.zip":
                 from .publish import bundle
 
                 if not (project / "publication" / "publication.json").exists():
                     raise FileNotFoundError(filename)
-                self.send(bundle(self.store, state["id"]), "application/zip", filename=f"evolab-{state['id']}-publication.zip")
+                self.send(bundle(self.store, state["id"]), "application/zip", filename=f"hippo-{state['id']}-publication.zip")
                 return
             supported = {
                 "report.md", "manifest.json", "verification.json", "workflow.json", "hypotheses.json",
@@ -203,8 +204,11 @@ def serve(store, port, *, hosting_options=None):
                 filename, mime = STATIC[path]
                 content_type = f"{mime}; charset=utf-8" if mime.startswith("text/") else mime
                 body = (UI / filename).read_bytes()
-                if path == "/" and not self.request_context.policy.access:
-                    body = body.replace(b'data-direct-uploads="blocked"', b'data-direct-uploads="allowed"', 1)
+                if path == "/":
+                    if self.request_context.policy.access:
+                        body = body.replace(b"<!-- hosted-sign-out -->", b'<a href="/cdn-cgi/access/logout">Sign out</a>')
+                    else:
+                        body = body.replace(b'data-direct-uploads="blocked"', b'data-direct-uploads="allowed"', 1)
                 self.send(body, content_type)
                 return
             if method == "GET" and len(parts) == 3 and parts[:2] == ["api", "jobs"]:
@@ -220,7 +224,7 @@ def serve(store, port, *, hosting_options=None):
                     self.send_response(HTTPStatus.OK)
                     self.send_header("Content-Type", "application/zip")
                     self.send_header("Content-Length", str(size))
-                    self.send_header("Content-Disposition", 'attachment; filename="evolab-account.zip"')
+                    self.send_header("Content-Disposition", 'attachment; filename="hippo-account.zip"')
                     self.end_headers()
                     shutil.copyfileobj(archive, self.wfile, 1024 * 1024)
                 return
@@ -669,6 +673,11 @@ def serve(store, port, *, hosting_options=None):
                     return
                 else:
                     raise FileNotFoundError(self.path)
+            elif action == ["evidence", "full-text"] and method == "POST":
+                from . import evidence
+
+                self.process("Extracting sample sizes from the full text", partial(evidence.full_text_sample_size, self.store, project, payload))
+                return
             elif action == ["gap", "full-text"] and method == "POST":
                 from . import evidence, full_text_evidence, know_job
 
@@ -846,7 +855,7 @@ def serve(store, port, *, hosting_options=None):
                               **self.request_context.lab_permissions()}
                 elif len(action) == 2 and action[0] == "template":
                     data = lab_workflow.template(self.store, project, action[1])
-                    self.send(data, "text/csv; charset=utf-8", filename=f"evolab-{action[1]}-template.csv")
+                    self.send(data, "text/csv; charset=utf-8", filename=f"hippo-{action[1]}-template.csv")
                     return
                 elif len(action) == 2 and action[0] == "result":
                     result = lab_workflow.result_view(self.store, project, action[1])
@@ -856,7 +865,7 @@ def serve(store, port, *, hosting_options=None):
                     ext = "txt" if action[-1] == "legend" else action[-1]
                     mime = {"png": "image/png", "svg": "image/svg+xml", "pdf": "application/pdf", "txt": "text/plain; charset=utf-8"}[ext]
                     stamp = {"real": "", "synthetic": "SYNTHETIC-", "simulated": "SIMULATED-"}[kind]
-                    filename = None if ext == "svg" and "preview=1" in query.split("&") else f"{stamp}evolab-figure.{ext}"
+                    filename = None if ext == "svg" and "preview=1" in query.split("&") else f"{stamp}hippo-figure.{ext}"
                     self.send(data, mime, filename=filename)
                     return
                 else:
@@ -916,7 +925,7 @@ def serve(store, port, *, hosting_options=None):
                     mime = {"png": "image/png", "svg": "image/svg+xml", "pdf": "application/pdf", "txt": "text/plain; charset=utf-8"}[ext]
                     stamp = "SYNTHETIC-" if kind == "synthetic" else ""
                     inline = ext == "svg" and parse_qs(urlsplit(self.path).query).get("preview") == ["1"]
-                    self.send(data, mime, filename=None if inline else f"{stamp}evolab-{action[2]}.{ext}")
+                    self.send(data, mime, filename=None if inline else f"{stamp}hippo-{action[2]}.{ext}")
                     return
                 else:
                     raise FileNotFoundError(self.path)
@@ -1066,7 +1075,7 @@ def serve(store, port, *, hosting_options=None):
             except (BrokenPipeError, ConnectionResetError):
                 pass
             except Exception:
-                self.json_response({"error": "EvoLab could not finish this request. Please retry."},
+                self.json_response({"error": "hippo could not finish this request. Please retry."},
                                    HTTPStatus.INTERNAL_SERVER_ERROR)
 
         def do_GET(self):
@@ -1100,5 +1109,5 @@ def serve(store, port, *, hosting_options=None):
             pass
 
     with ThreadingHTTPServer(("127.0.0.1", port), Handler) as server:
-        print(f"EvoLab dashboard at http://127.0.0.1:{server.server_port}", flush=True)
+        print(f"hippo dashboard at http://127.0.0.1:{server.server_port}", flush=True)
         server.serve_forever()

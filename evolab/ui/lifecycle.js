@@ -409,7 +409,7 @@ function jobActions(p, job) {
 }
 
 function jobPanel(p, job) {
-  const privacy = 'Search terms go to PubMed, ClinicalTrials.gov and GEO. EvoLab checks its bundled OpenML catalog. ' +
+  const privacy = 'Search terms go to PubMed, ClinicalTrials.gov and GEO. hippo checks its bundled OpenML catalog. ' +
     'If you request AI screening or extraction, the provider receives the relevant question, eligibility criteria and public paper text. Uploaded rows are excluded.';
   const started = job.status !== "idle";
   const terms = '<p class="lc-source-text">' + escapeHTML(p.query || 'Confirm the question in Ask first.') + '</p>';
@@ -462,7 +462,7 @@ function screeningControls(row, busy) {
     return buttons + (row.status === "included" ? '<button type="button" class="secondary" data-lc="manual-extract" data-pmid="' +
       escapeHTML(row.pmid) + '"' + (busy ? ' disabled' : '') + '>Enter or review evidence</button>' : '');
   }
-  const undo = row.status === "included" && row.producer === "EvoLab researcher inclusion" && row.original_decision;
+  const undo = row.status === "included" && row.producer === "hippo researcher inclusion" && row.original_decision;
   if (!row.digest || (!undo && !["excluded","uncertain"].includes(row.status))) return "";
   return '<div class="lc-screen-action"><button type="button" class="secondary" data-lc="' +
     (undo ? 'undo-inclusion' : 'include-paper') + '" data-pmid="' + escapeHTML(row.pmid) +
@@ -952,8 +952,25 @@ function findingReceipt(finding) {
     '<small>' + escapeHTML(finding.by || 'unverified') + '</small></li>';
 }
 
+function sampleSizePanel(row) {
+  if (!["extracted", "checked"].includes(row.status)) return "";
+  if (Number.isInteger(row.n)) return '<p>Sample size · n = ' + row.n + '</p>';
+  const status = row.n === "not verified" ? "not verified" : "not reported in the title or abstract";
+  const result = row.full_text_sample;
+  const details = result ? '<p><a href="https://pmc.ncbi.nlm.nih.gov/articles/' + encodeURIComponent(result.pmcid) +
+    '/" target="_blank" rel="noopener noreferrer">Full text · ' + escapeHTML(result.pmcid) + '</a></p>' +
+    (result.passages?.length ? '<p>Check which population, group or visit each count describes.</p>' : '') +
+    listed(result.passages, passage => '<strong>Candidate n · ' + escapeHTML(passage.value) + '</strong> · ' +
+      escapeHTML(passage.location) + '<blockquote>' + escapeHTML(passage.quote) + '</blockquote>',
+      'No explicit sample size found in the retrieved passages.') :
+    (/^[1-9]\d{0,8}$/.test(row.pmid) && row.digest && row.by !== "unverified" ?
+      '<button type="button" class="secondary" data-lc="extract-full-text" data-pmid="' +
+      escapeHTML(row.pmid) + '" data-digest="' + escapeHTML(row.digest) + '">Extract sample size from full text</button>' : '');
+  return '<div class="lc-sample-size" aria-live="polite"><p>Sample size · ' + status + '</p>' + details + '</div>';
+}
+
 function evidenceRow(row) {
-  const detail = [row.species, row.strain, row.sex, row.age, row.model, row.n != null ? "n = " + row.n : ""].filter(Boolean).join(" · ");
+  const detail = [row.species, row.strain, row.sex, row.age, row.model].filter(Boolean).join(" · ");
   return '<details class="lc-record"><summary>' + escapeHTML(row.title || "PMID " + row.pmid) + '</summary>' +
     (row.screening_exception ? '<p class="lc-exception-note"><strong>Included by researcher.</strong> Original screening decision · ' +
       escapeHTML(row.screening_exception.original_status) + '.</p>' : '') +
@@ -961,7 +978,7 @@ function evidenceRow(row) {
     (row.digest ? '<p class="lc-technical">Source digest <code>' + escapeHTML(row.digest) + '</code></p>' : '') +
     '<p>' + citationChips([row.pmid]) + ' · ' + escapeHTML(row.confidence || "unspecified") + ' confidence</p>' +
     (row.reason ? '<p>' + escapeHTML(row.reason) + '</p>' : '') + '<p>' + escapeHTML(detail) + '</p>' +
-    (row.n_context ? '<p>Reported sample size</p><blockquote>' + escapeHTML(row.n_context) + '</blockquote>' : '') +
+    sampleSizePanel(row) + (row.n_context ? '<blockquote>' + escapeHTML(row.n_context) + '</blockquote>' : '') +
     listed(row.findings, f => entryHeading(f) + '<p>' + (row.bundled_endpoints?.includes(f.endpoint) ?
       'Unclear in the map · Split the measurements to check each direction. Original extraction: ' + escapeHTML(label(f.direction)) :
       escapeHTML(label(f.direction))) + '</p><blockquote>' + escapeHTML(f.quote) + '</blockquote>',
@@ -1108,7 +1125,7 @@ function fullTextReceipt(records) {
     '<p>' + citationChips([record.pmid]) + ' · <strong>' + escapeHTML(record.locator) + '</strong></p>' +
     '<p>' + (record.timing === "unclear" ? 'Timing unclear' : 'Time point · ' + escapeHTML(record.time_point)) + '</p>' +
     (record.note ? '<p>' + escapeHTML(record.note) + '</p>' : '') +
-    '<small>' + escapeHTML(record.by || "Recorded by researcher") + ' · Unverified by EvoLab</small>', '');
+    '<small>' + escapeHTML(record.by || "Recorded by researcher") + ' · Unverified by hippo</small>', '');
 }
 
 function fullTextEditor(index, planId, ids, selectedTime) {
@@ -1308,7 +1325,8 @@ function openCorrection(row) {
     '" data-pmid="' + escapeHTML(row.pmid) +
     '"><div class="lc-fields">' + selectField("species","Species",row.species,speciesOptions) +
     ["strain","sex","age","model"].map(key => textField(key, label(key), row[key])).join("") +
-    '<label>Sample size, if stated<input name="n" type="number" min="1" step="1" value="' + escapeHTML(row.n) + '"></label>' +
+    '<label>Sample size, if stated<input name="n" type="number" min="1" step="1" data-unverified="' +
+    (row.n === "not verified") + '" value="' + (Number.isInteger(row.n) ? row.n : "") + '"></label>' +
     selectField("confidence","Extraction confidence", row.confidence, ["low","medium","high"]) + '</div>' +
     '<label>Passages reporting key numbers (one exact passage per line)<textarea rows="3" name="key_numbers">' +
     escapeHTML((row.key_numbers || []).join("\n")) + '</textarea></label><div class="lc-findings">' +
@@ -1323,7 +1341,7 @@ function correctionData(form) {
   for (const input of form.querySelectorAll(".lc-fields input, .lc-fields select, [name=key_numbers]")) {
     if (!input.closest(".lc-finding")) data[input.name] = input.value.trim();
   }
-  data.n = data.n ? Number(data.n) : null;
+  data.n = data.n ? Number(data.n) : form.elements.n.dataset.unverified === "true" ? "not verified" : null;
   data.key_numbers = data.key_numbers.split("\n").map(s => s.trim()).filter(Boolean);
   data.findings = [...form.querySelectorAll(".lc-finding")].map(fieldset =>
     Object.fromEntries([...fieldset.querySelectorAll("[name]")].map(input => [input.name, input.value.trim()])));
@@ -1381,6 +1399,17 @@ document.addEventListener("click", async event => {
       if (ownsView()) {
         if (p.review_id) reviewCache.delete(p.review_id);
         await openLifecycle(p.id, "know");
+      }
+    } else if (action === "extract-full-text") {
+      button.textContent = "Reading full text…";
+      const {pmid, digest} = button.dataset;
+      const result = await api(path + "/evidence/full-text", {pmid, digest, review_id:p.review_id});
+      if (ownsView()) {
+        const row = evidenceRows.find(r => r.pmid === pmid && r.digest === digest);
+        if (row) {
+          row.full_text_sample = result;
+          button.closest(".lc-sample-size").outerHTML = sampleSizePanel(row);
+        }
       }
     } else if (action === "manual-extract") {
       const current = await api(path + "/evidence");

@@ -1,0 +1,812 @@
+{
+  "run": {
+    "id": "7a62e34d63237b74",
+    "name": "evo",
+    "version": "5",
+    "model_tier": "strong",
+    "model": "gpt-4.1",
+    "goal": "Convene the methods, domain and relevance reviewers for this manuscript.",
+    "context": {
+      "page": "write",
+      "trigger": "review_panel"
+    },
+    "status": "done",
+    "reason": "",
+    "started": "2026-11-27T20:31:10+00:00",
+    "finished": "2026-11-27T20:31:10+00:00",
+    "duration_s": 0.068,
+    "parent_run": null,
+    "children": [
+      "205d714f01d2bd79",
+      "dcb847bd56b69717",
+      "24da417d3f34ec33"
+    ],
+    "steps": [
+      {
+        "tool": "call_subagent",
+        "step_note": "Review the manuscript methods and statistics.",
+        "arguments": {
+          "name": "methods_reviewer",
+          "goal": "Review the manuscript methods and statistics."
+        },
+        "status": "done",
+        "started": "2026-11-27T20:31:10+00:00",
+        "duration_s": 0.057,
+        "receipt_id": "r1",
+        "result_digest": "9f5397fdf3617fce9c4f31db70190751008d355b0b5af7765f6948719744553f",
+        "result_summary": "{\"name\": \"methods_reviewer\", \"run_id\": \"24da417d3f34ec33\", \"status\": \"done\", \"output\": {\"headline\": \"Review outcome selection and missing exposure data.\", \"recommendation\": \"major revision\"}}",
+        "cost_usd": 0,
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      {
+        "tool": "call_subagent",
+        "step_note": "Review the manuscript in its research field.",
+        "arguments": {
+          "name": "domain_reviewer",
+          "goal": "Review the manuscript in its research field."
+        },
+        "status": "done",
+        "started": "2026-11-27T20:31:10+00:00",
+        "duration_s": 0.056,
+        "receipt_id": "r2",
+        "result_digest": "d0a64d2fbbc8fe02b7467b9989e68abe788ee3f4acc32f03375952d6580261ac",
+        "result_summary": "{\"name\": \"domain_reviewer\", \"run_id\": \"dcb847bd56b69717\", \"status\": \"done\", \"output\": {\"headline\": \"Interpret the care decision in its clinical context.\", \"recommendation\": \"major revision\"}}",
+        "cost_usd": 0,
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      {
+        "tool": "call_subagent",
+        "step_note": "Review clinical or translational relevance.",
+        "arguments": {
+          "name": "relevance_reviewer",
+          "goal": "Review clinical or translational relevance."
+        },
+        "status": "done",
+        "started": "2026-11-27T20:31:10+00:00",
+        "duration_s": 0.047,
+        "receipt_id": "r3",
+        "result_digest": "b04ca4311d71e885a887ba52721a04072f683e9a0ce0275d9a0e05321b436a52",
+        "result_summary": "{\"name\": \"relevance_reviewer\", \"run_id\": \"205d714f01d2bd79\", \"status\": \"done\", \"output\": {\"headline\": \"Bound the observational conclusion to the study setting.\", \"recommendation\": \"major revision\"}}",
+        "cost_usd": 0,
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      {
+        "tool": null,
+        "model_tier": "strong",
+        "arguments": {},
+        "step_note": "Writing the final report.",
+        "started": "2026-11-27T20:31:10+00:00",
+        "duration_s": 0.004,
+        "status": "done",
+        "receipt_id": null,
+        "result_digest": null,
+        "result_summary": "",
+        "cost_usd": 0.006,
+        "input_tokens": 1200,
+        "output_tokens": 450,
+        "model": "gpt-4.1"
+      }
+    ],
+    "receipts": [
+      {
+        "id": "r3",
+        "tool": "call_subagent",
+        "arguments": {
+          "name": "relevance_reviewer",
+          "goal": "Review clinical or translational relevance."
+        },
+        "data_class": "patient_aggregate",
+        "value": {
+          "name": "relevance_reviewer",
+          "run_id": "205d714f01d2bd79",
+          "status": "done",
+          "output": {
+            "headline": "Bound the observational conclusion to the study setting.",
+            "recommendation": "major revision"
+          }
+        },
+        "summary": "{\"name\": \"relevance_reviewer\", \"run_id\": \"205d714f01d2bd79\", \"status\": \"done\", \"output\": {\"headline\": \"Bound the observational conclusion to the study setting.\", \"recommendation\": \"major revision\"}}"
+      },
+      {
+        "id": "r2",
+        "tool": "call_subagent",
+        "arguments": {
+          "name": "domain_reviewer",
+          "goal": "Review the manuscript in its research field."
+        },
+        "data_class": "patient_aggregate",
+        "value": {
+          "name": "domain_reviewer",
+          "run_id": "dcb847bd56b69717",
+          "status": "done",
+          "output": {
+            "headline": "Interpret the care decision in its clinical context.",
+            "recommendation": "major revision"
+          }
+        },
+        "summary": "{\"name\": \"domain_reviewer\", \"run_id\": \"dcb847bd56b69717\", \"status\": \"done\", \"output\": {\"headline\": \"Interpret the care decision in its clinical context.\", \"recommendation\": \"major revision\"}}"
+      },
+      {
+        "id": "r1",
+        "tool": "call_subagent",
+        "arguments": {
+          "name": "methods_reviewer",
+          "goal": "Review the manuscript methods and statistics."
+        },
+        "data_class": "patient_aggregate",
+        "value": {
+          "name": "methods_reviewer",
+          "run_id": "24da417d3f34ec33",
+          "status": "done",
+          "output": {
+            "headline": "Review outcome selection and missing exposure data.",
+            "recommendation": "major revision"
+          }
+        },
+        "summary": "{\"name\": \"methods_reviewer\", \"run_id\": \"24da417d3f34ec33\", \"status\": \"done\", \"output\": {\"headline\": \"Review outcome selection and missing exposure data.\", \"recommendation\": \"major revision\"}}"
+      }
+    ],
+    "warnings": [],
+    "output": {
+      "headline": "Manuscript review",
+      "next_action": "Review the findings and receipts in Write.",
+      "findings": [
+        {
+          "text": "Review outcome selection and missing exposure data.",
+          "agent": "methods_reviewer",
+          "receipts": [
+            "r1"
+          ]
+        },
+        {
+          "text": "Interpret the care decision in its clinical context.",
+          "agent": "domain_reviewer",
+          "receipts": [
+            "r2"
+          ]
+        },
+        {
+          "text": "Bound the observational conclusion to the study setting.",
+          "agent": "relevance_reviewer",
+          "receipts": [
+            "r3"
+          ]
+        }
+      ],
+      "conflicts": [],
+      "proposals": []
+    },
+    "final_draft": {
+      "headline": "Manuscript review",
+      "next_action": "Review the findings and receipts in Write.",
+      "findings": [
+        {
+          "text": "Review outcome selection and missing exposure data.",
+          "agent": "methods_reviewer",
+          "receipts": [
+            "r1"
+          ]
+        },
+        {
+          "text": "Interpret the care decision in its clinical context.",
+          "agent": "domain_reviewer",
+          "receipts": [
+            "r2"
+          ]
+        },
+        {
+          "text": "Bound the observational conclusion to the study setting.",
+          "agent": "relevance_reviewer",
+          "receipts": [
+            "r3"
+          ]
+        }
+      ],
+      "conflicts": [],
+      "proposals": []
+    },
+    "validation_errors": [],
+    "cost_usd": 0.006,
+    "tree_cost_usd": 0.0276,
+    "input_tokens": 1200,
+    "output_tokens": 450,
+    "launch": {
+      "stamp": "review_panel/1/68d9ebab35bd49437e181c46e52000cb2225663842f5361b494309567822951a",
+      "manual_key": null,
+      "job": "5a01c503d56d5db254b1862a",
+      "order": 1795811470510683000,
+      "trigger": "review_panel",
+      "page": "write",
+      "analysis_id": null,
+      "retry_of": null,
+      "required_reviews": [
+        [
+          "methods_reviewer",
+          "Review the manuscript methods and statistics."
+        ],
+        [
+          "domain_reviewer",
+          "Review the manuscript in its research field."
+        ],
+        [
+          "relevance_reviewer",
+          "Review clinical or translational relevance."
+        ]
+      ],
+      "draft_id": "7e584baf0f634676",
+      "draft_revision": 3,
+      "draft_signature": "68d9ebab35bd49437e181c46e52000cb2225663842f5361b494309567822951a",
+      "section_id": null,
+      "section_signature": null,
+      "section_signatures": {
+        "figures": "d6035d021862cc88de97f79eb8e84776933136f6be2ac39ea1e4aecde01c68e8",
+        "results": "3dfa3afca5a2297a15f701414ab40cbdbd7189bf00ff7a8f8d502dd939ab4128",
+        "methods": "7d2d8c7e578f62092826fd3d3c2e377e9b4cd7db2f53eef84450ad4a12f31b14",
+        "introduction": "52ee3f7e122b63211979a253a5a978b54e3a66cb157f71d8c11e38ef2743582b",
+        "discussion": "2f431f1c7cf6f13058d086e4e8f0f946aeac5efe67ed11d04654aa1bd7b1a277",
+        "abstract": "52dc971b18cde8961fc95e37b9c742ba34d221b794a6cfbd4b57b405f4e0276e",
+        "references": "97730e06a787edabb4df698064d62f0ffd6b5780d5ecf6937cd8f68906e5ead0"
+      }
+    }
+  },
+  "children": [
+    {
+      "id": "205d714f01d2bd79",
+      "name": "relevance_reviewer",
+      "version": "1",
+      "model_tier": "strong",
+      "model": "gpt-4.1",
+      "goal": "Review clinical or translational relevance.",
+      "context": {},
+      "status": "done",
+      "reason": "",
+      "started": "2026-11-27T20:31:10+00:00",
+      "finished": "2026-11-27T20:31:10+00:00",
+      "duration_s": 0.043,
+      "parent_run": "7a62e34d63237b74",
+      "children": [],
+      "steps": [
+        {
+          "tool": null,
+          "model_tier": "fast",
+          "arguments": {},
+          "step_note": "Reviewing the available evidence.",
+          "started": "2026-11-27T20:31:10+00:00",
+          "duration_s": 0.008,
+          "status": "done",
+          "receipt_id": null,
+          "result_digest": null,
+          "result_summary": "",
+          "cost_usd": 0.0012,
+          "input_tokens": 1200,
+          "output_tokens": 450,
+          "model": "gpt-4.1-mini"
+        },
+        {
+          "tool": "panel_read_draft",
+          "step_note": "Read the saved draft for the assigned review.",
+          "arguments": {},
+          "status": "done",
+          "started": "2026-11-27T20:31:10+00:00",
+          "duration_s": 0.016,
+          "receipt_id": "r1",
+          "result_digest": "a1d643e3d07e796a375ce570ad694b8944ebc481c2bce49ec495749f30308dd8",
+          "result_summary": "{\"question\": \"Is elevated admission lactate associated with transfer to intensive care?\", \"data_kind\": \"synthetic\", \"study\": \"clinical_retrospective\", \"passages\": {\"figures-p1\": \"Figures will be built from the saved a…",
+          "cost_usd": 0,
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        {
+          "tool": null,
+          "model_tier": "strong",
+          "arguments": {},
+          "step_note": "Writing the final report.",
+          "started": "2026-11-27T20:31:10+00:00",
+          "duration_s": 0.01,
+          "status": "done",
+          "receipt_id": null,
+          "result_digest": null,
+          "result_summary": "",
+          "cost_usd": 0.006,
+          "input_tokens": 1200,
+          "output_tokens": 450,
+          "model": "gpt-4.1"
+        }
+      ],
+      "receipts": [
+        {
+          "id": "r1",
+          "tool": "panel_read_draft",
+          "arguments": {},
+          "data_class": "patient_aggregate",
+          "value": {
+            "question": "Is elevated admission lactate associated with transfer to intensive care?",
+            "data_kind": "synthetic",
+            "study": "clinical_retrospective",
+            "passages": {
+              "figures-p1": "Figures will be built from the saved analysis of observed measurements.",
+              "results-p1": "Results will be drafted after an analysis of observed measurements has been saved.",
+              "methods-p1": "Charts were eligible only when the patient was transferred to intensive care.",
+              "methods-p2": "Records with missing admission lactate were excluded without assessing differences from included records.",
+              "introduction-p1": "This chart review examined the exposure, outcome and follow-up defined in the locked protocol.",
+              "discussion-p1": "The observed association proves that elevated admission lactate caused the transfer.",
+              "discussion-p2": "A transfer decision directly measures the biological severity of illness regardless of local ward practice.",
+              "discussion-p3": "Findings from this ward apply to all hospitals and outpatient populations.",
+              "abstract-p1": "The abstract will be drafted from the accepted methods and observed results.",
+              "references-p1": "No included papers are cited in this draft."
+            },
+            "anchors": [
+              "figures-p1",
+              "results-p1",
+              "methods-p1",
+              "methods-p2",
+              "introduction-p1",
+              "discussion-p1",
+              "discussion-p2",
+              "discussion-p3",
+              "abstract-p1",
+              "references-p1"
+            ],
+            "section": "manuscript",
+            "sections": [
+              "figures",
+              "results",
+              "methods",
+              "introduction",
+              "discussion",
+              "abstract",
+              "references"
+            ],
+            "withheld": 0,
+            "abbreviated": 0,
+            "next_start": null,
+            "next_offset": null
+          },
+          "summary": "{\"question\": \"Is elevated admission lactate associated with transfer to intensive care?\", \"data_kind\": \"synthetic\", \"study\": \"clinical_retrospective\", \"passages\": {\"figures-p1\": \"Figures will be built from the saved a…"
+        }
+      ],
+      "warnings": [],
+      "output": {
+        "headline": "Bound the observational conclusion to the study setting.",
+        "summary": "The causal and external validity claims exceed the evidence from this ward.",
+        "major_issues": [
+          {
+            "code": "causal_claim",
+            "anchor": "discussion-p1",
+            "quote": "The observed association proves that elevated admission lactate caused the transfer.",
+            "comment": "An observational comparison alone cannot establish causation.",
+            "action": "Use associational language and describe residual confounding.",
+            "receipts": [
+              "r1"
+            ]
+          },
+          {
+            "code": "generalisability",
+            "anchor": "discussion-p3",
+            "quote": "Findings from this ward apply to all hospitals and outpatient populations.",
+            "comment": "The studied ward cannot represent every hospital and outpatient population.",
+            "action": "Specify the recruitment setting and populations for which applicability remains uncertain.",
+            "receipts": [
+              "r1"
+            ]
+          }
+        ],
+        "minor_issues": [],
+        "recommendation": "major revision",
+        "receipts": [
+          "r1"
+        ]
+      },
+      "final_draft": {
+        "headline": "Bound the observational conclusion to the study setting.",
+        "summary": "The causal and external validity claims exceed the evidence from this ward.",
+        "major_issues": [
+          {
+            "code": "causal_claim",
+            "anchor": "discussion-p1",
+            "quote": "The observed association proves that elevated admission lactate caused the transfer.",
+            "comment": "An observational comparison alone cannot establish causation.",
+            "action": "Use associational language and describe residual confounding.",
+            "receipts": [
+              "r1"
+            ]
+          },
+          {
+            "code": "generalisability",
+            "anchor": "discussion-p3",
+            "quote": "Findings from this ward apply to all hospitals and outpatient populations.",
+            "comment": "The studied ward cannot represent every hospital and outpatient population.",
+            "action": "Specify the recruitment setting and populations for which applicability remains uncertain.",
+            "receipts": [
+              "r1"
+            ]
+          }
+        ],
+        "minor_issues": [],
+        "recommendation": "major revision",
+        "receipts": [
+          "r1"
+        ]
+      },
+      "validation_errors": [],
+      "cost_usd": 0.0072,
+      "tree_cost_usd": 0.0072,
+      "input_tokens": 2400,
+      "output_tokens": 900,
+      "stop_requested": false
+    },
+    {
+      "id": "dcb847bd56b69717",
+      "name": "domain_reviewer",
+      "version": "1",
+      "model_tier": "strong",
+      "model": "gpt-4.1",
+      "goal": "Review the manuscript in its research field.",
+      "context": {},
+      "status": "done",
+      "reason": "",
+      "started": "2026-11-27T20:31:10+00:00",
+      "finished": "2026-11-27T20:31:10+00:00",
+      "duration_s": 0.051,
+      "parent_run": "7a62e34d63237b74",
+      "children": [],
+      "steps": [
+        {
+          "tool": null,
+          "model_tier": "fast",
+          "arguments": {},
+          "step_note": "Reviewing the available evidence.",
+          "started": "2026-11-27T20:31:10+00:00",
+          "duration_s": 0.012,
+          "status": "done",
+          "receipt_id": null,
+          "result_digest": null,
+          "result_summary": "",
+          "cost_usd": 0.0012,
+          "input_tokens": 1200,
+          "output_tokens": 450,
+          "model": "gpt-4.1-mini"
+        },
+        {
+          "tool": "panel_read_draft",
+          "step_note": "Read the saved draft for the assigned review.",
+          "arguments": {},
+          "status": "done",
+          "started": "2026-11-27T20:31:10+00:00",
+          "duration_s": 0.017,
+          "receipt_id": "r1",
+          "result_digest": "a1d643e3d07e796a375ce570ad694b8944ebc481c2bce49ec495749f30308dd8",
+          "result_summary": "{\"question\": \"Is elevated admission lactate associated with transfer to intensive care?\", \"data_kind\": \"synthetic\", \"study\": \"clinical_retrospective\", \"passages\": {\"figures-p1\": \"Figures will be built from the saved a…",
+          "cost_usd": 0,
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        {
+          "tool": null,
+          "model_tier": "strong",
+          "arguments": {},
+          "step_note": "Writing the final report.",
+          "started": "2026-11-27T20:31:10+00:00",
+          "duration_s": 0.011,
+          "status": "done",
+          "receipt_id": null,
+          "result_digest": null,
+          "result_summary": "",
+          "cost_usd": 0.006,
+          "input_tokens": 1200,
+          "output_tokens": 450,
+          "model": "gpt-4.1"
+        }
+      ],
+      "receipts": [
+        {
+          "id": "r1",
+          "tool": "panel_read_draft",
+          "arguments": {},
+          "data_class": "patient_aggregate",
+          "value": {
+            "question": "Is elevated admission lactate associated with transfer to intensive care?",
+            "data_kind": "synthetic",
+            "study": "clinical_retrospective",
+            "passages": {
+              "figures-p1": "Figures will be built from the saved analysis of observed measurements.",
+              "results-p1": "Results will be drafted after an analysis of observed measurements has been saved.",
+              "methods-p1": "Charts were eligible only when the patient was transferred to intensive care.",
+              "methods-p2": "Records with missing admission lactate were excluded without assessing differences from included records.",
+              "introduction-p1": "This chart review examined the exposure, outcome and follow-up defined in the locked protocol.",
+              "discussion-p1": "The observed association proves that elevated admission lactate caused the transfer.",
+              "discussion-p2": "A transfer decision directly measures the biological severity of illness regardless of local ward practice.",
+              "discussion-p3": "Findings from this ward apply to all hospitals and outpatient populations.",
+              "abstract-p1": "The abstract will be drafted from the accepted methods and observed results.",
+              "references-p1": "No included papers are cited in this draft."
+            },
+            "anchors": [
+              "figures-p1",
+              "results-p1",
+              "methods-p1",
+              "methods-p2",
+              "introduction-p1",
+              "discussion-p1",
+              "discussion-p2",
+              "discussion-p3",
+              "abstract-p1",
+              "references-p1"
+            ],
+            "section": "manuscript",
+            "sections": [
+              "figures",
+              "results",
+              "methods",
+              "introduction",
+              "discussion",
+              "abstract",
+              "references"
+            ],
+            "withheld": 0,
+            "abbreviated": 0,
+            "next_start": null,
+            "next_offset": null
+          },
+          "summary": "{\"question\": \"Is elevated admission lactate associated with transfer to intensive care?\", \"data_kind\": \"synthetic\", \"study\": \"clinical_retrospective\", \"passages\": {\"figures-p1\": \"Figures will be built from the saved a…"
+        }
+      ],
+      "warnings": [],
+      "output": {
+        "headline": "Interpret the care decision in its clinical context.",
+        "summary": "The manuscript equates a ward transfer decision with baseline biological severity.",
+        "major_issues": [
+          {
+            "code": "measurement",
+            "anchor": "discussion-p2",
+            "quote": "A transfer decision directly measures the biological severity of illness regardless of local ward practice.",
+            "comment": "Transfer decisions can depend on local practice and bed availability as well as illness severity.",
+            "action": "Describe how transfers were determined and consider alternatives to a biological interpretation.",
+            "receipts": [
+              "r1"
+            ]
+          },
+          {
+            "code": "causal_claim",
+            "anchor": "discussion-p1",
+            "quote": "The observed association proves that elevated admission lactate caused the transfer.",
+            "comment": "Underlying illness may influence both admission lactate and transfer.",
+            "action": "Report the association and discuss confounding by severity.",
+            "receipts": [
+              "r1"
+            ]
+          }
+        ],
+        "minor_issues": [],
+        "recommendation": "major revision",
+        "receipts": [
+          "r1"
+        ]
+      },
+      "final_draft": {
+        "headline": "Interpret the care decision in its clinical context.",
+        "summary": "The manuscript equates a ward transfer decision with baseline biological severity.",
+        "major_issues": [
+          {
+            "code": "measurement",
+            "anchor": "discussion-p2",
+            "quote": "A transfer decision directly measures the biological severity of illness regardless of local ward practice.",
+            "comment": "Transfer decisions can depend on local practice and bed availability as well as illness severity.",
+            "action": "Describe how transfers were determined and consider alternatives to a biological interpretation.",
+            "receipts": [
+              "r1"
+            ]
+          },
+          {
+            "code": "causal_claim",
+            "anchor": "discussion-p1",
+            "quote": "The observed association proves that elevated admission lactate caused the transfer.",
+            "comment": "Underlying illness may influence both admission lactate and transfer.",
+            "action": "Report the association and discuss confounding by severity.",
+            "receipts": [
+              "r1"
+            ]
+          }
+        ],
+        "minor_issues": [],
+        "recommendation": "major revision",
+        "receipts": [
+          "r1"
+        ]
+      },
+      "validation_errors": [],
+      "cost_usd": 0.0072,
+      "tree_cost_usd": 0.0072,
+      "input_tokens": 2400,
+      "output_tokens": 900,
+      "stop_requested": false
+    },
+    {
+      "id": "24da417d3f34ec33",
+      "name": "methods_reviewer",
+      "version": "1",
+      "model_tier": "strong",
+      "model": "gpt-4.1",
+      "goal": "Review the manuscript methods and statistics.",
+      "context": {},
+      "status": "done",
+      "reason": "",
+      "started": "2026-11-27T20:31:10+00:00",
+      "finished": "2026-11-27T20:31:10+00:00",
+      "duration_s": 0.049,
+      "parent_run": "7a62e34d63237b74",
+      "children": [],
+      "steps": [
+        {
+          "tool": null,
+          "model_tier": "fast",
+          "arguments": {},
+          "step_note": "Reviewing the available evidence.",
+          "started": "2026-11-27T20:31:10+00:00",
+          "duration_s": 0.01,
+          "status": "done",
+          "receipt_id": null,
+          "result_digest": null,
+          "result_summary": "",
+          "cost_usd": 0.0012,
+          "input_tokens": 1200,
+          "output_tokens": 450,
+          "model": "gpt-4.1-mini"
+        },
+        {
+          "tool": "panel_read_draft",
+          "step_note": "Read the saved draft for the assigned review.",
+          "arguments": {},
+          "status": "done",
+          "started": "2026-11-27T20:31:10+00:00",
+          "duration_s": 0.016,
+          "receipt_id": "r1",
+          "result_digest": "a1d643e3d07e796a375ce570ad694b8944ebc481c2bce49ec495749f30308dd8",
+          "result_summary": "{\"question\": \"Is elevated admission lactate associated with transfer to intensive care?\", \"data_kind\": \"synthetic\", \"study\": \"clinical_retrospective\", \"passages\": {\"figures-p1\": \"Figures will be built from the saved a…",
+          "cost_usd": 0,
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        {
+          "tool": null,
+          "model_tier": "strong",
+          "arguments": {},
+          "step_note": "Writing the final report.",
+          "started": "2026-11-27T20:31:10+00:00",
+          "duration_s": 0.011,
+          "status": "done",
+          "receipt_id": null,
+          "result_digest": null,
+          "result_summary": "",
+          "cost_usd": 0.006,
+          "input_tokens": 1200,
+          "output_tokens": 450,
+          "model": "gpt-4.1"
+        }
+      ],
+      "receipts": [
+        {
+          "id": "r1",
+          "tool": "panel_read_draft",
+          "arguments": {},
+          "data_class": "patient_aggregate",
+          "value": {
+            "question": "Is elevated admission lactate associated with transfer to intensive care?",
+            "data_kind": "synthetic",
+            "study": "clinical_retrospective",
+            "passages": {
+              "figures-p1": "Figures will be built from the saved analysis of observed measurements.",
+              "results-p1": "Results will be drafted after an analysis of observed measurements has been saved.",
+              "methods-p1": "Charts were eligible only when the patient was transferred to intensive care.",
+              "methods-p2": "Records with missing admission lactate were excluded without assessing differences from included records.",
+              "introduction-p1": "This chart review examined the exposure, outcome and follow-up defined in the locked protocol.",
+              "discussion-p1": "The observed association proves that elevated admission lactate caused the transfer.",
+              "discussion-p2": "A transfer decision directly measures the biological severity of illness regardless of local ward practice.",
+              "discussion-p3": "Findings from this ward apply to all hospitals and outpatient populations.",
+              "abstract-p1": "The abstract will be drafted from the accepted methods and observed results.",
+              "references-p1": "No included papers are cited in this draft."
+            },
+            "anchors": [
+              "figures-p1",
+              "results-p1",
+              "methods-p1",
+              "methods-p2",
+              "introduction-p1",
+              "discussion-p1",
+              "discussion-p2",
+              "discussion-p3",
+              "abstract-p1",
+              "references-p1"
+            ],
+            "section": "manuscript",
+            "sections": [
+              "figures",
+              "results",
+              "methods",
+              "introduction",
+              "discussion",
+              "abstract",
+              "references"
+            ],
+            "withheld": 0,
+            "abbreviated": 0,
+            "next_start": null,
+            "next_offset": null
+          },
+          "summary": "{\"question\": \"Is elevated admission lactate associated with transfer to intensive care?\", \"data_kind\": \"synthetic\", \"study\": \"clinical_retrospective\", \"passages\": {\"figures-p1\": \"Figures will be built from the saved a…"
+        }
+      ],
+      "warnings": [],
+      "output": {
+        "headline": "Review outcome selection and missing exposure data.",
+        "summary": "Eligibility depends on the outcome, and the approach to missing exposure data could select a different population.",
+        "major_issues": [
+          {
+            "code": "sampling",
+            "anchor": "methods-p1",
+            "quote": "Charts were eligible only when the patient was transferred to intensive care.",
+            "comment": "Selecting only transferred patients conditions inclusion on the outcome.",
+            "action": "Define eligibility at admission independently of subsequent transfer.",
+            "receipts": [
+              "r1"
+            ]
+          },
+          {
+            "code": "missing_data",
+            "anchor": "methods-p2",
+            "quote": "Records with missing admission lactate were excluded without assessing differences from included records.",
+            "comment": "The complete-case restriction can distort the estimated association.",
+            "action": "Assess missingness by baseline group and explain the impact on interpretation.",
+            "receipts": [
+              "r1"
+            ]
+          }
+        ],
+        "minor_issues": [],
+        "recommendation": "major revision",
+        "receipts": [
+          "r1"
+        ]
+      },
+      "final_draft": {
+        "headline": "Review outcome selection and missing exposure data.",
+        "summary": "Eligibility depends on the outcome, and the approach to missing exposure data could select a different population.",
+        "major_issues": [
+          {
+            "code": "sampling",
+            "anchor": "methods-p1",
+            "quote": "Charts were eligible only when the patient was transferred to intensive care.",
+            "comment": "Selecting only transferred patients conditions inclusion on the outcome.",
+            "action": "Define eligibility at admission independently of subsequent transfer.",
+            "receipts": [
+              "r1"
+            ]
+          },
+          {
+            "code": "missing_data",
+            "anchor": "methods-p2",
+            "quote": "Records with missing admission lactate were excluded without assessing differences from included records.",
+            "comment": "The complete-case restriction can distort the estimated association.",
+            "action": "Assess missingness by baseline group and explain the impact on interpretation.",
+            "receipts": [
+              "r1"
+            ]
+          }
+        ],
+        "minor_issues": [],
+        "recommendation": "major revision",
+        "receipts": [
+          "r1"
+        ]
+      },
+      "validation_errors": [],
+      "cost_usd": 0.0072,
+      "tree_cost_usd": 0.0072,
+      "input_tokens": 2400,
+      "output_tokens": 900,
+      "stop_requested": false
+    }
+  ]
+}

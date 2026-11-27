@@ -20,10 +20,10 @@ DESIGNS = ["randomized trial", "observational study", "case series or report", "
            "review or meta-analysis", "guideline or commentary", "other"]
 POPULATIONS = ["human", "animal", "both", "lab only", "unclear"]
 VERSION = 3
-SPECIES_RULE = "EvoLab species eligibility check"
-MANUAL = "EvoLab researcher screening"
+SPECIES_RULE = "hippo species eligibility check"
+MANUAL = "hippo researcher screening"
 RESEARCHER_BY = "Included by researcher"
-RESEARCHER_PRODUCER = "EvoLab researcher inclusion"
+RESEARCHER_PRODUCER = "hippo researcher inclusion"
 SPECIES_TERMS = {
     "mouse": r"mouse|mice|murine|mus musculus",
     "rat": r"rats?|rattus (?:norvegicus|rattus)",
@@ -40,7 +40,28 @@ DEFAULT_CRITERIA = ("Include original studies (human, animal or lab) whose resul
                     "Mark as needing the full text when the abstract doesn't say enough to decide.")
 
 
+# Existing workspaces retain these producer keys in saved screening decisions.
+_LEGACY_LABELS = {
+    "EvoLab screening": "hippo screening",
+    "EvoLab researcher screening": MANUAL,
+    "EvoLab researcher inclusion": RESEARCHER_PRODUCER,
+    "EvoLab species eligibility check": SPECIES_RULE,
+}
+
+
+def current_labels(decision):
+    def translate(row):
+        return {**row, **{key: _LEGACY_LABELS[row[key]] for key in ("by", "producer")
+                          if isinstance(row.get(key), str) and row[key] in _LEGACY_LABELS}}
+
+    current = translate(decision)
+    if isinstance(current.get("original_decision"), dict):
+        current["original_decision"] = translate(current["original_decision"])
+    return current
+
+
 def is_decision(row, is_author=None):
+    row = current_labels(row)
     if row.get("producer") == MANUAL:
         return (row.get("status") in STATUSES and row.get("by") == "Screened by researcher"
                 and row.get("version") in (2, VERSION) and bool(row.get("digest") and row.get("changed_at")))
@@ -53,16 +74,16 @@ def is_decision(row, is_author=None):
             return False
         # The researcher changed eligibility only. Validate the original source decision
         # just as we would if its automated outcome were still in effect.
-        if original.get("version") == 2 and original.get("producer") == "EvoLab screening":
+        if original.get("version") == 2 and original.get("producer") == "hippo screening":
             author = original.get("ai_by", original.get("by"))
             return is_author is None or is_author(author)
         row = original
     if row.get("status") not in STATUSES or not row.get("by"):
         return False
     if is_author is None:
-        return row.get("producer") == "EvoLab screening" and row.get("version") == VERSION
+        return row.get("producer") == "hippo screening" and row.get("version") == VERSION
     author = row.get("ai_by") if row["by"] == SPECIES_RULE else row["by"]
-    return row.get("producer") == "EvoLab screening" and row.get("version") == VERSION and is_author(author)
+    return row.get("producer") == "hippo screening" and row.get("version") == VERSION and is_author(author)
 
 
 def summary_fingerprint(search, screening):
@@ -99,7 +120,7 @@ def manual_decision(store, review_id, pmid, *, digest, status, previous_status):
         decisions = state.setdefault("decisions", {})
         old = decisions.get(pmid, {})
         current = old if old.get("digest") == digest and is_decision(old, openai_review.is_author) else {}
-        if current and current.get("producer") != MANUAL and not current.get("needs_adjudication"):
+        if current and current_labels(current).get("producer") != MANUAL and not current.get("needs_adjudication"):
             raise ValueError("This paper already has a screening decision. Reload its current record.")
         if current.get("status", "pending") != previous_status:
             raise ValueError("The screening decision changed. Reload the review before editing.")
@@ -139,7 +160,7 @@ def set_inclusion(store, review_id, pmid, *, digest, include, note=""):
                 or record["digest"] != digest or decision.get("digest") != digest
                 or not is_decision(decision, openai_review.is_author)):
             raise ValueError("The paper or its screening decision has changed. Reload the review and check its current status.")
-        manual = decision.get("producer") == RESEARCHER_PRODUCER
+        manual = current_labels(decision).get("producer") == RESEARCHER_PRODUCER
         if not manual and decision["status"] == "included":
             raise ValueError("This paper already meets the review criteria.")
         if manual == include:
@@ -250,7 +271,7 @@ def screen_record(question, criteria, record, send=None, *, ask=None, by=None, s
         status, reason = "uncertain", "No abstract, so it can't be included on the title alone. " + reason
     decision = {"status": status, "assessment_status": data["status"], "reason": reason, "design": data["design"], "population": data["population"],
                 "by": (by or openai_review.by)(model),
-                "producer": "EvoLab screening", "version": VERSION, "screened_at": utc_now(), "digest": record["digest"]}
+                "producer": "hippo screening", "version": VERSION, "screened_at": utc_now(), "digest": record["digest"]}
     if status == "included" and species:
         override = _check_species(record, species, data["species_quote"])
         if override:
@@ -394,6 +415,6 @@ def run(store, identifier, send=None, *, progress=None, before_record=None, summ
             points = [{"title": "No papers included so far", "text": "Review the saved eligibility decisions before drawing conclusions.", "pmids": []}]
         screening.update(summary=points, gaps=gaps, summary_by=(
             f"{model} (AI draft from titles and available abstracts for {min(len(included), SYNTHESIS_LIMIT)} "
-            f"of {len(included)} included papers, check before citing)" if model else "EvoLab"),
+            f"of {len(included)} included papers, check before citing)" if model else "hippo"),
             summarized_at=utc_now(), summary_fingerprint=summary_fingerprint(search, screening))
         write_json(path, screening)

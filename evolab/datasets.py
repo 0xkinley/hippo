@@ -1,4 +1,4 @@
-"""Local attachment slots for EvoLab's supported ICU study protocols."""
+"""Local attachment slots for hippo's supported ICU study protocols."""
 
 from . import icu_challenge, icu_cohort, icu_transfer
 

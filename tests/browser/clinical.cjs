@@ -232,8 +232,8 @@ async function labAccountJourney() {
   };
   dialogHandler = acceptDialog;
   try { await click("[data-account-export]"); } finally { dialogHandler = null; }
-  for (let i=0; i<200 && !fs.existsSync(path.join(fixtureDir, "evolab-account.zip")); i++) await delay(50);
-  assert.ok(fs.existsSync(path.join(fixtureDir, "evolab-account.zip")), "Account export missing");
+  for (let i=0; i<200 && !fs.existsSync(path.join(fixtureDir, "hippo-account.zip")); i++) await delay(50);
+  assert.ok(fs.existsSync(path.join(fixtureDir, "hippo-account.zip")), "Account export missing");
   await evaluate("(()=>{const form=document.querySelector('[data-privacy-delete=all]');form.elements.confirm.value='DELETE ALL';form.requestSubmit()})()");
   await wait("location.pathname === '/cdn-cgi/access/logout'");
 }
@@ -274,6 +274,14 @@ async function main() {
   await call("Browser.setDownloadBehavior",{behavior:"allow",downloadPath:fixtureDir});
   await call("Page.navigate",{url:origin},page);
   await wait("document.readyState==='complete' && typeof lcHref==='function'");
+  for (const region of ["header", "footer"]) {
+    const selector = region + ' a[href="/cdn-cgi/access/logout"]';
+    assert.equal(await evaluate("document.querySelector(" + JSON.stringify(selector) + ")?.textContent"), "Sign out");
+    await click(selector);
+    await wait("location.pathname === '/cdn-cgi/access/logout' && document.body.textContent.includes('Fixture signed out.')");
+    await call("Page.navigate", {url:origin}, page);
+    await wait("document.readyState==='complete' && typeof lcHref==='function'");
+  }
   assert.equal(workers.size,0);
   const root="/api/research-projects";
   const project=await api(root,{study_type:"clinical_retrospective",question:"Is an admission marker associated with transfer?"});

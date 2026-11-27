@@ -1,4 +1,4 @@
-"""Read EvoLab JSON access lines from stdin. Report a breach of the rolling ten-minute 5xx limit."""
+"""Read hippo JSON access lines from stdin. Report a breach of the rolling ten-minute 5xx limit."""
 import argparse
 from datetime import datetime, timedelta, timezone
 import json
@@ -32,7 +32,7 @@ def main():
         parser.error("The threshold must be zero or greater.")
     count = count_errors(sys.stdin, datetime.now(timezone.utc))
     if count > args.threshold:
-        print(f"ALERT: EvoLab returned {count} HTTP 5xx responses in ten minutes (limit {args.threshold}).")
+        print(f"ALERT: hippo returned {count} HTTP 5xx responses in ten minutes (limit {args.threshold}).")
         return 1
     return 0
 

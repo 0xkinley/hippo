@@ -5,7 +5,7 @@ from .storage import ALLOCATION_RECEIPTS, file_lock, read_json, utc_now, write_j
 
 
 def _step(key, stage, label, reason, **details):
-    return {"key": key, "stage": stage, "label": label, "reason": reason, "by": "EvoLab project rules", **details}
+    return {"key": key, "stage": stage, "label": label, "reason": reason, "by": "hippo project rules", **details}
 
 
 def _clinical_plan_step(project, page):
@@ -263,14 +263,14 @@ def record_allocation_download(store, project_id, identifier, *, account_export=
     path = lifecycle.project_dir(store, project_id) / ALLOCATION_RECEIPTS
     destination = "in the account export" if account_export else "from the run kit"
     note = {"at": utc_now(), "action": "Downloaded the investigator-only allocation key", "tool": "Run kit download",
-            "result": f"The investigator confirmed release {destination} for kit {identifier}.", "by": "EvoLab"}
+            "result": f"The investigator confirmed release {destination} for kit {identifier}.", "by": "hippo"}
     with file_lock(path.with_suffix(".lock"), blocking=True):
         write_json(path, [*_allocation_receipts(path), note])
 
 
 def _record(store, project, action, tool, result, *, data_kind=None, entry_id=None):
     path = _notebook_path(store, project)
-    entry = {"at": utc_now(), "action": action, "tool": tool, "result": result, "by": "EvoLab"}
+    entry = {"at": utc_now(), "action": action, "tool": tool, "result": result, "by": "hippo"}
     if data_kind:
         entry["data_kind"] = data_kind
     with file_lock(path.with_suffix(".lock"), blocking=True):

@@ -327,6 +327,35 @@ class LifecycleTests(unittest.TestCase):
         row = next(row for row in matrix["rows"] if row["time_point"] == visit)
         return review["untested"], row["cells"][matrix["columns"].index(endpoint)]
 
+    def test_extract_sample_size_from_the_same_included_full_text(self):
+        from evolab import ai_gateway
+
+        base, review_id, _ = self._full_text_review()
+        route = base + "/evidence/full-text"
+        data = {"review_id":review_id, "pmid":"10", "digest":"10-v1"}
+        source = "We included 24 mice. Animals in the vehicle group (n=12) received saline."
+        def open_article(ctx, pmid, *, measurement):
+            self.assertEqual((ctx.project["id"], pmid, measurement), (base[1:], "10", True))
+            self.assertTrue(ai_gateway.current_scope().literature_search)
+            return "PMC101", [{"location":"Background", "text":"Another study included 80 mice.", "cells":[]},
+                              {"location":"Methods / Animals", "text":source,
+                               "cells":[{"location":"Table 1, row 2, column 3 / N / Treated", "text":"12"}]}]
+        with patch("evolab.agents.literature.article_sections", side_effect=open_article) as fetch:
+            for invalid in ({"review_id":"old"}, {"digest":"revised"}, {"pmid":"19"}):
+                self.assertEqual(self.request(route, {**data, **invalid})[0], 400)
+            fetch.assert_not_called()
+            status, result = self.request(route, data)
+            self.assertEqual(status, 200, result)
+            self.assertEqual(result, {"pmcid":"PMC101", "passages":[
+                {"location":"Methods / Animals", "quote":"We included 24 mice.", "value":"24"},
+                {"location":"Methods / Animals", "quote":"Animals in the vehicle group (n=12) received saline.", "value":"12"},
+                {"location":"Methods / Animals / Table 1, row 2, column 3 / N / Treated", "quote":"12", "value":"12"}]})
+            self.assertEqual(self.request(route, data), (200, result))
+            fetch.assert_called_once()
+        saved = next(r for r in self.request(base + "/evidence")[1] if r["pmid"] == data["pmid"])
+        self.assertIsNone(saved.get("n"))
+        self.assertEqual(saved["full_text_sample"], result)
+
     def test_full_text_receipt_resolves_untimed_gap_without_changing_abstract_extraction(self):
         base, review_id, _ = self._full_text_review()
         untested, cell = self._full_text_target(base, "")
@@ -473,7 +502,7 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual(forecast["prediction"]["status"], "predicted")
         self.assertEqual(forecast["prediction"]["studies"], ["10", "20"])
         self.assertIn("95% prediction interval", forecast["message"])
-        self.assertIn("EvoLab", self.request(base + "/evo")[1]["notebook"][0]["by"])
+        self.assertIn("hippo", self.request(base + "/evo")[1]["notebook"][0]["by"])
         self.assertEqual(self.request(base + "/simulate")[1]["last_run"]["id"], empty["id"])
         for mode in ("forecast", "conservative"):
             status, calc = self.request(base + "/design/power", {"design":edited, "power_inputs":{**planning, "mode":mode}})

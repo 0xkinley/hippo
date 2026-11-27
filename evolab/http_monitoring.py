@@ -28,7 +28,7 @@ _TEMPLATES += [_PROJECT] + [_PROJECT + "/" + action for action in (
     "run-kit/download/{id}/{file} stage/{stage} ask/draft ask/query ask/confirm ask/rerun pieces screening/{pmid} "
     "know know/start know/stop know/trial-results/{id} resources feasibility design design/job design/propose design/save design/lock design/lock-review "
     "design/power simulate simulate/dose-response simulate/measurement simulate/run simulate/what-if simulate/cohort/{id} "
-    "gap gap/full-text gap/phrase gap/plan evidence evidence/{pmid} findings "
+    "gap gap/full-text gap/phrase gap/plan evidence evidence/full-text evidence/{pmid} findings "
     "analyse analyse/template/{file} analyse/result/{id} analyse/figure/{id}/{plot}/{format} analyse/inspect "
     "analyse/confirm analyse/run analyse/calibrate/{id} analyse/orthology/refresh "
     "clinical clinical/rates clinical/rates/match clinical/template/{file} clinical/result/{id} clinical/results "

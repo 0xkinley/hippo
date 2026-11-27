@@ -1,6 +1,6 @@
 # AI provider settings
 
-EvoLab starts with AI off. Set the chosen provider and its credentials in the server process environment. Keep secrets outside the repository and workspace. Chart records are processed in the browser. Clinical analysis and clinical manuscript generation use local calculations and templates.
+hippo starts with AI off. Set the chosen provider and its credentials in the server process environment. Keep secrets outside the repository and workspace. Chart records are processed in the browser. Clinical analysis and clinical manuscript generation use local calculations and templates.
 
 | Setting | Value for hosting |
 | --- | --- |
@@ -25,15 +25,17 @@ Every Responses request sets `store: false`. Ask OpenAI for Zero Data Retention,
 
 Select the resource region when creating the Azure resource. In Microsoft Foundry, choose a supported model and deployment type for the processing geography approved for the pilot. Global deployments can process requests across regions. Geography-based deployments can process across regions within their designated geography. Confirm the resulting processing boundary with the institution, then copy the endpoint and deployment name into the server environment. [Azure deployment types](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/deployment-types) · [Azure Responses API and region availability](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses)
 
-## Usage in EvoLab
+## Usage in hippo
 
 A researcher can open **What Evo shared with AI** on the project page. A sent entry identifies the feature, model, data classes, request size, tokens, estimated cost and request fingerprint. A refusal records only the rule and data classes. A private research question or draft can be included when the user requests a feature that needs it.
 
 The gateway reserves a conservative maximum cost before contacting the provider, including during concurrent jobs. Provider usage reconciles the reservation. A timeout or missing usage can leave the larger estimate in the ledger. The app's cap covers requests made through this installation. Review deployment prices whenever you change the model or service tier.
 
+When a background job fills a researcher’s rolling one-minute call allowance, the dashboard shows the seconds until the next slot. The worker resumes the queued call automatically and checks the data policy and available funds again before sending it. The researcher can still stop a Know or agent run while it waits. Reaching the daily or monthly spending cap ends the AI work and displays the reason.
+
 Search, novelty, extraction, independent verification, claim checking and the three manuscript reviewers collect evidence on the fast tier. The strong tier writes their final reports with tools disabled. Evo also uses strong synthesis when summarising these specialists. Data QA, the Analysis auditor, Interpreter, Feasibility planner, Statistician, Ethics officer and Journal matcher use the fast tier. The pre-lock Devil’s advocate uses the strong tier. Each paper receives two independent screening passes. Disagreement requests a strong-tier adjudication under the same gateway limits. Forecast scoring runs locally on saved observations.
 
-Each AI turn passes through the same gateway as the existing single-call features. The gateway supplies the agent’s registered function schemas and a checked transcript, sets `store: false`, and returns tool calls to EvoLab for local execution. The parent run and specialist share a spending limit in addition to the workspace and pilot limits. [OpenAI function calling](https://developers.openai.com/api/docs/guides/function-calling)
+Each AI turn passes through the same gateway as the existing single-call features. The gateway supplies the agent’s registered function schemas and a checked transcript, sets `store: false`, and returns tool calls to hippo for local execution. The parent run and specialist share a spending limit in addition to the workspace and pilot limits. [OpenAI function calling](https://developers.openai.com/api/docs/guides/function-calling)
 
 In Write, the Claim checker reads claims from the selected saved draft, compares them with pinned analysis evidence and checks passages in cited papers. The methods, domain and relevance reviewers can inspect anchored draft excerpts and individual sections. Journal matching reads the manuscript’s article type and screened publication IDs through `journal_search_profile`. The matcher selects public MeSH terms from a verified PubMed anchor for `search_journal_studies`. A search sends only public terms, study filters and citation IDs to PubMed. Each suggested venue cites a comparable original study.
 

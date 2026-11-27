@@ -1,0 +1,26 @@
+[
+  {
+    "pmid": "32694326",
+    "source": "https://pubmed.ncbi.nlm.nih.gov/32694326/",
+    "title": "Early Ambulation After Hip Fracture Surgery Is Associated With Decreased 30-Day Mortality",
+    "abstract_excerpts": ["Of 485 patients initially identified, 218 met the inclusion criteria."],
+    "included_n": 218,
+    "other_counts": [485]
+  },
+  {
+    "pmid": "31134326",
+    "source": "https://pubmed.ncbi.nlm.nih.gov/31134326/",
+    "title": "The association between weight-bearing status and early complications in hip fractures",
+    "abstract_excerpts": ["identify 7947 hip fracture patients managed with a hemiarthroplasty", "a total of 5845 patients were allowed to WBAT on POD1."],
+    "included_n": 7947,
+    "other_counts": [5845]
+  },
+  {
+    "pmid": "27591269",
+    "source": "https://pubmed.ncbi.nlm.nih.gov/27591269/",
+    "title": "Are process performance measures associated with clinical outcomes among patients with hip fractures? A population-based cohort study",
+    "abstract_excerpts": ["A total of 25 354 patients 65 years or older who were admitted with a hip fracture in Denmark between 2010 and 2013."],
+    "included_n": 25354,
+    "other_counts": [25, 354, 65, 2010, 2013]
+  }
+]

@@ -3,7 +3,7 @@
 A curated catalog of open tabular datasets is matched to the question by keywords.
 When requested, AI can help select a dataset from that catalog.
 
-Fetching only happens after the user approves a specific dataset. EvoLab then contacts
+Fetching only happens after the user approves a specific dataset. hippo then contacts
 OpenML (and only OpenML), checks that the dataset is active and has a stated licence,
 downloads its CSV with a size cap, and records the source, licence and citation so they
 travel with every result, report and publication.
@@ -161,7 +161,7 @@ def fetch(store, dataset_id, get=_get):
         raise ValueError("OpenML marks this dataset as not active (deactivated or still being processed).")
     licence = str(description.get("licence") or "").strip()
     if not licence:
-        raise ValueError("This dataset has no stated licence, so EvoLab won't use it.")
+        raise ValueError("This dataset has no stated licence, so hippo won't use it.")
     if description.get("visibility", "public") != "public":
         raise ValueError("This dataset isn't public.")
     data = get(f"{OPENML}/data/get_csv/{description['file_id']}/")

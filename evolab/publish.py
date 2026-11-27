@@ -1,6 +1,6 @@
 """Citable publication packages for verified studies, with an optional Zenodo draft.
 
-EvoLab never publishes on its own. It writes a manuscript draft, citation metadata and a
+hippo never publishes on its own. It writes a manuscript draft, citation metadata and a
 deposit description into ``publication/`` for the authors to review. With a Zenodo token in
 the environment it can create an unpublished draft deposit; the authors publish it on Zenodo,
 which is the step that mints the public DOI.
@@ -109,16 +109,16 @@ def manuscript(store, state, authors, manifest_hash, doi=None):
     author_line = "; ".join(author["name"] + (f" ({author['affiliation']})" if author.get("affiliation") else "") for author in authors)
     if state.get("kind") == "multisite":
         from .multisite import report
-        return report(state) + f"\nDraft by EvoLab for review by {author_line}. Evidence manifest SHA-256 {manifest_hash}.\n"
+        return report(state) + f"\nDraft by hippo for review by {author_line}. Evidence manifest SHA-256 {manifest_hash}.\n"
     negatives = [entry["claim"] for entry in findings if entry["type"] in ("negative", "null", "protocol")]
     workflow = (state.get("provenance") or {}).get("workflow_version", "not recorded")
     lines = [
         f"# {state['title']}", "", f"**Authors:** {author_line}", "",
-        f"**Status:** Draft prepared by EvoLab on {date.today().isoformat()} for author review. " + (f"DOI: {doi}" if doi else "No DOI yet."), "",
+        f"**Status:** Draft prepared by hippo on {date.today().isoformat()} for author review. " + (f"DOI: {doi}" if doi else "No DOI yet."), "",
         "## Abstract", "", f"{state['objective']} {study_summary(state)} The selected configuration was fixed on validation "
         "data before the test partition was evaluated, and its predictions were replayed exactly in a fresh worker.", "",
         "## Methods", "",
-        "EvoLab, an automated research system, proposed single-change experiments, ran each in an isolated worker, and "
+        "hippo, an automated research system, proposed single-change experiments, ran each in an isolated worker, and "
         "ranked them by validation performance. The highest-scoring configuration was locked before a single held-out "
         "evaluation. Every trial, including unsuccessful ones, is recorded in the attached evidence package.", "",
         f"- Workflow version: `{workflow}`",
@@ -148,8 +148,8 @@ def manuscript(store, state, authors, manifest_hash, doi=None):
            + f") assessed this study as: {state['review']['verdict']}.", "",
            *[f"- {item['message']}" for item in state["review"]["rules"]], ""] if state.get("review") else []),
         "## Use of automated research tools", "",
-        "Experiments, analysis and this draft were produced by EvoLab. The listed human authors are responsible for "
-        "checking the work and for the decision to publish it. EvoLab is not listed as an author.", "",
+        "Experiments, analysis and this draft were produced by hippo. The listed human authors are responsible for "
+        "checking the work and for the decision to publish it. hippo is not listed as an author.", "",
     ]
     return "\n".join(lines)
 
@@ -171,7 +171,7 @@ def citation_document(title, authors, license_id, abstract, doi=None):
         "cff-version: 1.2.0", 'message: "If you use this research, please cite it as below."', "type: dataset",
         f"title: {q(title)}", "authors:", *map(cff_author, authors),
         f"date-released: {date.today().isoformat()}", f"license: {LICENSES[license_id]}",
-        f"abstract: {q(abstract)}", 'keywords: ["automated research", "reproducibility", "EvoLab"]',
+        f"abstract: {q(abstract)}", 'keywords: ["automated research", "reproducibility", "hippo"]',
     ]
     if doi:
         lines.append(f"doi: {doi}")
@@ -185,11 +185,11 @@ def citation(state, authors, license_id, doi=None):
 def zenodo_metadata(state, authors, license_id):
     return {
         "title": state["title"], "upload_type": "dataset",
-        "description": f"<p>{state['objective']}</p><p>{study_summary(state)}</p><p>Produced with EvoLab. "
+        "description": f"<p>{state['objective']}</p><p>{study_summary(state)}</p><p>Produced with hippo. "
                        "Includes every trial (including unsuccessful ones), the verification record, and SHA-256 manifest.</p>",
         "creators": [{"name": author["name"], **({"affiliation": author["affiliation"]} if author.get("affiliation") else {}),
                       **({"orcid": author["orcid"]} if author.get("orcid") else {})} for author in authors],
-        "license": license_id, "keywords": ["automated research", "reproducibility", "EvoLab"], "prereserve_doi": True,
+        "license": license_id, "keywords": ["automated research", "reproducibility", "hippo"], "prereserve_doi": True,
     }
 
 
@@ -250,7 +250,7 @@ def zenodo_draft(store, project_id, payload, environ=os.environ, send=zenodo_req
     """Create an unpublished Zenodo deposit with a reserved DOI. Never calls Zenodo's publish action."""
     token = environ.get("ZENODO_TOKEN")
     if not token:
-        raise ValueError("Set ZENODO_TOKEN before starting EvoLab to create a Zenodo draft.")
+        raise ValueError("Set ZENODO_TOKEN before starting hippo to create a Zenodo draft.")
     base = environ.get("ZENODO_URL", SANDBOX).rstrip("/")
     if base not in (SANDBOX, "https://zenodo.org"):
         raise ValueError("ZENODO_URL must be https://sandbox.zenodo.org or https://zenodo.org.")
@@ -270,7 +270,7 @@ def zenodo_draft(store, project_id, payload, environ=os.environ, send=zenodo_req
         record = build(store, project_id, {"authors": record["authors"], "license": record["license"]}, doi=doi)
         bucket = deposit["links"]["bucket"]
         project = store.project_dir(project_id)
-        uploads = {f"evolab-{project_id}-evidence.zip": research_package(project)}
+        uploads = {f"hippo-{project_id}-evidence.zip": research_package(project)}
         uploads.update({name: (folder / name).read_bytes() for name in ("paper.md", "CITATION.cff")})
         for name, data in uploads.items():
             send("PUT", f"{bucket}/{name}", token, data, "application/octet-stream")

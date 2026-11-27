@@ -1,6 +1,6 @@
 # Run the hosted pilot on an encrypted Linux VM
 
-Use an Ubuntu 24.04 LTS VM with 2 vCPU, 4 GB RAM and encrypted storage. The hosted application runs on CPU with AI off by default. It needs no GPU or local model. Clinical rows stay in the researcher's browser. After the operator verifies the deployment and the researcher accepts the lab consent card, EvoLab can store confirmed lab measurements in the researcher's private workspace. Keep the original spreadsheets separately.
+Use an Ubuntu 24.04 LTS VM with 2 vCPU, 4 GB RAM and encrypted storage. The hosted application runs on CPU with AI off by default. It needs no GPU or local model. Clinical rows stay in the researcher's browser. After the operator verifies the deployment and the researcher accepts the lab consent card, hippo can store confirmed lab measurements in the researcher's private workspace. Keep the original spreadsheets separately.
 
 **TODO(owner)** Record the approved cloud provider, VM region, backup bucket region, privacy contact and incident contact before admitting researchers. Choose locations that meet the participating institutions' data rules, including replicas, managed snapshots and any enabled AI processing. Have the privacy page and pilot terms reviewed and replace their contact placeholders. [Privacy page](../evolab/ui/privacy.html) · [Pilot terms](../evolab/ui/terms.html)
 
@@ -64,7 +64,7 @@ Create `/etc/systemd/system/evolab.service` with these settings.
 
 ```ini
 [Unit]
-Description=EvoLab pilot
+Description=hippo pilot
 After=network-online.target
 Wants=network-online.target
 
@@ -100,9 +100,9 @@ curl -fsS -H 'Host: evolab.example.org' http://127.0.0.1:8765/healthz
 
 On a trusted administration machine with the domain's Cloudflare account, run `cloudflared tunnel login`, then `cloudflared tunnel create evolab-pilot` and `cloudflared tunnel route dns evolab-pilot evolab.example.org`. Transfer only the tunnel-specific credentials JSON to the VM. Keep the account management certificate on the administration machine. Store the JSON privately in `/etc/cloudflared` and restrict access to the tunnel service. [Named tunnel setup](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/local-management/create-local-tunnel/)
 
-For an existing Mac pilot, rehearse the Linux release on a staging hostname. During cutover, stop the old connector, remove the production route from the Mac demo, and switch the pilot DNS route to the new tunnel. Check the active connectors in Cloudflare before enabling private lab imports. Run EvoLab's web service as the sole writer of the live workspace so that the backup lock covers every change.
+For an existing Mac pilot, rehearse the Linux release on a staging hostname. During cutover, stop the old connector, remove the production route from the Mac demo, and switch the pilot DNS route to the new tunnel. Check the active connectors in Cloudflare before enabling private lab imports. Run hippo's web service as the sole writer of the live workspace so that the backup lock covers every change.
 
-Save the following as `/etc/cloudflared/config.yml`. The first ingress rule matches the exact health path. All other paths on this hostname require the same Access audience at the connector and in EvoLab.
+Save the following as `/etc/cloudflared/config.yml`. The first ingress rule matches the exact health path. All other paths on this hostname require the same Access audience at the connector and in hippo.
 
 ```yaml
 tunnel: REPLACE_WITH_TUNNEL_UUID
@@ -180,7 +180,7 @@ An archive can contain accounts or projects deleted after its snapshot. Before r
 
 Verify the encrypted volume, signed Access, bucket expiry, successful backup and successful restore. Then change `EVOLAB_ENCRYPTED_LAB_STORAGE=1` in `/etc/evolab/env` and restart `evolab.service`. This flag is an operator attestation and enables hosted lab import on the signed Linux pilot.
 
-Sign in with two disposable pilot accounts. Check first-upload consent with a synthetic lab file, account isolation through direct project URLs, export, and typed account deletion. Confirm the clinical practice workflow, `/privacy`, `/terms`, and **Where your data goes** through the actual tunnel. For a release update, back up the workspace, stop EvoLab, deploy and verify the reviewed artifact, restart it and repeat these checks. Manage invitations with the named-email Access policy. Only authorized operators can read cross-account feedback with the local `export-feedback` CLI.
+Sign in with two disposable pilot accounts. Check first-upload consent with a synthetic lab file, account isolation through direct project URLs, export, and typed account deletion. Confirm the clinical practice workflow, `/privacy`, `/terms`, and **Where your data goes** through the actual tunnel. For a release update, back up the workspace, stop hippo, deploy and verify the reviewed artifact, restart it and repeat these checks. Manage invitations with the named-email Access policy. Only authorized operators can read cross-account feedback with the local `export-feedback` CLI.
 
 ## Demo only, no real data
 

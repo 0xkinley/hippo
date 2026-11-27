@@ -1,4 +1,4 @@
-"""Run and audit EvoLab projects from a terminal."""
+"""Run and audit hippo projects from a terminal."""
 
 import argparse
 import json

@@ -1,5 +1,5 @@
 """Section acceptance and human dismissals for claims in the current manuscript."""
-from .. import experiment_design, lifecycle, manuscript
+from .. import ai_gateway, experiment_design, lifecycle, manuscript
 from ..storage import file_lock, read_json, utc_now, write_json
 from . import claims, design_gate, runtime, writing_target
 
@@ -42,7 +42,8 @@ def _review_state(parent, checks, available):
     source = checks[0] if checks else parent
     if source["reason"] == "The AI provider is unavailable. Retry when it is available.":
         return "unavailable"
-    limits = {"Time limit reached.", "Run budget reached.", "Step limit reached.", "Tool-call limit reached.",
+    limits = {ai_gateway.DAILY_MESSAGE, ai_gateway.MONTHLY_MESSAGE,
+              "Time limit reached.", "Run budget reached.", "Step limit reached.", "Tool-call limit reached.",
               "AI budget or call limit reached.", "AI is unavailable or the run reached its budget. The free next step is available."}
     if source["status"] == "incomplete" and source["reason"] in limits:
         return "incomplete"

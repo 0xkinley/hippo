@@ -141,7 +141,7 @@ class LabWorkflowTests(unittest.TestCase):
             self.assertIn(virtual_mouse.STAMP.encode(), raw)
             status, headers, raw = self.request(route + "/legend", attachment=True)
             self.assertEqual(status, 200, raw[:300])
-            self.assertIn("SIMULATED-evolab-figure.txt", headers)
+            self.assertIn("SIMULATED-hippo-figure.txt", headers)
             self.assertIn(virtual_mouse.STAMP.encode(), raw)
             self.assertIn(b"median with interquartile range", raw)
             self.assertTrue(all(f"{group} (n = 4)".encode() in raw for group in GROUPS))
@@ -257,7 +257,7 @@ class LabWorkflowTests(unittest.TestCase):
                 status, headers, raw = self.request(path, attachment=True)
                 self.assertEqual(status, 200, raw[:300])
                 self.assertIn(mime, headers)
-                self.assertIn("SYNTHETIC-evolab-figure.", headers)
+                self.assertIn("SYNTHETIC-hippo-figure.", headers)
                 self.assertTrue(raw.startswith(prefix))
                 if extension == "legend":
                     self.assertIn(b"SYNTHETIC", raw)

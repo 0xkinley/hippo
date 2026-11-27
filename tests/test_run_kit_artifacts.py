@@ -107,6 +107,7 @@ class RunKitArtifactTests(unittest.TestCase):
         self.assertIn("Date needs review · Recovery", summary["preview"])
         self.assertEqual(files, self.build("schedule")[1])
         calendar = files["assessment-calendar.ics"].decode()
+        self.assertIn("PRODID:-//hippo//Run kit//EN", calendar)
         self.assertEqual(calendar.count("BEGIN:VEVENT"), 3)
         self.assertIn("DTSTART;VALUE=DATE:20261124", calendar)
         self.assertIn("DTSTART;VALUE=DATE:20261208", calendar)
@@ -185,6 +186,10 @@ class RunKitArtifactTests(unittest.TestCase):
         _, files = self.build("protocol")
         self.assertEqual(files, self.build("protocol")[1])
         self.assertTrue(files["restricted-protocol.pdf"].startswith(b"%PDF"))
+        self.assertIn(b"/Creator (hippo)", files["restricted-protocol.pdf"])
+        with ZipFile(io.BytesIO(files["restricted-protocol.docx"])) as archive:
+            props = ElementTree.fromstring(archive.read("docProps/app.xml"))
+            self.assertEqual(props.findtext("{*}Application"), "hippo")
         protocol = document_text(files["restricted-protocol.docx"])
         self.assertIn(self.version["fingerprint"], protocol)
         self.assertIn("median and interquartile range", protocol)

@@ -1,5 +1,5 @@
 [Unit]
-Description=Encrypt and upload an EvoLab workspace snapshot
+Description=Encrypt and upload an hippo workspace snapshot
 Wants=network-online.target
 After=network-online.target
 

@@ -1,4 +1,4 @@
-"""Expose EvoLab development runs to the upstream Harness² recursion core."""
+"""Expose hippo development runs to the upstream Harness² recursion core."""
 
 import time
 from pathlib import Path

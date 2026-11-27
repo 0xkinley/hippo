@@ -204,9 +204,9 @@ def render(analysis, outcomes=None, *, annotate=False, figure_number=1):
             ax.remove()
         legend = "\n\n".join((f"Figure {figure_number}. {stamp}.", *descriptions)) + "\n"
         title = f"Figure {figure_number} · {stamp}"
-        metadata = {"svg": {"Title": title, "Description": legend, "Date": None},
-                    "png": {"Title": title, "Description": legend},
-                    "pdf": {"Title": title, "Subject": legend, "CreationDate": None, "ModDate": None}}
+        metadata = {"svg": {"Creator": "hippo", "Title": title, "Description": legend, "Date": None},
+                    "png": {"Software": "hippo", "Title": title, "Description": legend},
+                    "pdf": {"Creator": "hippo", "Title": title, "Subject": legend, "CreationDate": None, "ModDate": None}}
         result = {"legend": legend.encode()}
         for format_name, info in metadata.items():
             buffer = BytesIO()

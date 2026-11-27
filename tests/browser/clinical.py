@@ -234,7 +234,7 @@ def run(folder, workspace, args):
             assert not MARKERS.search(data), "Canary persisted in workspace"
             assert not any(token in data for token in private_effects), "Protected effect persisted in workspace"
     assert not lab_store.root.exists(), "Deleted lab account workspace still present"
-    with ZipFile(folder / "evolab-account.zip") as archive:
+    with ZipFile(folder / "hippo-account.zip") as archive:
         assert archive.testzip() is None
         assert json.loads(archive.read("account.json"))["email"] == lab_email
         prefix = "workspace/research/" + lab["id"] + "/"

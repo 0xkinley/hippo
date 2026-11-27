@@ -25,10 +25,10 @@ function dashboard() {
   }};
 }
 
-const automatic = {status: "excluded", by: "test (OpenAI API, check before relying)", producer: "EvoLab screening",
+const automatic = {status: "excluded", by: "test (OpenAI API, check before relying)", producer: "hippo screening",
   reason: "The study reports observations in rats.", design: "animal study", population: "animal", digest: "paper-version"};
 const paper = {...automatic, pmid: "123", title: "New observations", author: "Research group"};
-const included = {...paper, status: "included", producer: "EvoLab researcher inclusion",
+const included = {...paper, status: "included", producer: "hippo researcher inclusion",
   by: "Included by researcher", reason: "Keep for comparison.", original_decision: automatic};
 const done = {status: "done", phases: [{name: "Extraction", done: 0, total: 0}]};
 const pending = {status: "needs attention", phases: [{name: "Extraction", done: 0, total: 1}]};
@@ -66,7 +66,7 @@ test("researcher inclusion retains the original reason and author and offers an 
   assert.doesNotMatch(html, /data-lc="include-paper"/);
   assert.match(html, /data-lc="start-extraction"[^>]*>[^<]*with AI/);
   assert.doesNotMatch(ui.screeningView(review([included]), done), /start-extraction/);
-  const speciesRule = {...automatic, by: "EvoLab species eligibility check", ai_by: automatic.by,
+  const speciesRule = {...automatic, by: "hippo species eligibility check", ai_by: automatic.by,
     ai_status: "included", ai_reason: "The paper reported an outcome of interest."};
   const nested = ui.screeningView(review([{...included, original_decision: speciesRule}]), pending);
   for (const text of [speciesRule.by, speciesRule.ai_by, speciesRule.ai_reason]) assert.ok(nested.includes(text));
@@ -114,7 +114,7 @@ test("pending abstracts can be screened manually when AI is unavailable, then ed
   for (const status of ["included", "excluded", "uncertain"]) assert.match(html, new RegExp('data-status="' + status + '"'));
   assert.match(html, /Retry AI screening/);
   assert.match(ui.screenGroup(result, "pending", "Awaiting screening"), /data-standalone-screen="review"/);
-  const manual = {...row, status: "included", producer: "EvoLab researcher screening"};
+  const manual = {...row, status: "included", producer: "hippo researcher screening"};
   assert.match(ui.screeningControls(manual, false), /Enter or review evidence/);
   assert.match(ui.screeningControls(manual, true), /data-lc="manual-extract"[^>]* disabled/);
 });

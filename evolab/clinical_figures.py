@@ -226,9 +226,9 @@ def render(analysis, plot, *, figure_number=1, formats=("svg", "png", "pdf")):
         figure.suptitle(title + "\n" + stamp, fontsize=11, fontweight="bold",
                         color="#9C2824" if analysis["data_kind"] == "synthetic" else "#252733")
         legend = f"{title}. {stamp}. {description}\n"
-        metadata = {"svg": {"Title": title, "Description": legend, "Date": None},
-                    "png": {"Title": title, "Description": legend},
-                    "pdf": {"Title": title, "Subject": legend, "CreationDate": None, "ModDate": None}}
+        metadata = {"svg": {"Creator": "hippo", "Title": title, "Description": legend, "Date": None},
+                    "png": {"Software": "hippo", "Title": title, "Description": legend},
+                    "pdf": {"Creator": "hippo", "Title": title, "Subject": legend, "CreationDate": None, "ModDate": None}}
         files = {"legend": legend.encode()}
         for extension in formats:
             buffer = BytesIO()

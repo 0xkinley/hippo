@@ -6,7 +6,7 @@ import re
 from uuid import uuid4
 
 from . import dox_ef_model, evidence, experiment_design, know_job, lifecycle, opportunity_plan, study_types, virtual_mouse
-from . import hosting
+from . import hosting, request_jobs
 from .public_errors import PublicValidationError, validation_message
 from .spreadsheet import csv_cell as _csv_cell
 from .storage import file_lock, read_json, utc_now, write_bytes, write_json
@@ -46,7 +46,7 @@ def proposal_status(folder):
                     write_json(path, record)
             except BlockingIOError:
                 pass
-        return record
+        return request_jobs.with_rate_message(record)
 
 
 def start_proposal(store, project, payload):
@@ -88,7 +88,8 @@ def start_proposal(store, project, payload):
             write_json(file, job)
             def run():
                 try:
-                    state = experiment_design.propose(store, identifier, payload, matrix, rows, recheck=recheck)
+                    with request_jobs.queue_ai_calls(file):
+                        state = experiment_design.propose(store, identifier, payload, matrix, rows, recheck=recheck)
                     done = {"status": "done", "message": state["notice"] or "Candidate designs are ready."}
                 except Exception as error:
                     done = {"status": "error", "message": validation_message(

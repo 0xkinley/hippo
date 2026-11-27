@@ -62,10 +62,17 @@ class ClaimGateTests(unittest.TestCase):
             self.assertEqual(manuscript._section(accepted,"discussion")["status"],"accepted")
 
     def test_a_budget_stop_after_assessment_preserves_the_known_blocker(self):
-        with patch.dict(os.environ,{"EVOLAB_AI_CALLS_PER_MINUTE_PER_USER":"2"}):
+        def exhaust_funds(*args):
+            response = self.replay(*args)
+            if len(self.replay.wire) == 2:
+                os.environ["EVOLAB_AI_DAILY_USD_PER_USER"] = "0"
+            return response
+
+        with patch.dict(os.environ), patch.object(evo, "AGENT_SEND", exhaust_funds):
             issue = self.check(expected="incomplete")
             child = runtime.load_run(self.store,self.project["id"],issue["run_id"])
             self.assertEqual(child["status"],"incomplete")
+            self.assertEqual(child["reason"], ai_gateway.DAILY_MESSAGE)
             self.assertIsNone(child["output"])
             with self.assertRaisesRegex(ValueError,"Edit each flagged"):
                 self.accept(self.draft["revision"])

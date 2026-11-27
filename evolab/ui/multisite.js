@@ -229,7 +229,7 @@ function delongView() {
   const title = 'Did ' + escapeHTML(models[0]) + ' beat ' + escapeHTML(models[1]) + '?';
   const start = '<article class="dl-view"><header class="rep-intro"><div class="eyebrow">Paired DeLong test · Cross-hospital study</div><h1>' +
     title + '</h1></header>';
-  if (!data) return start + '<section class="panel dl-panel"><h2>Compare the saved predictions</h2><p>Check how the two models ranked the same patients at each hospital. EvoLab will verify the saved scores and show both uncertainty estimates side by side.</p>' +
+  if (!data) return start + '<section class="panel dl-panel"><h2>Compare the saved predictions</h2><p>Check how the two models ranked the same patients at each hospital. hippo will verify the saved scores and show both uncertainty estimates side by side.</p>' +
     '<button type="button" class="primary" data-delong-run>Run paired DeLong test</button><p role="status" data-delong-status></p></section></article>';
   const sites = data.sites, pool = Boolean(sites[0].pool);
   const small = sites.filter(s => Math.min(s.n - s.positive, s.positive) < 10).map(s => {

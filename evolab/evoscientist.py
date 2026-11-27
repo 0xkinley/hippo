@@ -20,7 +20,7 @@ def proposal_prompt():
     evidence = "\n".join(f"- {source['title']} ({source['url']})" for source in SOURCES.values())
     return f"""Propose three controlled interventions to improve validation accuracy on UCI
 8 × 8 handwritten digits under a fixed CPU budget. The baseline is nearest
-centroid on raw pixels. EvoLab supplies the data, partitions, seeds, and scorer.
+centroid on raw pixels. hippo supplies the data, partitions, seeds, and scorer.
 
 Return only a JSON array of exactly three objects. Each object must have
 a config copied from the allowed configurations and a rationale string up to
@@ -151,7 +151,7 @@ def invoke(request):
         },
     }
     prompt = (
-        "EvoLab studies 8 × 8 UCI handwritten digits. Its baseline is nearest centroid "
+        "hippo studies 8 × 8 UCI handwritten digits. Its baseline is nearest centroid "
         "on raw pixel intensities, and it selects by mean validation accuracy over three fixed seeds. "
         f"Select exactly {count} distinct interventions below. Each changes one baseline setting. "
         "For each, predict how the change will affect validation accuracy and give a brief mechanism. "
@@ -211,7 +211,7 @@ def invoke_estimator(request):
     prompt = (
         "Choose one NumPy implementation for each kernel in a digit classifier. "
         "Prefer readable, efficient operations. Return exactly one JSON object with "
-        "integer choices for pairwise, solve, and vote. EvoLab will emit the Python.\n"
+        "integer choices for pairwise, solve, and vote. hippo will emit the Python.\n"
         + json.dumps(options, indent=2)
     )
     if repair := request.get("repair"):

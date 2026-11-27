@@ -1,4 +1,4 @@
-"""The data classes used by EvoLab's AI, storage, and disclosure controls."""
+"""The data classes used by hippo's AI, storage, and disclosure controls."""
 
 from collections import Counter
 from dataclasses import dataclass
@@ -20,11 +20,11 @@ class Rule:
 CLASSES = MappingProxyType({
     "public": Rule("Public papers, registries and reference data", "public", "allowed", "allowed"),
     "user_text": Rule("Private research questions, protocols and drafts", "private", "requested feature", "allowed"),
-    "lab_rows": Rule("Unpublished measurements and allocation keys", "private encrypted disk", "never", "EvoLab only"),
+    "lab_rows": Rule("Unpublished measurements and allocation keys", "private encrypted disk", "never", "hippo only"),
     "lab_aggregate": Rule("Group statistics and research figures", "private", "allowed", "allowed"),
     "patient_rows": Rule("Individual chart records, including de-identified records", "never", "never", "never"),
     "patient_aggregate": Rule("Clinical results after small-cell suppression", "private", "after suppression", "after suppression"),
-    "account": Rule("Account identity, activity timestamps and feedback", "minimal private", "never", "EvoLab only"),
+    "account": Rule("Account identity, activity timestamps and feedback", "minimal private", "never", "hippo only"),
     "secret": Rule("API keys, audience tags and signing material", "environment only", "never", "never"),
 })
 
@@ -35,7 +35,7 @@ def may_send_to_ai(data_class):
 
 
 def may_store(data_class):
-    """Whether this class may be written to EvoLab workspace storage."""
+    """Whether this class may be written to hippo workspace storage."""
     rule = CLASSES.get(data_class) if isinstance(data_class, str) else None
     return rule is not None and rule.storage not in {"never", "environment only"}
 

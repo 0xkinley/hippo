@@ -201,5 +201,5 @@ def calculate(ctx, _):
 
 
 def tool():
-    return _tool("verified_design_power", "Run EvoLab's power calculator on current verifier-approved source contrasts, with sensitivity and conditional reduction options.",
+    return _tool("verified_design_power", "Run hippo's power calculator on current verifier-approved source contrasts, with sensitivity and conditional reduction options.",
                  {}, OUTPUT, calculate, USER, 1)

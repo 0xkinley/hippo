@@ -493,7 +493,7 @@ function labResult(base, result, projectId) {
 
 function labConsentCard(projectId) {
   return lcPanel("Before your first lab upload",
-    '<p>When you confirm a lab upload, EvoLab saves the checked measurements, filename and column mapping privately in your account on an encrypted server. Keep your original spreadsheet. Other researchers cannot open your account. Authorised service operators can access stored data when maintaining the server and its encrypted backups.</p>' +
+    '<p>When you confirm a lab upload, hippo saves the checked measurements, filename and column mapping privately in your account on an encrypted server. Keep your original spreadsheet. Other researchers cannot open your account. Authorised service operators can access stored data when maintaining the server and its encrypted backups.</p>' +
     '<p>When you request AI help, it may see your results (averages and statistics), never your rows.</p>' +
     '<p><a href="#data-flow/' + encodeURIComponent(projectId) + '" target="_blank" rel="noopener">Where your data goes</a></p>' +
     '<div class="lab-tools">' + labButton("consent", "Continue", "", "primary") + labButton("practice", "Use practice data") + '</div>');

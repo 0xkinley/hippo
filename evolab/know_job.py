@@ -1,12 +1,12 @@
 """Durable, user-started searches and paper-by-paper screening and extraction."""
 
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 from functools import partial
 import math
 import time
 
 from . import datasources, evidence, geo_search, know_progress, lifecycle, openai_review, pubmed_review, screening, trial_results
-from . import hosting
+from . import ai_gateway, hosting
 from .public_errors import validation_message
 from .storage import file_lock, read_json, utc_now, write_json
 
@@ -44,6 +44,9 @@ def _update(folder, **updates):
 
 def _details(store, project, folder, state):
     review = store.root / "review-plans" / (project.get("review_id") or "unconfirmed")
+    if state["status"] == "running" and state.get("rate_limit_until"):
+        message = ai_gateway.rate_wait_message(state["rate_limit_until"])
+        state = {**state, "message": message, "rate_limit_message": message, "eta_minutes": None}
     return know_progress.describe(folder, review, state)
 
 
@@ -105,7 +108,7 @@ def start(store, identifier, *, rerun=None):
                     return completed
             state = _update(folder, status="running", step="Starting", message="Opening your saved search.",
                             screening_version=screening.VERSION, review_id=project["review_id"], errors={}, eta_minutes=None,
-                            failed_paper={}, current_paper=None)
+                            failed_paper={}, current_paper=None, rate_limit_until=None)
         hosting.start_worker(store, _worker, store, project, folder, owner, name=f"know-{identifier}")
     except BaseException:
         owner.close()
@@ -161,9 +164,22 @@ def _worker(store, project, folder, owner):
     def stage(status, summary):
         lifecycle.update_stage(store, project["id"], "know", {"status": status, "summary": summary})
 
+    def check_stop():
+        if _read_job(folder)["status"] == "stopping":
+            raise _StopRequested
+
+    @contextmanager
+    def waiting(until):
+        _update(folder, rate_limit_until=until)
+        try:
+            yield check_stop
+        finally:
+            _update(folder, rate_limit_until=None)
+
     try:
         stage("in progress", "Searching for evidence and building your map.")
-        errors, screened, included, extracted = _collect(store, project, folder)
+        with ai_gateway.background_rate_wait(waiting):
+            errors, screened, included, extracted = _collect(store, project, folder)
         if errors:
             message = "Work saved. Resume to retry " + ", ".join(errors) + "."
             stage("needs attention", message)

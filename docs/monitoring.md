@@ -30,7 +30,7 @@ The mail contains only the count, window and limit. Test the relay and log-based
 
 ## Retain access logs for up to 14 days
 
-Restrict journal access to operators. On the dedicated VM, place the following in `/etc/systemd/journald.conf.d/evolab-retention.conf`. The retention margin allows for file rotation. Apply it with `sudo systemctl restart systemd-journald`. Rotate and vacuum existing archives with `sudo journalctl --rotate --vacuum-time=12days`. Check the oldest retained EvoLab event and any configured log forwarder when verifying the 14-day target. Record separate Cloudflare Access log settings in the pilot notice. [Linux deployment](deploy-cloudflare.md)
+Restrict journal access to operators. On the dedicated VM, place the following in `/etc/systemd/journald.conf.d/evolab-retention.conf`. The retention margin allows for file rotation. Apply it with `sudo systemctl restart systemd-journald`. Rotate and vacuum existing archives with `sudo journalctl --rotate --vacuum-time=12days`. Check the oldest retained hippo event and any configured log forwarder when verifying the 14-day target. Record separate Cloudflare Access log settings in the pilot notice. [Linux deployment](deploy-cloudflare.md)
 
 ```ini
 [Journal]

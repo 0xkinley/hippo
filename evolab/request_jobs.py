@@ -1,12 +1,12 @@
 """Durable responses for bounded background requests in the dashboard."""
 
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 import logging
 import re
 import secrets
 import time
 
-from . import hosting
+from . import ai_gateway, hosting
 from .public_errors import validation_message
 from .storage import QuotaExceeded, file_lock, read_json, utc_now, write_json
 
@@ -34,6 +34,27 @@ def _prune(folder):
             continue
 
 
+def with_rate_message(task):
+    if task and task["status"] == "running" and task.get("rate_limit_until"):
+        message = ai_gateway.rate_wait_message(task["rate_limit_until"])
+        return {**task, "message": message, "rate_limit_message": message}
+    return task
+
+
+def queue_ai_calls(path):
+    """The worker owns this status file for the duration of each queued call."""
+    @contextmanager
+    def waiting(until):
+        running = read_json(path)
+        write_json(path, {**running, "rate_limit_until": until})
+        try:
+            yield
+        finally:
+            write_json(path, running)
+
+    return ai_gateway.background_rate_wait(waiting)
+
+
 def start(store, label, work, *, research_project=None, identifier=None):
     identifier = identifier or secrets.token_hex(12)
     path = _path(store, identifier)
@@ -51,7 +72,8 @@ def start(store, label, work, *, research_project=None, identifier=None):
         def execute():
             with owner:
                 try:
-                    result = work()
+                    with queue_ai_calls(path):
+                        result = work()
                     write_json(path, {**task, "status": "done", "finished": utc_now(), "result": result})
                 except (ValueError, TypeError, FileNotFoundError, OSError) as error:
                     message = validation_message(error) if isinstance(error, (ValueError, TypeError)) else "The task could not finish. Please retry."
@@ -83,4 +105,4 @@ def status(store, identifier):
                         pass
         except BlockingIOError:
             pass
-    return task
+    return with_rate_message(task)

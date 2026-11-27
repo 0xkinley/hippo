@@ -1,4 +1,5 @@
 import json
+import os
 import tempfile
 import threading
 import time
@@ -7,7 +8,7 @@ from contextlib import ExitStack
 from unittest.mock import patch
 from urllib.request import Request
 
-from evolab import evidence, geo_search, know_job, lifecycle, egress, openai_review, pubmed_review, review_plan, screening
+from evolab import ai_gateway, evidence, geo_search, know_job, lifecycle, egress, openai_review, pubmed_review, review_plan, screening
 from evolab.storage import Store, file_lock, read_json, write_json
 
 
@@ -295,6 +296,64 @@ class KnowJobTests(unittest.TestCase):
         self.assertEqual(saved["decisions"]["1"]["by"], openai_review.by(openai_review.ai_gateway.DEFAULT_MODEL))
         self.assertEqual(know_job.start(self.store, self.id)["status"], "done")
         self.assertEqual(lifecycle.load(self.store, self.id)["stages"]["know"]["status"], "done")
+
+    def test_minute_wait_in_screening_and_extraction_can_stop_then_resume_without_redispatch(self):
+        self.confirm()
+        now = 1_700_000_000
+        observed = {}
+
+        def advance(seconds):
+            nonlocal now
+            calls = len(self.asked)
+            # Stop during the second screen of the first paper, then before its extraction.
+            if calls in (1, 4) and calls not in observed:
+                before = know_job.status(self.store, self.id)
+                now += seconds
+                after = know_job.status(self.store, self.id)
+                observed[calls] = (before, after)
+                know_job.stop(self.store, self.id)
+            else:
+                now += seconds
+
+        with (ai_gateway.scope(self.store.root, self.id, "reader"),
+              patch.dict(os.environ, {"EVOLAB_AI_CALLS_PER_MINUTE_PER_USER": "1"}),
+              patch.object(ai_gateway, "time", lambda: now), patch.object(ai_gateway, "sleep", advance)):
+            for calls, step in [(1, "Screening"), (4, "Extraction")]:
+                know_job.start(self.store, self.id)
+                state = self.wait()
+                self.assertEqual((state["status"], len(self.asked)), ("stopped", calls), state)
+                self.assertNotIn("rate_limit_message", state)
+                self.assertEqual(evidence.load_rows(self.folder), [])
+                for remaining, snapshot in zip((60, 59), observed[calls]):
+                    self.assertEqual((snapshot["status"], snapshot["step"], snapshot["current_paper"]["pmid"]),
+                                     ("running", step, "1"))
+                    message = f"Waiting for AI rate limit, continuing in {remaining} s"
+                    self.assertEqual((snapshot["message"], snapshot["rate_limit_message"]), (message, message))
+
+            know_job.start(self.store, self.id)
+            state = self.wait()
+            self.assertEqual(state["status"], "done", state)
+            self.assertNotIn("rate_limit_message", state)
+        # Each of the two papers gets its two independent screens and one extraction.
+        self.assertEqual(len(self.asked), 6)
+        self.assertEqual(len(set(self.asked)), 6)
+        self.assertEqual([row["pmid"] for row in evidence.load_rows(self.folder)], ["1", "2"])
+        self.assertEqual((self.pubmed.call_count, self.trials.call_count, self.geo.call_count), (1, 1, 1))
+
+    def test_dollar_caps_still_stop_know_without_waiting_or_dispatching(self):
+        self.confirm()
+        for setting, reason in [("EVOLAB_AI_DAILY_USD_PER_USER", ai_gateway.DAILY_MESSAGE),
+                                ("EVOLAB_AI_MONTHLY_USD_TOTAL", ai_gateway.MONTHLY_MESSAGE)]:
+            with (self.subTest(setting=setting), ai_gateway.scope(self.store.root, self.id, "reader"),
+                  patch.dict(os.environ, {setting: "0", "EVOLAB_AI_CALLS_PER_MINUTE_PER_USER": "1"}),
+                  patch.object(ai_gateway, "sleep") as sleep):
+                know_job.start(self.store, self.id)
+                state = self.wait()
+                self.assertEqual(state["status"], "needs attention", state)
+                self.assertEqual(state["errors"]["Screening"], reason)
+                self.assertNotIn("rate_limit_message", state)
+                sleep.assert_not_called()
+                self.ask.assert_not_called()
 
     def test_retry_failed_services_only_and_leave_bad_screen_decision_pending(self):
         self.confirm()

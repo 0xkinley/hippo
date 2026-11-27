@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>EvoLab</title>
+  <title>hippo</title>
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/lifecycle.css">
   <link rel="stylesheet" href="/dox-ef.css">
@@ -38,11 +38,12 @@
 </head>
 <body>
   <header class="topnav">
-    <a class="brand" href="#home"><span class="brand-icon" aria-hidden="true">✺</span>evolab</a>
+    <a class="brand" href="#home"><span class="brand-icon" aria-hidden="true">✺</span>hippo</a>
     <nav class="global-nav" aria-label="Main navigation">
       <a href="#home" data-page="home">My projects</a>
       <a href="#library" data-page="library">Library</a>
       <a href="#methods" data-page="methods">Methods guide</a>
+      <!-- hosted-sign-out -->
     </nav>
     <label class="theme-choice"><span class="sr-only">Color theme</span>
       <select id="theme-choice">
@@ -75,19 +76,20 @@
     </div>
   </main>
   <footer class="site-footer">
-    <p>For research use only. Do not use for clinical decisions. Check AI output before relying on it.</p>
+    <p>hippo · For research use only. Do not use for clinical decisions. Check AI output before relying on it.</p>
     <nav aria-label="Support">
       <a href="/privacy">Privacy notice</a>
       <a href="/terms">Pilot terms</a>
       <a href="#data-flow">Where your data goes</a>
       <a href="#privacy">Account and data controls</a>
+      <!-- hosted-sign-out -->
       <button class="quiet" type="button" data-site-feedback>Feedback</button>
     </nav>
   </footer>
 
   <dialog id="feedback-dialog" aria-labelledby="feedback-heading">
     <form>
-      <div class="dialog-head"><h2 id="feedback-heading">What could EvoLab do better?</h2><button class="close" type="button"
+      <div class="dialog-head"><h2 id="feedback-heading">What could hippo do better?</h2><button class="close" type="button"
         data-close="feedback-dialog" aria-label="Close">×</button></div>
       <label>Your feedback<textarea name="comment" rows="4" maxlength="2000" required></textarea></label>
       <p class="form-hint">Your comment and the current page are saved in the workspace.</p>
@@ -118,7 +120,7 @@
   <dialog id="research-dialog" aria-labelledby="research-heading">
     <form id="research-form">
       <div class="dialog-head"><h2 id="research-heading">Analyse a dataset</h2><button class="close" type="button" data-close="research-dialog" aria-label="Close">×</button></div>
-      <p class="form-hint">Ask a question and add your datasets. EvoLab checks which measurements and outcomes they can use together.</p>
+      <p class="form-hint">Ask a question and add your datasets. hippo checks which measurements and outcomes they can use together.</p>
       <section class="wiz">
         <h3><span>1</span> your question</h3>
         <textarea name="question" aria-label="Research question" rows="2" maxlength="500" placeholder="What would you like to find out?"></textarea>
@@ -166,7 +168,7 @@
         <legend><span>4</span> does this data describe real people?</legend>
         <label class="checkbox"><input type="radio" name="personal" value="yes"> yes (patients, users, participants)</label>
         <label class="checkbox"><input type="radio" name="personal" value="no"> no</label>
-        <p class="form-hint">If yes, EvoLab asks you to confirm the data's terms before anything can be shared publicly.</p>
+        <p class="form-hint">If yes, hippo asks you to confirm the data's terms before anything can be shared publicly.</p>
       </fieldset>
       <div id="review-result"></div>
       <p id="research-error" class="form-error" role="alert" hidden></p>

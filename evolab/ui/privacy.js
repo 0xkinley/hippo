@@ -13,7 +13,7 @@ function privacyView(state, project) {
   const information = lcPanel("Where your research is stored",
     '<p>' + (state.hosted ?
       "Projects, drafts, and feedback are stored on the server in your own workspace." :
-      "Projects, drafts, and feedback are stored in the EvoLab workspace on this computer.") + '</p>' +
+      "Projects, drafts, and feedback are stored in the hippo workspace on this computer.") + '</p>' +
     '<p>Clinical records and the exact estimates for protected counts stay in the open browser tab. Saving sends only a disclosure-controlled result package. Keep your own file to re-run the analysis.</p>' +
     '<p>Literature reviews send search terms to PubMed, Europe PMC and ClinicalTrials.gov. ' +
     'When you request AI help, Evo can share relevant research text, public sources and eligible summary results. ' +
@@ -79,7 +79,7 @@ async function openPrivacy(id) {
       error.textContent = "";
       status.textContent = "Preparing your account download…";
       try {
-        await downloadConfirmedFile("/api/privacy/export", "evolab-account.zip");
+        await downloadConfirmedFile("/api/privacy/export", "hippo-account.zip");
       } catch (problem) { if (host.isConnected) error.textContent = problem.message; }
       finally {
         if (host.isConnected) { status.textContent = ""; button.disabled = false; }
@@ -139,7 +139,7 @@ function dataFlowView(policy) {
   const classes = policy.classes.map(row => {
     const steps = [
       ["Browser", row.browser, row.server_origin ? "×" : ""],
-      [row.server_origin ? "EvoLab server (origin)" : "EvoLab server", row.server,
+      [row.server_origin ? "hippo server (origin)" : "hippo server", row.server,
         row.server_origin ? "" : (row.to_server ? "→" : "×")],
       ["AI provider", row.ai, row.to_ai ? "→" : "×"],
     ];

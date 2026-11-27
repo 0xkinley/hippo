@@ -22,7 +22,7 @@ const project = {id:"123456789abc", study_type:"lab_animal", question:"A test st
 const runs = [{id:"measured", data_kind:"real", created:"2026-11-22T00:00:00Z"}];
 const draft = {
   id:"signed-manuscript", data_kind:"real", citation_style:"vancouver", revision:4, figures:[{id:"figure-1", title:"Figure 1 <preview>"}],
-  sections:sections.map(id => ({id, status:"draft", paragraphs:[{id:"p", by:"EvoLab template", text:"<source>"}]})),
+  sections:sections.map(id => ({id, status:"draft", paragraphs:[{id:"p", by:"hippo template", text:"<source>"}]})),
 };
 
 test("Write orders the actual sections, preview, and revision-pinned downloads", () => {
@@ -46,6 +46,12 @@ test("a practice draft shows the synthetic label and protects generated Results 
   assert.match(view, /name="text"[^>]+readonly/);
   assert.doesNotMatch(view, /Save draft|Suggest wording|Create private Zenodo draft|<img/);
   assert.doesNotMatch(ui.writeView(project, {draft:practice}, "/demo/write", "figures", new Map()), /<img/);
+});
+
+test("saved template bylines use hippo while manuscript prose keeps its original wording", () => {
+  const html = ui.writeParagraphList([{kind:"template", by:"EvoLab template", text:"EvoLab appeared in the cited study."}]);
+  assert.match(html, /<small>hippo template<\/small>/);
+  assert.match(html, /<p>EvoLab appeared in the cited study\.<\/p>/);
 });
 
 test("outline, reference controls, publication eligibility, and originality receipts stay separate", () => {
@@ -236,7 +242,7 @@ test("the credential diagram marks the service environment as origin and exclude
   const html = ui.dataFlowView({classes:[{server_origin:true, to_server:false, to_ai:false,
     browser:"Never sent to the browser", server:"Service environment only", ai:"Never included in AI prompts"}]});
   assert.match(html, /×<\/span> <strong>Browser<\/strong>Never sent to the browser/);
-  assert.match(html, /<li><strong>EvoLab server \(origin\)<\/strong>Service environment only/);
+  assert.match(html, /<li><strong>hippo server \(origin\)<\/strong>Service environment only/);
   assert.match(html, /×<\/span> <strong>AI provider<\/strong>Never included in AI prompts/);
 });
 

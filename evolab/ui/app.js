@@ -1,6 +1,6 @@
 "use strict";
 
-const views = {home: "My projects", library: "Library", research: "Research project", tour: "EvoLab tour",
+const views = {home: "My projects", library: "Library", research: "Research project", tour: "hippo tour",
   privacy: "Account and data controls", "data-flow": "Where your data goes", review: "Research results", scientist: "The scientist", memory: "Memory", methods: "Methods guide",
   overview: "Overview", timeline: "Run timeline", experiments: "Experiments", workflow: "Workflow", evidence: "Evidence", publish: "Publish"};
 const content = document.querySelector("#content");
@@ -87,18 +87,24 @@ const backgroundJobs = new Map();
 function backgroundStatus() {
   const status = document.querySelector("#background-status");
   if (!status) return;
-  const text = backgroundJobs.size > 1 ? backgroundJobs.size + " tasks running…" :
-    backgroundJobs.values().next().value || "";
+  const jobs = [...backgroundJobs.values()];
+  const messages = jobs.length > 1 ? [jobs.length + " tasks running…"] : [];
+  for (const job of jobs) {
+    if (job.rate_limit_message) messages.push(job.label + " · " + job.rate_limit_message);
+    else if (jobs.length === 1) messages.push(job.label);
+  }
+  const text = messages.join(" · ");
   if (status.textContent !== text) status.textContent = text;
 }
 
 async function pollBackgroundJob(job) {
   const id = job.id;
   const path = "/api/jobs/" + encodeURIComponent(id);
-  backgroundJobs.set(id, job.label || "EvoLab is working…");
-  backgroundStatus();
+  const label = job.label || "Working…";
   try {
     while (job.status !== "done" && job.status !== "failed") {
+      backgroundJobs.set(id, {label, rate_limit_message: job.rate_limit_message});
+      backgroundStatus();
       await new Promise(resolve => setTimeout(resolve, 450));
       const response = await fetch(path);
       job = await response.json();
@@ -172,8 +178,8 @@ function heartStudyBrief(original, comparison) {
       <section><h3>What does AUROC measure?</h3><p>Take one patient with disease and one without. An <strong>AUROC of 0.80</strong> means the model ranks the patient with disease higher in about 80 of 100 such pairs, counting ties as half. Chance is 0.50 and perfect ranking is 1.00.</p><p>${scoreExample}</p></section>
       <section><h3>How much do hospitals differ?</h3><p>A <strong>gain</strong> is kNN’s AUROC minus the baseline’s. Positive favours kNN. If the 95% uncertainty interval crosses zero, either model could have the advantage.</p><p>${variation}</p></section>
     </div>
-    <details><summary>How EvoLab chose the model and scored it</summary>
-      <p>EvoLab used practice scores to choose the model before opening the test results.${logNote}</p>
+    <details><summary>How hippo chose the model and scored it</summary>
+      <p>hippo used practice scores to choose the model before opening the test results.${logNote}</p>
       <p><strong>AUROC</strong> stands for <strong>area under the receiver operating characteristic curve</strong>. It measures ranking across possible cutoffs. The percentage of patients correctly diagnosed depends on the cutoff you choose. <a href="#methods/prediction">Explore prediction methods and papers →</a></p>
     </details></section>`;
 }
@@ -212,12 +218,12 @@ function heroCopy() {
   if (isResearch() && verification?.status === "verified") return ["this idea", "held up.", project.plan.metric_name + " " +
     fmtScore(verification.candidate) + " on " + verification.test_examples + " sealed rows it never saw, vs " + fmtScore(verification.baseline) +
     " for the starting model. " + project.objective];
-  if (verification?.status === "inconclusive") return ["result:", "inconclusive.", "The winner looked better in practice, but on the sealed final exam the gain could be chance. EvoLab says so instead of claiming a win."];
+  if (verification?.status === "inconclusive") return ["result:", "inconclusive.", "The winner looked better in practice, but on the sealed final exam the gain could be chance. hippo says so instead of claiming a win."];
   if (verification?.status === "worse") return ["the winner", "backfired.", "It looked best in practice but did worse on the sealed final exam. That's exactly what the final exam is for."];
   if (verification?.status === "verified") return ["this model", "ate.", fmtScore(verification.candidate) + " on " +
     verification.test_examples + " images it never saw, up from " + fmtScore(verification.baseline) + ". " + project.objective];
   if (verification?.status === "no-improvement") return ["baseline", "still wins.", "No candidate beat the baseline on validation, so the test set stayed sealed. That's a result too."];
-  if (verification?.status === "replay-failed") return ["replay", "didn't match.", "The winner's predictions changed on rerun, so EvoLab refused to call it verified."];
+  if (verification?.status === "replay-failed") return ["replay", "didn't match.", "The winner's predictions changed on rerun, so hippo refused to call it verified."];
   return ["study", label(project.status).toLowerCase() + ".", project.objective];
 }
 
@@ -358,7 +364,7 @@ function workflow() {
   const versions = Object.entries(registry?.versions || {});
   const runPolicy = project.provenance?.workflow_policy;
   return '<header class="intro"><h1>Workflow</h1><p>Compare experiment-planning policies and manage the active version.</p></header>' +
-    '<section class="panel"><div class="panel-head"><h2>How EvoLab improves its workflow</h2></div><div class="panel-body">' +
+    '<section class="panel"><div class="panel-head"><h2>How hippo improves its workflow</h2></div><div class="panel-body">' +
     (runPolicy ? '<p>This project used <strong>' + escapeHTML(project.provenance.workflow_version) + "</strong>. " +
       escapeHTML(registry?.policies[runPolicy] || "") + "</p>" : "") +
     '<p>Within a project, validation scores guide which experiment to refine next. Between projects, Harness² can propose ' +
@@ -432,7 +438,7 @@ function verificationPanel(result, linkToTrial = false) {
   const message = result?.reason || ({
     "no-improvement": "The baseline had the highest validation score.",
     "replay-failed": "The validation replay produced different predictions. The test was skipped.",
-  })[result?.status] || "Test results appear after EvoLab selects a validation winner.";
+  })[result?.status] || "Test results appear after hippo selects a validation winner.";
   return '<section class="panel"><div class="panel-head"><h2>Held-out test result</h2>' +
     badge(result?.status) + '</div><div class="panel-body">' +
     (hasTest ?
@@ -482,7 +488,7 @@ function trialEvidence(id) {
   return '<header class="intro">' + back + '<h1>' + escapeHTML(title) +
     "</h1><p>" + escapeHTML(trial.name) + "</p></header>" +
     (isWinner ? verificationPanel(verification) : "") +
-    '<div class="grid"><section class="panel"><div class="panel-head"><h2>What EvoLab tried</h2></div>' +
+    '<div class="grid"><section class="panel"><div class="panel-head"><h2>What hippo tried</h2></div>' +
     '<div class="panel-body"><p>' + escapeHTML(summary.trim()) + "</p>" +
     (trial.hypothesis ? "<p><strong>Why it tried this</strong> " + escapeHTML(trial.hypothesis) + "</p>" : "") +
     (parent ? '<p>Built on <a href="' + trialEvidenceLink(parent.id) + '">' +
@@ -491,11 +497,11 @@ function trialEvidence(id) {
     badge(trial.status) + '</div><div class="panel-body">' +
     (trial.accuracy != null ?
       "<p><strong>" + fmtScore(trial.accuracy) + "</strong> " + (isResearch() ? project.plan.metric_name + " on practice rows." : "average accuracy across " + trial.seeds.length + " runs.") + (difference != null && id !== "baseline" ? " Difference from baseline " + fmtGain(difference) + "." : "") +
-      "</p><p>" + (isWinner ? "EvoLab chose this configuration for final verification using its validation score." :
+      "</p><p>" + (isWinner ? "hippo chose this configuration for final verification using its validation score." :
         id === "baseline" ? "This classifier sets the reference score for all candidates." :
           verification ? "Final test results are recorded for the selected candidate." :
-            "These scores help EvoLab choose a candidate for final testing.") + "</p>" :
-      "<p>" + escapeHTML(reason || "EvoLab is waiting for a validation score.") + "</p>") +
+            "These scores help hippo choose a candidate for final testing.") + "</p>" :
+      "<p>" + escapeHTML(reason || "hippo is waiting for a validation score.") + "</p>") +
     '</div></section></div><details class="panel technical-evidence"><summary>Technical evidence</summary><div class="panel-body">' +
     (scores.length ? '<p>Each random seed produced a separate validation run.</p><div class="scroll"><table class="ledger">' +
       '<thead><tr><th scope="col">Random seed</th><th scope="col">Validation accuracy</th></tr></thead><tbody>' +
@@ -543,7 +549,7 @@ function icuLearning(study) {
     (failedExperiment ? '<div class="icu-learning-note"><h3>Adding lab values failed to improve on vital-sign trends</h3>' +
       "<p>Validation average precision went from <strong>" + score(trends.average_precision) + "</strong> to <strong>" +
       score(labs.average_precision) + "</strong> after adding the lab values. " +
-      (tuningParent && tuningParent.id !== labs.id ? "EvoLab tuned " + escapeHTML(tuningParent.name.toLowerCase()) +
+      (tuningParent && tuningParent.id !== labs.id ? "hippo tuned " + escapeHTML(tuningParent.name.toLowerCase()) +
         " next because it had the strongest validation result." : "") + '</p><div class="split-line"><a class="secondary" href="' +
       trialEvidenceLink(labs.id) + '">Inspect the failed experiment</a>' +
       (tuning ? '<a class="secondary" href="' + trialEvidenceLink(tuning.id) + '">Inspect the tuning run</a>' : "") +
@@ -551,7 +557,7 @@ function icuLearning(study) {
 }
 
 function icuVerification(result) {
-  if (!result) return "<p>EvoLab will open the test partition after locking its validation winner.</p>";
+  if (!result) return "<p>hippo will open the test partition after locking its validation winner.</p>";
   return '<div class="icu-comparison">' +
     metric("Baseline", score(result.baseline.average_precision), "Test average precision") +
     metric("Selected model", score(result.candidate.average_precision), "Test average precision") +
@@ -572,19 +578,19 @@ function icuWalkthrough(study) {
   const steps = [
     ["Research question", "Define the 12-hour study",
       "<p>At six hours after ICU admission, can measurements available by then help predict invasive ventilation starting in the next 12 hours?</p>" +
-      '<p>EvoLab checked the open eICU demo files against PhysioNet’s checksums and looked for usable invasive-airway start records.</p>' +
+      '<p>hippo checked the open eICU demo files against PhysioNet’s checksums and looked for usable invasive-airway start records.</p>' +
       '<div class="split-line"><a class="secondary" href="' + escapeHTML(study.source) + '" target="_blank" rel="noopener">Open data source ↗</a></div>'],
     ["Failed check", "The original outcome was too sparse",
       failure ? '<div class="icu-comparison">' +
         metric("Usable starts", String(failure.observed), "12-hour onset endpoint", "negative") +
         metric("Required starts", String(failure.minimum), "Pilot feasibility threshold") +
-        "</div><p>" + escapeHTML(failure.reason) + "</p>" : "<p>EvoLab is counting usable start records.</p>"],
+        "</div><p>" + escapeHTML(failure.reason) + "</p>" : "<p>hippo is counting usable start records.</p>"],
     ["Change of plan", "Use an outcome the data can support",
       study.next_decision ? "<p>" + escapeHTML(study.next_decision) + "</p>" +
         "<p>Chart entry time can differ from actual treatment start. Released site codes define the partitions for this pilot.</p>" +
         '<div class="icu-comparison">' + splitRows.map(([name, split]) =>
           metric(label(name), String(split.stays) + " stays", split.events + " events · " + split.site_codes + " site codes")).join("") + "</div>" :
-        "<p>EvoLab will record its decision here after the original data check.</p>"],
+        "<p>hippo will record its decision here after the original data check.</p>"],
     ["Learn from a trial", "Use validation to pick the next experiment", icuLearning(study)],
     ["Verification", "Check the locked result", icuVerification(project.verification)],
   ];
@@ -660,7 +666,7 @@ function memoryView(page, id) {
       score(trendTrial.average_precision) + " to " + score(labTrial.average_precision) +
       '. The first study’s result lowered this experiment’s priority in the memory arm.</p><div class="split-line">' +
       '<a class="secondary" href="' + trialEvidenceLink(labTrial.id) + '">See the new lab experiment</a></div>') : "";
-  const memory = icuSection("What EvoLab carried forward",
+  const memory = icuSection("What hippo carried forward",
     "<p>The comparison starts with measured validation results from the ventilation pilot. " + sourceLink + ".</p>" +
     '<div class="icu-comparison">' + Object.values(study.memory.evidence).map(row =>
       metric(row.name, formatPoints(row.gain), score(row.reference_score) + " → " + score(row.score) + " prior validation AP",
@@ -703,7 +709,7 @@ function memoryView(page, id) {
     (entry.level === "error" ? ' class="negative"' : "") + ">" + escapeHTML(entry.message) + "</span>" +
     (entry.trial ? '<a href="' + trialEvidenceLink(entry.trial) + '">Experiment evidence</a>' : "") + "</li>").join("") + "</ol>";
   return '<section class="icu-hero"><div><span class="icu-kicker">Matched retrospective comparison</span><h1>ICU memory comparison</h1>' +
-    '<p>Does experience from the ventilation pilot help EvoLab choose better experiments for a new ICU research question?</p></div>' +
+    '<p>Does experience from the ventilation pilot help hippo choose better experiments for a new ICU research question?</p></div>' +
     '<div class="icu-hero-stat"><strong>' + project.budget.candidates + '</strong><span>trials per arm</span><small>' +
     project.budget.seconds + ' active seconds each</small></div></section>' +
     (project.status === "failed" ? icuSection("Study stopped", "<p>" + escapeHTML(project.events.at(-1)?.message) + "</p>") : "") +
@@ -870,7 +876,7 @@ function guideCopy() {
       planning: {now: "Writing the study plan: which ideas to try and how each one will be judged.",
         why: "The rules are fixed before any results exist, so nobody (including the AI) can move the goalposts later."},
       cohort: {now: "Checking whether the data can actually answer the question.",
-        why: "If too few patients have the outcome, any result would be noise. EvoLab changes the question instead of faking an answer."},
+        why: "If too few patients have the outcome, any result would be noise. hippo changes the question instead of faking an answer."},
       "code-generation": {now: "The AI agent is writing experiment code and testing it on made-up data first.",
         why: "Code is checked before it touches real data, so a bug can't turn into a 'finding'."},
       experiments: {now: (project.agent?.status === "thinking" ? "The AI agent is reading the results and choosing experiment " + (tried + 1) + ". " : "") +
@@ -909,7 +915,7 @@ function guideCopy() {
   if (status === "inconclusive") {
     return {tone: "warn", now: "Done, but inconclusive. The final exam couldn't tell a real improvement from chance: the range of likely effects includes zero.",
       why: "The 95% range for the gain includes zero, so the improvement might be luck. Small or noisy data makes this more likely. " +
-        "EvoLab says so honestly instead of claiming a win, and stores it as an honest null.", next: memoryLink};
+        "hippo says so honestly instead of claiming a win, and stores it as an honest null.", next: memoryLink};
   }
   if (status === "worse") {
     return {tone: "warn", now: "Done. The selected approach scored worse on the final exam.", why: "Recorded as a negative result so it isn't repeated.", next: memoryLink};
@@ -965,7 +971,7 @@ function introCard() {
   let dismissed = false;
   try { dismissed = localStorage.getItem("evolab-intro-dismissed") === "1"; } catch (error) { dismissed = false; }
   if (dismissed) return "";
-  return '<section class="intro-card" aria-label="How EvoLab works"><div class="block-head"><h2>new here? here\'s the whole idea in 30 seconds</h2>' +
+  return '<section class="intro-card" aria-label="How hippo works"><div class="block-head"><h2>new here? here\'s the whole idea in 30 seconds</h2>' +
     '<button class="secondary" type="button" data-action="dismiss-intro">got it</button></div><ol class="intro-steps">' +
     "<li><b>You pick a question.</b> For example: can we predict which ICU patients will need a ventilator?</li>" +
     "<li><b>An AI scientist tries ideas.</b> Each idea changes one thing and is scored on practice data. Real exam data stays sealed.</li>" +
@@ -1126,7 +1132,7 @@ function publishView() {
   if (info === undefined) loadPublication(project.id);
   if (!info) return '<p class="loading">Checking whether this study can be published…</p>';
   const intro = '<header class="intro"><h1>publish <em>it</em></h1><p>Turn a verified study into a citable package: a manuscript draft, ' +
-    "a CITATION.cff file, and the full evidence bundle. EvoLab drafts it. Human authors check it and decide to publish.</p></header>";
+    "a CITATION.cff file, and the full evidence bundle. hippo drafts it. Human authors check it and decide to publish.</p></header>";
   if (info.reason) {
     return intro + '<section class="panel"><div class="panel-head"><h2>not ready to publish</h2>' + badge("rejected") +
       '</div><div class="panel-body"><p>' + escapeHTML(info.reason) + "</p><p>Only completed studies whose predictions replayed exactly can be packaged. This keeps unverified claims out of the record.</p></div></section>";
@@ -1138,7 +1144,7 @@ function publishView() {
     '<label>affiliation<input data-author="' + index + '" data-field="affiliation" value="' + escapeHTML(author.affiliation) + '" maxlength="200" placeholder="Optional"></label>' +
     '<label>ORCID<input data-author="' + index + '" data-field="orcid" value="' + escapeHTML(author.orcid) + '" placeholder="0000-0000-0000-0000"></label>' +
     '<button class="secondary" type="button" data-remove-author="' + index + '"' + (authorsDraft.length === 1 ? " disabled" : "") + ' aria-label="Remove author">×</button></div>').join("");
-  const form = '<section class="panel"><div class="panel-head"><div><h2>1 · who\'s responsible</h2><p>Authors must be people. EvoLab is credited in the methods, not as an author.</p></div></div>' +
+  const form = '<section class="panel"><div class="panel-head"><div><h2>1 · who\'s responsible</h2><p>Authors must be people. hippo is credited in the methods, not as an author.</p></div></div>' +
     '<form class="panel-body" id="publish-form">' + authorRows +
     '<button class="secondary" type="button" data-add-author>＋ add author</button>' +
     '<label class="field" style="margin-top:14px">license<select id="publish-license">' +
@@ -1163,10 +1169,10 @@ function publishView() {
       escapeHTML(draft.doi || "pending") + '</span>.</p><p>Nothing is public yet. Open the draft, check the files and metadata, and press <strong>Publish</strong> on Zenodo. That is when the DOI goes live.</p>' +
       '<div class="split-line"><a class="primary" href="' + escapeHTML(draft.draft_url) + '" target="_blank" rel="noopener">review on Zenodo ↗</a></div>' :
       (info.patient_data || (project.kind || "digits") !== "digits") ? "<p>Download this evidence package for author review. It can contain individual predictions.</p>" :
-      zenodo.configured ? "<p>EvoLab will create an <strong>unpublished draft</strong> on <strong>" + escapeHTML(zenodo.server.replace("https://", "")) +
+      zenodo.configured ? "<p>hippo will create an <strong>unpublished draft</strong> on <strong>" + escapeHTML(zenodo.server.replace("https://", "")) +
         "</strong>" + (zenodo.server.includes("sandbox") ? " (the test server; DOIs there are not real)" : "") + ", reserve a DOI, write it into CITATION.cff and upload the package. You publish it yourself on Zenodo.</p>" +
         '<div class="split-line"><button class="primary" type="button" data-action="zenodo"' + (publishBusy ? " disabled" : "") + ">create Zenodo draft</button></div>" :
-        "<p>To connect Zenodo, create a personal access token on Zenodo with the <code>deposit:write</code> scope, then restart EvoLab with it:</p>" +
+        "<p>To connect Zenodo, create a personal access token on Zenodo with the <code>deposit:write</code> scope, then restart hippo with it:</p>" +
         '<div class="cite-box">ZENODO_TOKEN=your-token python -m evolab serve</div><p>Drafts go to the Zenodo sandbox by default. Add <code>ZENODO_URL=https://zenodo.org</code> for real DOIs.</p>') +
     "</div></section>" : "";
   const platforms = '<section class="panel"><div class="panel-head"><div><h2>where else it can go</h2><p>The package works on each of these. Uploads there are done by you.</p></div></div><div class="panel-body platforms">' +
@@ -1438,7 +1444,7 @@ function renderIntake() {
     "Compare two experiment plans on fresh ICU records. Attach the two PhysioNet 2019 patient archives." :
     "Check the ventilation question against the open eICU demo and run an exploratory pilot.";
   document.querySelector("#dataset-status").textContent = attaching ? "Attaching files…" :
-    dataset?.ready ? "All required files are attached. EvoLab checks the inputs when the study starts." :
+    dataset?.ready ? "All required files are attached. hippo checks the inputs when the study starts." :
       !directUploadsAllowed() ? "Personal file uploads are closed in this pilot. Choose the bundled digits study to practise." :
         dataset ? "Choose the missing files shown below." : "Checking this workspace for attachments…";
   document.querySelector("#dataset-checklist").innerHTML = Object.entries(dataset?.files || {}).map(([file, size]) =>
@@ -1875,8 +1881,8 @@ async function openResearch(owner = null) {
     toggle.disabled = !planner.available;
     if (!planner.available) toggle.checked = false;
     line.textContent = planner.available ? planner.model + " is available for planning. It suggests columns to drop, " +
-      "orders the ideas, lists caveats, and then acts as the agent that picks each experiment. EvoLab's rules check everything it does." :
-      "EvoLab will use the rule-based plan. " + planner.reason;
+      "orders the ideas, lists caveats, and then acts as the agent that picks each experiment. hippo's rules check everything it does." :
+      "hippo will use the rule-based plan. " + planner.reason;
   } catch (error) { line.textContent = error.message; }
 }
 
@@ -2010,7 +2016,7 @@ function planHTML(plan, compact = false) {
     "<dt>starting point</dt><dd>" + escapeHTML(plan.baseline) + "</dd>" +
     "<dt>who picks experiments</dt><dd>" + (plan.search === "agent" ? "🤖 The AI agent, one at a time after reading each result. Guardrails check every move; " +
       "it can't open the final exam." + (plan.ai_code ? " It may also invent up to 3 new features by writing code; each one must pass the sandbox checks before it runs." : "") :
-      "📏 EvoLab's rules, in the order below.") + "</dd>" +
+      "📏 hippo's rules, in the order below.") + "</dd>" +
     (compact ? "" : "<dt>ideas to try</dt><dd><ol class=\"plan-ideas\">" + plan.ideas.slice(0, plan.candidates).map(idea => "<li><b>" + escapeHTML(idea.name) +
       "</b> " + escapeHTML(idea.note || idea.why) + "</li>").join("") + "</ol></dd>") +
     (ai.caveats?.length ? "<dt>caveats</dt><dd><ul class=\"plan-ideas\">" + ai.caveats.map(item => "<li>" + escapeHTML(item) + "</li>").join("") + "</ul></dd>" : "") +
@@ -2051,8 +2057,8 @@ function agentNotebook() {
     '</b> 💭 the agent is reading the results and choosing the next experiment<span class="dots">…</span></li>' : "";
   return '<section class="block"><div class="block-head"><div><h2 class="section-title">the agent\'s <em>notebook</em></h2>' +
     '<p class="section-sub">' + (trace.mode === "agent" ? "After every result, " + escapeHTML(trace.model || "the AI") +
-      " decides what to try next. EvoLab's guardrails check every move and take over if a move is invalid." :
-      "EvoLab's rules chose each experiment in this study.") + "</p></div>" +
+      " decides what to try next. hippo's guardrails check every move and take over if a move is invalid." :
+      "hippo's rules chose each experiment in this study.") + "</p></div>" +
     '<div class="nb-lock"><span>' + (verified ? "🔓" : "🔒") + "</span><div><b>final exam: " + (verified ? "opened once, by the verifier" : "sealed") +
     "</b><small>The agent has no tool to open it. It only ever sees practice scores.</small></div></div></div>" +
     '<ol class="nb">' + steps + thinking + "</ol></section>";
@@ -2105,7 +2111,7 @@ function suggestionCards(result) {
     (result.note ? '<p class="form-hint">' + escapeHTML(result.note) + "</p>" : "") + (cards ? '<ul class="data-list">' + cards + "</ul>" : "") +
     (related ? '<ul class="data-list">' + related + '</ul>' : '') +
     '<div class="hero-actions"><a href="https://commons.datacite.org/doi.org?resourceType=Dataset" target="_blank" rel="noopener noreferrer">Search DataCite for more datasets ↗</a>' +
-    '<button type="button" class="secondary" data-action="question-review">Find published evidence in EvoLab</button></div></div>';
+    '<button type="button" class="secondary" data-action="question-review">Find published evidence in hippo</button></div></div>';
 }
 
 async function findData() {
@@ -2156,7 +2162,7 @@ async function draftPlan() {
       document.querySelector("#research-plan").innerHTML = '<section class="plan-view"><h4>Your PubMed review plan</h4><p>' +
         escapeHTML(plan.question) + '</p><ol>' + plan.steps.map(([title, detail]) =>
           '<li><b>' + escapeHTML(title) + '</b> ' + escapeHTML(detail) + '</li>').join('') +
-        '</ol><a class="secondary" data-open-review href="#review/' + encodeURIComponent(plan.id) + '">Open review in EvoLab →</a></section>';
+        '</ol><a class="secondary" data-open-review href="#review/' + encodeURIComponent(plan.id) + '">Open review in hippo →</a></section>';
       return;
     }
     const plan = await api("/api/research/plan", {

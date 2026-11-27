@@ -7,7 +7,7 @@ from .text_fields import text_field
 
 BASE_FIELDS = (
     {"key": "record_code", "label": "Temporary duplicate-check code", "type": "record_code", "required": False,
-     "role": "temporary", "description": "Use a study-only code. EvoLab checks it within this upload and then discards it."},
+     "role": "temporary", "description": "Use a study-only code. hippo checks it within this upload and then discards it."},
     {"key": "group", "label": "Study group", "type": "select", "options": ["exposed", "comparison"],
      "required": True, "role": "group", "description": "Apply the exposure and comparison definitions from Design."},
     {"key": "outcome_event", "label": "Primary outcome occurred", "type": "binary", "options": [0, 1],
@@ -17,9 +17,9 @@ BASE_FIELDS = (
     {"key": "index_date", "label": "Index date", "type": "date", "required": True, "role": "temporary",
      "description": "Day zero for this person. Enter YYYY-MM-DD. The exact date is discarded."},
     {"key": "followup_date", "label": "Last follow-up date", "type": "date", "required": False, "role": "temporary",
-     "description": "Enter YYYY-MM-DD. EvoLab saves days since index."},
+     "description": "Enter YYYY-MM-DD. hippo saves days since index."},
     {"key": "event_date", "label": "Outcome event date", "type": "date", "required": False, "role": "temporary",
-     "description": "For recorded events only. Enter YYYY-MM-DD. EvoLab saves days since index."},
+     "description": "For recorded events only. Enter YYYY-MM-DD. hippo saves days since index."},
 )
 ROBUST_LOGISTIC_CHECK = "Agreement with robust logistic uncertainty (sensitivity analysis, not prespecified)"
 MAX_FIELDS = 20
@@ -148,7 +148,7 @@ def describe(version):
         next(field for field in fields if field["key"] == "outcome_event")["description"] = (
             "Use 1 for an observed event or 0 for no event through the last follow-up. Leave unknown event status blank.")
         next(field for field in fields if field["key"] == "event_date")["description"] = (
-            "Required when the primary outcome occurred. Enter YYYY-MM-DD. EvoLab saves days since index.")
+            "Required when the primary outcome occurred. Enter YYYY-MM-DD. hippo saves days since index.")
     if plan["sampling"] == "outcome_selected":
         next(field for field in fields if field["key"] == "outcome_event")["required"] = True
     for field in version.get("collection_fields", []):

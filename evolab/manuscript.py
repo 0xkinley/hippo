@@ -11,10 +11,10 @@ from uuid import uuid4
 
 from . import (ai_gateway, openai_review, clinical_design, clinical_manuscript, design_workflow, evidence, experiment_design, lab_workflow,
                lifecycle, manuscript_text as text, orthology, study_types)
-from . import hosting
+from . import hosting, request_jobs
 from .storage import file_lock, read_json, utc_now, write_json
 
-AUTHOR = "EvoLab template"
+AUTHOR = "hippo template"
 RESEARCHER = "Written by you (researcher)"
 OUTLINES = {
     "introduction": ("Summarize only what the included studies found.", "Explain what remains uncertain.",
@@ -60,7 +60,7 @@ def _job(folder):
                         if latest["status"] == "running" else latest)
         except BlockingIOError:
             pass
-    return job
+    return request_jobs.with_rate_message(job)
 
 
 def _profile(store):
@@ -211,9 +211,9 @@ def _disclosure(draft, accepted):
         model += " The authors used " + ", ".join(outlines) + " for the section outlines."
     review = (" A researcher explicitly accepted each section in this workspace." if accepted else
               " The authors still need to check the draft and approve its sections.")
-    provenance = ("EvoLab generated draft text from the locked chart-review protocol, included literature, and aggregate analyses. "
+    provenance = ("hippo generated draft text from the locked chart-review protocol, included literature, and aggregate analyses. "
                   "No AI model was used to compose or edit this manuscript." if draft.get("study_type") == study_types.CLINICAL else
-                  "EvoLab generated draft text from the saved research records.")
+                  "hippo generated draft text from the saved research records.")
     draft["ai_disclosure"] = (provenance + model + review +
                               " The authors are responsible for the manuscript. Check the journal's policy on AI disclosure.")
 
@@ -605,7 +605,7 @@ def _polish_worker(store, project, folder, draft, key, paragraph, owner, send):
     outline = paragraph is None
     job = {"draft_id": draft["id"], "section": key, "paragraph": paragraph["id"] if paragraph else None,
            "mode": "outline" if outline else "paragraph"}
-    with owner:
+    with owner, request_jobs.queue_ai_calls(folder / "job.json"):
         try:
             if outline:
                 value, model = _suggest_outline(_section(draft, key), send)

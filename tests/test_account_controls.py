@@ -47,7 +47,7 @@ class AccountControlsTests(unittest.TestCase):
         self.assertEqual(reply[0], status, reply[1])
         if archive:
             self.assertIn("Cache-Control: no-store", reply[1])
-            self.assertIn('attachment; filename="evolab-account.zip"', reply[1])
+            self.assertIn('attachment; filename="hippo-account.zip"', reply[1])
             return ZipFile(io.BytesIO(reply[-1]))
         return reply[1]
 

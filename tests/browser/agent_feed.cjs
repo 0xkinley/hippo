@@ -96,6 +96,7 @@ async function main() {
   await send("Page.enable");
   await send("Page.navigate", {url: origin + "/#research/" + project + (panel || claims ? "/write" : "/ask")});
   await waitFor("document.querySelector('.agent-question button')?.disabled === false");
+  assert.equal(await evaluate("document.querySelectorAll('a[href=\"/cdn-cgi/access/logout\"]').length"), 0);
   const goals = {search: "Search the confirmed question and assess coverage.", cardio: "Review animal numbers and the available power evidence.",
                  clinical: "Conduct a pre-mortem on the chart-review protocol.", summary: "Summarise this project and suggest a next action."};
   const goal = goals[mode];

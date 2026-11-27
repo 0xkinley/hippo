@@ -1,4 +1,4 @@
-"""Typed capabilities for EvoLab agents. A spec receives only its explicitly named tools."""
+"""Typed capabilities for hippo agents. A spec receives only its explicitly named tools."""
 from types import MappingProxyType
 
 from .. import ai_gateway

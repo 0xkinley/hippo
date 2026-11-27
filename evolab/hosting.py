@@ -315,7 +315,7 @@ class Hosting:
     def check_host(self, headers):
         host = (_header(headers, "Host") or "").casefold()
         if host not in self.allowed_hosts:
-            raise RequestError(HTTPStatus.FORBIDDEN, "Use the configured EvoLab address.")
+            raise RequestError(HTTPStatus.FORBIDDEN, "Use the configured hippo address.")
         return host
 
     @contextmanager
@@ -415,7 +415,7 @@ class WorkspaceRequest:
         expected = ("https://" if self.policy.access else "http://") + self.host
         if (origin is not None or self.policy.access) and origin != expected:
             code = HTTPStatus.FORBIDDEN if self.policy.access else HTTPStatus.BAD_REQUEST
-            raise RequestError(code, "Use the same EvoLab page to make this change.")
+            raise RequestError(code, "Use the same hippo page to make this change.")
 
     @contextmanager
     def reserve_upload(self, path, size):

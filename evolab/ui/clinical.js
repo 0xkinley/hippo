@@ -169,7 +169,7 @@ function chartCollection(p, state) {
   const observed = state.observed_allowed;
   return lcPanel("Collect patient records", '<p>Protocol version ' + state.protocol_version + ' · ' +
     escapeHTML(state.schema.outcome) + ' · ' + escapeHTML(state.schema.outcome_window) + '</p>' +
-    '<p>EvoLab never stores patient records. Keep this file on your hospital computer and choose it again to re-run.</p>' +
+    '<p>hippo never stores patient records. Keep this file on your hospital computer and choose it again to re-run.</p>' +
     '<p><a href="/#data-flow/' + encodeURIComponent(p.id) + '" target="_blank" rel="noopener">Where your data goes (opens in a new tab)</a></p>' +
     chartLinks(p, [["csv", "CSV template"], ["xlsx", "Excel template"], ["codebook", "Codebook"], ["forms", "Google Forms layout"]]) +
     '<fieldset data-chart-controls disabled><legend>Data source</legend>' +

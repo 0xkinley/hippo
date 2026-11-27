@@ -2,8 +2,9 @@ import tempfile
 import threading
 import time
 import unittest
+from unittest.mock import patch
 
-from evolab import request_jobs
+from evolab import ai_gateway, request_jobs
 from evolab.storage import Store, write_json
 
 
@@ -56,3 +57,34 @@ class RequestJobTests(unittest.TestCase):
         recovered = request_jobs.status(self.store, identifier)
         self.assertEqual(recovered["status"], "failed")
         self.assertIn("retry", recovered["error"])
+
+    def test_polling_a_queued_request_preserves_its_label_and_completion(self):
+        entered, release = threading.Event(), threading.Event()
+        attempts = []
+
+        @ai_gateway._queue_before_dispatch
+        def work():
+            attempts.append(True)
+            if len(attempts) == 1:
+                raise ai_gateway._MinuteWindow(1060)
+            return {"saved": True}
+
+        clock = [1000.0]
+        def advance(seconds):
+            entered.set()
+            if not release.wait(4):
+                raise ValueError("Timed out waiting for status inspection.")
+            clock[0] = 1060
+
+        with patch.object(ai_gateway, "time", side_effect=lambda: clock[0]), patch.object(ai_gateway, "sleep", advance):
+            task = request_jobs.start(self.store, "Checking papers", work)
+            try:
+                self.assertTrue(entered.wait(4))
+                view = request_jobs.status(self.store, task["id"])
+                self.assertEqual((view["status"], view["label"]), ("running", "Checking papers"))
+                self.assertEqual(view["rate_limit_message"], "Waiting for AI rate limit, continuing in 60 s")
+            finally:
+                release.set()
+            done = self.finished(task["id"])
+        self.assertEqual(done["result"], {"saved": True})
+        self.assertNotIn("rate_limit_until", done)

@@ -69,7 +69,7 @@ SOURCES = {
     "edges": {
         "title": "Histograms of Oriented Gradients for Human Detection",
         "url": "https://doi.org/10.1109/CVPR.2005.177",
-        "note": "Motivates gradient features. EvoLab uses simple pixel gradients.",
+        "note": "Motivates gradient features. hippo uses simple pixel gradients.",
     },
 }
 

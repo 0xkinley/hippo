@@ -40,13 +40,13 @@ def _files(root):
                 yield path
 
 
-_README = """EvoLab account export
+_README = """hippo account export
 
 account.json contains your signed-in email, first and last visits, and lab upload consent time.
-workspace/ contains the saved files in your private EvoLab workspace, including project
+workspace/ contains the saved files in your private hippo workspace, including project
 notebooks, lab measurements, result packages, drafts, AI activity and feedback, where present.
-For lab imports EvoLab saves confirmed measurements, column mappings and file metadata.
-Keep the original CSV/XLSX files yourself. The ZIP contains the data EvoLab actually stored.
+For lab imports hippo saves confirmed measurements, column mappings and file metadata.
+Keep the original CSV/XLSX files yourself. The ZIP contains the data hippo actually stored.
 Each project's allocation-downloads.json contains its investigator download receipts.
 Run-kit allocation files and seeds are investigator only. Store this archive privately.
 Exact clinical results and chart rows stay with the browser and are unavailable in this export.

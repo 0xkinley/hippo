@@ -32,6 +32,17 @@ function researchProject(id, question, stages, extras = {}) {
   };
 }
 
+test("the product name is hippo on the home and policy pages", () => {
+  assert.match(index, /<title>hippo<\/title>/);
+  assert.match(index, /class="brand"[^>]*>.*?>hippo<\/a>/);
+  assert.match(index, /<footer class="site-footer">\s*<p>hippo\b/);
+  for (const [page, title] of [["privacy", "Privacy notice"], ["terms", "Pilot terms"]]) {
+    const html = fs.readFileSync(path.join(__dirname, "../evolab/ui", page + ".html"), "utf8");
+    assert.ok(html.includes("<title>" + title + " · hippo</title>"));
+    assert.doesNotMatch(html, /EvoLab/i);
+  }
+});
+
 test("the active shelf keeps the most advanced copy of a question within its study type", () => {
   const draft = researchProject("draft","  What Ｃhanges?  ",["ask"],{created:"2026-11-23T13:00:00Z"});
   const active = researchProject("active","what changes",["ask","know","design"]);
@@ -102,4 +113,33 @@ test("the project AI drawer distinguishes blocked calls and escapes provider-der
     input_tokens:400, output_tokens:200, bytes:150, estimated_cost_usd:0.01}]);
   assert.match(pending, /Delivery to the provider is unconfirmed/);
   assert.match(pending, /Reserved maximum · 400 input tokens · 200 output tokens/);
+});
+
+test("background polling shows the wait, restores the job label and clears the status on completion", async () => {
+  const status = {textContent:""};
+  const displayed = [];
+  const responses = [
+    {status:"running", rate_limit_message:"Waiting for AI rate limit, continuing in 2 s"},
+    {status:"running", rate_limit_message:"Waiting for AI rate limit, continuing in 1 s"},
+    {status:"running"}, {status:"done", result:"Saved"},
+  ];
+  const ui = vm.createContext({
+    document:{querySelector:() => status},
+    setTimeout:resolve => resolve(),
+    fetch:async () => {
+      displayed.push(status.textContent);
+      return {ok:true, json:async () => responses.shift()};
+    },
+  });
+  vm.runInContext(app.slice(app.indexOf("const backgroundJobs"), app.indexOf("function artifact(")), ui);
+  assert.equal(await ui.pollBackgroundJob({id:"a", label:"Screening", status:"running"}), "Saved");
+  assert.deepEqual(displayed, ["Screening", "Screening · Waiting for AI rate limit, continuing in 2 s",
+    "Screening · Waiting for AI rate limit, continuing in 1 s", "Screening"]);
+  assert.equal(status.textContent, "");
+
+  const jobs = vm.runInContext("backgroundJobs", ui);
+  jobs.set("a", {label:"Screening", rate_limit_message:"Waiting for AI rate limit, continuing in 8 s"});
+  jobs.set("b", {label:"Extraction"});
+  ui.backgroundStatus();
+  assert.equal(status.textContent, "2 tasks running… · Screening · Waiting for AI rate limit, continuing in 8 s");
 });

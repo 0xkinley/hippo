@@ -107,7 +107,7 @@ const researchMethods = [
     question: "Could hospital membership alone explain the apparent ranking?",
     data: "A hospital label, held-out score and observed outcome for every patient. Under the null, scores must be exchangeable within each hospital. Families or repeated visits may require smaller blocks or a different design.",
     read: "Shuffle scores inside each hospital and compare observed AUROC with the shuffled scores’ AUROCs. A small p-value suggests predictive information survives within hospitals. Other confounding can still contribute.",
-    example: "Winkler and colleagues used restricted permutations with Human Connectome Project data to respect dependence. EvoLab applies the blocking principle to hospitals.",
+    example: "Winkler and colleagues used restricted permutations with Human Connectome Project data to respect dependence. hippo applies the blocking principle to hospitals.",
     papers: [["Winkler et al. · NeuroImage, 2015", "https://pubmed.ncbi.nlm.nih.gov/26074200/"]],
     workflow: "Pooled cross-hospital validation with one hospital held out per fit.",
     recorded: s => s.kind === "multisite" && Boolean(s.verification?.source_check)
@@ -117,7 +117,7 @@ const researchMethods = [
     question: "Across hospitals, what is the average gain and how much does it vary?",
     data: "One comparable effect per independent site and an estimate of its sampling variance. Use the same outcome, metric and direction in each site.",
     read: "A random-effects model estimates an average allowing the underlying effects to vary. I² estimates the share of observed variation beyond sampling noise. A zero estimate from just a few sites leaves considerable uncertainty.",
-    example: "Higgins and colleagues illustrated I² with clinical trials. Röver and colleagues examined uncertainty intervals when few studies are available. EvoLab uses the modified Knapp–Hartung interval for its combined local gains.",
+    example: "Higgins and colleagues illustrated I² with clinical trials. Röver and colleagues examined uncertainty intervals when few studies are available. hippo uses the modified Knapp–Hartung interval for its combined local gains.",
     papers: [["Higgins et al. · BMJ, 2003", "https://pubmed.ncbi.nlm.nih.gov/12958120/"],
       ["Röver et al. · BMC Medical Research Methodology, 2015", "https://pubmed.ncbi.nlm.nih.gov/26573817/"]],
     workflow: "Cross-hospital validation in Repeat and combine mode.",
@@ -163,11 +163,11 @@ function methodCard(method, studies) {
     '<a href="' + escapeHTML(url) + '" target="_blank" rel="noopener noreferrer">' + escapeHTML(title) + ' ↗</a>').join(' · ');
   return '<details class="method-card" data-topic="' + method.topic + '" data-supported="' + Boolean(method.workflow) + '">' +
     '<summary><span><strong>' + escapeHTML(method.question) + '</strong><small>' + escapeHTML(method.name) + ' · ' +
-    escapeHTML(method.kind) + '</small></span><span class="method-support' + (method.workflow ? ' supported">In EvoLab' : '">Guide only') +
+    escapeHTML(method.kind) + '</small></span><span class="method-support' + (method.workflow ? ' supported">In hippo' : '">Guide only') +
     '</span></summary><div class="method-body"><dl><dt>Data you need</dt><dd>' + escapeHTML(method.data) +
     '</dd><dt>What the result tells you</dt><dd>' + escapeHTML(method.read) +
     '</dd><dt>What the researchers did</dt><dd>' + escapeHTML(method.example) + ' ' + references + '</dd>' +
-    (method.workflow ? '<dt>Where EvoLab uses it</dt><dd>' + escapeHTML(method.workflow) +
+    (method.workflow ? '<dt>Where hippo uses it</dt><dd>' + escapeHTML(method.workflow) +
       (example ? ' <a href="/?project=' + encodeURIComponent(example.id) + '#' + (method.resultPage || 'overview') + '">Open study results ↗</a>' : '') + '</dd>' : '') +
     '</dl></div></details>';
 }
@@ -184,7 +184,7 @@ function renderMethods(topic, availability) {
       '<p>A p-value tells you how often a result at least this extreme would occur if the test’s null hypothesis and other assumptions held. An effect estimate gives the size and direction. A confidence interval describes its uncertainty. A score such as AUROC measures predictive performance.</p></details>' +
       '<div class="method-filters"><label>Research question<select id="method-topic">' +
       Object.entries(methodTopics).map(([id, name]) => '<option value="' + id + '">' + name + '</option>').join('') +
-      '</select></label><label class="checkbox"><input type="checkbox" id="methods-supported"> Only methods EvoLab already computes</label></div>' +
+      '</select></label><label class="checkbox"><input type="checkbox" id="methods-supported"> Only methods hippo already computes</label></div>' +
       '<p id="method-count" role="status"></p><div class="method-list">' + researchMethods.map(m => methodCard(m, studies)).join('') +
       '</div></section>';
   }

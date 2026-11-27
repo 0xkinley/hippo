@@ -192,8 +192,9 @@ function agentFindings(run) {
 function agentRunCard(run, nested = false) {
   const name = agentName(run.spec || run.name);
   const status = agentStatuses[run.status] || run.status;
+  const waiting = agentInProgress(run) && run.rate_limit_message ? '<small>' + escapeHTML(run.rate_limit_message) + '</small>' : '';
   const summary = '<span class="kit-step-title"><strong>' + escapeHTML(name) +
-    '</strong><small>' + agentLabel + '</small></span><span class="kit-status" data-status="' +
+    '</strong><small>' + agentLabel + '</small>' + waiting + '</span><span class="kit-status" data-status="' +
     escapeHTML(run.status) + '">' + escapeHTML(status) + '</span>' + agentRunMeta(run);
   const actions = !nested && (agentInProgress(run) ? ['stop','Stop'] :
     ["stopped","interrupted","incomplete","failed"].includes(run.status) ? ['retry','Retry'] : null);

@@ -161,7 +161,7 @@ def propose(store, identifier):
         fields = dict.fromkeys(FIELDS, "")
         keywords = search_concepts.pubmed_query((project["question"],), group_each=True, question=True)
         message = validation_message(error, "AI could not structure the question.")
-        draft = {"fields": fields, "query": keywords, "by": "EvoLab editable form",
+        draft = {"fields": fields, "query": keywords, "by": "hippo editable form",
                  "reason": message + " Retry or fill in the concepts before confirming."}
     folder = project_dir(store, identifier)
     with file_lock(folder / "project.lock", blocking=True):

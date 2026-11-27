@@ -212,6 +212,53 @@ class AgentRuntimeTests(unittest.TestCase):
         finally:
             release.set()
 
+    def test_minute_wait_preserves_agent_turn_time_and_allows_stop(self):
+        for stop in (False, True):
+            with self.subTest(stop=stop):
+                # A distinct identity/workspace clock window for each run.
+                clock = [2000.0 if stop else 1000.0]
+                run = runtime.initialise_run(evo.SUMMARISER, "Summarise the record.", {}, store=self.store,
+                                             project=self.project, user="researcher")
+                observed = []
+                def advance(seconds):
+                    saved = runtime.load_run(self.store, self.project, run["id"])
+                    self.assertEqual(saved["status"], "running")
+                    observed.append(ai_gateway.rate_wait_message(saved["rate_limit_until"]))
+                    if stop:
+                        runtime.stop_run(self.store, self.project, run["id"])
+                    clock[0] += seconds
+                with patch.dict(os.environ, {"EVOLAB_AI_CALLS_PER_MINUTE_PER_USER":"1"}), \
+                     patch.object(ai_gateway, "time", side_effect=lambda:clock[0]), \
+                     patch.object(runtime, "monotonic", side_effect=lambda:clock[0]), \
+                     patch.object(ai_gateway, "sleep", side_effect=advance):
+                    result = self.execute(run_id=run["id"], spec=replace(evo.SUMMARISER, timeout_s=5))
+                self.assertEqual(observed[0], "Waiting for AI rate limit, continuing in 60 s")
+                self.assertEqual(result["status"], "stopped" if stop else "done", result["reason"])
+                self.assertNotIn("rate_limit_until", result)
+                self.assertEqual(len(result["receipts"]), 1)
+                self.assertEqual(len(self.send.requests), 1 if stop else 2)
+
+    def test_parallel_children_exclude_overlapping_rate_wait_once_from_parent(self):
+        clock = [0]
+
+        def new_run(name, parent=None):
+            return runtime._Run(replace(evo.SUMMARISER, timeout_s=20), self.store.root / (name + ".json"),
+                                {"status": "running", "finished": None}, parent)
+
+        with patch.object(runtime, "monotonic", side_effect=lambda: clock[0]):
+            parent = new_run("parent")
+            first, second = new_run("first", parent), new_run("second", parent)
+            clock[0] = 2
+            with first.waiting(60):
+                clock[0] = 5
+                with second.waiting(65):
+                    self.assertEqual(storage.read_json(parent.path)["rate_limit_until"], 60)
+                    clock[0] = 12
+                self.assertEqual(parent.record["rate_limit_until"], 60)
+                clock[0] = 15
+            self.assertEqual((parent.deadline, first.deadline, second.deadline), (33, 33, 27))
+            self.assertTrue(all("rate_limit_until" not in storage.read_json(r.path) for r in (parent, first, second)))
+
     def test_parallel_tools_observe_parallel_limit_and_count_each_receipt(self):
         tool = REGISTRY["get_project"]
         entered = threading.Barrier(2, timeout=2)

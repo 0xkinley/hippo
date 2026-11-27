@@ -6,7 +6,7 @@ import socket
 import tempfile
 import threading
 import unittest
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import Mock, patch
@@ -236,6 +236,52 @@ class GatewayTests(unittest.TestCase):
             rows = gateway.owner_usage(self.root, "owner@example.org")
         self.assertEqual([r["day"] for r in rows], ["2026-12-01", "2026-11-30"])
         self.assertEqual(len({r["user_hash"] for r in rows}), 1)
+
+    def test_queued_retry_rechecks_privacy_and_dollar_caps_before_dispatch(self):
+        for index, rule in enumerate(("project_canary", "daily_cap", "monthly_cap")):
+            with self.subTest(rule=rule), ExitStack() as stack:
+                now = [1000.0 + index * 100]
+                name = "source-marker-" + rule
+                parts = [{"class": "user_text", "text": name}]
+                stack.enter_context(patch.dict(os.environ, {"EVOLAB_AI_CALLS_PER_MINUTE_PER_USER":"1"}))
+                stack.enter_context(patch.object(gateway, "time", side_effect=lambda:now[0]))
+                self.call(parts)
+                @contextmanager
+                def waiting(until):
+                    self.assertEqual(until, now[0] + 60)
+                    if rule == "project_canary":
+                        gateway.save_canaries(self.workspace, PROJECT, [name])
+                    else:
+                        setting = "EVOLAB_AI_DAILY_USD_PER_USER" if rule == "daily_cap" else "EVOLAB_AI_MONTHLY_USD_TOTAL"
+                        stack.enter_context(patch.dict(os.environ, {setting:"0"}))
+                    now[0] = until
+                    yield
+                stack.enter_context(gateway.background_rate_wait(waiting))
+                with self.assertRaises(gateway.GatewayRefused) as refused:
+                    self.call(parts)
+                self.assertEqual(refused.exception.rule, rule)
+                self.assertEqual(self.provider.call_count, index + 1)
+
+    def test_queued_call_competes_for_next_slot_without_double_dispatch(self):
+        now = [1000.0]
+        slots = []
+        abstract = [{"class": "public", "text": "Abstract"}]
+
+        @contextmanager
+        def wait_for_slot(until):
+            slots.append(until)
+            now[0] = until
+            if len(slots) == 1:
+                self.call(abstract)  # A different job acquired the newly freed slot.
+            yield
+
+        with patch.dict(os.environ, {"EVOLAB_AI_CALLS_PER_MINUTE_PER_USER": "1"}), \
+             patch.object(gateway, "time", side_effect=lambda: now[0]), gateway.background_rate_wait(wait_for_slot):
+            self.call(abstract)
+            result, _ = self.call(abstract)
+        self.assertEqual(result, {"summary": "Reviewed"})
+        self.assertEqual(slots, [1060, 1120])
+        self.assertEqual(self.provider.call_count, 3)
 
     def test_workspace_and_legacy_project_routing(self):
         parts = [{"class": "user_text", "text": "Source dataset question"}]

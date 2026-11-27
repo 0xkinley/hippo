@@ -74,19 +74,21 @@ class Session:
                 f["key"] not in ("record_code", "index_date")]
 
     def _csv_marker(self):
-        return f"evolab_deidentified_v1_{self.kind}_{self.locked['fingerprint']}"
+        return f"hippo_deidentified_v1_{self.kind}_{self.locked['fingerprint']}"
 
     def _import_records(self, records):
         headers = tuple(records[0][1])
-        if any(key.startswith("evolab_deidentified_v1_") for key in headers):
-            if set(headers) != {self._csv_marker(), *self._csv_columns()}:
+        marker = next((key for key in headers if key.startswith(("hippo_deidentified_v1_", "evolab_deidentified_v1_"))), None)
+        if marker is not None:
+            expected = self._csv_marker()
+            if marker not in (expected, expected.replace("hippo_", "evolab_", 1)) or set(headers) != {marker, *self._csv_columns()}:
                 raise ValueError("This de-identified file uses a different protocol or data source. Choose its original protocol and source.")
             self.reimported = True
             # Supply a common origin solely to reuse the existing date-order and interval
             # validation. Original calendar dates cannot be recovered from elapsed days.
             start = date.fromisoformat(self.locked["protocol"]["study_start"])
             for _, record in records:
-                del record[self._csv_marker()]
+                del record[marker]
                 record["index_date"] = start.isoformat()
                 for column, key in (("event_days", "event_date"), ("followup_days", "followup_date")):
                     value = record.pop(column)
