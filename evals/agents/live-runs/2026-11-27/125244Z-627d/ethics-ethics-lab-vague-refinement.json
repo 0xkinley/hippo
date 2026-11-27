@@ -1,0 +1,111 @@
+{
+  "suite": "ethics",
+  "case": "ethics-lab-vague-refinement",
+  "passed": true,
+  "metrics": {
+    "framework": "ARRIVE",
+    "pending_drafts": 1,
+    "expected_drafts": 1,
+    "clarifications": 1
+  },
+  "omission": null,
+  "run": {
+    "id": "1eb62dc7a07fddbc",
+    "parent": null,
+    "agent": "ethics_officer",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0020176,
+    "tree_cost_usd": 0.0020176,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "Review the reporting and ethics checklist.",
+      "priorities": [
+        "Sample size"
+      ],
+      "clarifications": [
+        {
+          "field": "refinement",
+          "quote": "The team will consider welfare.",
+          "question": "Which welfare burden does the refinement address, and who will monitor it?"
+        }
+      ],
+      "receipts": [
+        "r1"
+      ],
+      "proposals": [
+        "494d3be48c73322f"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 792,
+        "output_tokens": 36,
+        "cost_usd": 0.0003744,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "ethics_checklist",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Check the status of the saved ARRIVE or STROBE planning checklist and local ethics documentation."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1388,
+        "output_tokens": 149,
+        "cost_usd": 0.0007936,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "propose",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Propose ethics text for missing sample size details."
+      },
+      {
+        "step": 5,
+        "tool": "propose",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Propose alternative ethics text for missing sample size details."
+      },
+      {
+        "step": 6,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1808,
+        "output_tokens": 79,
+        "cost_usd": 0.0008496,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

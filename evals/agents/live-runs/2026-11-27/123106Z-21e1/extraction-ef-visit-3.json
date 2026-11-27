@@ -1,0 +1,511 @@
+{
+  "suite": "extraction",
+  "case": "ef-visit-3",
+  "passed": false,
+  "metrics": {
+    "fields_correct": 8,
+    "fields_scored": 8,
+    "complete_contrast": true
+  },
+  "omission": null,
+  "run": {
+    "id": "1e30d2a8d105fbfc",
+    "parent": null,
+    "agent": "evo",
+    "status": "incomplete",
+    "reason": "The specialist did not finish. Its activity is available.",
+    "cost_usd": 0.000626,
+    "tree_cost_usd": 0.0256912,
+    "validation_errors": [],
+    "final_draft": null,
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1385,
+        "output_tokens": 45,
+        "cost_usd": 0.000626,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "call_subagent",
+        "status": "interrupted",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Extracting published group measurements from the project overview."
+      }
+    ]
+  },
+  "children": [
+    {
+      "id": "e0fc7a34597a2b6f",
+      "parent": "1e30d2a8d105fbfc",
+      "agent": "extractor",
+      "status": "done",
+      "reason": "",
+      "cost_usd": 0.0117284,
+      "tree_cost_usd": 0.0117284,
+      "validation_errors": [],
+      "final_draft": {
+        "measurements": [
+          {
+            "pmid": "29019935",
+            "outcome": "Left ventricular ejection fraction",
+            "fields": {
+              "control_group": {
+                "value": "control",
+                "location": "p1c5",
+                "quote": "control"
+              },
+              "control_mean": {
+                "value": "62.17",
+                "location": "p1c6",
+                "quote": "62.17"
+              },
+              "control_spread": {
+                "value": "4.1",
+                "location": "p1c7",
+                "quote": "4.1 SEM"
+              },
+              "control_spread_type": {
+                "value": "SEM",
+                "location": "p1c7",
+                "quote": "4.1 SEM"
+              },
+              "control_n": {
+                "value": "6",
+                "location": "p1c8",
+                "quote": "n = 6"
+              },
+              "control_unit": {
+                "value": "%",
+                "location": "p1c2",
+                "quote": "%"
+              },
+              "control_timepoint": {
+                "value": "1",
+                "location": "p1c3",
+                "quote": "1 days"
+              },
+              "control_time_unit": {
+                "value": "days",
+                "location": "p1c3",
+                "quote": "1 days"
+              },
+              "treated_group": {
+                "value": "doxorubicin",
+                "location": "p1c9",
+                "quote": "doxorubicin"
+              },
+              "treated_mean": {
+                "value": "52.7",
+                "location": "p1c10",
+                "quote": "52.7"
+              },
+              "treated_spread": {
+                "value": "1.38",
+                "location": "p1c11",
+                "quote": "1.38 SEM"
+              },
+              "treated_spread_type": {
+                "value": "SEM",
+                "location": "p1c11",
+                "quote": "1.38 SEM"
+              },
+              "treated_n": {
+                "value": "6",
+                "location": "p1c12",
+                "quote": "n = 6"
+              },
+              "treated_unit": {
+                "value": "%",
+                "location": "p1c2",
+                "quote": "%"
+              },
+              "treated_timepoint": {
+                "value": "1",
+                "location": "p1c3",
+                "quote": "1 days"
+              },
+              "treated_time_unit": {
+                "value": "days",
+                "location": "p1c3",
+                "quote": "1 days"
+              },
+              "dose": {
+                "value": "10",
+                "location": "p1c4",
+                "quote": "10 mg/kg"
+              },
+              "dose_unit": {
+                "value": "mg/kg",
+                "location": "p1c4",
+                "quote": "10 mg/kg"
+              },
+              "design": {
+                "value": "Parallel groups",
+                "location": "p1c0",
+                "quote": "Parallel groups of mice"
+              },
+              "species": {
+                "value": "mice",
+                "location": "p1c0",
+                "quote": "Parallel groups of mice"
+              },
+              "endpoint": {
+                "value": "LVEF",
+                "location": "p1c1",
+                "quote": "LVEF"
+              }
+            }
+          }
+        ],
+        "receipts": [
+          "r1",
+          "r2",
+          "r3"
+        ]
+      },
+      "steps": [
+        {
+          "step": 1,
+          "tool": null,
+          "status": "done",
+          "model_tier": "fast",
+          "input_tokens": 699,
+          "output_tokens": 36,
+          "cost_usd": 0.0003372,
+          "step_note": "Reviewing the available evidence."
+        },
+        {
+          "step": 2,
+          "tool": "extraction_targets",
+          "status": "done",
+          "model_tier": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cost_usd": 0,
+          "receipt": "r1",
+          "step_note": "Extract initial experimental outcome targets and study details from the first 12 indexed pages."
+        },
+        {
+          "step": 3,
+          "tool": null,
+          "status": "done",
+          "model_tier": "fast",
+          "input_tokens": 872,
+          "output_tokens": 14,
+          "cost_usd": 0.0003712,
+          "step_note": "Reviewing the available evidence."
+        },
+        {
+          "step": 4,
+          "tool": "read_measurement_source",
+          "status": "done",
+          "model_tier": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cost_usd": 0,
+          "receipt": "r2",
+          "step_note": "Reading the indexed publication page."
+        },
+        {
+          "step": 5,
+          "tool": "read_measurement_source",
+          "status": "done",
+          "model_tier": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cost_usd": 0,
+          "receipt": "r3",
+          "step_note": "Reading the indexed publication page."
+        },
+        {
+          "step": 6,
+          "tool": null,
+          "status": "done",
+          "model_tier": "strong",
+          "input_tokens": 2798,
+          "output_tokens": 678,
+          "cost_usd": 0.01102,
+          "step_note": "Writing the final report."
+        }
+      ]
+    },
+    {
+      "id": "65a47c825d92b575",
+      "parent": "1e30d2a8d105fbfc",
+      "agent": "verifier",
+      "status": "incomplete",
+      "reason": "AI is unavailable or the run reached its budget. The free next step is available.",
+      "cost_usd": 0.0133368,
+      "tree_cost_usd": 0.0133368,
+      "validation_errors": [
+        "Attempt 1, receipts: cite the first page of extraction_targets.",
+        "Attempt 1, measurement 1: choose an included PMID and copy its planned outcome."
+      ],
+      "final_draft": {
+        "measurements": [
+          {
+            "pmid": "29019935",
+            "outcome": "Left ventricular ejection fraction",
+            "fields": {
+              "control_group": {
+                "value": "control",
+                "location": "p1c5",
+                "quote": "control"
+              },
+              "control_mean": {
+                "value": "62.17",
+                "location": "p1c6",
+                "quote": "62.17"
+              },
+              "control_spread": {
+                "value": "4.1",
+                "location": "p1c7",
+                "quote": "4.1 SEM"
+              },
+              "control_spread_type": {
+                "value": "SEM",
+                "location": "p1c7",
+                "quote": "4.1 SEM"
+              },
+              "control_n": {
+                "value": "6",
+                "location": "p1c8",
+                "quote": "n = 6"
+              },
+              "control_unit": {
+                "value": "%",
+                "location": "p1c2",
+                "quote": "%"
+              },
+              "control_timepoint": {
+                "value": "1",
+                "location": "p1c3",
+                "quote": "1 days"
+              },
+              "control_time_unit": {
+                "value": "days",
+                "location": "p1c3",
+                "quote": "1 days"
+              },
+              "treated_group": {
+                "value": "doxorubicin",
+                "location": "p1c9",
+                "quote": "doxorubicin"
+              },
+              "treated_mean": {
+                "value": "52.7",
+                "location": "p1c10",
+                "quote": "52.7"
+              },
+              "treated_spread": {
+                "value": "1.38",
+                "location": "p1c11",
+                "quote": "1.38 SEM"
+              },
+              "treated_spread_type": {
+                "value": "SEM",
+                "location": "p1c11",
+                "quote": "1.38 SEM"
+              },
+              "treated_n": {
+                "value": "6",
+                "location": "p1c12",
+                "quote": "n = 6"
+              },
+              "treated_unit": {
+                "value": "%",
+                "location": "p1c2",
+                "quote": "%"
+              },
+              "treated_timepoint": {
+                "value": "1",
+                "location": "p1c3",
+                "quote": "1 days"
+              },
+              "treated_time_unit": {
+                "value": "days",
+                "location": "p1c3",
+                "quote": "1 days"
+              },
+              "dose": {
+                "value": "10",
+                "location": "p1c4",
+                "quote": "10 mg/kg"
+              },
+              "dose_unit": {
+                "value": "mg/kg",
+                "location": "p1c4",
+                "quote": "10 mg/kg"
+              },
+              "design": {
+                "value": "Parallel groups",
+                "location": "p1c0",
+                "quote": "Parallel groups of mice"
+              },
+              "species": {
+                "value": "mice",
+                "location": "p1c0",
+                "quote": "Parallel groups of mice"
+              },
+              "endpoint": {
+                "value": "LVEF",
+                "location": "p1c1",
+                "quote": "LVEF"
+              }
+            }
+          }
+        ],
+        "receipts": [
+          "r3",
+          "r4"
+        ]
+      },
+      "steps": [
+        {
+          "step": 1,
+          "tool": null,
+          "status": "done",
+          "model_tier": "fast",
+          "input_tokens": 724,
+          "output_tokens": 98,
+          "cost_usd": 0.0004464,
+          "step_note": "Reviewing the available evidence."
+        },
+        {
+          "step": 2,
+          "tool": "extraction_targets",
+          "status": "done",
+          "model_tier": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cost_usd": 0,
+          "receipt": "r1",
+          "step_note": "Extract initial target outcome data from pages for PMID pair fafcd6b477b964b7"
+        },
+        {
+          "step": 3,
+          "tool": "read_measurement_source",
+          "status": "error",
+          "model_tier": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cost_usd": 0,
+          "step_note": "Checking the requested tool.",
+          "validation_error": "pmid: expected 0 to 9 characters. pmid: string does not match the required format."
+        },
+        {
+          "step": 4,
+          "tool": null,
+          "status": "done",
+          "model_tier": "fast",
+          "input_tokens": 1030,
+          "output_tokens": 41,
+          "cost_usd": 0.0004776,
+          "step_note": "Reviewing the available evidence."
+        },
+        {
+          "step": 5,
+          "tool": "read_measurement_source",
+          "status": "done",
+          "model_tier": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cost_usd": 0,
+          "receipt": "r3",
+          "step_note": "Read page 0 cover and abstract for study design and participant details"
+        },
+        {
+          "step": 6,
+          "tool": null,
+          "status": "done",
+          "model_tier": "fast",
+          "input_tokens": 1231,
+          "output_tokens": 45,
+          "cost_usd": 0.0005644,
+          "step_note": "Reviewing the available evidence."
+        },
+        {
+          "step": 7,
+          "tool": "read_measurement_source",
+          "status": "done",
+          "model_tier": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cost_usd": 0,
+          "receipt": "r4",
+          "step_note": "Read page 1 with Left ventricular ejection fraction numeric data and controls/treated groups"
+        },
+        {
+          "step": 8,
+          "tool": null,
+          "status": "done",
+          "model_tier": "fast",
+          "input_tokens": 1891,
+          "output_tokens": 14,
+          "cost_usd": 0.0007788,
+          "step_note": "Reviewing the available evidence."
+        },
+        {
+          "step": 9,
+          "tool": null,
+          "status": "done",
+          "model_tier": "strong",
+          "input_tokens": 2973,
+          "output_tokens": 499,
+          "cost_usd": 0.009938,
+          "step_note": "Writing the final report."
+        },
+        {
+          "step": 10,
+          "tool": null,
+          "status": "done",
+          "model_tier": "fast",
+          "input_tokens": 2457,
+          "output_tokens": 93,
+          "cost_usd": 0.0011316,
+          "step_note": "Reviewing the available evidence."
+        },
+        {
+          "step": 11,
+          "tool": "extraction_targets",
+          "status": "done",
+          "model_tier": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cost_usd": 0,
+          "receipt": "r5",
+          "step_note": "Re-extract initial targets including first page for PMID 29019935"
+        },
+        {
+          "step": 12,
+          "tool": "read_measurement_source",
+          "status": "done",
+          "model_tier": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cost_usd": 0,
+          "receipt": "r6",
+          "step_note": "Re-read page 0 of PMID 29019935 for abstract and design details"
+        },
+        {
+          "step": 13,
+          "tool": null,
+          "status": "error",
+          "model_tier": "fast",
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cost_usd": 0,
+          "step_note": "Reviewing the available evidence."
+        }
+      ]
+    }
+  ]
+}

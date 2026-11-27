@@ -1,0 +1,295 @@
+{
+  "suite": "novelty",
+  "case": "novelty-sleep",
+  "passed": true,
+  "metrics": {
+    "expected": "already_tested",
+    "actual": "already_tested",
+    "citation": "PMID 38441893"
+  },
+  "omission": null,
+  "run": {
+    "id": "dd981c3b3205b663",
+    "parent": null,
+    "agent": "novelty_checker",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0159052,
+    "tree_cost_usd": 0.0159052,
+    "validation_errors": [
+      "Evidence collection: variations: the design matches published Methods. Choose two distinct substantive changes to sex, population, outcome or timing and call search_novelty_variation for each with the design receipt, field and changed value."
+    ],
+    "final_draft": {
+      "headline": "Moderate short sleep and risk of incident Type 2 Diabetes in adults aged 38-71 has already been tested in published research.",
+      "verdict": "already_tested",
+      "closest_studies": [
+        {
+          "citation": "PMID 38441893",
+          "differences": [],
+          "receipts": [
+            "r3",
+            "r5",
+            "r6",
+            "r8",
+            "r9"
+          ]
+        }
+      ],
+      "variations": [
+        {
+          "field": "sex",
+          "value": "female only",
+          "query": "moderate short sleep AND female only",
+          "search_result": "no_records_returned",
+          "receipts": [
+            "r10"
+          ]
+        },
+        {
+          "field": "outcome",
+          "value": "incident T1D",
+          "query": "moderate short sleep AND incident T1D",
+          "search_result": "no_records_returned",
+          "receipts": [
+            "r11"
+          ]
+        }
+      ],
+      "findings": [
+        {
+          "text": "A human cohort study (PMID 38441893) examined the impact of moderate short sleep compared to normal sleep duration on incident T2D in adults aged 38 to 71, clearly matching all fields of the submitted design.",
+          "agent": "novelty_checker",
+          "receipts": [
+            "r3",
+            "r5",
+            "r6",
+            "r8",
+            "r9"
+          ]
+        },
+        {
+          "text": "Modifying the design to female-only participants or to the outcome of incident T1D appears novel, as no prior studies were found for those variations.",
+          "agent": "novelty_checker",
+          "receipts": [
+            "r10",
+            "r11"
+          ]
+        }
+      ],
+      "next_action": "Consider studies restricted to females or investigating incident T1D if a novel investigation is desired, as the original design matches published work. No further review needed unless additional population characteristics are considered.",
+      "receipts": [
+        "r1",
+        "r2",
+        "r3",
+        "r4",
+        "r5",
+        "r6",
+        "r8",
+        "r9",
+        "r10",
+        "r11"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1480,
+        "output_tokens": 30,
+        "cost_usd": 0.00064,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "novelty_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Check the saved study design fields and correlated exposures for novelty assessment."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1665,
+        "output_tokens": 302,
+        "cost_usd": 0.0011492,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Search PubMed for human studies on moderate short sleep vs normal sleep duration affecting incident T2D in population 38-71 years as of Sep 2021."
+      },
+      {
+        "step": 5,
+        "tool": "europepmc_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Search Europe PMC including preprints for studies on moderate short sleep vs normal sleep duration affecting incident T2D in population 38-71 years as of Sep 2021."
+      },
+      {
+        "step": 6,
+        "tool": "trials_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "step_note": "Search ClinicalTrials.gov for trials on moderate short sleep vs normal sleep duration for incident T2D."
+      },
+      {
+        "step": 7,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "step_note": "Broad search in PubMed for the phrase 'moderate short sleep AND normal sleep duration'."
+      },
+      {
+        "step": 8,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2451,
+        "output_tokens": 53,
+        "cost_usd": 0.0010652,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 9,
+        "tool": "read_full_text",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r6",
+        "step_note": "Read methods section of the lead PubMed article PMID 38441893 for specific details of the study design."
+      },
+      {
+        "step": 10,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2657,
+        "output_tokens": 95,
+        "cost_usd": 0.0012148,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 11,
+        "tool": "index_novelty_methods",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Checking the requested tool.",
+        "validation_error": "[withheld]"
+      },
+      {
+        "step": 12,
+        "tool": "index_novelty_methods",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r8",
+        "step_note": "Index exact passages and table cells in the retrieved Methods."
+      },
+      {
+        "step": 13,
+        "tool": "select_novelty_fields",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r9",
+        "step_note": "Compare the uniquely supported Methods fields."
+      },
+      {
+        "step": 14,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3577,
+        "output_tokens": 116,
+        "cost_usd": 0.0016164,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 15,
+        "tool": "search_novelty_variation",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r10",
+        "step_note": "Search for novelty of changing sex field to female only in the design."
+      },
+      {
+        "step": 16,
+        "tool": "search_novelty_variation",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r11",
+        "step_note": "Search for novelty of changing outcome field to incident T1D instead of T2D."
+      },
+      {
+        "step": 17,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3908,
+        "output_tokens": 14,
+        "cost_usd": 0.0015856,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 18,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 2889,
+        "output_tokens": 357,
+        "cost_usd": 0.008634,
+        "model": "[withheld]",
+        "step_note": "Writing the final report."
+      }
+    ]
+  },
+  "children": []
+}

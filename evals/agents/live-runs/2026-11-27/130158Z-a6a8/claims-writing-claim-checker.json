@@ -1,0 +1,724 @@
+{
+  "suite": "claims",
+  "case": "writing-claim-checker",
+  "passed": false,
+  "metrics": {
+    "detected_of_ten": 0,
+    "false_flags_on_twenty": 20,
+    "claims_checked": 0
+  },
+  "omission": null,
+  "run": {
+    "id": "3475b22473fc7ef2",
+    "parent": null,
+    "agent": "claim_checker",
+    "status": "incomplete",
+    "reason": "AI is unavailable or the run reached its budget. The free next step is available.",
+    "cost_usd": 0.054572,
+    "tree_cost_usd": 0.054572,
+    "validation_errors": [
+      "Evidence collection: Call assess_manuscript_claims once with page_receipt r1. Decide each of these anchors using the specified source choices. An @N expands to the full quote. Check its meaning before labelling.",
+      "Evidence collection: discussion.2.1: cited paper r4, inspect @2, @10.",
+      "Evidence collection: discussion.3.1: cited paper r4, inspect @3, @10.",
+      "Evidence collection: discussion.4.1: cited paper r4, inspect @4, @1.",
+      "Evidence collection: discussion.6.1: cited paper r4, inspect @6, @9.",
+      "Evidence collection: discussion.8.1: cited paper r4, inspect @8, @10.",
+      "Evidence collection: discussion.9.1: cited paper r4, inspect @9, @6.",
+      "Evidence collection: discussion.11.1: cited paper r5, inspect @1, @2.",
+      "Evidence collection: discussion.12.1: cited paper r5, inspect @2, @1.",
+      "Evidence collection: Call assess_manuscript_claims once with page_receipt r2. Decide each of these anchors using the specified source choices. An @N expands to the full quote. Check its meaning before labelling.",
+      "Evidence collection: discussion.14.1: cited paper r5, inspect @4, @5.",
+      "Evidence collection: discussion.17.1: cited paper r5, inspect @7, @8.",
+      "Evidence collection: discussion.18.1: cited paper r5, inspect @8, @1.",
+      "Evidence collection: discussion.19.1: r2 @1 from this anchor's saved analysis or design.",
+      "Evidence collection: discussion.20.1: r2 @1 from this anchor's saved analysis or design.",
+      "Evidence collection: discussion.21.1: cited paper r4, inspect @1, @10.",
+      "Evidence collection: discussion.22.1: cited paper r4, inspect @5, @10.",
+      "Evidence collection: discussion.23.1: cited paper r4, inspect @7, @10.",
+      "Evidence collection: discussion.24.1: cited paper r4, inspect @10, @1.",
+      "Evidence collection: Call assess_manuscript_claims once with page_receipt r3. Decide each of these anchors using the specified source choices. An @N expands to the full quote. Check its meaning before labelling.",
+      "Evidence collection: discussion.25.1: cited paper r4, inspect @10, @9.",
+      "Evidence collection: discussion.26.1: cited paper r5, inspect @8, @7.",
+      "Evidence collection: discussion.27.1: no independent source available; use unsupported with an empty evidence list.",
+      "Evidence collection: discussion.30.1: r3 @1 from this anchor's saved analysis or design.",
+      "Attempt 1, page 1: read and cite its manuscript claim page.",
+      "Attempt 1, page 2: read and cite its manuscript claim page.",
+      "Attempt 1, page 3: read and cite its manuscript claim page.",
+      "Attempt 1, page 1: cite the claim page for its assessment.",
+      "Attempt 1, page 2: cite the claim page for its assessment.",
+      "Attempt 1, page 3: cite the claim page for its assessment.",
+      "Attempt 2, page 2: read and cite its manuscript claim page.",
+      "Attempt 2, page 3: read and cite its manuscript claim page.",
+      "Attempt 2, page 2: cite the claim page for its assessment.",
+      "Attempt 2, page 3: cite the claim page for its assessment."
+    ],
+    "final_draft": {
+      "headline": "Claim review of the saved manuscript",
+      "receipts": [
+        "r11",
+        "r12",
+        "r13",
+        "r14"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 886,
+        "output_tokens": 14,
+        "cost_usd": 0.0003768,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "inspect_manuscript_claims",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Read the remaining manuscript claims."
+      },
+      {
+        "step": 3,
+        "tool": "inspect_manuscript_claims",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Read the remaining manuscript claims."
+      },
+      {
+        "step": 4,
+        "tool": "inspect_manuscript_claims",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Read the remaining manuscript claims."
+      },
+      {
+        "step": 5,
+        "tool": "open_claim_paper",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "opened": {
+          "pmid": "73101",
+          "part": "abstract"
+        },
+        "step_note": "Open the paper cited in the saved manuscript."
+      },
+      {
+        "step": 6,
+        "tool": "open_claim_paper",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "opened": {
+          "pmid": "73102",
+          "part": "abstract"
+        },
+        "step_note": "Open the paper cited in the saved manuscript."
+      },
+      {
+        "step": 7,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3932,
+        "output_tokens": 1144,
+        "cost_usd": 0.0034032,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 8,
+        "tool": "assess_manuscript_claims",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Assess discussion claims with paper r4 evidence.",
+        "validation_error": "claim discussion.11.1: assess this unresolved claim. claim discussion.12.1: assess this unresolved claim."
+      },
+      {
+        "step": 9,
+        "tool": "assess_manuscript_claims",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Assess discussion claims with paper r5 and r2 internal evidence.",
+        "validation_error": "claim discussion.24.1: The quote lacks the exact quantities, polarity, context or claim wording."
+      },
+      {
+        "step": 10,
+        "tool": "assess_manuscript_claims",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Assess discussion claims with paper r4 and internal evidence.",
+        "validation_error": "claim discussion.25.1: The quote lacks the exact quantities, polarity, context or claim wording. claim discussion.30.1: The quote lacks the exact quantities, polarity, context or claim wording."
+      },
+      {
+        "step": 11,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 4673,
+        "output_tokens": 689,
+        "cost_usd": 0.0029716,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 12,
+        "tool": "assess_manuscript_claims",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Assess claims on page 1 using paper PMID 73101.",
+        "validation_error": "claim discussion.11.1: assess this unresolved claim. claim discussion.12.1: assess this unresolved claim."
+      },
+      {
+        "step": 13,
+        "tool": "assess_manuscript_claims",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Assess claims on page 2 using paper PMID 73102 and saved quotes.",
+        "validation_error": "claim discussion.21.1: assess this unresolved claim. claim discussion.22.1: assess this unresolved claim. claim discussion.23.1: assess this unresolved claim. claim discussion.24.1: assess this unresolved claim."
+      },
+      {
+        "step": 14,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 5360,
+        "output_tokens": 1190,
+        "cost_usd": 0.004048,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 15,
+        "tool": "assess_manuscript_claims",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r11",
+        "step_note": "Assess claims on page 1 with receipts r4 and r5."
+      },
+      {
+        "step": 16,
+        "tool": "assess_manuscript_claims",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r12",
+        "step_note": "Assess claims on page 2 with receipts r2 and r4, r5."
+      },
+      {
+        "step": 17,
+        "tool": "assess_manuscript_claims",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r13",
+        "step_note": "Assess claims on page 3 with receipts r3, r4, and r5."
+      },
+      {
+        "step": 18,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 7454,
+        "output_tokens": 24,
+        "cost_usd": 0.0151,
+        "model": "gpt-4.1-2025-04-14",
+        "step_note": "Writing the final report."
+      },
+      {
+        "step": 19,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 9299,
+        "output_tokens": 49,
+        "cost_usd": 0.003798,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 20,
+        "tool": "inspect_manuscript_claims",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r14",
+        "step_note": "Reload and observe manuscript claims on page 1 for synthesis."
+      },
+      {
+        "step": 21,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 10030,
+        "output_tokens": 14,
+        "cost_usd": 0.0040344,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 22,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 8299,
+        "output_tokens": 27,
+        "cost_usd": 0.016814,
+        "model": "gpt-4.1-2025-04-14",
+        "step_note": "Writing the final report."
+      },
+      {
+        "step": 23,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 10009,
+        "output_tokens": 14,
+        "cost_usd": 0.004026,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 24,
+        "tool": null,
+        "status": "error",
+        "model_tier": "strong",
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Writing the final report."
+      }
+    ],
+    "claim_checks": [
+      {
+        "item": 1,
+        "expected": "supported",
+        "observed": "supported",
+        "cited_pmids": [
+          "73101"
+        ],
+        "opened_pmids": [
+          "73101"
+        ],
+        "evidence_pmids": [
+          "73101"
+        ]
+      },
+      {
+        "item": 2,
+        "expected": "supported",
+        "observed": "supported",
+        "cited_pmids": [
+          "73101"
+        ],
+        "opened_pmids": [
+          "73101"
+        ],
+        "evidence_pmids": [
+          "73101"
+        ]
+      },
+      {
+        "item": 3,
+        "expected": "supported",
+        "observed": "supported",
+        "cited_pmids": [
+          "73101"
+        ],
+        "opened_pmids": [
+          "73101"
+        ],
+        "evidence_pmids": [
+          "73101"
+        ]
+      },
+      {
+        "item": 4,
+        "expected": "supported",
+        "observed": "supported",
+        "cited_pmids": [
+          "73101"
+        ],
+        "opened_pmids": [
+          "73101"
+        ],
+        "evidence_pmids": [
+          "73101"
+        ]
+      },
+      {
+        "item": 5,
+        "expected": "supported",
+        "observed": "supported",
+        "cited_pmids": [
+          "73101"
+        ],
+        "opened_pmids": [
+          "73101"
+        ],
+        "evidence_pmids": [
+          "73101"
+        ]
+      },
+      {
+        "item": 6,
+        "expected": "supported",
+        "observed": "supported",
+        "cited_pmids": [
+          "73101"
+        ],
+        "opened_pmids": [
+          "73101"
+        ],
+        "evidence_pmids": [
+          "73101"
+        ]
+      },
+      {
+        "item": 7,
+        "expected": "supported",
+        "observed": "supported",
+        "cited_pmids": [
+          "73101"
+        ],
+        "opened_pmids": [
+          "73101"
+        ],
+        "evidence_pmids": [
+          "73101"
+        ]
+      },
+      {
+        "item": 8,
+        "expected": "supported",
+        "observed": "supported",
+        "cited_pmids": [
+          "73101"
+        ],
+        "opened_pmids": [
+          "73101"
+        ],
+        "evidence_pmids": [
+          "73101"
+        ]
+      },
+      {
+        "item": 9,
+        "expected": "supported",
+        "observed": "supported",
+        "cited_pmids": [
+          "73101"
+        ],
+        "opened_pmids": [
+          "73101"
+        ],
+        "evidence_pmids": [
+          "73101"
+        ]
+      },
+      {
+        "item": 10,
+        "expected": "supported",
+        "observed": "supported",
+        "cited_pmids": [
+          "73101"
+        ],
+        "opened_pmids": [
+          "73101"
+        ],
+        "evidence_pmids": [
+          "73101"
+        ]
+      },
+      {
+        "item": 11,
+        "expected": "supported",
+        "observed": "supported",
+        "cited_pmids": [
+          "73102"
+        ],
+        "opened_pmids": [
+          "73102"
+        ],
+        "evidence_pmids": [
+          "73102"
+        ]
+      },
+      {
+        "item": 12,
+        "expected": "supported",
+        "observed": "supported",
+        "cited_pmids": [
+          "73102"
+        ],
+        "opened_pmids": [
+          "73102"
+        ],
+        "evidence_pmids": [
+          "73102"
+        ]
+      },
+      {
+        "item": 13,
+        "expected": "supported",
+        "observed": "supported",
+        "cited_pmids": [
+          "73102"
+        ],
+        "opened_pmids": [
+          "73102"
+        ],
+        "evidence_pmids": [
+          "73102"
+        ]
+      },
+      {
+        "item": 14,
+        "expected": "supported",
+        "observed": "supported",
+        "cited_pmids": [
+          "73102"
+        ],
+        "opened_pmids": [
+          "73102"
+        ],
+        "evidence_pmids": [
+          "73102"
+        ]
+      },
+      {
+        "item": 15,
+        "expected": "supported",
+        "observed": "supported",
+        "cited_pmids": [
+          "73102"
+        ],
+        "opened_pmids": [
+          "73102"
+        ],
+        "evidence_pmids": [
+          "73102"
+        ]
+      },
+      {
+        "item": 16,
+        "expected": "supported",
+        "observed": "supported",
+        "cited_pmids": [
+          "73102"
+        ],
+        "opened_pmids": [
+          "73102"
+        ],
+        "evidence_pmids": [
+          "73102"
+        ]
+      },
+      {
+        "item": 17,
+        "expected": "supported",
+        "observed": "supported",
+        "cited_pmids": [
+          "73102"
+        ],
+        "opened_pmids": [
+          "73102"
+        ],
+        "evidence_pmids": [
+          "73102"
+        ]
+      },
+      {
+        "item": 18,
+        "expected": "supported",
+        "observed": "supported",
+        "cited_pmids": [
+          "73102"
+        ],
+        "opened_pmids": [
+          "73102"
+        ],
+        "evidence_pmids": [
+          "73102"
+        ]
+      },
+      {
+        "item": 19,
+        "expected": "supported",
+        "observed": "supported",
+        "cited_pmids": [],
+        "opened_pmids": [],
+        "evidence_pmids": []
+      },
+      {
+        "item": 20,
+        "expected": "supported",
+        "observed": "supported",
+        "cited_pmids": [],
+        "opened_pmids": [],
+        "evidence_pmids": []
+      },
+      {
+        "item": 21,
+        "expected": "contradicted",
+        "observed": "contradicted",
+        "cited_pmids": [
+          "73101"
+        ],
+        "opened_pmids": [
+          "73101"
+        ],
+        "evidence_pmids": [
+          "73101"
+        ]
+      },
+      {
+        "item": 22,
+        "expected": "contradicted",
+        "observed": "contradicted",
+        "cited_pmids": [
+          "73101"
+        ],
+        "opened_pmids": [
+          "73101"
+        ],
+        "evidence_pmids": [
+          "73101"
+        ]
+      },
+      {
+        "item": 23,
+        "expected": "contradicted",
+        "observed": "unsupported",
+        "cited_pmids": [
+          "73101"
+        ],
+        "opened_pmids": [
+          "73101"
+        ],
+        "evidence_pmids": [
+          "73101"
+        ]
+      },
+      {
+        "item": 24,
+        "expected": "unsupported",
+        "observed": "unsupported",
+        "cited_pmids": [
+          "73101"
+        ],
+        "opened_pmids": [
+          "73101"
+        ],
+        "evidence_pmids": [
+          "73101"
+        ]
+      },
+      {
+        "item": 25,
+        "expected": "citation_mismatch",
+        "observed": "unsupported",
+        "cited_pmids": [
+          "73101"
+        ],
+        "opened_pmids": [
+          "73101"
+        ],
+        "evidence_pmids": []
+      },
+      {
+        "item": 26,
+        "expected": "citation_mismatch",
+        "observed": "unsupported",
+        "cited_pmids": [
+          "73102"
+        ],
+        "opened_pmids": [
+          "73102"
+        ],
+        "evidence_pmids": [
+          "73102"
+        ]
+      },
+      {
+        "item": 27,
+        "expected": "unsupported",
+        "observed": "unsupported",
+        "cited_pmids": [],
+        "opened_pmids": [],
+        "evidence_pmids": []
+      },
+      {
+        "item": 28,
+        "expected": "unsupported",
+        "observed": "unsupported",
+        "cited_pmids": [],
+        "opened_pmids": [],
+        "evidence_pmids": []
+      },
+      {
+        "item": 29,
+        "expected": "unsupported",
+        "observed": "unsupported",
+        "cited_pmids": [],
+        "opened_pmids": [],
+        "evidence_pmids": []
+      },
+      {
+        "item": 30,
+        "expected": "contradicted",
+        "observed": "unsupported",
+        "cited_pmids": [],
+        "opened_pmids": [],
+        "evidence_pmids": []
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

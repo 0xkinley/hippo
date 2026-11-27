@@ -1,0 +1,20 @@
+{"event": "start", "budget_nano_usd": 32000000}
+{"event": "reserve", "request": 1, "suite": "ethics", "model": "gpt-4.1-mini", "reserved_nano_usd": 5246400, "upper_bound_nano_usd": 5246400, "status": "reserved"}
+{"event": "settle", "request": 1, "suite": "ethics", "model": "gpt-4.1-mini", "reserved_nano_usd": 5246400, "upper_bound_nano_usd": 361600, "status": "provider", "input_tokens": 792, "output_tokens": 28, "cached_tokens": 0, "cost_nano_usd": 361600}
+{"event": "reserve", "request": 2, "suite": "ethics", "model": "gpt-4.1-mini", "reserved_nano_usd": 6830000, "upper_bound_nano_usd": 6830000, "status": "reserved"}
+{"event": "settle", "request": 2, "suite": "ethics", "model": "gpt-4.1-mini", "reserved_nano_usd": 6830000, "upper_bound_nano_usd": 1197600, "status": "provider", "input_tokens": 1526, "output_tokens": 367, "cached_tokens": 0, "cost_nano_usd": 1197600}
+{"event": "reserve", "request": 3, "suite": "ethics", "model": "gpt-4.1-mini", "reserved_nano_usd": 9031600, "upper_bound_nano_usd": 9031600, "status": "reserved"}
+{"event": "settle", "request": 3, "suite": "ethics", "model": "gpt-4.1-mini", "reserved_nano_usd": 9031600, "upper_bound_nano_usd": 1238800, "status": "provider", "input_tokens": 2657, "output_tokens": 110, "cached_tokens": 0, "cost_nano_usd": 1238800}
+{"event": "reserve", "request": 4, "suite": "ethics", "model": "gpt-4.1-mini", "reserved_nano_usd": 5246400, "upper_bound_nano_usd": 5246400, "status": "reserved"}
+{"event": "settle", "request": 4, "suite": "ethics", "model": "gpt-4.1-mini", "reserved_nano_usd": 5246400, "upper_bound_nano_usd": 374400, "status": "provider", "input_tokens": 792, "output_tokens": 36, "cached_tokens": 0, "cost_nano_usd": 374400}
+{"event": "reserve", "request": 5, "suite": "ethics", "model": "gpt-4.1-mini", "reserved_nano_usd": 6544400, "upper_bound_nano_usd": 6544400, "status": "reserved"}
+{"event": "settle", "request": 5, "suite": "ethics", "model": "gpt-4.1-mini", "reserved_nano_usd": 6544400, "upper_bound_nano_usd": 793600, "status": "provider", "input_tokens": 1388, "output_tokens": 149, "cached_tokens": 0, "cost_nano_usd": 793600}
+{"event": "reserve", "request": 6, "suite": "ethics", "model": "gpt-4.1-mini", "reserved_nano_usd": 7382800, "upper_bound_nano_usd": 7382800, "status": "reserved"}
+{"event": "settle", "request": 6, "suite": "ethics", "model": "gpt-4.1-mini", "reserved_nano_usd": 7382800, "upper_bound_nano_usd": 849600, "status": "provider", "input_tokens": 1808, "output_tokens": 79, "cached_tokens": 0, "cost_nano_usd": 849600}
+{"event": "reserve", "request": 7, "suite": "ethics", "model": "gpt-4.1-mini", "reserved_nano_usd": 5246400, "upper_bound_nano_usd": 5246400, "status": "reserved"}
+{"event": "settle", "request": 7, "suite": "ethics", "model": "gpt-4.1-mini", "reserved_nano_usd": 5246400, "upper_bound_nano_usd": 364800, "status": "provider", "input_tokens": 792, "output_tokens": 30, "cached_tokens": 0, "cost_nano_usd": 364800}
+{"event": "reserve", "request": 8, "suite": "ethics", "model": "gpt-4.1-mini", "reserved_nano_usd": 6357600, "upper_bound_nano_usd": 6357600, "status": "reserved"}
+{"event": "settle", "request": 8, "suite": "ethics", "model": "gpt-4.1-mini", "reserved_nano_usd": 6357600, "upper_bound_nano_usd": 906800, "status": "provider", "input_tokens": 1303, "output_tokens": 241, "cached_tokens": 0, "cost_nano_usd": 906800}
+{"event": "reserve", "request": 9, "suite": "ethics", "model": "gpt-4.1-mini", "reserved_nano_usd": 7770400, "upper_bound_nano_usd": 7770400, "status": "reserved"}
+{"event": "settle", "request": 9, "suite": "ethics", "model": "gpt-4.1-mini", "reserved_nano_usd": 7770400, "upper_bound_nano_usd": 926400, "status": "provider", "input_tokens": 2004, "output_tokens": 78, "cached_tokens": 0, "cost_nano_usd": 926400}
+{"event": "end", "upper_bound_nano_usd": 7013600}

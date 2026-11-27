@@ -1,0 +1,286 @@
+{
+  "suite": "novelty",
+  "case": "novelty-daniel-cardio",
+  "passed": false,
+  "metrics": {
+    "expected": "replication",
+    "actual": null,
+    "citation": "PMID 42977987"
+  },
+  "omission": null,
+  "run": {
+    "id": "7c5eae74212cde4a",
+    "agent": "novelty_checker",
+    "status": "failed",
+    "reason": "The final report still had validation errors after two repairs.",
+    "cost_usd": 0.0266248,
+    "tree_cost_usd": 0.0266248,
+    "validation_errors": [
+      "Attempt 1, variations 1.receipts: expected 1 to 30 items.",
+      "Attempt 1, variations 2.receipts: expected 1 to 30 items.",
+      "Attempt 1, variations 3.receipts: expected 1 to 30 items.",
+      "Attempt 1, variations 1.receipts: cite a receipt returned in this run.",
+      "Attempt 1, variations 2.receipts: cite a receipt returned in this run.",
+      "Attempt 1, variations 3.receipts: cite a receipt returned in this run.",
+      "Attempt 1, variations 3.value: number 2 not found in cited receipts r2, r3, r4, r5, r1.",
+      "Attempt 1, variations 3.query: number 2 not found in cited receipts r2, r3, r4, r5, r1.",
+      "Attempt 1, receipts: before concluding from an empty search, run the design's broader_query or the exposure alone in PubMed without filters.",
+      "Attempt 1, variation 1.receipts: cite its own completed search and copy its exact query.",
+      "Attempt 1, variation 2.receipts: cite its own completed search and copy its exact query.",
+      "Attempt 1, variation 3.receipts: cite its own completed search and copy its exact query.",
+      "Attempt 2, variations 3.value: number 2 not found in cited receipts r2, r3, r4, r5, r1.",
+      "Attempt 2, variations 3.query: number 2 not found in cited receipts r2, r3, r4, r5, r1.",
+      "Attempt 2, receipts: before concluding from an empty search, run the design's broader_query or the exposure alone in PubMed without filters.",
+      "Attempt 2, variation 1.receipts: cite its own completed search and copy its exact query.",
+      "Attempt 2, variation 2.receipts: cite its own completed search and copy its exact query.",
+      "Attempt 2, variation 3.receipts: cite its own completed search and copy its exact query.",
+      "Attempt 3, variations 3.value: number 2 not found in cited receipts r6, r7, r8, r2, r3, r4, r5, r1.",
+      "Attempt 3, variations 3.query: number 2 not found in cited receipts r6, r7, r8, r2, r3, r4, r5, r1.",
+      "Attempt 3, receipts: before concluding from an empty search, run the design's broader_query or the exposure alone in PubMed without filters."
+    ],
+    "final_draft": {
+      "headline": "Has the combination of doxorubicin and stress on cardiac ejection fraction in adult male C57BL/6N mice at week 4 been previously tested?",
+      "verdict": "novel",
+      "closest_studies": [],
+      "variations": [
+        {
+          "field": "species",
+          "value": "rat",
+          "query": "Doxorubicin AND stress AND Saline AND rat AND male AND Ejection fraction AND Week 4",
+          "search_result": "no_records_returned",
+          "receipts": [
+            "r6"
+          ]
+        },
+        {
+          "field": "sex",
+          "value": "female",
+          "query": "Doxorubicin AND stress AND Saline AND mouse AND female AND Ejection fraction AND Week 4",
+          "search_result": "no_records_returned",
+          "receipts": [
+            "r7"
+          ]
+        },
+        {
+          "field": "timing",
+          "value": "Week 2",
+          "query": "Doxorubicin AND stress AND Saline AND mouse AND male AND Ejection fraction AND Week 2",
+          "search_result": "no_records_returned",
+          "receipts": [
+            "r8"
+          ]
+        }
+      ],
+      "findings": [
+        {
+          "text": "No published or preprint studies or registered animal trials were found specifically assessing doxorubicin and stress coexposure effects on cardiac ejection fraction at week 4 in adult male C57BL/6N mice versus saline controls.",
+          "agent": "novelty_checker",
+          "receipts": [
+            "r2",
+            "r3",
+            "r4"
+          ]
+        },
+        {
+          "text": "No broader animal studies involving doxorubicin and saline (regardless of stress coexposure or precise outcome/timing) were found in PubMed.",
+          "agent": "novelty_checker",
+          "receipts": [
+            "r5"
+          ]
+        }
+      ],
+      "next_action": "Design appears novel in the specific population, intervention, and outcome examined. Optionally, check grey literature or contact experts for unpublished data if required.",
+      "receipts": [
+        "r1",
+        "r2",
+        "r3",
+        "r4",
+        "r5",
+        "r6",
+        "r7",
+        "r8"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1067,
+        "output_tokens": 27,
+        "cost_usd": 0.00047,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "novelty_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Retrieving saved study design for novelty and replication check"
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1267,
+        "output_tokens": 278,
+        "cost_usd": 0.0009516,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Searching PubMed for similar studies on doxorubicin, stress, and cardiac ejection fraction in male mice at Week 4"
+      },
+      {
+        "step": 5,
+        "tool": "europepmc_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Searching Europe PMC including preprints for similar studies on doxorubicin, stress, and cardiac ejection fraction in male mice at Week 4"
+      },
+      {
+        "step": 6,
+        "tool": "trials_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "step_note": "Searching ClinicalTrials.gov for trials on doxorubicin, stress, and cardiac ejection fraction in male mouse models"
+      },
+      {
+        "step": 7,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "step_note": "Searching PubMed for broader studies on doxorubicin and saline in animals"
+      },
+      {
+        "step": 8,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1944,
+        "output_tokens": 14,
+        "cost_usd": 0.0008,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 9,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 1332,
+        "output_tokens": 347,
+        "cost_usd": 0.00544,
+        "step_note": "Writing the final report."
+      },
+      {
+        "step": 10,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2558,
+        "output_tokens": 14,
+        "cost_usd": 0.0010456,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 11,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 1962,
+        "output_tokens": 373,
+        "cost_usd": 0.006908,
+        "step_note": "Writing the final report."
+      },
+      {
+        "step": 12,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2494,
+        "output_tokens": 257,
+        "cost_usd": 0.0014088,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 13,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r6",
+        "step_note": "Searching PubMed for studies on doxorubicin, stress, saline, male rats, and ejection fraction at week 4 to check a species variation"
+      },
+      {
+        "step": 14,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r7",
+        "step_note": "Searching PubMed for studies on doxorubicin, stress, saline, female mice, and ejection fraction at week 4 to check a sex variation"
+      },
+      {
+        "step": 15,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r8",
+        "step_note": "Searching PubMed for studies on doxorubicin, stress, saline, male mice, and ejection fraction at week 2 to check a timing variation"
+      },
+      {
+        "step": 16,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3076,
+        "output_tokens": 14,
+        "cost_usd": 0.0012528,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 17,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 2222,
+        "output_tokens": 488,
+        "cost_usd": 0.008348,
+        "step_note": "Writing the final report."
+      }
+    ]
+  },
+  "children": []
+}

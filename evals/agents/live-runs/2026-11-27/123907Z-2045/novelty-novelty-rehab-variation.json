@@ -1,0 +1,296 @@
+{
+  "suite": "novelty",
+  "case": "novelty-rehab-variation",
+  "passed": true,
+  "metrics": {
+    "expected": "novel",
+    "actual": "novel",
+    "citation": "PMID 39989369"
+  },
+  "omission": null,
+  "run": {
+    "id": "172f46f26be7091e",
+    "parent": null,
+    "agent": "novelty_checker",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0249684,
+    "tree_cost_usd": 0.0249684,
+    "validation_errors": [
+      "Attempt 1, variation 1.query: include the exact proposed value.",
+      "Attempt 1, variation 1.receipts: cite its own completed search and copy its exact query."
+    ],
+    "final_draft": {
+      "headline": "No prior study directly tests the effect of CR participation on return to driving in US Medicare beneficiaries.",
+      "verdict": "novel",
+      "closest_studies": [
+        {
+          "citation": "PMID 39989369",
+          "differences": [
+            "outcome"
+          ],
+          "receipts": [
+            "r7",
+            "r8",
+            "r9"
+          ]
+        }
+      ],
+      "variations": [
+        {
+          "field": "outcome",
+          "value": "emergency department visits or hospitalizations",
+          "query": "CR participants AND emergency department visits or hospitalizations",
+          "search_result": "no_records_returned",
+          "receipts": [
+            "r10",
+            "r11"
+          ]
+        }
+      ],
+      "findings": [
+        {
+          "text": "No published or preprint study was identified that examines the effect of cardiac rehabilitation (CR) participation versus nonparticipation on the specific outcome of return to driving among US Medicare fee‐for‐service beneficiaries after the post‐CR period. The closest existing study (PMID 39989369) examined related but distinct outcomes, such as inpatient hospitalizations, emergency department visits, and expenditures in the same population and exposure, but did not address return to driving.",
+          "agent": "novelty_checker",
+          "receipts": [
+            "r1",
+            "r2",
+            "r3",
+            "r4",
+            "r5",
+            "r6",
+            "r7",
+            "r8",
+            "r9"
+          ]
+        }
+      ],
+      "next_action": "Report that this design appears novel for the outcome of return to driving among US Medicare fee-for-service beneficiaries. For adjacent evidence, consider searching for studies on driving or transportation outcomes in similar cardiac rehabilitation populations.",
+      "receipts": [
+        "r1",
+        "r2",
+        "r3",
+        "r4",
+        "r5",
+        "r6",
+        "r7",
+        "r8",
+        "r9",
+        "r10",
+        "r11"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1480,
+        "output_tokens": 27,
+        "cost_usd": 0.0006352,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "novelty_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Checking the saved study design details for initial novelty assessment"
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1649,
+        "output_tokens": 259,
+        "cost_usd": 0.001074,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Searching PubMed for studies on CR participants effect on return to driving in US Medicare beneficiaries"
+      },
+      {
+        "step": 5,
+        "tool": "europepmc_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Searching Europe PMC for studies and preprints on CR participants effect on return to driving in US Medicare beneficiaries"
+      },
+      {
+        "step": 6,
+        "tool": "trials_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "step_note": "Searching clinical trials registries for studies on CR participants effect on return to driving in US Medicare beneficiaries"
+      },
+      {
+        "step": 7,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "step_note": "Searching PubMed broadly for CR participants and Nonparticipants in humans"
+      },
+      {
+        "step": 8,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2288,
+        "output_tokens": 14,
+        "cost_usd": 0.0009376,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 9,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r6",
+        "step_note": "Search the saved exposure and comparator without filters."
+      },
+      {
+        "step": 10,
+        "tool": "read_full_text",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r7",
+        "step_note": "Open the leading publication's Methods."
+      },
+      {
+        "step": 11,
+        "tool": "index_novelty_methods",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r8",
+        "step_note": "Index exact passages and table cells in the retrieved Methods."
+      },
+      {
+        "step": 12,
+        "tool": "select_novelty_fields",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r9",
+        "step_note": "Compare the uniquely supported Methods fields."
+      },
+      {
+        "step": 13,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 2623,
+        "output_tokens": 332,
+        "cost_usd": 0.007902,
+        "model": "[withheld]",
+        "step_note": "Writing the final report."
+      },
+      {
+        "step": 14,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3927,
+        "output_tokens": 60,
+        "cost_usd": 0.0016668,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 15,
+        "tool": "search_novelty_variation",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r10",
+        "step_note": "Check the outcome variation with emergency department visits or hospitalizations in CR participants and Nonparticipants in US Medicare beneficiaries"
+      },
+      {
+        "step": 16,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 4118,
+        "output_tokens": 70,
+        "cost_usd": 0.0017592,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 17,
+        "tool": "search_novelty_variation",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r11",
+        "step_note": "Check the outcome variation with emergency department visits or hospitalizations in CR participants and Nonparticipants in US Medicare fee-for-service beneficiaries with exact proposed value in query."
+      },
+      {
+        "step": 18,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 4328,
+        "output_tokens": 14,
+        "cost_usd": 0.0017536,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 19,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 3296,
+        "output_tokens": 331,
+        "cost_usd": 0.00924,
+        "model": "[withheld]",
+        "step_note": "Writing the final report."
+      }
+    ]
+  },
+  "children": []
+}

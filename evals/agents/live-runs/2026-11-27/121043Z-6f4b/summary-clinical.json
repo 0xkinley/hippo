@@ -1,0 +1,137 @@
+{
+  "suite": "summary",
+  "case": "clinical",
+  "passed": true,
+  "metrics": {},
+  "omission": null,
+  "run": {
+    "id": "00eb19ec5b70d386",
+    "agent": "evo",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.00132,
+    "tree_cost_usd": 0.0021348,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "Summary of Current Research Project",
+      "findings": [
+        {
+          "text": "The project investigates whether an elevated admission marker is associated with later transfer to intensive care.",
+          "receipts": [
+            "r1"
+          ],
+          "agent": "project_summariser"
+        },
+        {
+          "text": "The study type is a clinical retrospective study.",
+          "receipts": [
+            "r1"
+          ],
+          "agent": "project_summariser"
+        }
+      ],
+      "conflicts": [],
+      "proposals": [],
+      "next_action": "Request the research question section to clarify the specific marker or details of the research question."
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1225,
+        "output_tokens": 44,
+        "cost_usd": 0.0005604,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "call_subagent",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Summarising the research project overview"
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1471,
+        "output_tokens": 107,
+        "cost_usd": 0.0007596,
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [
+    {
+      "id": "de5f24e217a9f910",
+      "agent": "project_summariser",
+      "status": "done",
+      "reason": "",
+      "cost_usd": 0.0008148,
+      "tree_cost_usd": 0.0008148,
+      "validation_errors": [],
+      "final_draft": {
+        "headline": "Summary of Current Research Project",
+        "findings": [
+          {
+            "text": "The project investigates whether an elevated admission marker is associated with later transfer to intensive care.",
+            "receipts": [
+              "r1"
+            ],
+            "agent": "project_summariser"
+          },
+          {
+            "text": "The study type is a clinical retrospective study.",
+            "receipts": [
+              "r1"
+            ],
+            "agent": "project_summariser"
+          }
+        ],
+        "conflicts": [],
+        "proposals": [],
+        "next_action": "Request the research question section to clarify the specific marker or details of the research question."
+      },
+      "steps": [
+        {
+          "step": 1,
+          "tool": null,
+          "status": "done",
+          "model_tier": "fast",
+          "input_tokens": 689,
+          "output_tokens": 29,
+          "cost_usd": 0.000322,
+          "step_note": "Reviewing the available evidence."
+        },
+        {
+          "step": 2,
+          "tool": "get_project",
+          "status": "done",
+          "model_tier": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cost_usd": 0,
+          "receipt": "r1",
+          "step_note": "Retrieve the research project overview section for summarisation."
+        },
+        {
+          "step": 3,
+          "tool": null,
+          "status": "done",
+          "model_tier": "fast",
+          "input_tokens": 804,
+          "output_tokens": 107,
+          "cost_usd": 0.0004928,
+          "step_note": "Reviewing the available evidence."
+        }
+      ]
+    }
+  ]
+}

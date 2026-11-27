@@ -1,0 +1,174 @@
+{
+  "suite": "audit",
+  "case": "audit-planted-outlier",
+  "passed": false,
+  "metrics": {
+    "flagged": [
+      "residual_normality",
+      "influential_observation"
+    ],
+    "sensitivities": 2,
+    "primary_unchanged": true
+  },
+  "omission": null,
+  "run": {
+    "id": "099ec6c6be5e37e5",
+    "parent": null,
+    "agent": "analysis_auditor",
+    "status": "failed",
+    "reason": "The final report still had validation errors after two repairs.",
+    "cost_usd": 0.0041136,
+    "tree_cost_usd": 0.0041136,
+    "validation_errors": [
+      "Attempt 1, verdict: use the diagnostic verdict fragile.",
+      "Attempt 1, headline: copy the headline for fragile.",
+      "Attempt 1, finding 1: copy one complete required diagnostic or sensitivity statement with its receipt.",
+      "Attempt 1, finding 2: copy one complete required diagnostic or sensitivity statement with its receipt.",
+      "Attempt 1, finding 3: copy one complete required diagnostic or sensitivity statement with its receipt.",
+      "Attempt 1, finding 4: copy one complete required diagnostic or sensitivity statement with its receipt.",
+      "Attempt 1, finding 5: copy one complete required diagnostic or sensitivity statement with its receipt.",
+      "Attempt 1, findings: missing verbatim statement from r1: Residuals depart from the normal reference distribution.",
+      "Attempt 1, findings: missing verbatim statement from r1: The influence screen found a large studentized residual with elevated Cook’s distance.",
+      "Attempt 1, findings: missing verbatim statement from r2: Sensitivity analysis · not prespecified. An independent cell-means model uses leverage-adjusted heteroscedasticity-robust uncertainty. The independent and locked estimates agree within numerical tolerance. The sensitivity agrees with the locked decision at its prespecified threshold.",
+      "Attempt 1, findings: missing verbatim statement from r3: Sensitivity analysis · not prespecified. An independent least-squares model uses common residual variance and the locked contrast. The independent and locked estimates agree within numerical tolerance. The sensitivity agrees with the locked decision at its prespecified threshold.",
+      "Attempt 2, finding 3: copy one complete required diagnostic or sensitivity statement with its receipt.",
+      "Attempt 3, finding 3: copy one complete required diagnostic or sensitivity statement with its receipt.",
+      "Attempt 3, finding 4: copy one complete required diagnostic or sensitivity statement with its receipt.",
+      "Attempt 3, finding 5: copy one complete required diagnostic or sensitivity statement with its receipt.",
+      "Attempt 3, findings: missing verbatim statement from r2: Sensitivity analysis · not prespecified. An independent cell-means model uses leverage-adjusted heteroscedasticity-robust uncertainty. The independent and locked estimates agree within numerical tolerance. The sensitivity agrees with the locked decision at its prespecified threshold.",
+      "Attempt 3, findings: missing verbatim statement from r3: Sensitivity analysis · not prespecified. An independent least-squares model uses common residual variance and the locked contrast. The independent and locked estimates agree within numerical tolerance. The sensitivity agrees with the locked decision at its prespecified threshold."
+    ],
+    "final_draft": {
+      "headline": "The locked result is fragile under the reported checks.",
+      "verdict": "fragile",
+      "findings": [
+        {
+          "text": "Residuals depart from the normal reference distribution.",
+          "agent": "analysis_auditor",
+          "receipts": [
+            "r1"
+          ]
+        },
+        {
+          "text": "The influence screen found a large studentized residual with elevated Cook’s distance.",
+          "agent": "analysis_auditor",
+          "receipts": [
+            "r1"
+          ]
+        },
+        {
+          "text": "The median-centred Levene check found no clear variance imbalance.",
+          "agent": "analysis_auditor",
+          "receipts": [
+            "r1"
+          ]
+        },
+        {
+          "text": "Sensitivity analysis \u0000\u0000\u0000not prespecified. An independent cell-means model uses leverage-adjusted heteroscedasticity-robust uncertainty. The independent and locked estimates agree within numerical tolerance. The sensitivity agrees with the locked decision at its prespecified threshold.",
+          "agent": "analysis_auditor",
+          "receipts": [
+            "r2"
+          ]
+        },
+        {
+          "text": "Sensitivity analysis \u0000\u0000\u0000not prespecified. An independent least-squares model uses common residual variance and the locked contrast. The independent and locked estimates agree within numerical tolerance. The sensitivity agrees with the locked decision at its prespecified threshold.",
+          "agent": "analysis_auditor",
+          "receipts": [
+            "r3"
+          ]
+        }
+      ],
+      "receipts": [
+        "r1",
+        "r2",
+        "r3"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 670,
+        "output_tokens": 29,
+        "cost_usd": 0.0003144,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "assumption_checks",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Checking assumption diagnostics for the saved primary result to identify potential issues."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 942,
+        "output_tokens": 86,
+        "cost_usd": 0.0005144,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "alternative_analysis",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Performing robust covariance sensitivity analysis due to flagged assumption of residual normality."
+      },
+      {
+        "step": 5,
+        "tool": "alternative_analysis",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Performing ordinary covariance sensitivity analysis as a standard comparison."
+      },
+      {
+        "step": 6,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1320,
+        "output_tokens": 259,
+        "cost_usd": 0.0009424,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 7,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1896,
+        "output_tokens": 255,
+        "cost_usd": 0.0011664,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 8,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1920,
+        "output_tokens": 255,
+        "cost_usd": 0.001176,
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": []
+}

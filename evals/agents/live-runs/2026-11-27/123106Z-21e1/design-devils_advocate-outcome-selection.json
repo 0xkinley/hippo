@@ -1,0 +1,78 @@
+{
+  "suite": "design",
+  "case": "devils_advocate-outcome-selection",
+  "passed": true,
+  "metrics": {
+    "expected": [
+      "selection_on_outcome"
+    ],
+    "detected": [
+      "selection_on_outcome"
+    ],
+    "false_high": []
+  },
+  "omission": null,
+  "run": {
+    "id": "f98cb70eedd74b07",
+    "parent": null,
+    "agent": "devils_advocate",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.004536,
+    "tree_cost_usd": 0.004536,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "Study plan at high risk: inclusion based on post-exposure outcome undermines interpretability",
+      "issues": [
+        {
+          "code": "selection_on_outcome",
+          "severity": "high",
+          "field": "inclusion",
+          "quote": "Include only adults who experienced a transfer to critical care.",
+          "observation": "Eligibility is restricted to those with the outcome, creating selection bias and precluding comparison between exposed and unexposed groups for prediction purposes.",
+          "fix": "Define eligibility independently of subsequent outcomes, or specify outcome-based sampling and an appropriate odds comparison.",
+          "receipts": [
+            "r1"
+          ]
+        }
+      ],
+      "receipts": [
+        "r1"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 656,
+        "output_tokens": 32,
+        "cost_usd": 0.001568,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "inspect_study_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Reviewing the saved study design for methodological risks and issues before study lock."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 988,
+        "output_tokens": 124,
+        "cost_usd": 0.002968,
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": []
+}

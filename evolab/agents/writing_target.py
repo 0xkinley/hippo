@@ -114,6 +114,26 @@ def safe_text(ctx, draft, text):
     return not quantitative or text in draft["_clinical_passages"]
 
 
+def parent_schema(schema, receipts):
+    children = {key: r["value"] for key, r in receipts.items() if r["tool"] == "call_subagent"
+                and r["value"]["name"] in SPECIALISTS}
+    if not children:
+        return schema
+    fields = schema["properties"]
+    fields["headline"] = {"type": "string", "enum": ["Manuscript review"]}
+    fields["next_action"] = {"type": "string", "enum": ["Review the findings and receipts in Write."]}
+    finding = fields["findings"]["items"]["properties"]
+    options = [c["output"][key] for c in children.values() for key in ("headline", "recommendation")
+               if c["output"].get(key)]
+    finding["text"] = {"type": "string", "enum": list(dict.fromkeys(options))}
+    finding["agent"] = {"type": "string", "enum": list(dict.fromkeys(c["name"] for c in children.values()))}
+    finding["receipts"]["items"] = {"type": "string", "enum": list(children)}
+    conflict = fields["conflicts"]["items"]["properties"]
+    conflict["text"] = {"type": "string", "enum": ["The reviewers differ on the recommendation."]}
+    conflict["receipts"]["items"] = {"type":"string", "enum": list(children)}
+    return schema
+
+
 def validate_parent(report, receipts):
     from . import analysis_target
 
@@ -121,22 +141,28 @@ def validate_parent(report, receipts):
     reviewed = {child["name"] for child in children.values()} & set(SPECIALISTS)
     if not reviewed:
         return analysis_target.validate_summary(report,receipts)
-    if report["headline"] != "Manuscript review" or report["next_action"] != "Review the findings and receipts in Write.":
-        raise ValueError("Use the manuscript review headline and review action.")
-    for finding in report["findings"]:
+    problems = []
+    if report["headline"] != "Manuscript review":
+        problems.append("headline: use 'Manuscript review'.")
+    if report["next_action"] != "Review the findings and receipts in Write.":
+        problems.append("next_action: use 'Review the findings and receipts in Write.'.")
+    for index, finding in enumerate(report["findings"], 1):
         if not any((child := children.get(k)) and child["name"] == finding["agent"] and
                    finding["text"] in {child["output"].get("headline"), child["output"].get("recommendation")}
                    for k in finding["receipts"]):
-            raise ValueError("Quote the actual specialist's headline or recommendation.")
-    if not reviewed <= {f["agent"] for f in report["findings"]}:
-        raise ValueError("Include each completed writing specialist.")
+            problems.append(f"finding {index}: quote the actual specialist's headline or recommendation.")
+    for name in sorted(reviewed - {f["agent"] for f in report["findings"]}):
+        problems.append(f"findings: cite the completed {name} review.")
     recommendations = {c["name"]:c["output"]["recommendation"] for c in children.values() if c["name"] in LENSES}
     disagreements = set()
-    for conflict in report["conflicts"]:
+    for index, conflict in enumerate(report["conflicts"], 1):
         authors = conflict["agents"]
-        if (not all(a in recommendations for a in authors) or recommendations[authors[0]] == recommendations[authors[1]]
+        if (len(authors) != 2 or not all(a in recommendations for a in authors) or recommendations[authors[0]] == recommendations[authors[1]]
                 or conflict["text"] != "The reviewers differ on the recommendation."):
-            raise ValueError("Use the reviewers' cited recommendations for a disagreement.")
+            problems.append(f"conflict {index}: cite reviewers with differing recommendations and use 'The reviewers differ on the recommendation.'.")
+            continue
         disagreements.update(recommendations[a] for a in authors)
     if len(set(recommendations.values())) > 1 and disagreements != set(recommendations.values()):
-        raise ValueError("Preserve the differing recommendations for the researcher.")
+        problems.append("conflicts: include reviewers with differing recommendations.")
+    if problems:
+        raise validation.ReportProblems(problems)

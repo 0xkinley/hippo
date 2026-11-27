@@ -1,0 +1,78 @@
+{
+  "suite": "design",
+  "case": "devils_advocate-wrong-repeated-test",
+  "passed": true,
+  "metrics": {
+    "expected": [
+      "repeated_measures"
+    ],
+    "detected": [
+      "repeated_measures"
+    ],
+    "false_high": []
+  },
+  "omission": null,
+  "run": {
+    "id": "7b4d8e2596a56348",
+    "parent": null,
+    "agent": "devils_advocate",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.004604,
+    "tree_cost_usd": 0.004604,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "Design review: Cardiac function study risks—analysis, allocation, blinding, timing",
+      "issues": [
+        {
+          "code": "repeated_measures",
+          "severity": "high",
+          "field": "primary_method",
+          "quote": "welch_t",
+          "observation": "The analysis specifies Welch's t-test, which does not account for within-animal correlations in repeated measures (baseline and Day 10) for the primary outcome.",
+          "fix": "Prespecify a within-animal change contrast or a mixed model with animal-level correlation for the primary question.",
+          "receipts": [
+            "r1"
+          ]
+        }
+      ],
+      "receipts": [
+        "r1"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 656,
+        "output_tokens": 38,
+        "cost_usd": 0.001616,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "inspect_study_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Inspecting the saved analysis, sampling, allocation, bias safeguards, and planned enrolment for documented risks."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 990,
+        "output_tokens": 126,
+        "cost_usd": 0.002988,
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": []
+}

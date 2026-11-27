@@ -119,11 +119,12 @@ def transcript(case, paper, fixture):
               "findings":[{"text":script["finding"],"agent":"novelty_checker","receipts":["r7"]}],
               "variations":variations,"next_action":"Review the closest study and its Methods.",
               "receipts":["r" + str(i) for i in range(1,8+len(variations))]}
-    responses.append([{"type":"message", "content":[{"type":"output_text","text":json.dumps(report)}]}])
-    return [{"status":"completed","model":"gpt-4.1-mini","output":r,"usage":{"input_tokens":720,"output_tokens":160}} for r in responses]
+    for value in ({"ready_for_synthesis":True}, report):
+        responses.append([{"type":"message", "content":[{"type":"output_text","text":json.dumps(value)}]}])
+    return [{"status":"completed","model":("gpt-4.1" if r is responses[-1] else "gpt-4.1-mini"),"output":r,"usage":{"input_tokens":720,"output_tokens":160}} for r in responses]
 
 
-def run_cases(*, live=False, budget=2.0):
+def run_cases(*, live=False, budget=2.0, case_results=None, selected_cases=None):
     if not math.isfinite(budget) or not 0 < budget <= 2:
         raise ValueError("Choose a benchmark budget above zero and at most two US dollars.")
     if live and os.environ.get("CI","").lower() not in ("","0","false"):
@@ -131,8 +132,14 @@ def run_cases(*, live=False, budget=2.0):
     source = json.loads((ROOT / "evals/agents/novelty-corpus.json").read_text())
     fixture = json.loads((ROOT / "tests/agent_fixtures/novelty.json").read_text())
     papers = {p["key"]:p for p in source["papers"]}
-    records, remaining = [], budget
+    records = [] if case_results is None else case_results
+    remaining = budget
+    selected = set(selected_cases) if selected_cases is not None else {case["case"] for case in source["cases"]}
+    if not selected or selected - {case["case"] for case in source["cases"]}:
+        raise ValueError("Choose a known novelty benchmark case.")
     for case in source["cases"]:
+        if case["case"] not in selected:
+            continue
         paper = papers[case["paper"]]
         config = nullcontext() if live else patch.dict(os.environ, {"EVOLAB_AI_PROVIDER":"openai",
             "EVOLAB_AI_CALLS_PER_MINUTE_PER_USER":"60"}, clear=True)

@@ -1,0 +1,170 @@
+{
+  "suite": "design",
+  "case": "statistician-no-blinding",
+  "passed": false,
+  "metrics": {
+    "expected": [
+      "blinding"
+    ],
+    "detected": [],
+    "false_high": []
+  },
+  "omission": null,
+  "run": {
+    "id": "54ac69232e56eb03",
+    "parent": null,
+    "agent": "statistician",
+    "status": "failed",
+    "reason": "The final report still had validation errors after two repairs.",
+    "cost_usd": 0.0054828,
+    "tree_cost_usd": 0.0054828,
+    "validation_errors": [
+      "Attempt 1, issues 3.observation: number 2 not found in cited receipts r1, r2.",
+      "Attempt 1, issues 3.severity: Rank issues highest severity first.",
+      "Attempt 2, issues 2.observation: number 2 not found in cited receipts r1, r2.",
+      "Attempt 3, issues 2.observation: number 2 not found in cited receipts r1, r2."
+    ],
+    "final_draft": {
+      "headline": "Review of planned cardiac function study reveals major blinding issue and insufficient power evidence",
+      "issues": [
+        {
+          "code": "blinding",
+          "severity": "high",
+          "field": "blinding",
+          "quote": "No blinding. Outcome readers know the assigned group.",
+          "observation": "Outcome assessment is not blinded, introducing risk of bias from knowledge of treatment assignment.",
+          "fix": "Specify who performs treatment coding and implement procedures to keep outcome assessors blinded to group assignment.",
+          "receipts": [
+            "r1"
+          ]
+        },
+        {
+          "code": "animal_numbers",
+          "severity": "moderate",
+          "field": "animal_total",
+          "quote": "16",
+          "observation": "The total planned animal number is 16 across two groups, which may limit power for detecting meaningful differences.",
+          "fix": "Consider sample size increase or confirm sufficient power with comparable prior data for the contrast.",
+          "receipts": [
+            "r1"
+          ]
+        },
+        {
+          "code": "allocation",
+          "severity": "low",
+          "field": "randomisation",
+          "quote": "A computer allocates individual mice within each cage.",
+          "observation": "Individual animal randomisation is appropriate but potential cage clustering effects should be accounted for in analysis.",
+          "fix": "Ensure analysis accounts for potential cage clustering effects in allocation strategy.",
+          "receipts": [
+            "r1"
+          ]
+        }
+      ],
+      "receipts": [
+        "r1",
+        "r2"
+      ],
+      "power_status": "insufficient",
+      "sensitivity": [],
+      "reductions": []
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 862,
+        "output_tokens": 66,
+        "cost_usd": 0.0004504,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "inspect_study_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Inspect the saved study plan before locking."
+      },
+      {
+        "step": 3,
+        "tool": "verified_design_power",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Run power calculation on the verified study design."
+      },
+      {
+        "step": 4,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1616,
+        "output_tokens": 258,
+        "cost_usd": 0.0010592,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 5,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1702,
+        "output_tokens": 325,
+        "cost_usd": 0.0012008,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 6,
+        "tool": "inspect_study_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Second inspection to confirm details for recommendation refinement."
+      },
+      {
+        "step": 7,
+        "tool": "verified_design_power",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "step_note": "Second power calculation attempt after confirming design details."
+      },
+      {
+        "step": 8,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2456,
+        "output_tokens": 258,
+        "cost_usd": 0.0013952,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 9,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2447,
+        "output_tokens": 249,
+        "cost_usd": 0.0013772,
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": []
+}

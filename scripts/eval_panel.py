@@ -42,16 +42,18 @@ class Replay:
             raise AssertionError("Expected a stateless gateway request.")
         self.requests.append(json.dumps(payload))
         tools = {t["name"] for t in payload["tools"]}
-        if "call_subagent" in tools:
+        lens = next((k for k,v in panel.LENSES.items() if f"You are the {v[0]}." in payload["instructions"]), None)
+        if not lens and not tools:
             output = {"headline":"Manuscript review","next_action":"Review the findings and receipts in Write.",
                       "findings":[{"text":self.reviews[name]["headline"],"agent":name,"receipts":[f"r{idx}"]}
                                   for idx,name in enumerate(panel.NAMES,1)],"conflicts":[],"proposals":[]}
         elif panel.DRAFT_TOOL in tools:
-            lens = next(k for k,v in panel.LENSES.items() if f"You are the {v[0]}." in payload["instructions"])
             if not any(p.get("type") == "function_call_output" for p in payload["input"]):
                 call = {"type":"function_call","name":panel.DRAFT_TOOL,"call_id":"read_saved_draft",
                         "arguments":json.dumps({"step_note":"Read the saved draft for the assigned review."})}
                 return self._response(payload,[call])
+            output = {"ready_for_synthesis": True}
+        elif lens and not tools:
             output = self.reviews[lens]
         else:
             raise AssertionError("Unexpected reviewer transport or repair.")
@@ -79,10 +81,10 @@ def execute(store,project,*,send,budget=.60):
     return run
 
 
-def run_cases(*,live=False,budget=2.0):
+def run_cases(*,live=False,budget=2.0,case_results=None):
     if not math.isfinite(budget) or not 0 < budget <= 2 or live and os.getenv("CI","").lower() not in ("","0","false"):
         raise ValueError("Use replay in CI and a shared budget within USD 2.")
-    results=[]
+    results = [] if case_results is None else case_results
     for kind,case in json.loads(CASES.read_text()).items():
         if budget <= 0:
             raise ValueError("The shared panel evaluation budget was exhausted.")

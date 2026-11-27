@@ -1,0 +1,270 @@
+{
+  "suite": "search",
+  "case": "search-cardio",
+  "passed": false,
+  "metrics": {
+    "core": 3,
+    "found": 0,
+    "recall": 0.0
+  },
+  "omission": null,
+  "run": {
+    "id": "7cbebc5abad14041",
+    "agent": "search_strategist",
+    "status": "incomplete",
+    "reason": "Step limit reached.",
+    "cost_usd": 0.0579096,
+    "tree_cost_usd": 0.0579096,
+    "validation_errors": [
+      "Attempt 1, reason: expected 1 to 500 characters.",
+      "Attempt 1, reason: number >=1 not found in cited receipts r2, r3, r4, r5.",
+      "Attempt 1, saturation_note: number >=1 not found in cited receipts r2, r3, r4, r5.",
+      "Attempt 1, receipts: cite exactly one final search_yield with the queries and deduplicated results.",
+      "Attempt 1, receipts: r2 must be a final search_yield or study count.",
+      "Attempt 1, receipts: r3 must be a final search_yield or study count.",
+      "Attempt 1, receipts: r4 must be a final search_yield or study count.",
+      "Attempt 1, receipts: r5 must be a final search_yield or study count.",
+      "Attempt 2, reason: expected 1 to 500 characters.",
+      "Attempt 2, reason: number >=1 not found in cited receipts r2, r3, r4, r5.",
+      "Attempt 2, receipts: cite exactly one final search_yield with the queries and deduplicated results.",
+      "Attempt 2, receipts: r2 must be a final search_yield or study count.",
+      "Attempt 2, receipts: r3 must be a final search_yield or study count.",
+      "Attempt 2, receipts: r4 must be a final search_yield or study count.",
+      "Attempt 2, receipts: r5 must be a final search_yield or study count."
+    ],
+    "final_draft": {
+      "headline": "Assessment of Literature on Stress and Doxorubicin Effects on the Heart in Mice: Adequacy Statement",
+      "adequacy": "inadequate",
+      "reason": "No final search_yield could be obtained due to tool errors, thus no deduplicated result set or study count is available. Although the sequential variant searches returned numerous relevant records—including at least one primary study directly examining both stress and doxorubicin effects in mice—an adequate assessment requires a verified yield to confirm the breadth, deduplication, and possible overlap of evidence. Without this, the comprehensiveness of the result set and topic saturation cannot be confidently judged.",
+      "saturation_note": "Searches with multiple query variants returned consistent relevant results and repeated studies, suggesting likely topic saturation. However, the lack of a deduplicated and quantified final yield precludes a formal adequacy or saturation determination.",
+      "receipts": [
+        "r2",
+        "r3",
+        "r4",
+        "r5"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 797,
+        "output_tokens": 26,
+        "cost_usd": 0.0003604,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "get_project",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Retrieve the confirmed research question details."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 900,
+        "output_tokens": 309,
+        "cost_usd": 0.0008544,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Search confirmed concepts for stress, doxorubicin, heart effects, and mice."
+      },
+      {
+        "step": 5,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Search synonyms for stress, doxorubicin (Adriamycin), and heart (myocardium) in mice."
+      },
+      {
+        "step": 6,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "step_note": "Search MeSH terms for stress, anthracycline (broader for doxorubicin), cardiotoxicity, and mice."
+      },
+      {
+        "step": 7,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 5639,
+        "output_tokens": 90,
+        "cost_usd": 0.0023996,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 8,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "step_note": "Broaden by removing mice filter to capture more cardiotoxicity and stress studies related to anthracycline."
+      },
+      {
+        "step": 9,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 7522,
+        "output_tokens": 64,
+        "cost_usd": 0.0031112,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 10,
+        "tool": "search_variant",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Search broad exposure term 'stress' with doxorubicin and heart to capture any relevant studies missed by narrower terms.",
+        "result_summary": "The tool result was withheld by the data policy."
+      },
+      {
+        "step": 11,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 7566,
+        "output_tokens": 40,
+        "cost_usd": 0.0030904,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 12,
+        "tool": "search_yield",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Deduplicate and summarize the yield of variant literature searches on stress and doxorubicin effects on the heart in mice.",
+        "result_summary": "The tool could not provide verified evidence."
+      },
+      {
+        "step": 13,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 7625,
+        "output_tokens": 14,
+        "cost_usd": 0.0030724,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 14,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 6823,
+        "output_tokens": 247,
+        "cost_usd": 0.015622,
+        "step_note": "Writing the final report."
+      },
+      {
+        "step": 15,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 8059,
+        "output_tokens": 41,
+        "cost_usd": 0.0032892,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 16,
+        "tool": "search_yield",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Deduplicate and summarize the literature retrieved for stress, doxorubicin, and heart effects in mice from multiple search variants.",
+        "result_summary": "The tool could not provide verified evidence."
+      },
+      {
+        "step": 17,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 8102,
+        "output_tokens": 40,
+        "cost_usd": 0.0033048,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 18,
+        "tool": "search_yield",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Calculate deduplicated hits and overlap for the searches on stress, doxorubicin, heart effects, and mice.",
+        "result_summary": "The tool could not provide verified evidence."
+      },
+      {
+        "step": 19,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 8145,
+        "output_tokens": 14,
+        "cost_usd": 0.0032804,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 20,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 7359,
+        "output_tokens": 194,
+        "cost_usd": 0.01627,
+        "step_note": "Writing the final report."
+      },
+      {
+        "step": 21,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 8081,
+        "output_tokens": 14,
+        "cost_usd": 0.0032548,
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": []
+}

@@ -165,44 +165,73 @@ def inspect_design(ctx, _):
 
 
 def _check(output, receipts, statistician):
-    selected_receipts = validation.checked_receipts(output["receipts"], receipts)
-    designs = [r for r in selected_receipts if r["tool"] == "inspect_study_design"]
-    if len(designs) != 1:
-        raise ValueError("Cite the saved design inspection.")
-    design = designs[0]
-    fields = design["value"]["fields"]
-    required = {row["code"]: row for row in design["value"]["checks"]}
-    seen = set()
-    last = -1
-    for issue in output["issues"]:
-        severity = SEVERITIES.index(issue["severity"])
-        if severity < last or issue["code"] in seen or issue["receipts"] != [design["id"]]:
-            raise ValueError("Rank distinct issues by severity and cite the study design.")
-        last = severity
-        seen.add(issue["code"])
-        if issue["field"] not in fields:
-            raise ValueError("Select a real design field.")
-        value, quote = fields[issue["field"]], issue["quote"]
-        if (value and (not quote.strip() or quote not in value)) or (not value and quote):
-            raise ValueError("Anchor the issue to the exact field text, or cite its recorded absence.")
-        check = required.get(issue["code"])
-        if check and (check["field"] != issue["field"] or check["severity"] != issue["severity"]):
-            raise ValueError("Preserve the severity and field of the observed design issue.")
-        if not check and issue["severity"] == "high":
-            raise ValueError("High severity requires a corroborated design check.")
-        validation.check_numbers(issue, [design])
-    if not required.keys() <= seen:
-        raise ValueError("Include the documented design issues.")
+    if not isinstance(output, dict):
+        return  # The shared validator reports malformed containers.
+    problems = []
+    refs = output.get("receipts")
+    selected = [receipts[key] for key in refs if isinstance(key, str) and key in receipts] if isinstance(refs, list) else []
+    designs = [r for r in selected if r["tool"] == "inspect_study_design"]
+    design = designs[0] if len(designs) == 1 else None
+    if design is None:
+        problems.append("receipts: cite exactly one saved design inspection.")
+    fields = design["value"]["fields"] if design else {}
+    required = {row["code"]: row for row in design["value"]["checks"]} if design else {}
+    issues = output.get("issues")
+    seen, last = set(), -1
+    for index, issue in enumerate(issues if isinstance(issues, list) else [], 1):
+        if not isinstance(issue, dict):
+            continue
+        loc = f"issues {index}"
+        code, severity, field, quote = (issue.get(k) for k in ("code", "severity", "field", "quote"))
+        if severity in SEVERITIES:
+            rank = SEVERITIES.index(severity)
+            if rank < last:
+                problems.append(f"{loc}.severity: Rank issues highest severity first.")
+            last = rank
+        code = code if isinstance(code, str) else None
+        if code and code in seen:
+            problems.append(f"{loc}.code: use a distinct issue code.")
+        if code:
+            seen.add(code)
+        if design:
+            if issue.get("receipts") != [design["id"]]:
+                problems.append(f"{loc}.receipts: cite the design inspection {design['id']}.")
+            if not isinstance(field, str) or field not in fields:
+                problems.append(f"{loc}.field: select a real design field.")
+            elif isinstance(quote, str):
+                value = fields[field]
+                if (value and (not quote.strip() or quote not in value)) or (not value and quote):
+                    problems.append(f"{loc}.quote: copy the exact field text or cite its recorded absence.")
+            check = required.get(code)
+            if check:
+                for key in ("field", "severity"):
+                    if issue.get(key) != check[key]:
+                        problems.append(f"{loc}.{key}: the design check requires {check[key]}.")
+            elif severity == "high":
+                problems.append(f"{loc}.severity: high severity requires a corroborated design check.")
+        # Direct callers get the same report-wide number guard as the runtime. The
+        # exact quote, field and recommendation still have their own source checks.
+        for key in ("quote", "observation", "fix"):
+            try:
+                validation.check_numbers(issue.get(key, ""), selected)
+            except validation.ReportProblems as exc:
+                problems.extend(f"{loc}.{key}: {reason}" for reason in exc.problems)
+    for code in sorted(required.keys() - seen):
+        problems.append(f"issues: Include the documented {code} design issue.")
     if statistician:
-        if "animal_numbers" in required and not re.search(r"(?<!\d)" + fields["animal_total"] + r"(?!\d)", output["headline"]):
-            raise ValueError("Flag the planned animal total in the headline.")
-        powers = [r for r in selected_receipts if r["tool"] == "verified_design_power"]
-        if len(powers) != 1 or output["power_status"] != powers[0]["value"]["status"]:
-            raise ValueError("Report the verified power tool's current status.")
-        if output["reductions"] != powers[0]["value"]["reductions"]:
-            raise ValueError("Use only reduction options and sample sizes from the power calculation.")
-        if output["sensitivity"] != powers[0]["value"]["sensitivity"]:
-            raise ValueError("Report the verified sensitivity range returned by the calculator.")
+        if "animal_numbers" in required and isinstance(output.get("headline"), str) and not re.search(
+                r"(?<!\d)" + re.escape(fields["animal_total"]) + r"(?!\d)", output["headline"]):
+            problems.append("headline: flag the planned animal total from the design.")
+        powers = [r for r in selected if r["tool"] == "verified_design_power"]
+        if len(powers) != 1:
+            problems.append("receipts: cite exactly one verified power calculation.")
+        else:
+            power = powers[0]["value"]
+            for key, source_key in (("power_status", "status"), ("reductions", "reductions"), ("sensitivity", "sensitivity")):
+                if output.get(key) != power[source_key]:
+                    problems.append(f"{key}: copy the verified {source_key} from {powers[0]['id']}.")
+    if problems:
+        raise validation.ReportProblems(problems)
 
 
 def _check_stat(output, receipts):

@@ -59,7 +59,7 @@ def run(temp, chrome, evidence, search, design=None, analysis=None, panel=None, 
             parent = iter(json.loads((ROOT / "tests/agent_fixtures/search/orchestration.json").read_text()))
 
             def replay(method, url, payload, timeout):
-                if any(tool["name"] == "call_subagent" for tool in payload["tools"]):
+                if "Choose specialists according to the request." in payload["instructions"]:
                     return next(parent)
                 return literature.model(method, url, payload, timeout)
         else:

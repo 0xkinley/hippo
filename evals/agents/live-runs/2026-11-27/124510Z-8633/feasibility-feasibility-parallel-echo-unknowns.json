@@ -1,0 +1,176 @@
+{
+  "suite": "feasibility",
+  "case": "feasibility-parallel-echo-unknowns",
+  "passed": false,
+  "metrics": {
+    "arithmetic_and_calendar_match": true,
+    "missing_inputs": 3,
+    "expected_verdict": "needs_inputs"
+  },
+  "omission": null,
+  "run": {
+    "id": "a3b3707f81f7470a",
+    "parent": null,
+    "agent": "feasibility_planner",
+    "status": "incomplete",
+    "reason": "AI is unavailable or the run reached its budget. The free next step is available.",
+    "cost_usd": 0.0043472,
+    "tree_cost_usd": 0.0043472,
+    "validation_errors": [
+      "Attempt 1, receipts: run and cite feasibility_inputs.",
+      "Attempt 2, receipts: run and cite feasibility_inputs."
+    ],
+    "final_draft": {
+      "headline": "The plan needs local information.",
+      "verdict": "needs_inputs",
+      "open_questions": [
+        "How many work units per scheduled day for Acclimatisation (zero if unused)?",
+        "Which project days are scheduled for Echo assessments?",
+        "Project staff per hour (USD)?"
+      ],
+      "findings": [
+        {
+          "text": "How many work units per scheduled day for Acclimatisation (zero if unused)?",
+          "agent": "feasibility_planner",
+          "receipts": [
+            "r3",
+            "r3"
+          ]
+        },
+        {
+          "text": "Which project days are scheduled for Echo assessments?",
+          "agent": "feasibility_planner",
+          "receipts": [
+            "r3",
+            "r3"
+          ]
+        },
+        {
+          "text": "Project staff per hour (USD)?",
+          "agent": "feasibility_planner",
+          "receipts": [
+            "r3",
+            "r3"
+          ]
+        }
+      ],
+      "next_action": "How many work units per scheduled day for Acclimatisation (zero if unused)?",
+      "receipts": [
+        "r3",
+        "r3"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 798,
+        "output_tokens": 24,
+        "cost_usd": 0.0003576,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "feasibility_inputs",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Read saved study plan for feasibility assessment"
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1177,
+        "output_tokens": 109,
+        "cost_usd": 0.0006452,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "cost_lookup",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Check current confirmed prices for mouse, housing, drugs, assays and staff in study plan"
+      },
+      {
+        "step": 5,
+        "tool": "feasibility_calc",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Calculate feasibility, costs and timeline from confirmed study plan and local assumptions"
+      },
+      {
+        "step": 6,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1704,
+        "output_tokens": 185,
+        "cost_usd": 0.0009776,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 7,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1949,
+        "output_tokens": 213,
+        "cost_usd": 0.0011204,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 8,
+        "tool": "feasibility_inputs",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "step_note": "Reconfirm saved study plan data for validation"
+      },
+      {
+        "step": 9,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2328,
+        "output_tokens": 197,
+        "cost_usd": 0.0012464,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 10,
+        "tool": null,
+        "status": "error",
+        "model_tier": "fast",
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": []
+}

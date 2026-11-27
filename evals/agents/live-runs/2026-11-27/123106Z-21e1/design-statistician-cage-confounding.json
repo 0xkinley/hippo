@@ -1,0 +1,93 @@
+{
+  "suite": "design",
+  "case": "statistician-cage-confounding",
+  "passed": true,
+  "metrics": {
+    "expected": [
+      "cage_confounding"
+    ],
+    "detected": [
+      "cage_confounding"
+    ],
+    "false_high": []
+  },
+  "omission": null,
+  "run": {
+    "id": "03bd86d56d47e2f9",
+    "parent": null,
+    "agent": "statistician",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0012488,
+    "tree_cost_usd": 0.0012488,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "Review of cardiac function study plan with high cage confounding and insufficient power",
+      "issues": [
+        {
+          "code": "cage_confounding",
+          "severity": "high",
+          "field": "randomisation",
+          "quote": "Whole cages are assigned to treatment groups.",
+          "observation": "Randomisation is done at the cage level but analysis treats individual animals as independent, leading to potential pseudoreplication and confounding.",
+          "fix": "Use independently allocated cages or litters as replicates and account for animals nested within them to avoid misleading inference.",
+          "receipts": [
+            "r1"
+          ]
+        }
+      ],
+      "receipts": [
+        "r1",
+        "r2"
+      ],
+      "power_status": "insufficient",
+      "sensitivity": [],
+      "reductions": []
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 862,
+        "output_tokens": 67,
+        "cost_usd": 0.000452,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "inspect_study_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Inspecting saved study design before lock."
+      },
+      {
+        "step": 3,
+        "tool": "verified_design_power",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Calculating power on verified study design before lock."
+      },
+      {
+        "step": 4,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1440,
+        "output_tokens": 138,
+        "cost_usd": 0.0007968,
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": []
+}

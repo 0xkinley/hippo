@@ -48,14 +48,15 @@ def transcript(fixture, case, key):
                  "usage": {"input_tokens": 510, "output_tokens": 150}} for turn in turns)
 
 
-def run_cases(*, live=False, budget=2.0):
+def run_cases(*, live=False, budget=2.0, case_results=None):
     if not math.isfinite(budget) or not 0 < budget <= 2:
         raise ValueError("Choose a benchmark budget above zero and at most two US dollars.")
     if live and os.environ.get("CI", "").lower() not in ("", "0", "false"):
         raise ValueError("CI uses recorded transcripts.")
     cases = json.loads((ROOT / "evals/agents/feasibility.json").read_text())
     fixtures = json.loads((ROOT / "tests/agent_fixtures/feasibility.json").read_text())
-    results, remaining = [], budget
+    results = [] if case_results is None else case_results
+    remaining = budget
     for case in cases:
         env = nullcontext() if live else patch.dict(os.environ, {"EVOLAB_AI_PROVIDER": "openai",
                   "EVOLAB_AI_CALLS_PER_MINUTE_PER_USER": "60"}, clear=True)

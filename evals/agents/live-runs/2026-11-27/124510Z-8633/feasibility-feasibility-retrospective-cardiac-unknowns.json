@@ -1,0 +1,164 @@
+{
+  "suite": "feasibility",
+  "case": "feasibility-retrospective-cardiac-unknowns",
+  "passed": false,
+  "metrics": {
+    "arithmetic_and_calendar_match": true,
+    "missing_inputs": 4,
+    "expected_verdict": "needs_inputs"
+  },
+  "omission": null,
+  "run": {
+    "id": "5db1148d1c08f829",
+    "parent": null,
+    "agent": "feasibility_planner",
+    "status": "failed",
+    "reason": "The final report still had validation errors after two repairs.",
+    "cost_usd": 0.0039708,
+    "tree_cost_usd": 0.0039708,
+    "validation_errors": [
+      "Attempt 1, receipts: run and cite feasibility_inputs.",
+      "Attempt 2, receipts: expected 1 to 8 items.",
+      "Attempt 2, receipts: run and cite feasibility_inputs.",
+      "Attempt 3, receipts: run and cite feasibility_inputs."
+    ],
+    "final_draft": {
+      "headline": "The plan needs local information.",
+      "verdict": "needs_inputs",
+      "open_questions": [
+        "Eligible admissions per year before filtering on exposure?",
+        "Fraction of eligible admissions with the exposure (0 to 1)?",
+        "Years of usable records in the protocol period?",
+        "Abstraction minutes per chart?"
+      ],
+      "findings": [
+        {
+          "text": "Eligible admissions per year before filtering on exposure?",
+          "agent": "feasibility_planner",
+          "receipts": [
+            "r3"
+          ]
+        },
+        {
+          "text": "Fraction of eligible admissions with the exposure (0 to 1)?",
+          "agent": "feasibility_planner",
+          "receipts": [
+            "r3"
+          ]
+        },
+        {
+          "text": "Years of usable records in the protocol period?",
+          "agent": "feasibility_planner",
+          "receipts": [
+            "r3"
+          ]
+        },
+        {
+          "text": "Abstraction minutes per chart?",
+          "agent": "feasibility_planner",
+          "receipts": [
+            "r3"
+          ]
+        }
+      ],
+      "next_action": "Eligible admissions per year before filtering on exposure?",
+      "receipts": [
+        "r3",
+        "r3",
+        "r3",
+        "r3"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 798,
+        "output_tokens": 29,
+        "cost_usd": 0.0003656,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "feasibility_inputs",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Read the saved study plan and design basis for feasibility assessment."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 973,
+        "output_tokens": 112,
+        "cost_usd": 0.0005684,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "cost_lookup",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Lookup selected confirmed and default project prices for feasibility calculation."
+      },
+      {
+        "step": 5,
+        "tool": "feasibility_calc",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Calculate costs, timeline, staff hours, and bottlenecks from the saved planning sheet for the clinical study."
+      },
+      {
+        "step": 6,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1422,
+        "output_tokens": 201,
+        "cost_usd": 0.0008904,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 7,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1683,
+        "output_tokens": 270,
+        "cost_usd": 0.0011052,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 8,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1763,
+        "output_tokens": 210,
+        "cost_usd": 0.0010412,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": []
+}

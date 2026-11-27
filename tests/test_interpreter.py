@@ -19,6 +19,14 @@ class InterpretationTests(unittest.TestCase):
         self.store = Store(self.enterContext(tempfile.TemporaryDirectory()))
         self.cases = json.loads(benchmark.CASES.read_text())
 
+    def test_invalid_topic_and_receipt_shape_have_separate_locations(self):
+        report = {"findings":[{"topic":"effect","text":"Estimate.","receipts":[]},
+                              {"topic":"unrecognised","text":"Statement.","receipts":["r1"]}]}
+        with self.assertRaises(ValueError) as rejected:
+            interpreter.validate_output(report,{})
+        self.assertIn("finding 1.receipts", str(rejected.exception))
+        self.assertIn("finding 2.topic", str(rejected.exception))
+
     def test_replayed_claims_and_attempted_overclaims(self):
         results = benchmark.run_cases()
         self.assertTrue(all(r["passed"] for r in results), [(r["case"], r["run"]["reason"]) for r in results])

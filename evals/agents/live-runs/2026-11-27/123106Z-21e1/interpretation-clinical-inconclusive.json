@@ -1,0 +1,102 @@
+{
+  "suite": "interpretation",
+  "case": "clinical-inconclusive",
+  "passed": true,
+  "metrics": {
+    "cited_findings": 4,
+    "protected": false
+  },
+  "omission": null,
+  "run": {
+    "id": "2c3c9e68a7cff922",
+    "parent": null,
+    "agent": "interpreter",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0009812,
+    "tree_cost_usd": 0.0009812,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "Interpretation of the saved analysis",
+      "findings": [
+        {
+          "topic": "effect",
+          "text": "For Transfer to intensive care, the unadjusted risk ratio for Elevated admission lactate compared with Lactate in range was 1.111 (95% confidence interval 0.5275 to 2.34).",
+          "agent": "interpreter",
+          "receipts": [
+            "r1"
+          ]
+        },
+        {
+          "topic": "uncertainty",
+          "text": "The comparison is inconclusive at the planned threshold. A meaningful difference remains possible.",
+          "agent": "interpreter",
+          "receipts": [
+            "r1"
+          ]
+        },
+        {
+          "topic": "scope",
+          "text": "These are practice results. They cannot establish an effect in an observed population. An observational association can reflect selection and confounding. It cannot establish causation.",
+          "agent": "interpreter",
+          "receipts": [
+            "r1"
+          ]
+        },
+        {
+          "topic": "literature",
+          "text": "There is no verified published comparison matching this result closely enough to interpret agreement.",
+          "agent": "interpreter",
+          "receipts": [
+            "r2"
+          ]
+        }
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 529,
+        "output_tokens": 69,
+        "cost_usd": 0.000322,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "read_result_context",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Read the interpretation context of the saved analysis result."
+      },
+      {
+        "step": 3,
+        "tool": "compare_result_literature",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Compare the saved analysis result with verified literature sources."
+      },
+      {
+        "step": 4,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 836,
+        "output_tokens": 203,
+        "cost_usd": 0.0006592,
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": []
+}

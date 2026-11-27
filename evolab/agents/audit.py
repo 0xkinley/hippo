@@ -4,7 +4,7 @@ import math
 from .. import analysis_audit as calc
 from .. import clinical_design, clinical_workflow, experiment_design, lab_analysis, lab_workflow, study_types
 from ..clinical_schema import ROBUST_LOGISTIC_CHECK
-from . import runtime
+from . import runtime, validation
 from .analysis_target import clinical_estimand, clinical_ratio, selected_id
 from .contracts import AGGREGATES, NULL_NUMBER, RECEIPTS, _tool, array, choice, obj, text
 from .research import _display_numbers
@@ -159,9 +159,21 @@ def validate_final(output, receipts):
     used = [r for r in receipts.values() if r["tool"] in ("assumption_checks", "alternative_analysis")]
     verdict, required = _report(used)
     findings = {(item["text"], r) for item in output["findings"] for r in item["receipts"]}
-    if (output["verdict"] != verdict or output["headline"] != HEADLINES[verdict] or findings != set(required)
-            or set(output["receipts"]) != {r["id"] for r in used}):
-        raise ValueError("Use the receipt-supported verdict, report the flagged checks and limitations, and cite each sensitivity.")
+    problems = []
+    if output["verdict"] != verdict:
+        problems.append(f"verdict: use the diagnostic verdict {verdict}.")
+    if output["headline"] != HEADLINES[verdict]:
+        problems.append(f"headline: copy the headline for {verdict}.")
+    if set(output["receipts"]) != {r["id"] for r in used}:
+        problems.append("receipts: include every assumption_checks and alternative_analysis result.")
+    for n, finding in enumerate(output["findings"], 1):
+        if any((finding["text"], key) not in required for key in finding["receipts"]):
+            problems.append(f"finding {n}: copy one complete required diagnostic or sensitivity statement with its receipt.")
+    for statement, key in required:
+        if (statement, key) not in findings:
+            problems.append(f"findings: missing verbatim statement from {key}: {statement}")
+    if problems:
+        raise validation.ReportProblems(problems)
 
 
 def tool_definitions():

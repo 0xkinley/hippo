@@ -1,0 +1,136 @@
+{
+  "suite": "feasibility",
+  "case": "feasibility-parallel-echo",
+  "passed": false,
+  "metrics": {
+    "arithmetic_and_calendar_match": true,
+    "missing_inputs": 0,
+    "expected_verdict": "within_resources"
+  },
+  "omission": null,
+  "run": {
+    "id": "1b48e83a50cbf21f",
+    "parent": null,
+    "agent": "feasibility_planner",
+    "status": "failed",
+    "reason": "The final report still had validation errors after two repairs.",
+    "cost_usd": 0.0037284,
+    "tree_cost_usd": 0.0037284,
+    "validation_errors": [
+      "Attempt 1, receipts: run and cite feasibility_inputs.",
+      "Attempt 2, receipts: expected 1 to 8 items.",
+      "Attempt 2, receipts: run and cite feasibility_inputs.",
+      "Attempt 3, receipts: run and cite feasibility_inputs."
+    ],
+    "final_draft": {
+      "headline": "The confirmed schedule fits the recorded resources.",
+      "verdict": "within_resources",
+      "open_questions": [],
+      "findings": [
+        {
+          "text": "Recheck local rates and bookings when the design changes.",
+          "agent": "feasibility_planner",
+          "receipts": [
+            "r3"
+          ]
+        }
+      ],
+      "next_action": "Recheck local rates and bookings when the design changes.",
+      "receipts": [
+        "r3",
+        "r3"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 798,
+        "output_tokens": 25,
+        "cost_usd": 0.0003592,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "feasibility_inputs",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Read the saved study plan for feasibility assessment"
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1180,
+        "output_tokens": 118,
+        "cost_usd": 0.0006608,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "cost_lookup",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Lookup confirmed project prices for mouse, housing, drug, echo, qpcr, western, staff"
+      },
+      {
+        "step": 5,
+        "tool": "feasibility_calc",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Calculate project costs, timeline, staff hours, bottlenecks and cohort accrual from saved planning sheet"
+      },
+      {
+        "step": 6,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1770,
+        "output_tokens": 81,
+        "cost_usd": 0.0008376,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 7,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1913,
+        "output_tokens": 117,
+        "cost_usd": 0.0009524,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 8,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1960,
+        "output_tokens": 84,
+        "cost_usd": 0.0009184,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": []
+}

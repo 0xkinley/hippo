@@ -1,0 +1,356 @@
+{
+  "suite": "novelty",
+  "case": "novelty-empagliflozin",
+  "passed": false,
+  "metrics": {
+    "expected": "already_tested",
+    "actual": null,
+    "citation": "PMID 30955357"
+  },
+  "omission": null,
+  "run": {
+    "id": "4ebba0e4f76cc4c6",
+    "parent": null,
+    "agent": "novelty_checker",
+    "status": "incomplete",
+    "reason": "AI is unavailable or the run reached its budget. The free next step is available.",
+    "cost_usd": 0.0329348,
+    "tree_cost_usd": 0.0329348,
+    "validation_errors": [
+      "Evidence collection: variations: the design matches published Methods. Choose two distinct substantive changes to sex, population, outcome or timing and call search_novelty_variation for each with the design receipt, field and changed value.",
+      "Attempt 1, closest_studies 1.citation: number 25 not found in cited receipts r3, r6, r9, r10, r11, r12, r1.",
+      "Attempt 1, closest_studies 1.citation: number 139 not found in cited receipts r3, r6, r9, r10, r11, r12, r1.",
+      "Attempt 1, closest_studies 1.citation: number 2019 not found in cited receipts r3, r6, r9, r10, r11, r12, r1.",
+      "Attempt 1, closest_studies 1.citation: number 2822 not found in cited receipts r3, r6, r9, r10, r11, r12, r1.",
+      "Attempt 1, closest_studies 1.citation: number 2830 not found in cited receipts r3, r6, r9, r10, r11, r12, r1.",
+      "Attempt 1, finding 2.text: number 65 not found in cited receipts r3, r6, r9, r10, r11, r12, r1.",
+      "Attempt 1, receipts: add an original pubmed_search search of the saved design.",
+      "Attempt 1, receipts: add an original trials_search search of the saved design.",
+      "Attempt 1, closest study 1: cite its own Methods comparison with the exact citation.",
+      "Attempt 1, closest_studies: report missing Methods comparison receipts ['r10'].",
+      "Attempt 2, closest_studies 1.citation: number 6 not found in cited receipts r3, r6, r9, r10, r11, r12, r1, r2, r4, r5, r8.",
+      "Attempt 2, closest_studies 1.citation: number 9 not found in cited receipts r3, r6, r9, r10, r11, r12, r1, r2, r4, r5, r8.",
+      "Attempt 2, closest_studies 1.citation: number 10 not found in cited receipts r3, r6, r9, r10, r11, r12, r1, r2, r4, r5, r8.",
+      "Attempt 2, finding 1.text: number 6 not found in cited receipts r3, r6, r9, r10, r11, r12, r1, r2, r4, r5, r8.",
+      "Attempt 2, finding 1.text: number 9 not found in cited receipts r3, r6, r9, r10, r11, r12, r1, r2, r4, r5, r8.",
+      "Attempt 2, finding 1.text: number 10 not found in cited receipts r3, r6, r9, r10, r11, r12, r1, r2, r4, r5, r8.",
+      "Attempt 2, finding 2.text: number 65 not found in cited receipts r3, r6, r9, r10, r11, r12, r1, r2, r4, r5, r8.",
+      "Attempt 2, closest study 1: cite its own Methods comparison with the exact citation.",
+      "Attempt 2, closest_studies: report missing Methods comparison receipts ['r10']."
+    ],
+    "final_draft": {
+      "headline": "Empagliflozin vs Sitagliptin: Heart Failure Discharge Diagnosis in T2D Patients Has Already Been Tested",
+      "verdict": "already_tested",
+      "closest_studies": [
+        {
+          "citation": "[withheld]",
+          "differences": [],
+          "receipts": [
+            "r3",
+            "r6",
+            "r9",
+            "r10"
+          ]
+        }
+      ],
+      "variations": [
+        {
+          "field": "sex",
+          "value": "female only",
+          "query": "empagliflozin AND female only",
+          "search_result": "no_records_returned",
+          "receipts": [
+            "r11"
+          ]
+        },
+        {
+          "field": "population",
+          "value": "T2D patients ≥65 years",
+          "query": "empagliflozin AND T2D patients ≥65 years",
+          "search_result": "no_records_returned",
+          "receipts": [
+            "r12"
+          ]
+        }
+      ],
+      "findings": [
+        {
+          "text": "[withheld]",
+          "agent": "novelty_checker",
+          "receipts": [
+            "r6",
+            "r9",
+            "r10"
+          ]
+        },
+        {
+          "text": "[withheld]",
+          "agent": "novelty_checker",
+          "receipts": [
+            "r11",
+            "r12"
+          ]
+        }
+      ],
+      "next_action": "If novel populations or sex-specific studies are of interest, consider these as potential directions. If needed, also review inaccessible or ongoing/registered studies as part of final context.",
+      "receipts": [
+        "r1",
+        "r2",
+        "r3",
+        "r4",
+        "r5",
+        "r6",
+        "r8",
+        "r9",
+        "r10",
+        "r11",
+        "r12"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1480,
+        "output_tokens": 29,
+        "cost_usd": 0.0006384,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "novelty_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Checking saved study design fields and correlated exposures for novelty assessment."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1675,
+        "output_tokens": 344,
+        "cost_usd": 0.0012204,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Searching PubMed for studies on empagliflozin vs sitagliptin effects on heart failure discharge diagnosis in T2D patients at day after cohort entry."
+      },
+      {
+        "step": 5,
+        "tool": "europepmc_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Searching Europe PMC including preprints for empagliflozin vs sitagliptin effects on heart failure discharge diagnosis in T2D patients at day after cohort entry."
+      },
+      {
+        "step": 6,
+        "tool": "trials_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "step_note": "Searching clinical trials registry for empagliflozin vs sitagliptin studies on heart failure discharge diagnosis in T2D patients at day after cohort entry."
+      },
+      {
+        "step": 7,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "step_note": "Searching PubMed for broader query 'empagliflozin AND sitagliptin' for related studies."
+      },
+      {
+        "step": 8,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2517,
+        "output_tokens": 59,
+        "cost_usd": 0.0011012,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 9,
+        "tool": "read_full_text",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r6",
+        "step_note": "Reading methods section of PMID 30955357 for details about study design relevant to empagliflozin effect on heart failure discharge diagnosis."
+      },
+      {
+        "step": 10,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2727,
+        "output_tokens": 67,
+        "cost_usd": 0.001198,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 11,
+        "tool": "index_novelty_methods",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Checking the requested tool.",
+        "validation_error": "[withheld]"
+      },
+      {
+        "step": 12,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r8",
+        "step_note": "Search the saved exposure and comparator without filters."
+      },
+      {
+        "step": 13,
+        "tool": "index_novelty_methods",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r9",
+        "step_note": "Index exact passages and table cells in the retrieved Methods."
+      },
+      {
+        "step": 14,
+        "tool": "select_novelty_fields",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r10",
+        "step_note": "Compare the uniquely supported Methods fields."
+      },
+      {
+        "step": 15,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3846,
+        "output_tokens": 117,
+        "cost_usd": 0.0017256,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 16,
+        "tool": "search_novelty_variation",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r11",
+        "step_note": "Checking literature for novelty of variation changing sex to female only."
+      },
+      {
+        "step": 17,
+        "tool": "search_novelty_variation",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r12",
+        "step_note": "Checking literature for novelty of variation narrowing population to T2D patients aged 65 and older."
+      },
+      {
+        "step": 18,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 4202,
+        "output_tokens": 14,
+        "cost_usd": 0.0017032,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 19,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 3059,
+        "output_tokens": 523,
+        "cost_usd": 0.010302,
+        "step_note": "Writing the final report."
+      },
+      {
+        "step": 20,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 4942,
+        "output_tokens": 14,
+        "cost_usd": 0.0019992,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 21,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 3815,
+        "output_tokens": 423,
+        "cost_usd": 0.011014,
+        "step_note": "Writing the final report."
+      },
+      {
+        "step": 22,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 5026,
+        "output_tokens": 14,
+        "cost_usd": 0.0020328,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 23,
+        "tool": null,
+        "status": "error",
+        "model_tier": "strong",
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Writing the final report."
+      }
+    ]
+  },
+  "children": []
+}

@@ -40,7 +40,9 @@ class SignedEvidenceBoundary(unittest.TestCase):
             variant("treatment comparison", cell), variant("blood pressure", "blood pressure")],
             "usage":{"input_tokens":50, "output_tokens":50}}
         replies = iter([_call("call_subagent", "Checking the literature.", name="search_strategist", goal="Review scientific evidence."),
-                        batch, _final({}), _final({})])
+                        batch, _final({"ready_for_synthesis": True}), _final({}),
+                        _final({"ready_for_synthesis": True}), _final({}),
+                        _final({"ready_for_synthesis": True}), _final({})])
         model_calls, public_calls = [], []
 
         def send(method, url, payload, timeout):
@@ -70,7 +72,7 @@ class SignedEvidenceBoundary(unittest.TestCase):
         root, = feed["runs"]
         child, = root["children"]
         self.assertEqual(child["spec"], "search_strategist")
-        self.assertEqual(len(model_calls), 4)
+        self.assertEqual(len(model_calls), 8)
         self.assertTrue(any(r["tool"] == "search_variant" for r in child["receipts"]))
         self.assertEqual({urlsplit(url).hostname for url in public_calls}, {"eutils.ncbi.nlm.nih.gov", "www.ebi.ac.uk"})
         audit = self.request(ALICE, path.removesuffix("/agents") + "/ai-log")

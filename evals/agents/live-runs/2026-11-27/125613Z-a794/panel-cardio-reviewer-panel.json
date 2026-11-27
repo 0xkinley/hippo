@@ -1,0 +1,457 @@
+{
+  "suite": "panel",
+  "case": "cardio-reviewer-panel",
+  "passed": false,
+  "metrics": {
+    "major_flaws_found": 4,
+    "planted": 5,
+    "lenses": 3,
+    "merged_issues": 11
+  },
+  "omission": null,
+  "run": {
+    "id": "22d51c7ea8a62eb5",
+    "parent": null,
+    "agent": "evo",
+    "status": "failed",
+    "reason": "The final report still had validation errors after two repairs.",
+    "cost_usd": 0.013924,
+    "tree_cost_usd": 0.0345328,
+    "validation_errors": [
+      "Attempt 1, conflict 1.agents: cite each agent in the disagreement.",
+      "Attempt 1, finding 1: quote the actual specialist's headline or recommendation.",
+      "Attempt 1, finding 2: quote the actual specialist's headline or recommendation.",
+      "Attempt 1, finding 3: quote the actual specialist's headline or recommendation.",
+      "Attempt 1, conflict 1: cite reviewers with differing recommendations and use 'The reviewers differ on the recommendation.'.",
+      "Attempt 1, conflicts: include reviewers with differing recommendations.",
+      "Attempt 2, conflict 1.agents: cite each agent in the disagreement.",
+      "Attempt 2, finding 1: quote the actual specialist's headline or recommendation.",
+      "Attempt 2, finding 2: quote the actual specialist's headline or recommendation.",
+      "Attempt 2, finding 3: quote the actual specialist's headline or recommendation.",
+      "Attempt 3, conflict 1.agents: expected 2 to 2 items.",
+      "Attempt 3, conflict 1: cite reviewers with differing recommendations and use 'The reviewers differ on the recommendation.'.",
+      "Attempt 3, conflicts: include reviewers with differing recommendations."
+    ],
+    "final_draft": {
+      "headline": "Manuscript review",
+      "findings": [
+        {
+          "text": "Substantial methodological shortcomings: independence, multiplicity, and blinding in a synthetic mouse cardiac study",
+          "receipts": [
+            "r1"
+          ],
+          "agent": "methods_reviewer"
+        },
+        {
+          "text": "Cardiac Effects of Doxorubicin and Stress in Mice: Synthetic Practice Manuscript Review",
+          "receipts": [
+            "r2"
+          ],
+          "agent": "domain_reviewer"
+        },
+        {
+          "text": "Insufficient evidence of clinical or translational relevance: missing observed results and overreaching causal claims",
+          "receipts": [
+            "r3"
+          ],
+          "agent": "relevance_reviewer"
+        }
+      ],
+      "conflicts": [
+        {
+          "text": "The reviewers differ on the recommendation.",
+          "receipts": [
+            "r1",
+            "r2",
+            "r3"
+          ],
+          "agents": "[withheld]"
+        }
+      ],
+      "proposals": [],
+      "next_action": "Review the findings and receipts in Write."
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": "call_subagent",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Review the manuscript with your assigned lens."
+      },
+      {
+        "step": 2,
+        "tool": "call_subagent",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Review the manuscript with your assigned lens."
+      },
+      {
+        "step": 3,
+        "tool": "call_subagent",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Review the manuscript with your assigned lens."
+      },
+      {
+        "step": 4,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 1174,
+        "output_tokens": 264,
+        "cost_usd": 0.00446,
+        "model": "gpt-4.1-2025-04-14",
+        "step_note": "Writing the final report."
+      },
+      {
+        "step": 5,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 1516,
+        "output_tokens": 190,
+        "cost_usd": 0.004552,
+        "model": "gpt-4.1-2025-04-14",
+        "step_note": "Writing the final report."
+      },
+      {
+        "step": 6,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 1476,
+        "output_tokens": 245,
+        "cost_usd": 0.004912,
+        "model": "gpt-4.1-2025-04-14",
+        "step_note": "Writing the final report."
+      }
+    ]
+  },
+  "children": [
+    {
+      "id": "b9cc8ad7c41f6f1f",
+      "parent": "22d51c7ea8a62eb5",
+      "agent": "methods_reviewer",
+      "status": "done",
+      "reason": "",
+      "cost_usd": 0.0067292,
+      "tree_cost_usd": 0.0067292,
+      "validation_errors": [],
+      "final_draft": {
+        "headline": "Substantial methodological shortcomings: independence, multiplicity, and blinding in a synthetic mouse cardiac study",
+        "summary": "The manuscript for a synthetic lab animal study on doxorubicin and stress in mice presents major issues in independence of experimental units, blinding, and multiplicity. No observed data are present, so results cannot be evaluated, and essential elements for validity are lacking, severely limiting the study's reliability and interpretability.",
+        "major_issues": [
+          {
+            "code": "experimental_unit",
+            "anchor": "methods-p1",
+            "quote": "Repeated measurements from the same mouse were treated as independent replicates.",
+            "comment": "Treating repeated measures from the same animal as independent replicates violates statistical independence and inflates sample size, jeopardizing validity.",
+            "action": "Authors should model repeated measures within each mouse appropriately (e.g., as paired, using mixed models, or aggregating per mouse) so that statistical analyses reflect the true independence structure.",
+            "receipts": [
+              "r1"
+            ]
+          },
+          {
+            "code": "blinding",
+            "anchor": "methods-p2",
+            "quote": "Outcome assessors knew the allocation during image scoring.",
+            "comment": "Unblinded outcome assessment introduces the risk of observer bias, affecting result reliability.",
+            "action": "Outcome assessors should be blinded to allocation during scoring where feasible, or at minimum, the manuscript should clearly discuss this limitation and its potential impact.",
+            "receipts": [
+              "r1"
+            ]
+          },
+          {
+            "code": "multiplicity",
+            "anchor": "methods-p3",
+            "quote": "Each secondary endpoint was tested separately and all nominally significant comparisons were reported as confirmatory.",
+            "comment": "Testing multiple secondary endpoints and reporting all nominally significant findings as confirmatory inflates Type I error and undermines statistical rigor.",
+            "action": "Apply appropriate multiplicity corrections (e.g., Bonferroni, Holm) or clarify which endpoints are primary versus exploratory, and adjust conclusions accordingly.",
+            "receipts": [
+              "r1"
+            ]
+          }
+        ],
+        "minor_issues": [
+          {
+            "code": "statistical_method",
+            "anchor": "methods-p1",
+            "quote": "Repeated measurements from the same mouse were treated as independent replicates.",
+            "comment": "Statistical methods used are not described in sufficient detail for reproducibility.",
+            "action": "Authors should specify statistical methods for each analysis type, especially for repeated measures or group comparisons.",
+            "receipts": [
+              "r1"
+            ]
+          }
+        ],
+        "recommendation": "major revision",
+        "receipts": [
+          "r1"
+        ]
+      },
+      "steps": [
+        {
+          "step": 1,
+          "tool": null,
+          "status": "done",
+          "model_tier": "fast",
+          "input_tokens": 597,
+          "output_tokens": 34,
+          "cost_usd": 0.0002932,
+          "model": "gpt-4.1-mini-2025-04-14",
+          "step_note": "Reviewing the available evidence."
+        },
+        {
+          "step": 2,
+          "tool": "panel_read_draft",
+          "status": "done",
+          "model_tier": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cost_usd": 0,
+          "receipt": "r1",
+          "step_note": "Read the research question and anchored excerpts from the draft to start assessment of methods and statistics"
+        },
+        {
+          "step": 3,
+          "tool": null,
+          "status": "done",
+          "model_tier": "strong",
+          "input_tokens": 1386,
+          "output_tokens": 458,
+          "cost_usd": 0.006436,
+          "model": "gpt-4.1-2025-04-14",
+          "step_note": "Writing the final report."
+        }
+      ]
+    },
+    {
+      "id": "fb9f5976d1cf2aa4",
+      "parent": "22d51c7ea8a62eb5",
+      "agent": "domain_reviewer",
+      "status": "done",
+      "reason": "",
+      "cost_usd": 0.0076124,
+      "tree_cost_usd": 0.0076124,
+      "validation_errors": [],
+      "final_draft": {
+        "headline": "Cardiac Effects of Doxorubicin and Stress in Mice: Synthetic Practice Manuscript Review",
+        "summary": "This synthetic practice manuscript reports no observed measurements or data, precluding evaluation of findings, endpoints, or mechanistic claims. Major issues include lack of results, incorrect statistical handling, absence of blinding, and unsupported clinical/mechanistic conclusions. No material is provided to assess validity or applicability to the stated research question. Coverage is limited to absence of reported data and methods in the current draft.",
+        "major_issues": [
+          {
+            "code": "statistical_method",
+            "anchor": "methods-p1",
+            "quote": "Repeated measurements from the same mouse were treated as independent replicates.",
+            "comment": "Treating repeated measurements from the same animal as independent replicates violates statistical assumptions.",
+            "action": "Clearly identify the experimental unit as the mouse and use appropriate repeated measures analysis.",
+            "receipts": [
+              "r1"
+            ]
+          },
+          {
+            "code": "blinding",
+            "anchor": "methods-p2",
+            "quote": "Outcome assessors knew the allocation during image scoring.",
+            "comment": "Lack of blinding in outcome assessment introduces detection bias and may influence reported results.",
+            "action": "Report whether any blinding was attempted; if not, discuss how this may have influenced results and consider blinding in future analyses.",
+            "receipts": [
+              "r1"
+            ]
+          },
+          {
+            "code": "missing_data",
+            "anchor": "results-p1",
+            "quote": "Results will be drafted after an analysis of observed measurements has been saved.",
+            "comment": "No observed results are reported, precluding assessment of research findings or endpoints.",
+            "action": "Include results of quantitative and qualitative analyses for all stated outcomes and endpoints before review.",
+            "receipts": [
+              "r1"
+            ]
+          },
+          {
+            "code": "causal_claim",
+            "anchor": "discussion-p1",
+            "quote": "These mouse findings establish treatment efficacy in patients with heart disease.",
+            "comment": "Claims of established efficacy in patients based on a synthetic animal study are not warranted and generalize beyond the evidence provided.",
+            "action": "Revise discussion to limit interpretations to the animal model and remove unsupported generalizations to patient populations.",
+            "receipts": [
+              "r1"
+            ]
+          },
+          {
+            "code": "mechanism",
+            "anchor": "discussion-p2",
+            "quote": "A change in ejection fraction proves the proposed molecular mechanism of myocardial injury.",
+            "comment": "A single functional change does not establish causality for a molecular mechanism; mechanistic claims require appropriate molecular evidence.",
+            "action": "Reframe the mechanistic claim to reflect the limitations of the data and analyses presented.",
+            "receipts": [
+              "r1"
+            ]
+          }
+        ],
+        "minor_issues": [
+          {
+            "code": "literature",
+            "anchor": "references-p1",
+            "quote": "No included papers are cited in this draft.",
+            "comment": "No references are provided to contextualize findings, methods, or interpretations.",
+            "action": "Cite relevant primary literature to support methodological and interpretive claims throughout the manuscript.",
+            "receipts": [
+              "r1"
+            ]
+          }
+        ],
+        "recommendation": "insufficient evidence",
+        "receipts": [
+          "r1"
+        ]
+      },
+      "steps": [
+        {
+          "step": 1,
+          "tool": null,
+          "status": "done",
+          "model_tier": "fast",
+          "input_tokens": 605,
+          "output_tokens": 34,
+          "cost_usd": 0.0002964,
+          "model": "gpt-4.1-mini-2025-04-14",
+          "step_note": "Reviewing the available evidence."
+        },
+        {
+          "step": 2,
+          "tool": "panel_read_draft",
+          "status": "done",
+          "model_tier": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cost_usd": 0,
+          "receipt": "r1",
+          "step_note": "Read the research question and anchored excerpts from the draft to understand the field and research focus"
+        },
+        {
+          "step": 3,
+          "tool": null,
+          "status": "done",
+          "model_tier": "strong",
+          "input_tokens": 1394,
+          "output_tokens": 566,
+          "cost_usd": 0.007316,
+          "model": "gpt-4.1-2025-04-14",
+          "step_note": "Writing the final report."
+        }
+      ]
+    },
+    {
+      "id": "5c70d5dda8d8956d",
+      "parent": "22d51c7ea8a62eb5",
+      "agent": "relevance_reviewer",
+      "status": "done",
+      "reason": "",
+      "cost_usd": 0.0062672,
+      "tree_cost_usd": 0.0062672,
+      "validation_errors": [],
+      "final_draft": {
+        "headline": "Insufficient evidence of clinical or translational relevance: missing observed results and overreaching causal claims",
+        "summary": "This synthetic practice manuscript provides no observed data and makes unsupported causal and translational claims. While it describes a cardiac mouse study, results and clinically meaningful outcomes are absent. Major reporting deficits and overstatement materially limit clinical applicability and inference.",
+        "major_issues": [
+          {
+            "code": "clinical_relevance",
+            "anchor": "results-p1",
+            "quote": "Results will be drafted after an analysis of observed measurements has been saved.",
+            "comment": "No observed results are available, precluding assessment of whether clinically meaningful endpoints were measured or achieved.",
+            "action": "Report observed results including clinically relevant endpoints before claiming translational or clinical impact.",
+            "receipts": [
+              "r1"
+            ]
+          },
+          {
+            "code": "causal_claim",
+            "anchor": "discussion-p1",
+            "quote": "These mouse findings establish treatment efficacy in patients with heart disease.",
+            "comment": "Claiming clinical efficacy in patients from synthetic mouse results is unsupported and overstates the model's translational value.",
+            "action": "Revise claims to align strictly with evidence provided in animal models, avoiding overstatement of clinical translation.",
+            "receipts": [
+              "r1"
+            ]
+          },
+          {
+            "code": "causal_claim",
+            "anchor": "discussion-p2",
+            "quote": "A change in ejection fraction proves the proposed molecular mechanism of myocardial injury.",
+            "comment": "Stating that an observed change 'proves' a molecular mechanism far exceeds the support possible from this type of model study.",
+            "action": "Soften conclusions to reflect the limitations of causal inference from the available data and models.",
+            "receipts": [
+              "r1"
+            ]
+          }
+        ],
+        "minor_issues": [
+          {
+            "code": "reporting",
+            "anchor": "methods-p1",
+            "quote": "Repeated measurements from the same mouse were treated as independent replicates.",
+            "comment": "Unclear how non-independence was addressed, which can limit interpretation of observed effects, if any.",
+            "action": "Clarify how repeated measures were accounted for in analysis.",
+            "receipts": [
+              "r1"
+            ]
+          }
+        ],
+        "recommendation": "insufficient evidence",
+        "receipts": [
+          "r1"
+        ]
+      },
+      "steps": [
+        {
+          "step": 1,
+          "tool": null,
+          "status": "done",
+          "model_tier": "fast",
+          "input_tokens": 599,
+          "output_tokens": 31,
+          "cost_usd": 0.0002892,
+          "model": "gpt-4.1-mini-2025-04-14",
+          "step_note": "Reviewing the available evidence."
+        },
+        {
+          "step": 2,
+          "tool": "panel_read_draft",
+          "status": "done",
+          "model_tier": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cost_usd": 0,
+          "receipt": "r1",
+          "step_note": "Read the research question and anchored excerpts to understand clinical or translational relevance"
+        },
+        {
+          "step": 3,
+          "tool": null,
+          "status": "done",
+          "model_tier": "strong",
+          "input_tokens": 1385,
+          "output_tokens": 401,
+          "cost_usd": 0.005978,
+          "model": "gpt-4.1-2025-04-14",
+          "step_note": "Writing the final report."
+        }
+      ]
+    }
+  ],
+  "missing_children": []
+}

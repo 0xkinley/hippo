@@ -1,0 +1,381 @@
+{
+  "suite": "novelty",
+  "case": "novelty-daniel-cardio",
+  "passed": false,
+  "metrics": {
+    "expected": "replication",
+    "actual": null,
+    "citation": "PMID 42977987"
+  },
+  "omission": null,
+  "run": {
+    "id": "d77bb7fc92d1eb42",
+    "parent": null,
+    "agent": "novelty_checker",
+    "status": "incomplete",
+    "reason": "Step limit reached.",
+    "cost_usd": 0.024856,
+    "tree_cost_usd": 0.024856,
+    "validation_errors": [],
+    "final_draft": null,
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1260,
+        "output_tokens": 27,
+        "cost_usd": 0.0005472,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "novelty_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Retrieve saved study design and correlated exposures for novelty check"
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1460,
+        "output_tokens": 248,
+        "cost_usd": 0.0009808,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Search PubMed for studies on doxorubicin, stress, ejection fraction in adult male mice"
+      },
+      {
+        "step": 5,
+        "tool": "europepmc_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Search Europe PMC for preprints and articles on doxorubicin, stress, ejection fraction in adult male mice"
+      },
+      {
+        "step": 6,
+        "tool": "trials_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "step_note": "Search clinical trials for studies on doxorubicin, stress, ejection fraction in adult male mice"
+      },
+      {
+        "step": 7,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "step_note": "Run broader query from design receipt in PubMed, no filters"
+      },
+      {
+        "step": 8,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2099,
+        "output_tokens": 62,
+        "cost_usd": 0.0009388,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 9,
+        "tool": "read_full_text",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r6",
+        "step_note": "Read methods of article about psychosocial stress and doxorubicin-induced cardiotoxicity in adult C57BL/6N mice to verify study design match"
+      },
+      {
+        "step": 10,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2345,
+        "output_tokens": 292,
+        "cost_usd": 0.0014052,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 11,
+        "tool": "compare_novelty_methods",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Compare saved design with the study on psychosocial stress and doxorubicin cardiotoxicity in adult C57BL/6N male mice"
+      },
+      {
+        "step": 12,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2444,
+        "output_tokens": 277,
+        "cost_usd": 0.0014208,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 13,
+        "tool": "compare_novelty_methods",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Compare the saved design with the methods from the closest matched article"
+      },
+      {
+        "step": 14,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2497,
+        "output_tokens": 326,
+        "cost_usd": 0.0015204,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 15,
+        "tool": "compare_novelty_methods",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Compare retrieved study methods with saved design fields"
+      },
+      {
+        "step": 16,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2550,
+        "output_tokens": 379,
+        "cost_usd": 0.0016264,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 17,
+        "tool": "compare_novelty_methods",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Compare saved design with methods of matched article to check for exact match and novelty"
+      },
+      {
+        "step": 18,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2603,
+        "output_tokens": 421,
+        "cost_usd": 0.0017148,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 19,
+        "tool": "compare_novelty_methods",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Compare saved design fields with methods of a relevant study to check for design match"
+      },
+      {
+        "step": 20,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2658,
+        "output_tokens": 483,
+        "cost_usd": 0.001836,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 21,
+        "tool": "compare_novelty_methods",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Checking the requested tool."
+      },
+      {
+        "step": 22,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2701,
+        "output_tokens": 450,
+        "cost_usd": 0.0018004,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 23,
+        "tool": "compare_novelty_methods",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Compare saved study design with methods of similar study on doxorubicin and stress affecting cardiac function in C57BL/6N male mice"
+      },
+      {
+        "step": 24,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2755,
+        "output_tokens": 452,
+        "cost_usd": 0.0018252,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 25,
+        "tool": "compare_novelty_methods",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Compare saved design with methods of matched published study on doxorubicin and stress in mice"
+      },
+      {
+        "step": 26,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2841,
+        "output_tokens": 324,
+        "cost_usd": 0.0016548,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 27,
+        "tool": "compare_novelty_methods",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Compare saved design to the methods of the closest matching published study"
+      },
+      {
+        "step": 28,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2910,
+        "output_tokens": 455,
+        "cost_usd": 0.001892,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 29,
+        "tool": "compare_novelty_methods",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Checking the requested tool."
+      },
+      {
+        "step": 30,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2953,
+        "output_tokens": 438,
+        "cost_usd": 0.001882,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 31,
+        "tool": "compare_novelty_methods",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Compare design with reported methods of identified nearby study"
+      },
+      {
+        "step": 32,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3007,
+        "output_tokens": 439,
+        "cost_usd": 0.0019052,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 33,
+        "tool": "compare_novelty_methods",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Compare design fields with exact values reported in article methods to assess design match and novelty"
+      },
+      {
+        "step": 34,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3061,
+        "output_tokens": 426,
+        "cost_usd": 0.001906,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 35,
+        "tool": "compare_novelty_methods",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Compare saved design with Methods from the article on doxorubicin and stress in C57BL/6N male mice"
+      }
+    ]
+  },
+  "children": []
+}

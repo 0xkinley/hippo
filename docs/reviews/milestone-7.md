@@ -193,3 +193,13 @@ All 533 Python tests, 143 JavaScript tests and 62 gateway replay benchmarks pass
 - [ ] On both practice tracks, request the panel, open each reviewer's source, record a fix and a rebuttal, edit the manuscript and download the checklist. Verify the reviewed revision and retained response history.
 - [ ] Check a protected clinical result and an individual lab exclusion. Inspect the specialist and parent receipts for the released aggregate, withheld wording and correct source.
 - [ ] Request journal suggestions from a manuscript with screened papers. Open each comparable study and recheck the dated author instructions before submitting.
+
+## 7.7 Reliability after the first live evaluation
+
+A failed report now gets up to two repair attempts. Each attempt includes the screened draft and the errors from the schema, evidence checks and specialist validator, with field locations. When evidence is missing, the agent can reopen a source before writing again. Numeric claims can use any receipt cited in the report. Each finding still needs attribution, and a qualified bound cannot support an exact estimate. The new `count_records` tool deduplicates public papers or trials and checks that a counted subset belongs to the denominator.
+
+Search, novelty, extraction, independent verification, claim checking and the three reviewer lenses gather evidence on the fast tier. The strong tier writes the final report with tools disabled. Source collection runs through the registered tools and the same budget, privacy and stop checks. A requested change to a study still requires a proposal and a human decision.
+
+The earlier claim-checker run made six full-text lookups that returned no passages. The reader now falls back to the cited PMID’s abstract and retains which part it actually opened. A complete unqualified statement found verbatim in every cited paper can receive a code-verified supported decision. For a proposed decision about study methods, the checker can also match active and passive wording when the action, subject, timing and any named actor agree. Quantified or qualified claims, compound statements, endpoint identity and the researcher’s own results retain separate evidence checks. The strong writer receives a compact index of the checked pages and assessment receipts.
+
+Each live invocation saves its case scores, screened final drafts, validation errors, ordered tool and model steps, and child runs under a dated directory. The usage ledger reconciles cached, uncached and output tokens and retains the maximum reservation when usage is unknown. The live evaluation review records the targets, case failures and total spend. [Live results](milestone-7-evals.md)

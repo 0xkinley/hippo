@@ -1,0 +1,165 @@
+{
+  "suite": "feasibility",
+  "case": "feasibility-factorial-cardiac-unknowns",
+  "passed": false,
+  "metrics": {
+    "arithmetic_and_calendar_match": true,
+    "missing_inputs": 3,
+    "expected_verdict": "needs_inputs"
+  },
+  "omission": null,
+  "run": {
+    "id": "63a9d6c4dfcf6bde",
+    "parent": null,
+    "agent": "feasibility_planner",
+    "status": "failed",
+    "reason": "The final report still had validation errors after two repairs.",
+    "cost_usd": 0.0042632,
+    "tree_cost_usd": 0.0042632,
+    "validation_errors": [
+      "Attempt 1, finding 1.text: copy one complete risk, question or change from r3.",
+      "Attempt 1, finding 1.receipts: cite r3.",
+      "Attempt 1, finding 2.text: copy one complete risk, question or change from r3.",
+      "Attempt 1, finding 2.receipts: cite r3.",
+      "Attempt 1, finding 3.text: copy one complete risk, question or change from r3.",
+      "Attempt 1, next_action: copy one complete question or change from r3.",
+      "Attempt 2, finding 2.text: number 4 not found in cited receipts r3.",
+      "Attempt 2, finding 2.text: number 8 not found in cited receipts r3.",
+      "Attempt 2, receipts: run and cite feasibility_inputs.",
+      "Attempt 2, finding 1.text: copy one complete risk, question or change from r3.",
+      "Attempt 2, finding 2.text: copy one complete risk, question or change from r3.",
+      "Attempt 2, finding 3.text: copy one complete risk, question or change from r3.",
+      "Attempt 2, next_action: copy one complete question or change from r3.",
+      "Attempt 3, finding 1.text: copy one complete risk, question or change from r3.",
+      "Attempt 3, finding 2.text: copy one complete risk, question or change from r3.",
+      "Attempt 3, finding 2.receipts: cite r3.",
+      "Attempt 3, finding 3.text: copy one complete risk, question or change from r3.",
+      "Attempt 3, finding 3.receipts: cite r3.",
+      "Attempt 3, next_action: copy one complete question or change from r3."
+    ],
+    "final_draft": {
+      "headline": "The plan needs local information.",
+      "verdict": "needs_inputs",
+      "open_questions": [
+        "Days housed per mouse, including acclimatisation?",
+        "Echo sessions available per scanner day?",
+        "qPCR equipment available?"
+      ],
+      "findings": [
+        {
+          "text": "The feasibility calculation indicates that local information is missing for housing days, echo capacity, and qPCR availability to complete the assessment.",
+          "agent": "feasibility_planner",
+          "receipts": [
+            "r3"
+          ]
+        },
+        {
+          "text": "The study design is locked and confirmed with 4 groups and 8 mice per group requiring qPCR and Western assays.",
+          "agent": "feasibility_planner",
+          "receipts": [
+            "r1"
+          ]
+        },
+        {
+          "text": "Unit costs confirmed for mice, housing, drugs, echo, qPCR, Western assays and staff match the local assumptions.",
+          "agent": "feasibility_planner",
+          "receipts": [
+            "r2"
+          ]
+        }
+      ],
+      "next_action": "Provide missing local information on housing days, echo session capacity per scanner day, and qPCR equipment availability to proceed with feasibility calculation.",
+      "receipts": [
+        "r3",
+        "r1",
+        "r2"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 798,
+        "output_tokens": 27,
+        "cost_usd": 0.0003624,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "feasibility_inputs",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Read the saved study plan for general feasibility assessment."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1183,
+        "output_tokens": 106,
+        "cost_usd": 0.0006428,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "cost_lookup",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Lookup unit costs for mouse, housing, drugs, assays, and staff."
+      },
+      {
+        "step": 5,
+        "tool": "feasibility_calc",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Calculate resource utilization and budget feasibility for the confirmed study plan."
+      },
+      {
+        "step": 6,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1600,
+        "output_tokens": 220,
+        "cost_usd": 0.000992,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 7,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1957,
+        "output_tokens": 214,
+        "cost_usd": 0.0011252,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 8,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1972,
+        "output_tokens": 220,
+        "cost_usd": 0.0011408,
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": []
+}

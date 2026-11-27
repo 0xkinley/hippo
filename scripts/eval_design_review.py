@@ -108,13 +108,14 @@ def run(store, project, spec, send):
                                  project=project["id"], store=store, user="fixture-evaluator", transport=send)
 
 
-def run_cases(*, live=False, budget=2.0):
+def run_cases(*, live=False, budget=2.0, case_results=None):
     if not math.isfinite(budget) or not 0 < budget <= 2:
         raise ValueError("Choose a finite evaluation budget above zero and at most two US dollars.")
     if live and os.environ.get("CI", "").lower() not in ("", "0", "false"):
         raise ValueError("CI runs with recorded replies.")
     cases, fixtures = corpus()
-    results, remaining = [], budget
+    results = [] if case_results is None else case_results
+    remaining = budget
     for case in cases:
         for spec in (design_review.STATISTICIAN, design_review.ADVOCATE):
             with TemporaryDirectory() as folder, nullcontext() if live else patch.dict(os.environ, REPLAY_ENV, clear=True):

@@ -1,6 +1,6 @@
 """Plain-language interpretations grounded in the selected result and comparable published evidence."""
 from .. import clinical_rates, clinical_workflow, design_workflow, evidence, experiment_design, lab_analysis, lab_workflow, study_types, virtual_mouse
-from . import analysis_target, extraction, runtime, verified_power
+from . import analysis_target, extraction, runtime, validation, verified_power
 from .contracts import AGGREGATES, FREE_OBJECT, _tool, array, choice, obj, text
 
 NAME = "interpreter"
@@ -219,29 +219,44 @@ def tool_definitions():
 
 
 def validate_output(report, receipts):
+    problems = []
     topics = set()
     literature = set()
     expected = set()
-    for claim in report["findings"]:
+    for index, claim in enumerate(report["findings"], 1):
         topic, sentence = claim["topic"], claim["text"]
-        receipt, = claim["receipts"]
-        source = receipts[receipt]
+        if topic not in TOPICS:
+            problems.append(f"finding {index}.topic: choose an interpretation topic.")
+            continue
+        if len(claim["receipts"]) != 1 or not isinstance(claim["receipts"][0], str):
+            problems.append(f"finding {index}.receipts: cite exactly one result or literature comparison receipt.")
+            continue
+        receipt = claim["receipts"][0]
+        source = receipts.get(receipt)
+        if not source:
+            problems.append(f"finding {index}: cite an existing result or literature comparison receipt.")
+            continue
         if topic == "literature" and source["tool"] == "compare_result_literature":
             value = source["value"]
             supported = [r["statement"] for r in value["matches"]] or [value["unavailable"]]
             expected.update(supported)
             if sentence in literature:
-                raise ValueError("Include each distinct published comparison once.")
+                problems.append(f"finding {index}: include each distinct published comparison once.")
             literature.add(sentence)
         elif topic != "literature" and source["tool"] == "read_result_context":
             supported = [source["value"]["sentences"][topic]]
         else:
-            raise ValueError("Cite the source for this interpretation.")
+            problems.append(f"finding {index}: cite the source tool for its {topic} statement.")
+            continue
         if sentence not in supported or (topic != "literature" and topic in topics):
-            raise ValueError("Choose a distinct statement supported by the cited result. Preserve uncertainty, study scope and provenance.")
+            problems.append(f"finding {index}: copy the distinct {topic} statement from {receipt}. Preserve uncertainty, study scope and provenance.")
         topics.add(topic)
-    if topics != set(TOPICS) or literature != expected:
-        raise ValueError("Include the effect, uncertainty, study scope and all returned literature comparisons.")
+    for topic in sorted(set(TOPICS)-topics):
+        problems.append(f"findings: include the {topic} statement.")
+    if literature != expected:
+        problems.append("findings: include every distinct returned literature comparison.")
+    if problems:
+        raise validation.ReportProblems(problems)
 
 
 def make_spec():

@@ -2,7 +2,7 @@
 import re
 
 from .. import clinical_design, clinical_protocol, experiment_design, study_types
-from . import runtime
+from . import runtime, validation
 from .contracts import RECEIPTS, USER, _tool, array, choice, obj, text
 
 
@@ -149,32 +149,53 @@ def tool_definitions():
 
 
 def validate_output(output, receipts):
-    sources = [receipts[key]["value"] for key in output["receipts"] if receipts[key]["tool"] == "ethics_checklist"]
+    sources = [receipts[key]["value"] for key in output["receipts"] if receipts.get(key, {}).get("tool") == "ethics_checklist"]
+    problems = []
     if not sources:
-        raise ValueError("Read the project's ethics checklist first.")
+        raise validation.ReportProblems(["receipts: read and cite ethics_checklist."])
     report = sources[-1]
     priorities = output["priorities"]
     recorded = {row["field"]: row["source_text"] for row in report["items"] if row["status"] == "recorded"}
     queried = set()
-    for question in output["clarifications"]:
+    for index, question in enumerate(output["clarifications"], 1):
         field, quote = question["field"], question["quote"].strip()
         if (field in queried or field not in recorded or len(quote) < 3 or quote not in recorded[field]
-                or question["question"] != WELFARE_QUESTIONS[field]):
-            raise ValueError("Ground the welfare question in the researcher's recorded wording for that field.")
+                or question["question"] != WELFARE_QUESTIONS.get(field)):
+            problems.append(f"clarification {index}: use the researcher's recorded wording for a distinct welfare field and copy its checklist question.")
         queried.add(field)
     missing = {d["field"] for d in report["drafts"]}
     issues = {row["field"] for row in report["items"] if row["status"] in {"missing", "review"}} | queried
-    if len(set(priorities)) != len(priorities) or not set(priorities) <= issues or (issues and not priorities):
-        raise ValueError("Prioritise outstanding fields from the checked project.")
+    if issues and not priorities:
+        problems.append("priorities: choose an outstanding field from the checklist.")
+    seen = set()
+    for index, field in enumerate(priorities, 1):
+        if field in seen:
+            problems.append(f"priorities {index}: remove the repeated checklist field.")
+        elif field not in issues:
+            allowed = ", ".join(sorted(issues)) or "(none)"
+            problems.append(f"priorities {index}: copy an outstanding checklist field exactly. Available fields: {allowed}.")
+        seen.add(field)
     if (report["state"] == "unavailable") != output["headline"].startswith("Save a design"):
-        raise ValueError("Use the checklist for the current saved study.")
+        problems.append("headline: use the checklist state for the current saved study.")
     proposed = {receipts[key]["value"]["id"]: receipts[key]["value"]["text"] for key in receipts
                 if receipts[key]["tool"] == "propose" and receipts[key]["value"]["kind"] == "ethics_text"}
     if set(output["proposals"]) != set(proposed):
-        raise ValueError("Include the returned proposal identifiers.")
-    for field in missing:
+        problems.append("proposals: include every actual ethics_text proposal ID from the tool results.")
+    for field in sorted(missing):
         if not any(wording in DRAFTS[field] for wording in proposed.values()):
-            raise ValueError("Draft the outstanding items before returning the review.")
+            problems.append(f"proposals: call propose for {field}, citing the checklist and copying one of its wording options.")
+    if problems:
+        raise validation.ReportProblems(problems)
+
+
+def report_schema(schema, receipts):
+    checklist = next((r["value"] for r in reversed(list(receipts.values())) if r["tool"] == "ethics_checklist"), None)
+    if checklist:
+        eligible = [r["field"] for r in checklist["items"] if r["status"] in {"missing", "review"}
+                    or (r["status"] == "recorded" and r["field"] in WELFARE_QUESTIONS)]
+        if eligible:
+            schema["properties"]["priorities"]["items"]["enum"] = list(dict.fromkeys(eligible))
+    return schema
 
 
 def make_spec():
@@ -188,4 +209,4 @@ def make_spec():
         "You can request all proposals together. Keep brackets for the researcher to complete. A documented field "
         "still needs institutional review. Never declare approval, waive consent, change a study, or unlock data. "
         "Return the checklist receipt and every resulting proposal ID.",
-        ("ethics_checklist", "propose"), RESULT, validate_output=validate_output)
+        ("ethics_checklist", "propose"), RESULT, validate_output=validate_output, synthesis_schema=report_schema)

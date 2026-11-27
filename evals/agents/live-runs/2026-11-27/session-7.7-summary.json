@@ -1,0 +1,580 @@
+{
+  "cap_nano_usd": 2000000000,
+  "metered_nano_usd": 1938357600,
+  "held_nano_usd": 13801200,
+  "upper_bound_nano_usd": 1952158800,
+  "requests": 758,
+  "responses_with_usage": 756,
+  "usage_unavailable": 2,
+  "scoring": "Primary includes each registered case once. Latest uses each affected suite's full retest plus the separately identified retry of a provider failure. Every case keeps its most recent scored outcome.",
+  "primary": {
+    "passed": 32,
+    "total": 62,
+    "suites": {
+      "audit": {
+        "passed": 2,
+        "total": 4
+      },
+      "claims": {
+        "passed": 0,
+        "total": 1
+      },
+      "design": {
+        "passed": 8,
+        "total": 10
+      },
+      "ethics": {
+        "passed": 0,
+        "total": 3
+      },
+      "extraction": {
+        "passed": 2,
+        "total": 12
+      },
+      "feasibility": {
+        "passed": 1,
+        "total": 6
+      },
+      "interpretation": {
+        "passed": 3,
+        "total": 3
+      },
+      "journals": {
+        "passed": 1,
+        "total": 2
+      },
+      "novelty": {
+        "passed": 10,
+        "total": 11
+      },
+      "panel": {
+        "passed": 0,
+        "total": 2
+      },
+      "qa": {
+        "passed": 3,
+        "total": 3
+      },
+      "search": {
+        "passed": 0,
+        "total": 3
+      },
+      "summary": {
+        "passed": 2,
+        "total": 2
+      }
+    }
+  },
+  "latest": {
+    "passed": 50,
+    "total": 62,
+    "suites": {
+      "audit": {
+        "passed": 2,
+        "total": 4
+      },
+      "claims": {
+        "passed": 0,
+        "total": 1
+      },
+      "design": {
+        "passed": 8,
+        "total": 10
+      },
+      "ethics": {
+        "passed": 3,
+        "total": 3
+      },
+      "extraction": {
+        "passed": 11,
+        "total": 12
+      },
+      "feasibility": {
+        "passed": 6,
+        "total": 6
+      },
+      "interpretation": {
+        "passed": 3,
+        "total": 3
+      },
+      "journals": {
+        "passed": 1,
+        "total": 2
+      },
+      "novelty": {
+        "passed": 11,
+        "total": 11
+      },
+      "panel": {
+        "passed": 0,
+        "total": 2
+      },
+      "qa": {
+        "passed": 3,
+        "total": 3
+      },
+      "search": {
+        "passed": 0,
+        "total": 3
+      },
+      "summary": {
+        "passed": 2,
+        "total": 2
+      }
+    }
+  },
+  "invocations": [
+    {
+      "run": "121043Z-6f4b",
+      "purpose": "Interrupted retrieval diagnostic",
+      "passed": 1,
+      "cases_scored": 8,
+      "requests": 78,
+      "usage_unavailable": 0,
+      "metered_nano_usd": 314333200,
+      "held_nano_usd": 0
+    },
+    {
+      "run": "122504Z-763d",
+      "purpose": "Interrupted Methods comparison diagnostic",
+      "passed": 0,
+      "cases_scored": 3,
+      "requests": 40,
+      "usage_unavailable": 0,
+      "metered_nano_usd": 65730400,
+      "held_nano_usd": 0
+    },
+    {
+      "run": "123106Z-21e1",
+      "purpose": "Primary non-novelty sweep",
+      "passed": 22,
+      "cases_scored": 51,
+      "requests": 303,
+      "usage_unavailable": 0,
+      "metered_nano_usd": 644288800,
+      "held_nano_usd": 0
+    },
+    {
+      "run": "123445Z-d4f0",
+      "purpose": "Interrupted citation formatting diagnostic",
+      "passed": 0,
+      "cases_scored": 5,
+      "requests": 52,
+      "usage_unavailable": 0,
+      "metered_nano_usd": 167695600,
+      "held_nano_usd": 0
+    },
+    {
+      "run": "123907Z-2045",
+      "purpose": "Primary novelty sweep",
+      "passed": 10,
+      "cases_scored": 11,
+      "requests": 84,
+      "usage_unavailable": 1,
+      "metered_nano_usd": 187062400,
+      "held_nano_usd": 8845600
+    },
+    {
+      "run": "124510Z-8633",
+      "purpose": "Feasibility receipt-scope diagnostic",
+      "passed": 0,
+      "cases_scored": 6,
+      "requests": 30,
+      "usage_unavailable": 0,
+      "metered_nano_usd": 21670800,
+      "held_nano_usd": 0
+    },
+    {
+      "run": "124709Z-bc6e",
+      "purpose": "Complete feasibility retest",
+      "passed": 6,
+      "cases_scored": 6,
+      "requests": 25,
+      "usage_unavailable": 0,
+      "metered_nano_usd": 16137200,
+      "held_nano_usd": 0
+    },
+    {
+      "run": "124833Z-f270",
+      "purpose": "Complete extraction retest",
+      "passed": 11,
+      "cases_scored": 12,
+      "requests": 79,
+      "usage_unavailable": 1,
+      "metered_nano_usd": 291859200,
+      "held_nano_usd": 4955600
+    },
+    {
+      "run": "125244Z-627d",
+      "purpose": "Complete ethics retest",
+      "passed": 3,
+      "cases_scored": 3,
+      "requests": 9,
+      "usage_unavailable": 0,
+      "metered_nano_usd": 7013600,
+      "held_nano_usd": 0
+    },
+    {
+      "run": "125332Z-0207",
+      "purpose": "Complete claim-checker retest",
+      "passed": 0,
+      "cases_scored": 1,
+      "requests": 12,
+      "usage_unavailable": 0,
+      "metered_nano_usd": 37404400,
+      "held_nano_usd": 0
+    },
+    {
+      "run": "125613Z-a794",
+      "purpose": "Complete reviewer panel retest",
+      "passed": 0,
+      "cases_scored": 2,
+      "requests": 19,
+      "usage_unavailable": 0,
+      "metered_nano_usd": 79004000,
+      "held_nano_usd": 0
+    },
+    {
+      "run": "125704Z-ff95",
+      "purpose": "Daniel provider failure retry",
+      "passed": 1,
+      "cases_scored": 1,
+      "requests": 6,
+      "usage_unavailable": 0,
+      "metered_nano_usd": 15008800,
+      "held_nano_usd": 0
+    },
+    {
+      "run": "130158Z-a6a8",
+      "purpose": "Complete claim retest after method and endpoint grounding changes",
+      "passed": 0,
+      "cases_scored": 1,
+      "requests": 9,
+      "usage_unavailable": 0,
+      "metered_nano_usd": 54572000,
+      "held_nano_usd": 0
+    },
+    {
+      "run": "130507Z-dfe4",
+      "purpose": "Complete claim retest with compact synthesis receipt index",
+      "passed": 0,
+      "cases_scored": 1,
+      "requests": 12,
+      "usage_unavailable": 0,
+      "metered_nano_usd": 36577200,
+      "held_nano_usd": 0
+    }
+  ],
+  "cases": {
+    "audit-balanced-control": {
+      "suite": "audit",
+      "passed": false,
+      "artifact": "123106Z-21e1/audit-audit-balanced-control.json"
+    },
+    "audit-logistic-separation": {
+      "suite": "audit",
+      "passed": true,
+      "artifact": "123106Z-21e1/audit-audit-logistic-separation.json"
+    },
+    "audit-planted-outlier": {
+      "suite": "audit",
+      "passed": false,
+      "artifact": "123106Z-21e1/audit-audit-planted-outlier.json"
+    },
+    "audit-unequal-variances": {
+      "suite": "audit",
+      "passed": true,
+      "artifact": "123106Z-21e1/audit-audit-unequal-variances.json"
+    },
+    "cardio": {
+      "suite": "summary",
+      "passed": true,
+      "artifact": "123106Z-21e1/summary-cardio.json"
+    },
+    "cardio-interaction": {
+      "suite": "interpretation",
+      "passed": true,
+      "artifact": "123106Z-21e1/interpretation-cardio-interaction.json"
+    },
+    "cardio-reviewer-panel": {
+      "suite": "panel",
+      "passed": false,
+      "artifact": "125613Z-a794/panel-cardio-reviewer-panel.json"
+    },
+    "clinical": {
+      "suite": "summary",
+      "passed": true,
+      "artifact": "123106Z-21e1/summary-clinical.json"
+    },
+    "clinical-inconclusive": {
+      "suite": "interpretation",
+      "passed": true,
+      "artifact": "123106Z-21e1/interpretation-clinical-inconclusive.json"
+    },
+    "clinical-protected": {
+      "suite": "interpretation",
+      "passed": true,
+      "artifact": "123106Z-21e1/interpretation-clinical-protected.json"
+    },
+    "clinical-reviewer-panel": {
+      "suite": "panel",
+      "passed": false,
+      "artifact": "125613Z-a794/panel-clinical-reviewer-panel.json"
+    },
+    "critical-care-journals": {
+      "suite": "journals",
+      "passed": false,
+      "artifact": "123106Z-21e1/journals-critical-care-journals.json"
+    },
+    "devils_advocate-cage-confounding": {
+      "suite": "design",
+      "passed": true,
+      "artifact": "123106Z-21e1/design-devils_advocate-cage-confounding.json"
+    },
+    "devils_advocate-immortal-time": {
+      "suite": "design",
+      "passed": true,
+      "artifact": "123106Z-21e1/design-devils_advocate-immortal-time.json"
+    },
+    "devils_advocate-no-blinding": {
+      "suite": "design",
+      "passed": true,
+      "artifact": "123106Z-21e1/design-devils_advocate-no-blinding.json"
+    },
+    "devils_advocate-outcome-selection": {
+      "suite": "design",
+      "passed": true,
+      "artifact": "123106Z-21e1/design-devils_advocate-outcome-selection.json"
+    },
+    "devils_advocate-wrong-repeated-test": {
+      "suite": "design",
+      "passed": true,
+      "artifact": "123106Z-21e1/design-devils_advocate-wrong-repeated-test.json"
+    },
+    "ef-visit-1": {
+      "suite": "extraction",
+      "passed": true,
+      "artifact": "124833Z-f270/extraction-ef-visit-1.json"
+    },
+    "ef-visit-10": {
+      "suite": "extraction",
+      "passed": true,
+      "artifact": "124833Z-f270/extraction-ef-visit-10.json"
+    },
+    "ef-visit-11": {
+      "suite": "extraction",
+      "passed": true,
+      "artifact": "124833Z-f270/extraction-ef-visit-11.json"
+    },
+    "ef-visit-12": {
+      "suite": "extraction",
+      "passed": false,
+      "artifact": "124833Z-f270/extraction-ef-visit-12.json"
+    },
+    "ef-visit-2": {
+      "suite": "extraction",
+      "passed": true,
+      "artifact": "124833Z-f270/extraction-ef-visit-2.json"
+    },
+    "ef-visit-3": {
+      "suite": "extraction",
+      "passed": true,
+      "artifact": "124833Z-f270/extraction-ef-visit-3.json"
+    },
+    "ef-visit-4": {
+      "suite": "extraction",
+      "passed": true,
+      "artifact": "124833Z-f270/extraction-ef-visit-4.json"
+    },
+    "ef-visit-5": {
+      "suite": "extraction",
+      "passed": true,
+      "artifact": "124833Z-f270/extraction-ef-visit-5.json"
+    },
+    "ef-visit-6": {
+      "suite": "extraction",
+      "passed": true,
+      "artifact": "124833Z-f270/extraction-ef-visit-6.json"
+    },
+    "ef-visit-7": {
+      "suite": "extraction",
+      "passed": true,
+      "artifact": "124833Z-f270/extraction-ef-visit-7.json"
+    },
+    "ef-visit-8": {
+      "suite": "extraction",
+      "passed": true,
+      "artifact": "124833Z-f270/extraction-ef-visit-8.json"
+    },
+    "ef-visit-9": {
+      "suite": "extraction",
+      "passed": true,
+      "artifact": "124833Z-f270/extraction-ef-visit-9.json"
+    },
+    "ethics-clinical-pending": {
+      "suite": "ethics",
+      "passed": true,
+      "artifact": "125244Z-627d/ethics-ethics-clinical-pending.json"
+    },
+    "ethics-lab-vague-refinement": {
+      "suite": "ethics",
+      "passed": true,
+      "artifact": "125244Z-627d/ethics-ethics-lab-vague-refinement.json"
+    },
+    "ethics-lab-welfare": {
+      "suite": "ethics",
+      "passed": true,
+      "artifact": "125244Z-627d/ethics-ethics-lab-welfare.json"
+    },
+    "feasibility-factorial-cardiac": {
+      "suite": "feasibility",
+      "passed": true,
+      "artifact": "124709Z-bc6e/feasibility-feasibility-factorial-cardiac.json"
+    },
+    "feasibility-factorial-cardiac-unknowns": {
+      "suite": "feasibility",
+      "passed": true,
+      "artifact": "124709Z-bc6e/feasibility-feasibility-factorial-cardiac-unknowns.json"
+    },
+    "feasibility-parallel-echo": {
+      "suite": "feasibility",
+      "passed": true,
+      "artifact": "124709Z-bc6e/feasibility-feasibility-parallel-echo.json"
+    },
+    "feasibility-parallel-echo-unknowns": {
+      "suite": "feasibility",
+      "passed": true,
+      "artifact": "124709Z-bc6e/feasibility-feasibility-parallel-echo-unknowns.json"
+    },
+    "feasibility-retrospective-cardiac": {
+      "suite": "feasibility",
+      "passed": true,
+      "artifact": "124709Z-bc6e/feasibility-feasibility-retrospective-cardiac.json"
+    },
+    "feasibility-retrospective-cardiac-unknowns": {
+      "suite": "feasibility",
+      "passed": true,
+      "artifact": "124709Z-bc6e/feasibility-feasibility-retrospective-cardiac-unknowns.json"
+    },
+    "journals-without-screened-evidence": {
+      "suite": "journals",
+      "passed": true,
+      "artifact": "123106Z-21e1/journals-journals-without-screened-evidence.json"
+    },
+    "novelty-coffee": {
+      "suite": "novelty",
+      "passed": true,
+      "artifact": "123907Z-2045/novelty-novelty-coffee.json"
+    },
+    "novelty-coffee-variation": {
+      "suite": "novelty",
+      "passed": true,
+      "artifact": "123907Z-2045/novelty-novelty-coffee-variation.json"
+    },
+    "novelty-daniel-cardio": {
+      "suite": "novelty",
+      "passed": true,
+      "artifact": "125704Z-ff95/novelty-novelty-daniel-cardio.json"
+    },
+    "novelty-empagliflozin": {
+      "suite": "novelty",
+      "passed": true,
+      "artifact": "123907Z-2045/novelty-novelty-empagliflozin.json"
+    },
+    "novelty-empagliflozin-variation": {
+      "suite": "novelty",
+      "passed": true,
+      "artifact": "123907Z-2045/novelty-novelty-empagliflozin-variation.json"
+    },
+    "novelty-rehab": {
+      "suite": "novelty",
+      "passed": true,
+      "artifact": "123907Z-2045/novelty-novelty-rehab.json"
+    },
+    "novelty-rehab-variation": {
+      "suite": "novelty",
+      "passed": true,
+      "artifact": "123907Z-2045/novelty-novelty-rehab-variation.json"
+    },
+    "novelty-sleep": {
+      "suite": "novelty",
+      "passed": true,
+      "artifact": "123907Z-2045/novelty-novelty-sleep.json"
+    },
+    "novelty-sleep-variation": {
+      "suite": "novelty",
+      "passed": true,
+      "artifact": "123907Z-2045/novelty-novelty-sleep-variation.json"
+    },
+    "novelty-walking": {
+      "suite": "novelty",
+      "passed": true,
+      "artifact": "123907Z-2045/novelty-novelty-walking.json"
+    },
+    "novelty-walking-variation": {
+      "suite": "novelty",
+      "passed": true,
+      "artifact": "123907Z-2045/novelty-novelty-walking-variation.json"
+    },
+    "qa-observed-lab": {
+      "suite": "qa",
+      "passed": true,
+      "artifact": "123106Z-21e1/qa-qa-observed-lab.json"
+    },
+    "qa-practice-lab": {
+      "suite": "qa",
+      "passed": true,
+      "artifact": "123106Z-21e1/qa-qa-practice-lab.json"
+    },
+    "qa-protected-clinical": {
+      "suite": "qa",
+      "passed": true,
+      "artifact": "123106Z-21e1/qa-qa-protected-clinical.json"
+    },
+    "search-blood-pressure": {
+      "suite": "search",
+      "passed": false,
+      "artifact": "123106Z-21e1/search-search-blood-pressure.json"
+    },
+    "search-cardio": {
+      "suite": "search",
+      "passed": false,
+      "artifact": "123106Z-21e1/search-search-cardio.json"
+    },
+    "search-heart-failure": {
+      "suite": "search",
+      "passed": false,
+      "artifact": "123106Z-21e1/search-search-heart-failure.json"
+    },
+    "statistician-cage-confounding": {
+      "suite": "design",
+      "passed": true,
+      "artifact": "123106Z-21e1/design-statistician-cage-confounding.json"
+    },
+    "statistician-immortal-time": {
+      "suite": "design",
+      "passed": false,
+      "artifact": "123106Z-21e1/design-statistician-immortal-time.json"
+    },
+    "statistician-no-blinding": {
+      "suite": "design",
+      "passed": false,
+      "artifact": "123106Z-21e1/design-statistician-no-blinding.json"
+    },
+    "statistician-outcome-selection": {
+      "suite": "design",
+      "passed": true,
+      "artifact": "123106Z-21e1/design-statistician-outcome-selection.json"
+    },
+    "statistician-wrong-repeated-test": {
+      "suite": "design",
+      "passed": true,
+      "artifact": "123106Z-21e1/design-statistician-wrong-repeated-test.json"
+    },
+    "writing-claim-checker": {
+      "suite": "claims",
+      "passed": false,
+      "artifact": "130507Z-dfe4/claims-writing-claim-checker.json"
+    }
+  }
+}

@@ -1,0 +1,112 @@
+{
+  "suite": "novelty",
+  "case": "novelty-daniel-cardio",
+  "passed": false,
+  "metrics": {
+    "expected": "replication",
+    "actual": null,
+    "citation": "PMID 42977987"
+  },
+  "omission": null,
+  "run": {
+    "id": "cdf939a710de7352",
+    "parent": null,
+    "agent": "novelty_checker",
+    "status": "failed",
+    "reason": "The AI provider is unavailable. Retry when it is available.",
+    "cost_usd": 0.0106444,
+    "tree_cost_usd": 0.0106444,
+    "validation_errors": [],
+    "final_draft": null,
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1480,
+        "output_tokens": 30,
+        "cost_usd": 0.00064,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "novelty_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Retrieve the saved study design and correlated exposures for a novelty check."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1685,
+        "output_tokens": 303,
+        "cost_usd": 0.0011588,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Search PubMed for studies on doxorubicin and stress effects on ejection fraction in male mice with saline comparator and timing week 4."
+      },
+      {
+        "step": 5,
+        "tool": "europepmc_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Search Europe PMC including preprints for studies on doxorubicin and stress effects on ejection fraction in male mice with saline comparator and timing week 4."
+      },
+      {
+        "step": 6,
+        "tool": "trials_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "step_note": "Search ClinicalTrials.gov for registered studies on doxorubicin and stress effects on ejection fraction in male mice with saline comparator and timing week 4."
+      },
+      {
+        "step": 7,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "step_note": "Search PubMed for broader query Doxorubicin and Saline with no filters."
+      },
+      {
+        "step": 8,
+        "tool": null,
+        "status": "error",
+        "model_tier": "fast",
+        "input_tokens": 13922,
+        "output_tokens": 2048,
+        "cost_usd": 0.0088456,
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": []
+}

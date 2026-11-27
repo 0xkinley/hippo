@@ -79,6 +79,8 @@ def inspect_value(value, data_class, canary_match, *, field="", depth=0):
         for key, item in value.items():
             if not isinstance(key, str):
                 raise PolicyViolation("invalid_part")
+            if normalized(key) in {"patient_rows", "lab_rows"}:
+                raise PolicyViolation("forbidden_class")
             if re.sub(r"[\W_]", "", normalized(key)) in _ID_KEYS:
                 raise PolicyViolation("identifier_field")
             inspect_value(key, data_class, canary_match, depth=depth + 1)

@@ -2,7 +2,7 @@
 import re
 
 from .. import clinical_design, experiment_design, study_types
-from . import runtime
+from . import runtime, validation
 
 SPECIALISTS = ("data_qa", "analysis_auditor", "interpreter")
 HEADLINE = "Review of the saved analysis"
@@ -27,20 +27,29 @@ def validate_summary(report, receipts):
                and r["value"]["name"] in SPECIALISTS}
     if not reviews:
         return
-    if report["headline"] != HEADLINE or report["next_action"] != NEXT_ACTION:
-        raise ValueError("Use the saved-analysis heading and review action.")
-    for finding in report["findings"]:
-        if not any(finding["text"] in supported(receipts[key]) and
+    problems = []
+    if report["headline"] != HEADLINE:
+        problems.append(f"headline: use '{HEADLINE}'.")
+    if report["next_action"] != NEXT_ACTION:
+        problems.append(f"next_action: use '{NEXT_ACTION}'.")
+    for index, finding in enumerate(report["findings"], 1):
+        if not any(key in receipts and finding["text"] in supported(receipts[key]) and
                    finding["agent"] == receipts[key]["value"]["name"] for key in finding["receipts"]):
-            raise ValueError("Quote a finding from the cited specialist.")
-    for conflict in report["conflicts"]:
+            problems.append(f"finding {index}: quote a finding from its cited specialist.")
+    for index, conflict in enumerate(report["conflicts"], 1):
+        if len(conflict["agents"]) != 2:
+            problems.append(f"conflict {index}.agents: choose both specialists in the disagreement.")
+            continue
         first, second = conflict["agents"]
         by_agent = {r["value"]["name"]:supported(r) for key in conflict["receipts"]
-                    if (r := receipts[key])["tool"] == "call_subagent"}
+                    if (r := receipts.get(key, {})).get("tool") == "call_subagent"}
         if not any(conflict["text"] == a + " " + b for a in by_agent.get(first, ()) for b in by_agent.get(second, ())):
-            raise ValueError("Quote each specialist when presenting a disagreement.")
-    if not {r["value"]["name"] for r in reviews.values()} <= {f["agent"] for f in report["findings"]}:
-        raise ValueError("Summarise each completed analysis review.")
+            problems.append(f"conflict {index}: quote both specialists in the order given by agents.")
+    missing = {r["value"]["name"] for r in reviews.values()} - {f["agent"] for f in report["findings"]}
+    for name in sorted(missing):
+        problems.append(f"findings: cite the completed {name} review.")
+    if problems:
+        raise validation.ReportProblems(problems)
 
 
 def choose(project, requested=None):

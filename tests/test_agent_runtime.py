@@ -89,7 +89,7 @@ class AgentRuntimeTests(unittest.TestCase):
         self.assertEqual(len(run["receipts"]), 1)
         self.assertIn("tool_error", json.dumps(self.send.requests[1]["input"]))
 
-    def test_unsupported_number_receipt_credit_or_schema_requires_one_repair(self):
+    def test_unsupported_number_receipt_credit_or_schema_can_be_repaired(self):
         for field in ("headline", "next_action", "findings", "receipt", "agent", "shape"):
             with self.subTest(field=field):
                 bad = deepcopy(FINAL)
@@ -107,8 +107,57 @@ class AgentRuntimeTests(unittest.TestCase):
                 self.assertEqual(run["status"], "done", run["reason"])
                 self.assertEqual(len(self.send.requests), 3)
                 self.assertTrue(run["warnings"])
-        run = self.execute([SAMPLE[0], answer({"invalid":True}), answer({"invalid":True})])
+        run = self.execute([SAMPLE[0], *[answer({"invalid":True})] * 3])
         self.assertEqual((run["status"], run["output"]), ("failed", None))
+        self.assertEqual(len(self.send.requests), 4)
+        self.assertEqual(run["final_draft"], {})
+        self.assertIn("two repairs", run["reason"])
+
+    def test_repair_receives_all_errors_and_rejected_draft_as_untrusted_data(self):
+        bad = deepcopy(FINAL)
+        bad["findings"][0].update(text="There were 27 outcomes.", receipts=["r1", "r12"])
+        bad["next_action"] = "Review 43 outcomes."
+        def specialist(draft, receipts):
+            return ["headline: use the overview heading."] if draft == bad else []
+        run = self.execute([SAMPLE[0], answer(bad), answer(bad), SAMPLE[1]],
+                           spec=replace(evo.SUMMARISER, validate_output=specialist))
+        self.assertEqual(run["status"], "done", run["reason"])
+        self.assertEqual(run["final_draft"], FINAL)
+        for payload in self.send.requests[-2:]:
+            block = payload["input"][-1]
+            self.assertEqual(block["role"], "user")
+            self.assertNotIn("There were 27 outcomes", payload["instructions"])
+            for part in ("rejected_draft", "There were 27 outcomes.", "number 27", "number 43",
+                         "receipt r12 does not exist", "use the overview heading"):
+                self.assertIn(part, block["content"])
+
+    def test_synthesis_and_repair_are_strong_and_tool_calls_are_fast(self):
+        handoff = answer({"ready_for_synthesis": True})
+        bad = {**FINAL, "headline": "Review 738 estimates."}
+        spec = replace(evo.SUMMARISER, synthesis_tier="strong")
+        with patch.dict(os.environ, {"EVOLAB_AI_MODEL_FAST":"gpt-4.1-mini", "EVOLAB_AI_MODEL_STRONG":"gpt-4.1"}):
+            run = self.execute([SAMPLE[0], handoff, answer(bad), handoff, SAMPLE[1]], spec=spec)
+        self.assertEqual(run["status"], "done", run["reason"])
+        self.assertEqual([p["model"] for p in self.send.requests],
+                         ["gpt-4.1-mini","gpt-4.1-mini","gpt-4.1","gpt-4.1-mini","gpt-4.1"])
+        self.assertEqual([bool(p["tools"]) for p in self.send.requests], [True, True, False, True, False])
+
+    def test_provider_failure_records_only_http_status_and_stops(self):
+        def unavailable(*args):
+            raise ai_gateway.ProviderUnavailable(503)
+        run = self.execute(transport=unavailable)
+        step, = run["steps"]
+        self.assertEqual((run["status"], step["status"], step["provider_http_status"]), ("failed", "error", 503))
+        self.assertIsNone(run.get("final_draft"))
+
+    def test_protected_drafts_are_never_sent_back_or_persisted(self):
+        for key, value in (("headline","sk-proj-" + "x"*24), ("patient_rows",[{"arm":"canary-row"}])):
+            bad = {**FINAL, key: value}
+            run = self.execute([SAMPLE[0], answer(bad)])
+            self.assertEqual(run["status"], "failed")
+            self.assertIsNone(run["final_draft"])
+            self.assertEqual(len(self.send.requests), 2)
+            self.assertNotIn(json.dumps(value), json.dumps(run))
 
     def test_limits_prevent_dispatch_or_preserve_partial_evidence(self):
         for limits in ({"max_steps":0}, {"max_tool_calls":0}, {"max_usd":0}, {"max_usd":0.000000001}, {"timeout_s":0}):
@@ -271,10 +320,12 @@ class AgentRuntimeTests(unittest.TestCase):
                 validation.check_numbers(unsafe, [record])
         validation.check_numbers("Fewer than five events; p<0.05; at least 4.", [record])
 
-    def test_numbers_in_claim_must_be_in_its_own_receipts(self):
+    def test_numbers_can_come_from_any_receipt_cited_in_the_report(self):
         report = deepcopy(FINAL)
         report["findings"].append({"text":"Checked 99 groups.","receipts":["r2"],"agent":"project_summariser"})
         report["findings"][0]["text"] = "There were 99 participants."
-        receipts = {i:{"id":i, "tool":"get_project", "value":{"n":v}} for i,v in (("r1",2),("r2",99))}
-        with self.assertRaises(ValueError):
+        receipts = {i:{"id":i, "tool":"get_project", "value":{"n":v}} for i,v in (("r1",2),("r2",99),("r3",27))}
+        validation.check_final(report, evo.SUMMARISER, receipts)
+        report["findings"][0]["text"] = "There were 27 participants."
+        with self.assertRaisesRegex(ValueError, "finding 1.text: number 27 not found in cited receipts r1, r2"):
             validation.check_final(report, evo.SUMMARISER, receipts)

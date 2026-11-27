@@ -24,6 +24,25 @@
         "content": [
           {
             "type": "output_text",
+            "text": "{\"ready_for_synthesis\":true}"
+          }
+        ]
+      }
+    ],
+    "usage": {
+      "input_tokens": 730,
+      "output_tokens": 8
+    }
+  },
+  {
+    "status": "completed",
+    "model": "gpt-4.1",
+    "output": [
+      {
+        "type": "message",
+        "content": [
+          {
+            "type": "output_text",
             "text": "{\"headline\": \"The literature search is ready for screening.\", \"findings\": [{\"agent\": \"search_strategist\", \"text\": \"The search strategist checked the confirmed question against public literature.\", \"receipts\": [\"r1\"]}], \"conflicts\": [], \"proposals\": [], \"next_action\": \"Review the search and send its candidate records to Know.\"}"
           }
         ]

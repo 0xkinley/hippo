@@ -1,0 +1,138 @@
+{
+  "suite": "feasibility",
+  "case": "feasibility-retrospective-cardiac-unknowns",
+  "passed": false,
+  "metrics": {
+    "arithmetic_and_calendar_match": true,
+    "missing_inputs": 4,
+    "expected_verdict": "needs_inputs"
+  },
+  "omission": null,
+  "run": {
+    "id": "60bd8f0128f32fe7",
+    "parent": null,
+    "agent": "feasibility_planner",
+    "status": "failed",
+    "reason": "The final report still had validation errors after two repairs.",
+    "cost_usd": 0.0035308,
+    "tree_cost_usd": 0.0035308,
+    "validation_errors": [
+      "Attempt 1, receipts: run and cite feasibility_calc.",
+      "Attempt 2, finding 1.text: copy one complete risk, question or change from r3.",
+      "Attempt 2, finding 1.receipts: cite r3.",
+      "Attempt 2, next_action: copy one complete question or change from r3.",
+      "Attempt 3, finding 1.text: copy one complete risk, question or change from r3.",
+      "Attempt 3, next_action: copy one complete question or change from r3."
+    ],
+    "final_draft": {
+      "headline": "The plan needs local information.",
+      "verdict": "needs_inputs",
+      "open_questions": [
+        "Eligible admissions per year before filtering on exposure?",
+        "Fraction of eligible admissions with the exposure (0 to 1)?",
+        "Years of usable records in the protocol period?",
+        "Abstraction minutes per chart?"
+      ],
+      "findings": [
+        {
+          "text": "The saved study plan targets 200 total participants, allocated equally to two groups of 100 each but lacks local numeric assumptions for admissions and study duration.",
+          "agent": "feasibility_planner",
+          "receipts": [
+            "r3"
+          ]
+        }
+      ],
+      "next_action": "Provide the local site admissions, exposure fraction, study period in years, and abstraction minutes per chart to complete the feasibility assessment.",
+      "receipts": [
+        "r1",
+        "r3"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 798,
+        "output_tokens": 31,
+        "cost_usd": 0.0003688,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "feasibility_inputs",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Read the saved design basis and confirmed local planning assumptions for feasibility assessment."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 977,
+        "output_tokens": 190,
+        "cost_usd": 0.0006948,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1229,
+        "output_tokens": 103,
+        "cost_usd": 0.0006564,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 5,
+        "tool": "cost_lookup",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Lookup relevant cost estimates for research feasibility."
+      },
+      {
+        "step": 6,
+        "tool": "feasibility_calc",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Calculate feasibility parameters including timeline, workload, and bottlenecks from planning sheet."
+      },
+      {
+        "step": 7,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1722,
+        "output_tokens": 156,
+        "cost_usd": 0.0009384,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 8,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1561,
+        "output_tokens": 155,
+        "cost_usd": 0.0008724,
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": []
+}

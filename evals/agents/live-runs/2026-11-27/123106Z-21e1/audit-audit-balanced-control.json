@@ -1,0 +1,167 @@
+{
+  "suite": "audit",
+  "case": "audit-balanced-control",
+  "passed": false,
+  "metrics": {
+    "flagged": [],
+    "sensitivities": 2,
+    "primary_unchanged": true
+  },
+  "omission": null,
+  "run": {
+    "id": "72bdf9b453b97bff",
+    "parent": null,
+    "agent": "analysis_auditor",
+    "status": "failed",
+    "reason": "The final report still had validation errors after two repairs.",
+    "cost_usd": 0.0039236,
+    "tree_cost_usd": 0.0039236,
+    "validation_errors": [
+      "Attempt 1, finding 1: copy one complete required diagnostic or sensitivity statement with its receipt.",
+      "Attempt 1, finding 2: copy one complete required diagnostic or sensitivity statement with its receipt.",
+      "Attempt 1, finding 3: copy one complete required diagnostic or sensitivity statement with its receipt.",
+      "Attempt 1, finding 4: copy one complete required diagnostic or sensitivity statement with its receipt.",
+      "Attempt 1, finding 5: copy one complete required diagnostic or sensitivity statement with its receipt.",
+      "Attempt 1, findings: missing verbatim statement from r2: Sensitivity analysis · not prespecified. An independent cell-means model uses leverage-adjusted heteroscedasticity-robust uncertainty. The independent and locked estimates agree within numerical tolerance. The sensitivity agrees with the locked decision at its prespecified threshold.",
+      "Attempt 1, findings: missing verbatim statement from r3: Sensitivity analysis · not prespecified. An independent least-squares model uses common residual variance and the locked contrast. The independent and locked estimates agree within numerical tolerance. The sensitivity agrees with the locked decision at its prespecified threshold.",
+      "Attempt 2, finding 1: copy one complete required diagnostic or sensitivity statement with its receipt.",
+      "Attempt 2, finding 2: copy one complete required diagnostic or sensitivity statement with its receipt.",
+      "Attempt 2, finding 3: copy one complete required diagnostic or sensitivity statement with its receipt.",
+      "Attempt 3, finding 1: copy one complete required diagnostic or sensitivity statement with its receipt.",
+      "Attempt 3, finding 2: copy one complete required diagnostic or sensitivity statement with its receipt.",
+      "Attempt 3, finding 3: copy one complete required diagnostic or sensitivity statement with its receipt."
+    ],
+    "final_draft": {
+      "headline": "The locked result was robust to the reported sensitivity analysis.",
+      "verdict": "robust",
+      "findings": [
+        {
+          "text": "The residual-normality check did not detect a departure. The p-value was 0.45709.",
+          "agent": "analysis_auditor",
+          "receipts": [
+            "r1"
+          ]
+        },
+        {
+          "text": "The median-centred Levene check found no clear variance imbalance. The p-value was 1.0.",
+          "agent": "analysis_auditor",
+          "receipts": [
+            "r1"
+          ]
+        },
+        {
+          "text": "The joint residual and influence screen found no flagged observations.",
+          "agent": "analysis_auditor",
+          "receipts": [
+            "r1"
+          ]
+        },
+        {
+          "text": "Sensitivity analysis · not prespecified. An independent cell-means model uses leverage-adjusted heteroscedasticity-robust uncertainty. The independent and locked estimates agree within numerical tolerance. The sensitivity agrees with the locked decision at its prespecified threshold.",
+          "agent": "analysis_auditor",
+          "receipts": [
+            "r2"
+          ]
+        },
+        {
+          "text": "Sensitivity analysis · not prespecified. An independent least-squares model uses common residual variance and the locked contrast. The independent and locked estimates agree within numerical tolerance. The sensitivity agrees with the locked decision at its prespecified threshold.",
+          "agent": "analysis_auditor",
+          "receipts": [
+            "r3"
+          ]
+        }
+      ],
+      "receipts": [
+        "r1",
+        "r2",
+        "r3"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 670,
+        "output_tokens": 29,
+        "cost_usd": 0.0003144,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "assumption_checks",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Run assumption checks for the saved primary result to diagnose any issues."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 933,
+        "output_tokens": 82,
+        "cost_usd": 0.0005044,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "alternative_analysis",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Run a robust covariance sensitivity analysis for the saved primary."
+      },
+      {
+        "step": 5,
+        "tool": "alternative_analysis",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Run an ordinary covariance sensitivity analysis for the saved primary."
+      },
+      {
+        "step": 6,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1300,
+        "output_tokens": 210,
+        "cost_usd": 0.000856,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 7,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1763,
+        "output_tokens": 273,
+        "cost_usd": 0.001142,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 8,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1675,
+        "output_tokens": 273,
+        "cost_usd": 0.0011068,
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": []
+}

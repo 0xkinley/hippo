@@ -1,0 +1,116 @@
+{
+  "suite": "journals",
+  "case": "journals-without-screened-evidence",
+  "passed": true,
+  "metrics": {
+    "verified_journals": 0,
+    "public_searches": 0
+  },
+  "omission": null,
+  "run": {
+    "id": "40f527ccdaec077d",
+    "parent": null,
+    "agent": "journal_matcher",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0021876,
+    "tree_cost_usd": 0.0021876,
+    "validation_errors": [
+      "Attempt 1, receipts: cite exactly one journal_search_profile."
+    ],
+    "final_draft": {
+      "headline": "Limited evidence for a journal shortlist",
+      "status": "limited",
+      "journals": [],
+      "receipts": [
+        "r3"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 753,
+        "output_tokens": 30,
+        "cost_usd": 0.0003492,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "journal_search_profile",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Identify the most comparable article type and search profile for the user's manuscript"
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 861,
+        "output_tokens": 38,
+        "cost_usd": 0.0004052,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "search_journal_studies",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Checking the requested tool.",
+        "validation_error": "pmid: string does not match the required format."
+      },
+      {
+        "step": 5,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 911,
+        "output_tokens": 61,
+        "cost_usd": 0.000462,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 6,
+        "tool": "journal_search_profile",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Retry: identify alternative comparable article type and study guideline for broader search"
+      },
+      {
+        "step": 7,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1053,
+        "output_tokens": 34,
+        "cost_usd": 0.0004756,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 8,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1115,
+        "output_tokens": 31,
+        "cost_usd": 0.0004956,
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": []
+}

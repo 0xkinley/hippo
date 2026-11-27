@@ -150,6 +150,11 @@ class FeasibilityTests(unittest.TestCase):
         report = {"headline":receipt["headline"], "verdict":"constrained", "next_action":receipt["changes"][0],
                   "open_questions":[], "receipts":list(receipts), "findings":[{"text":r, "receipts":["r3"]} for r in receipt["risks"]]}
         agent.validate_final(report, receipts)
+        options = agent.report_schema(agent.make_spec().output_schema, receipts)["properties"]
+        self.assertEqual(options["verdict"]["enum"], [receipt["verdict"]])
+        self.assertEqual(set(options["next_action"]["enum"]), set(receipt["questions"] + receipt["changes"]))
+        self.assertEqual(options["findings"]["items"]["properties"]["receipts"]["items"]["enum"], ["r3"])
+        self.assertNotIn("enum", options["receipts"]["items"])
         for bad in ({"verdict":"within_resources"}, {"findings":report["findings"][:1]}, {"receipts":["r1","r2"]}):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 agent.validate_final({**report, **bad}, receipts)

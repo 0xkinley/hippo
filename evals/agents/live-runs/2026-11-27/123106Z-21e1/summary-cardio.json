@@ -1,0 +1,139 @@
+{
+  "suite": "summary",
+  "case": "cardio",
+  "passed": true,
+  "metrics": {},
+  "omission": null,
+  "run": {
+    "id": "bd5ed40cc3c44416",
+    "parent": null,
+    "agent": "evo",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.001472,
+    "tree_cost_usd": 0.0024296,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "Research project on doxorubicin and stress effects on cardiac outcomes in mice",
+      "findings": [
+        {
+          "text": "The research project investigates how doxorubicin and stress affect cardiac outcomes in mice.",
+          "receipts": [
+            "r1"
+          ],
+          "agent": "project_summariser"
+        },
+        {
+          "text": "The study type is lab animal research.",
+          "receipts": [
+            "r1"
+          ],
+          "agent": "project_summariser"
+        }
+      ],
+      "conflicts": [],
+      "proposals": [],
+      "next_action": "You can ask for more detailed sections such as the research question or study design if needed."
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1387,
+        "output_tokens": 45,
+        "cost_usd": 0.0006268,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "call_subagent",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Summarising research project from overview section"
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1645,
+        "output_tokens": 117,
+        "cost_usd": 0.0008452,
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [
+    {
+      "id": "9061d9a38ae4e960",
+      "parent": "bd5ed40cc3c44416",
+      "agent": "project_summariser",
+      "status": "done",
+      "reason": "",
+      "cost_usd": 0.0009576,
+      "tree_cost_usd": 0.0009576,
+      "validation_errors": [],
+      "final_draft": {
+        "headline": "Research project on doxorubicin and stress effects on cardiac outcomes in mice",
+        "findings": [
+          {
+            "text": "The research project investigates how doxorubicin and stress affect cardiac outcomes in mice.",
+            "receipts": [
+              "r1"
+            ],
+            "agent": "project_summariser"
+          },
+          {
+            "text": "The study type is lab animal research.",
+            "receipts": [
+              "r1"
+            ],
+            "agent": "project_summariser"
+          }
+        ],
+        "conflicts": [],
+        "proposals": [],
+        "next_action": "You can ask for more detailed sections such as the research question or study design if needed."
+      },
+      "steps": [
+        {
+          "step": 1,
+          "tool": null,
+          "status": "done",
+          "model_tier": "fast",
+          "input_tokens": 851,
+          "output_tokens": 27,
+          "cost_usd": 0.0003836,
+          "step_note": "Reviewing the available evidence."
+        },
+        {
+          "step": 2,
+          "tool": "get_project",
+          "status": "done",
+          "model_tier": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cost_usd": 0,
+          "receipt": "r1",
+          "step_note": "Retrieve summary of the research project overview section"
+        },
+        {
+          "step": 3,
+          "tool": null,
+          "status": "done",
+          "model_tier": "fast",
+          "input_tokens": 967,
+          "output_tokens": 117,
+          "cost_usd": 0.000574,
+          "step_note": "Reviewing the available evidence."
+        }
+      ]
+    }
+  ]
+}

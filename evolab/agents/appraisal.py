@@ -81,14 +81,24 @@ def assess(ctx, args):
     framework = _classify(paper, ctx, args)
     domains = SYRCLE if framework == "SYRCLE" else NOS
     judgements = args["judgements"]
+    problems = []
     if len(judgements) != len(domains) or {j["domain"] for j in judgements} != set(domains):
-        raise ValueError("Address every domain for this paper's study design.")
-    for item in judgements:
-        _quoted(ctx, item, pmid)
+        problems.append("judgements: address every domain for this paper's study design.")
+    for index, item in enumerate(judgements, 1):
+        location = f"judgements {index}"
+        try:
+            _quoted(ctx, item, pmid)
+        except ValueError as exc:
+            problems.append(f"{location}.quote: {exc}")
         if item["risk"] != "unclear" and re.search(r"\b(?:unreported|not (?:reported|described|stated|specified))\b",
                                                   item["reason"], re.I):
-            raise ValueError("Unreported methods require an unclear judgement.")
-        validation.check_numbers(item["reason"], [{"value": item["quote"]}])
+            problems.append(f"{location}.risk: unreported methods require an unclear judgement.")
+        try:
+            validation.check_numbers(item["reason"], [{"value": item["quote"]}])
+        except validation.ReportProblems as exc:
+            problems.extend(f"{location}.reason: {reason}" for reason in exc.problems)
+    if problems:
+        raise validation.ReportProblems(problems)
     risks = {j["risk"] for j in judgements}
     level = "high" if "high" in risks else "unclear" if "unclear" in risks else "low"
     return {"pmid": pmid, "framework": framework, "risk": level, "judgements": judgements,
@@ -116,14 +126,30 @@ def tool_definitions():
 
 
 def validate_final(output, receipts):
+    if not isinstance(output, dict):
+        return
+    problems = []
     checked = {key for key, entry in receipts.items() if entry["tool"] == "assess_bias"}
-    citations = set(output["receipts"])
-    if checked and output["headline"] != UNASSESSED and citations == checked:
-        return
-    if not checked and output["headline"] == UNASSESSED and all(
-            receipts.get(key, {}).get("tool") == "appraisal_sources" for key in citations) and citations:
-        return
-    raise ValueError("Report every checked bias appraisal, or cite the inspected catalogue and mark it unassessed.")
+    expected_tool = "assess_bias" if checked else "appraisal_sources"
+    unassessed = output.get("headline") == UNASSESSED
+    if unassessed == bool(checked):
+        action = "report the checked bias judgements" if checked else "mark the catalogue unassessed"
+        problems.append(f"headline: {action}.")
+    refs = output.get("receipts")
+    citations = set()
+    for index, ref in enumerate(refs if isinstance(refs, list) else [], 1):
+        if not isinstance(ref, str) or ref not in receipts:
+            problems.append(f"receipts {index}: cite a checked {expected_tool} receipt.")
+        else:
+            citations.add(ref)
+            if receipts[ref]["tool"] != expected_tool:
+                problems.append(f"receipts {index}: cite {expected_tool} evidence here.")
+    for missing in sorted(checked - citations):
+        problems.append(f"receipts: include checked appraisal {missing}.")
+    if not checked and not citations:
+        problems.append("receipts: cite the inspected appraisal_sources catalogue.")
+    if problems:
+        raise validation.ReportProblems(problems)
 
 
 def make_spec():

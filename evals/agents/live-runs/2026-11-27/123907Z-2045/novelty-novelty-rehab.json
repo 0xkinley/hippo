@@ -1,0 +1,305 @@
+{
+  "suite": "novelty",
+  "case": "novelty-rehab",
+  "passed": true,
+  "metrics": {
+    "expected": "already_tested",
+    "actual": "already_tested",
+    "citation": "PMID 39989369"
+  },
+  "omission": null,
+  "run": {
+    "id": "542f31914ae38f4d",
+    "parent": null,
+    "agent": "novelty_checker",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0189988,
+    "tree_cost_usd": 0.0189988,
+    "validation_errors": [
+      "Evidence collection: variations: the design matches published Methods. Choose two distinct substantive changes to sex, population, outcome or timing and call search_novelty_variation for each with the design receipt, field and changed value."
+    ],
+    "final_draft": {
+      "headline": "Association between CR participation and inpatient hospitalizations in US Medicare patients already tested",
+      "verdict": "already_tested",
+      "closest_studies": [
+        {
+          "citation": "PMID 39989369",
+          "differences": [],
+          "receipts": [
+            "r3",
+            "r5",
+            "r6",
+            "r7",
+            "r8"
+          ]
+        }
+      ],
+      "variations": [
+        {
+          "field": "sex",
+          "value": "female only",
+          "query": "CR participants AND female only",
+          "search_result": "no_records_returned",
+          "receipts": [
+            "r9"
+          ]
+        },
+        {
+          "field": "timing",
+          "value": "pre-CR period",
+          "query": "CR participants AND pre-CR period",
+          "search_result": "no_records_returned",
+          "receipts": [
+            "r10"
+          ]
+        }
+      ],
+      "findings": [
+        {
+          "text": "A study in US Medicare fee-for-service beneficiaries compared inpatient hospitalizations between CR participants and nonparticipants in the post-CR period (PMID 39989369), matching all specified design elements.",
+          "agent": "novelty_checker",
+          "receipts": [
+            "r3",
+            "r6",
+            "r7",
+            "r8"
+          ]
+        },
+        {
+          "text": "Limiting the population to female only or changing the timing to the pre-CR period was not tested in any retrieved study.",
+          "agent": "novelty_checker",
+          "receipts": [
+            "r9",
+            "r10"
+          ]
+        }
+      ],
+      "next_action": "If novelty is required, consider restricting to female participants or focusing on the pre-CR period; both variations returned no prior records. No differences were found between the saved design and the published study; full methods matched all critical fields.",
+      "receipts": [
+        "r1",
+        "r2",
+        "r3",
+        "r4",
+        "r5",
+        "r6",
+        "r7",
+        "r8",
+        "r9",
+        "r10"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1480,
+        "output_tokens": 29,
+        "cost_usd": 0.0006384,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "novelty_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Retrieve the exact saved study design fields for the novelty check."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1653,
+        "output_tokens": 231,
+        "cost_usd": 0.0010308,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Search PubMed for saved design fields combined as query."
+      },
+      {
+        "step": 5,
+        "tool": "europepmc_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Search Europe PMC for saved design fields combined as query."
+      },
+      {
+        "step": 6,
+        "tool": "trials_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "step_note": "Search clinical trials for saved design fields combined as query."
+      },
+      {
+        "step": 7,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "step_note": "Search PubMed for broader query from design receipt."
+      },
+      {
+        "step": 8,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2305,
+        "output_tokens": 38,
+        "cost_usd": 0.0009828,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 9,
+        "tool": "read_full_text",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r6",
+        "step_note": "Read methods section of closest relevant paper"
+      },
+      {
+        "step": 10,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2529,
+        "output_tokens": 41,
+        "cost_usd": 0.0010772,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 11,
+        "tool": "index_novelty_methods",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r7",
+        "step_note": "Index Methods section from closest relevant paper for exact field matching."
+      },
+      {
+        "step": 12,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2881,
+        "output_tokens": 87,
+        "cost_usd": 0.0012916,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 13,
+        "tool": "select_novelty_fields",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r8",
+        "step_note": "Select exact matched novel design fields from indexed Methods."
+      },
+      {
+        "step": 14,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3499,
+        "output_tokens": 14,
+        "cost_usd": 0.001422,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 15,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3569,
+        "output_tokens": 116,
+        "cost_usd": 0.0016132,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 16,
+        "tool": "search_novelty_variation",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r9",
+        "step_note": "Check novelty for the variation of sex to female only in the saved design."
+      },
+      {
+        "step": 17,
+        "tool": "search_novelty_variation",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r10",
+        "step_note": "Check novelty for the variation of timing to pre-CR period in the saved design."
+      },
+      {
+        "step": 18,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3896,
+        "output_tokens": 14,
+        "cost_usd": 0.0015808,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 19,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 2909,
+        "output_tokens": 443,
+        "cost_usd": 0.009362,
+        "model": "[withheld]",
+        "step_note": "Writing the final report."
+      }
+    ]
+  },
+  "children": []
+}

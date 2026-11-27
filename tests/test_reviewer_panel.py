@@ -117,7 +117,9 @@ class ReviewerPanelTests(unittest.TestCase):
             with self.subTest(edits=edits):
                 invalid=deepcopy(child["output"])
                 invalid["major_issues"][0].update(edits)
-                with self.assertRaises(ValueError): panel._validate(invalid,receipts)
+                with self.assertRaises(ValueError):
+                    validation.check_final(invalid, panel.SPECS[0], receipts)
+                    panel._validate(invalid, receipts)
         with self.assertRaises(ValueError):
             panel._validate({**child["output"],"recommendation":"ready for author review"},receipts)
         with self.assertRaises(ValueError):

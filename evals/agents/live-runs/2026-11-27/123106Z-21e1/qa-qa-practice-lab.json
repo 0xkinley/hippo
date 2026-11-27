@@ -1,0 +1,113 @@
+{
+  "suite": "qa",
+  "case": "qa-practice-lab",
+  "passed": true,
+  "metrics": {
+    "signals": [
+      "batch_imbalance",
+      "block_imbalance",
+      "cage_imbalance"
+    ],
+    "canaries_clear": true
+  },
+  "omission": null,
+  "run": {
+    "id": "128b055c37545fac",
+    "parent": null,
+    "agent": "data_qa",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0009596,
+    "tree_cost_usd": 0.0009596,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "Data quality review of the saved analysis.",
+      "findings": [
+        {
+          "text": "The distribution of cage assignments differs substantially between study arms. Review allocation and possible confounding.",
+          "agent": "data_qa",
+          "receipts": [
+            "r1"
+          ]
+        },
+        {
+          "text": "The distribution of batch assignments differs substantially between study arms. Review allocation and possible confounding.",
+          "agent": "data_qa",
+          "receipts": [
+            "r1"
+          ]
+        },
+        {
+          "text": "The distribution of block assignments differs substantially between study arms. Review allocation and possible confounding.",
+          "agent": "data_qa",
+          "receipts": [
+            "r1"
+          ]
+        },
+        {
+          "text": "These are practice data. Observed-data pattern checks do not apply.",
+          "agent": "data_qa",
+          "receipts": [
+            "r1"
+          ]
+        },
+        {
+          "text": "Published plausibility comparisons apply to observed measurements.",
+          "agent": "data_qa",
+          "receipts": [
+            "r2"
+          ]
+        }
+      ],
+      "receipts": [
+        "r1",
+        "r2"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 528,
+        "output_tokens": 75,
+        "cost_usd": 0.0003312,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "quality_summaries",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Check data quality of the saved analysis using group summaries diagnostics."
+      },
+      {
+        "step": 3,
+        "tool": "quality_reference_ranges",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Compare observed group means against independently verified public means for quality reference."
+      },
+      {
+        "step": 4,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 835,
+        "output_tokens": 184,
+        "cost_usd": 0.0006284,
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": []
+}

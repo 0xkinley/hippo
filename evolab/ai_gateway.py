@@ -28,6 +28,11 @@ class GatewayRefused(data_policy.PolicyViolation):
 class ProviderUnavailable(ValueError):
     """An HTTP service failure cannot be repaired by asking for different JSON."""
 
+    def __init__(self, status):
+        self.status = status if type(status) is int and 400 <= status <= 599 else None
+        super().__init__("The AI provider is unavailable." if self.status is None else
+                         f"The AI provider returned HTTP {self.status}. You can continue without AI.")
+
 
 class ToolTranscript(dict):
     """A checked, application-executed call. Untrusted JSON cannot assign this type."""
@@ -456,18 +461,21 @@ def _decimal(name, default):
 def _rates(provider, model, injected, *, tier=None):
     if provider == "ollama":
         return Decimal(0), Decimal(0)
-    known = injected or provider == "openai" and model in {DEFAULT_MODEL, "gpt-4.1-mini-2025-04-14"}
+    published = {"gpt-4.1": ("2", "8"), "gpt-4.1-2025-04-14": ("2", "8"),
+                 DEFAULT_MODEL: (".40", "1.60"), "gpt-4.1-mini-2025-04-14": (".40", "1.60")}
+    floor = published.get(model) if provider == "openai" else None
+    defaults = floor or ((".40", "1.60") if injected else ("", ""))
     prefix = "EVOLAB_AI_"
     if tier:
         tier_prefix = f"EVOLAB_AI_{tier.upper()}_"
         if (model != _model(provider) and not injected or
                 any(os.getenv(tier_prefix + side + "_USD_PER_MILLION") for side in ("INPUT", "OUTPUT"))):
             prefix = tier_prefix
-    rates = (_decimal(prefix + "INPUT_USD_PER_MILLION", ".40" if known else ""),
-             _decimal(prefix + "OUTPUT_USD_PER_MILLION", "1.60" if known else ""))
+    rates = (_decimal(prefix + "INPUT_USD_PER_MILLION", defaults[0]),
+             _decimal(prefix + "OUTPUT_USD_PER_MILLION", defaults[1]))
     if any(rate <= 0 for rate in rates):
         raise GatewayRefused("pricing", "Configure positive input and output prices for this AI model.")
-    if not injected and provider == "openai" and known and (rates[0] < Decimal(".40") or rates[1] < Decimal("1.60")):
+    if not injected and floor and any(rate < Decimal(minimum) for rate, minimum in zip(rates, floor)):
         raise GatewayRefused("pricing", "Configured prices are below this model's standard rates.")
     return rates
 
@@ -545,7 +553,8 @@ def _remaining_limits(ledger, day, identity):
 def _tier_model(provider, tier):
     if tier not in ("fast", "strong") or provider == "ollama":
         raise GatewayRefused("agent_model", "Agents require a configured Responses provider.")
-    return os.getenv("EVOLAB_AI_MODEL_" + tier.upper(), _model(provider))
+    default = "gpt-4.1" if tier == "strong" and provider == "openai" else _model(provider)
+    return os.getenv("EVOLAB_AI_MODEL_" + tier.upper(), default)
 
 
 def _require_replay_in_ci(send):
@@ -684,7 +693,7 @@ def _json(value):
     return json.dumps(value, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
 
 
-def _strict_schema(schema, inspect, field="", *, keep_bounds=False):
+def _strict_schema(schema, inspect, field="", *, keep_bounds=False, describe_bounds=False):
     """Build the provider's strict subset and check all text that can vary with a study."""
     if not isinstance(schema, dict):
         raise GatewayRefused("schema")
@@ -694,11 +703,11 @@ def _strict_schema(schema, inspect, field="", *, keep_bounds=False):
             result[key] = {}
             for name, child in value.items():
                 inspect(name)
-                result[key][name] = _strict_schema(child, inspect, field=name, keep_bounds=keep_bounds)
+                result[key][name] = _strict_schema(child, inspect, field=name, keep_bounds=keep_bounds, describe_bounds=describe_bounds)
         elif key == "items":
-            result[key] = _strict_schema(value, inspect, field=field, keep_bounds=keep_bounds)
+            result[key] = _strict_schema(value, inspect, field=field, keep_bounds=keep_bounds, describe_bounds=describe_bounds)
         elif key in {"anyOf", "oneOf"}:
-            result[key] = [_strict_schema(child, inspect, field=field, keep_bounds=keep_bounds) for child in value]
+            result[key] = [_strict_schema(child, inspect, field=field, keep_bounds=keep_bounds, describe_bounds=describe_bounds) for child in value]
         elif key in {"type", "enum", "const", "description", "title", "required"}:
             inspect(value, field if key in {"enum", "const"} else "")
             result[key] = value
@@ -710,6 +719,11 @@ def _strict_schema(schema, inspect, field="", *, keep_bounds=False):
     if result.get("type") == "object":
         result["additionalProperties"] = False
         result["required"] = list(result.get("properties", {}))
+    if describe_bounds:
+        for low, high, unit in (("minLength", "maxLength", "characters"), ("minItems", "maxItems", "items")):
+            if high in schema and type(schema[high]) is int and type(schema.get(low, 0)) is int:
+                note = f"Use {schema.get(low, 0)} to {schema[high]} {unit}."
+                result["description"] = (result.get("description", "") + " " + note).strip()
     return result
 
 
@@ -810,7 +824,7 @@ def _payload(parts, instructions, schema, model, wire, limit, matcher, tools=Non
     def inspect(value, field=""):
         data_policy.inspect_value(value, "user_text", matcher, field=field)
     inspect(instructions)
-    strict_schema = _strict_schema(schema, inspect, keep_bounds=wire != "responses")
+    strict_schema = _strict_schema(schema, inspect, keep_bounds=wire != "responses", describe_bounds=tools is not None)
     source = "\n\n".join(blocks)
     if wire == "responses":
         payload = {"model": model, "instructions": _SYSTEM, "input": instructions + "\n\n" + source, "store": False,
@@ -869,7 +883,7 @@ def _transport(provider, url, raw, timeout, key):
             raise ValueError("The AI response exceeded the size limit.")
         return json.loads(body)
     except HTTPError as exc:
-        raise ProviderUnavailable(f"The AI provider returned HTTP {exc.code}. You can continue without AI.") from None
+        raise ProviderUnavailable(exc.code) from None
     except URLError:
         raise OSError("The AI provider could not be reached. You can continue without AI.") from None
 

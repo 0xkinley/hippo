@@ -145,17 +145,59 @@ def _record(ctx, pmid):
             raise ValueError("PubMed returned a different source.")
         article = ElementTree.fromstring(raw)
         pmcid = article.findtext(".//PubmedData/ArticleIdList/ArticleId[@IdType='pmc']", "")
-        return {"pmid": pmid, "title": records[pmid]["title"], "text": " ".join(records[pmid]["abstract"])[:16000],
+        abstract = records[pmid]["abstract"]
+        return {"pmid": pmid, "title": records[pmid]["title"], "text": " ".join(abstract)[:16000],
+                "paragraphs":abstract,
                 "pmcid": pmcid, "location": "Abstract"}
     return _cache(ctx, "abstract", pmid, read)
 
 
 def read_abstract(ctx, args):
-    return {k: v for k, v in _record(ctx, args["pmid"]).items() if k != "pmcid"}
+    return {k: v for k, v in _record(ctx, args["pmid"]).items() if k not in {"pmcid","paragraphs"}}
+
+
+def abstract_passages(ctx, pmid):
+    """Retain the cited PubMed record's paragraph boundaries and its original read limit."""
+    record = _record(ctx, pmid)
+    remaining = len(record["text"])
+    passages = []
+    for paragraph in record["paragraphs"]:
+        if not remaining:
+            break
+        excerpt = paragraph[:remaining]
+        if len(excerpt) < len(paragraph):
+            # A cut-off sentence could drop a qualification or change direction.
+            boundary = list(re.finditer(r"[.!?](?=\s)", excerpt))
+            excerpt = excerpt[:boundary[-1].end()] if boundary else ""
+        if excerpt:
+            passages.append({"location":record["location"], "text":excerpt})
+        remaining = max(0, remaining - len(paragraph) - 1)
+    return passages
 
 
 def _text(element):
     return " ".join("".join(element.itertext()).split()) if element is not None else ""
+
+
+def _measurement_headers(table):
+    """Retain the publisher's own header text when a measurement cell moves between pages."""
+    rows = [[cell for cell in row if cell.tag in ("td", "th")] for row in table.findall(".//tr")]
+    named = {cell.get("id"): _text(cell) for row in rows for cell in row if cell.tag == "th" and cell.get("id")}
+    simple = all(cell.get("colspan", "1") == cell.get("rowspan", "1") == "1" for row in rows for cell in row)
+    first = rows[0] if rows and simple and all(c.tag == "th" for c in rows[0]) else []
+    labels = {}
+    for row in rows:
+        for col, cell in enumerate(row):
+            if cell.tag != "td":
+                continue
+            headers = [named[key] for key in cell.get("headers", "").split() if key in named]
+            if not headers and simple:
+                if len(first) == len(row):
+                    headers.append(_text(first[col]))
+                if row[0].tag == "th" and row[0].get("scope", "row") == "row":
+                    headers.append(_text(row[0]))
+            labels[cell] = " / ".join(dict.fromkeys(h for h in headers if h))[:220]
+    return labels
 
 
 def _open_sections(raw, pmcid, *, cell_limit=20, paragraph_limit=3000, table_notes=False):
@@ -200,9 +242,13 @@ def _open_sections(raw, pmcid, *, cell_limit=20, paragraph_limit=3000, table_not
                             break
                 if len(cells) == cell_limit:
                     break
+            headings = _measurement_headers(table) if table_notes else {}
             for row_no, row in enumerate(table.findall(".//tr"), start=1):
                 for col_no, item in enumerate((c for c in row if c.tag in ("td", "th")), start=1):
-                    cells.append({"location": f"{label}, row {row_no}, column {col_no}", "text": _text(item)[:512]})
+                    location = f"{label}, row {row_no}, column {col_no}"
+                    if headings.get(item):
+                        location += " / " + headings[item]
+                    cells.append({"location": location, "text": _text(item)[:512]})
                     if len(cells) == cell_limit:
                         break
                 if len(cells) == cell_limit:

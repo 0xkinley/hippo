@@ -1,0 +1,102 @@
+{
+  "suite": "interpretation",
+  "case": "cardio-interaction",
+  "passed": true,
+  "metrics": {
+    "cited_findings": 4,
+    "protected": false
+  },
+  "omission": null,
+  "run": {
+    "id": "a1096af833c17b2c",
+    "parent": null,
+    "agent": "interpreter",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.000972,
+    "tree_cost_usd": 0.000972,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "Interpretation of the saved analysis",
+      "findings": [
+        {
+          "topic": "effect",
+          "text": "At Week 4, the estimated difference in Ejection fraction associated with Doxorubicin changed by -4.321 percentage points in the presence of stress (95% confidence interval -8.018 to -0.6239).",
+          "agent": "interpreter",
+          "receipts": [
+            "r1"
+          ]
+        },
+        {
+          "topic": "uncertainty",
+          "text": "The test found evidence of a difference at the planned threshold. Its practical importance depends on the effect size.",
+          "agent": "interpreter",
+          "receipts": [
+            "r1"
+          ]
+        },
+        {
+          "topic": "scope",
+          "text": "These are practice results. They cannot establish an effect in an observed population.",
+          "agent": "interpreter",
+          "receipts": [
+            "r1"
+          ]
+        },
+        {
+          "topic": "literature",
+          "text": "There is no verified published comparison matching this result closely enough to interpret agreement.",
+          "agent": "interpreter",
+          "receipts": [
+            "r2"
+          ]
+        }
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 529,
+        "output_tokens": 71,
+        "cost_usd": 0.0003252,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "read_result_context",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Read the context and interpretation of the saved analysis result."
+      },
+      {
+        "step": 3,
+        "tool": "compare_result_literature",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Compare the saved result with verified literature and published rates."
+      },
+      {
+        "step": 4,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 833,
+        "output_tokens": 196,
+        "cost_usd": 0.0006468,
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": []
+}

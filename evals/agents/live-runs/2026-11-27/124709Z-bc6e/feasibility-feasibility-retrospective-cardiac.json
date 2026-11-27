@@ -1,0 +1,110 @@
+{
+  "suite": "feasibility",
+  "case": "feasibility-retrospective-cardiac",
+  "passed": true,
+  "metrics": {
+    "arithmetic_and_calendar_match": true,
+    "missing_inputs": 0,
+    "expected_verdict": "not_reachable"
+  },
+  "omission": null,
+  "run": {
+    "id": "6835eaf2fe59a6c8",
+    "parent": null,
+    "agent": "feasibility_planner",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0016536,
+    "tree_cost_usd": 0.0016536,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "The required sample exceeds the available allocation.",
+      "verdict": "not_reachable",
+      "open_questions": [],
+      "findings": [
+        {
+          "text": "Review the usable period, eligible admissions or allocation with the study statistician.",
+          "agent": "feasibility_planner",
+          "receipts": [
+            "r3"
+          ]
+        }
+      ],
+      "next_action": "Review the usable period, eligible admissions or allocation with the study statistician.",
+      "receipts": [
+        "r1",
+        "r2",
+        "r3"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 798,
+        "output_tokens": 32,
+        "cost_usd": 0.0003704,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "feasibility_inputs",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Read the saved design basis and confirmed local planning assumptions to assess study feasibility."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 981,
+        "output_tokens": 117,
+        "cost_usd": 0.0005796,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "cost_lookup",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Retrieve confirmed project prices and illustrative default prices in USD for cost feasibility."
+      },
+      {
+        "step": 5,
+        "tool": "feasibility_calc",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Calculate costs, timeline, staff hours, bottlenecks or cohort accrual from the project's planning sheet to assess feasibility."
+      },
+      {
+        "step": 6,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1375,
+        "output_tokens": 96,
+        "cost_usd": 0.0007036,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": []
+}

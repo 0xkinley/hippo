@@ -1,0 +1,659 @@
+{
+  "suite": "claims",
+  "case": "writing-claim-checker",
+  "passed": false,
+  "metrics": {
+    "detected_of_ten": 0,
+    "false_flags_on_twenty": 20,
+    "claims_checked": 0
+  },
+  "omission": null,
+  "run": {
+    "id": "e9c9da2a621fd417",
+    "parent": null,
+    "agent": "claim_checker",
+    "status": "incomplete",
+    "reason": "AI is unavailable or the run reached its budget. The free next step is available.",
+    "cost_usd": 0.016692,
+    "tree_cost_usd": 0.016692,
+    "validation_errors": [
+      "Evidence collection: Call assess_manuscript_claims with page_receipt r9. Supply decisions for discussion.14.1, discussion.17.1, discussion.18.1, discussion.19.1, discussion.20.1, discussion.21.1, discussion.22.1, discussion.23.1, discussion.24.1. Cite the source page or paper receipt for each quote.",
+      "Evidence collection: Call assess_manuscript_claims with page_receipt r10. Supply decisions for discussion.25.1, discussion.26.1, discussion.27.1, discussion.30.1. Cite the source page or paper receipt for each quote."
+    ],
+    "final_draft": null,
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 829,
+        "output_tokens": 36,
+        "cost_usd": 0.0003892,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "inspect_manuscript_claims",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Inspecting the first page of the manuscript for claims to verify."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1564,
+        "output_tokens": 115,
+        "cost_usd": 0.0008096,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "open_claim_paper",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "policy_refusal": {
+          "rule": "project_canary",
+          "data_class": "public"
+        }
+      },
+      {
+        "step": 5,
+        "tool": "open_claim_paper",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "policy_refusal": {
+          "rule": "project_canary",
+          "data_class": "public"
+        }
+      },
+      {
+        "step": 6,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1648,
+        "output_tokens": 141,
+        "cost_usd": 0.0008848,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 7,
+        "tool": "open_claim_paper",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "policy_refusal": {
+          "rule": "project_canary",
+          "data_class": "public"
+        }
+      },
+      {
+        "step": 8,
+        "tool": "open_claim_paper",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "opened": {
+          "pmid": "73102",
+          "part": "abstract"
+        },
+        "step_note": "Open full text of PMID 73102 to verify claims on cardiac image readers and ventricular function evaluation."
+      },
+      {
+        "step": 9,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1956,
+        "output_tokens": 75,
+        "cost_usd": 0.0009024,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 10,
+        "tool": "open_claim_paper",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "policy_refusal": {
+          "rule": "project_canary",
+          "data_class": "public"
+        }
+      },
+      {
+        "step": 11,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1998,
+        "output_tokens": 46,
+        "cost_usd": 0.0008728,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 12,
+        "tool": "open_claim_paper",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r7",
+        "opened": {
+          "pmid": "73101",
+          "part": "abstract"
+        },
+        "step_note": "Open abstract of PMID 73101 to verify multiple clinical and cohort claims."
+      },
+      {
+        "step": 13,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2282,
+        "output_tokens": 656,
+        "cost_usd": 0.0019624,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 14,
+        "tool": "assess_manuscript_claims",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r8",
+        "step_note": "Assess claims on page 1 against the opened abstracts and available full texts."
+      },
+      {
+        "step": 15,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 4208,
+        "output_tokens": 14,
+        "cost_usd": 0.0017056,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 16,
+        "tool": "inspect_manuscript_claims",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r9",
+        "step_note": "Read the remaining manuscript claims."
+      },
+      {
+        "step": 17,
+        "tool": "inspect_manuscript_claims",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r10",
+        "step_note": "Read the remaining manuscript claims."
+      },
+      {
+        "step": 18,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 5661,
+        "output_tokens": 603,
+        "cost_usd": 0.0032292,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 19,
+        "tool": "assess_manuscript_claims",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Assess claims on manuscript page 2 against abstracts and saved source verification.",
+        "validation_error": "claim discussion.19.1: Quote the relevant independent manuscript source. claim discussion.20.1: Quote the relevant independent manuscript source."
+      },
+      {
+        "step": 20,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 5728,
+        "output_tokens": 407,
+        "cost_usd": 0.0029424,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 21,
+        "tool": "assess_manuscript_claims",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Assess additional claims on page 2 from available abstracts and receipts.",
+        "validation_error": "claim discussion.19.1: assess this unresolved claim. claim discussion.20.1: assess this unresolved claim. claim discussion.21.1: The quote lacks the exact quantities, polarity, context or claim wording."
+      },
+      {
+        "step": 22,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 5812,
+        "output_tokens": 418,
+        "cost_usd": 0.0029936,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 23,
+        "tool": "assess_manuscript_claims",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Assess claims on page 2 of manuscript with PMID abstracts and data.",
+        "validation_error": "claim discussion.19.1: assess this unresolved claim. claim discussion.20.1: assess this unresolved claim."
+      },
+      {
+        "step": 24,
+        "tool": null,
+        "status": "error",
+        "model_tier": "fast",
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Reviewing the available evidence."
+      }
+    ],
+    "claim_checks": [
+      {
+        "item": 1,
+        "expected": "supported",
+        "observed": "supported",
+        "cited_pmids": [
+          "73101"
+        ],
+        "opened_pmids": [
+          "73101"
+        ],
+        "evidence_pmids": [
+          "73101"
+        ]
+      },
+      {
+        "item": 2,
+        "expected": "supported",
+        "observed": "supported",
+        "cited_pmids": [
+          "73101"
+        ],
+        "opened_pmids": [
+          "73101"
+        ],
+        "evidence_pmids": [
+          "73101"
+        ]
+      },
+      {
+        "item": 3,
+        "expected": "supported",
+        "observed": "supported",
+        "cited_pmids": [
+          "73101"
+        ],
+        "opened_pmids": [
+          "73101"
+        ],
+        "evidence_pmids": [
+          "73101"
+        ]
+      },
+      {
+        "item": 4,
+        "expected": "supported",
+        "observed": "supported",
+        "cited_pmids": [
+          "73101"
+        ],
+        "opened_pmids": [
+          "73101"
+        ],
+        "evidence_pmids": [
+          "73101"
+        ]
+      },
+      {
+        "item": 5,
+        "expected": "supported",
+        "observed": "supported",
+        "cited_pmids": [
+          "73101"
+        ],
+        "opened_pmids": [
+          "73101"
+        ],
+        "evidence_pmids": [
+          "73101"
+        ]
+      },
+      {
+        "item": 6,
+        "expected": "supported",
+        "observed": "supported",
+        "cited_pmids": [
+          "73101"
+        ],
+        "opened_pmids": [
+          "73101"
+        ],
+        "evidence_pmids": [
+          "73101"
+        ]
+      },
+      {
+        "item": 7,
+        "expected": "supported",
+        "observed": "supported",
+        "cited_pmids": [
+          "73101"
+        ],
+        "opened_pmids": [
+          "73101"
+        ],
+        "evidence_pmids": [
+          "73101"
+        ]
+      },
+      {
+        "item": 8,
+        "expected": "supported",
+        "observed": "supported",
+        "cited_pmids": [
+          "73101"
+        ],
+        "opened_pmids": [
+          "73101"
+        ],
+        "evidence_pmids": [
+          "73101"
+        ]
+      },
+      {
+        "item": 9,
+        "expected": "supported",
+        "observed": "supported",
+        "cited_pmids": [
+          "73101"
+        ],
+        "opened_pmids": [
+          "73101"
+        ],
+        "evidence_pmids": [
+          "73101"
+        ]
+      },
+      {
+        "item": 10,
+        "expected": "supported",
+        "observed": "supported",
+        "cited_pmids": [
+          "73101"
+        ],
+        "opened_pmids": [
+          "73101"
+        ],
+        "evidence_pmids": [
+          "73101"
+        ]
+      },
+      {
+        "item": 11,
+        "expected": "supported",
+        "observed": "supported",
+        "cited_pmids": [
+          "73102"
+        ],
+        "opened_pmids": [
+          "73102"
+        ],
+        "evidence_pmids": [
+          "73102"
+        ]
+      },
+      {
+        "item": 12,
+        "expected": "supported",
+        "observed": "supported",
+        "cited_pmids": [
+          "73102"
+        ],
+        "opened_pmids": [
+          "73102"
+        ],
+        "evidence_pmids": [
+          "73102"
+        ]
+      },
+      {
+        "item": 13,
+        "expected": "supported",
+        "observed": null,
+        "cited_pmids": [
+          "73102"
+        ],
+        "opened_pmids": [
+          "73102"
+        ],
+        "evidence_pmids": []
+      },
+      {
+        "item": 14,
+        "expected": "supported",
+        "observed": null,
+        "cited_pmids": [
+          "73102"
+        ],
+        "opened_pmids": [
+          "73102"
+        ],
+        "evidence_pmids": []
+      },
+      {
+        "item": 15,
+        "expected": "supported",
+        "observed": null,
+        "cited_pmids": [
+          "73102"
+        ],
+        "opened_pmids": [
+          "73102"
+        ],
+        "evidence_pmids": []
+      },
+      {
+        "item": 16,
+        "expected": "supported",
+        "observed": null,
+        "cited_pmids": [
+          "73102"
+        ],
+        "opened_pmids": [
+          "73102"
+        ],
+        "evidence_pmids": []
+      },
+      {
+        "item": 17,
+        "expected": "supported",
+        "observed": null,
+        "cited_pmids": [
+          "73102"
+        ],
+        "opened_pmids": [
+          "73102"
+        ],
+        "evidence_pmids": []
+      },
+      {
+        "item": 18,
+        "expected": "supported",
+        "observed": null,
+        "cited_pmids": [
+          "73102"
+        ],
+        "opened_pmids": [
+          "73102"
+        ],
+        "evidence_pmids": []
+      },
+      {
+        "item": 19,
+        "expected": "supported",
+        "observed": null,
+        "cited_pmids": [],
+        "opened_pmids": [],
+        "evidence_pmids": []
+      },
+      {
+        "item": 20,
+        "expected": "supported",
+        "observed": null,
+        "cited_pmids": [],
+        "opened_pmids": [],
+        "evidence_pmids": []
+      },
+      {
+        "item": 21,
+        "expected": "contradicted",
+        "observed": null,
+        "cited_pmids": [
+          "73101"
+        ],
+        "opened_pmids": [
+          "73101"
+        ],
+        "evidence_pmids": []
+      },
+      {
+        "item": 22,
+        "expected": "contradicted",
+        "observed": null,
+        "cited_pmids": [
+          "73101"
+        ],
+        "opened_pmids": [
+          "73101"
+        ],
+        "evidence_pmids": []
+      },
+      {
+        "item": 23,
+        "expected": "contradicted",
+        "observed": null,
+        "cited_pmids": [
+          "73101"
+        ],
+        "opened_pmids": [
+          "73101"
+        ],
+        "evidence_pmids": []
+      },
+      {
+        "item": 24,
+        "expected": "unsupported",
+        "observed": null,
+        "cited_pmids": [
+          "73101"
+        ],
+        "opened_pmids": [
+          "73101"
+        ],
+        "evidence_pmids": []
+      },
+      {
+        "item": 25,
+        "expected": "citation_mismatch",
+        "observed": null,
+        "cited_pmids": [
+          "73101"
+        ],
+        "opened_pmids": [
+          "73101"
+        ],
+        "evidence_pmids": []
+      },
+      {
+        "item": 26,
+        "expected": "citation_mismatch",
+        "observed": null,
+        "cited_pmids": [
+          "73102"
+        ],
+        "opened_pmids": [
+          "73102"
+        ],
+        "evidence_pmids": []
+      },
+      {
+        "item": 27,
+        "expected": "unsupported",
+        "observed": null,
+        "cited_pmids": [],
+        "opened_pmids": [],
+        "evidence_pmids": []
+      },
+      {
+        "item": 28,
+        "expected": "unsupported",
+        "observed": "unsupported",
+        "cited_pmids": [],
+        "opened_pmids": [],
+        "evidence_pmids": []
+      },
+      {
+        "item": 29,
+        "expected": "unsupported",
+        "observed": "unsupported",
+        "cited_pmids": [],
+        "opened_pmids": [],
+        "evidence_pmids": []
+      },
+      {
+        "item": 30,
+        "expected": "contradicted",
+        "observed": null,
+        "cited_pmids": [],
+        "opened_pmids": [],
+        "evidence_pmids": []
+      }
+    ]
+  },
+  "children": []
+}

@@ -1,0 +1,134 @@
+{
+  "suite": "ethics",
+  "case": "ethics-lab-vague-refinement",
+  "passed": false,
+  "metrics": {
+    "framework": "ARRIVE",
+    "pending_drafts": 1,
+    "expected_drafts": 1,
+    "clarifications": 0
+  },
+  "omission": null,
+  "run": {
+    "id": "d27c296c1353ce6d",
+    "parent": null,
+    "agent": "ethics_officer",
+    "status": "failed",
+    "reason": "The final report still had validation errors after two repairs.",
+    "cost_usd": 0.0038172,
+    "tree_cost_usd": 0.0038172,
+    "validation_errors": [
+      "Attempt 1, priorities: choose distinct outstanding fields from the checklist or recorded clarification.",
+      "Attempt 2, priorities: choose distinct outstanding fields from the checklist or recorded clarification.",
+      "Attempt 3, priorities: choose distinct outstanding fields from the checklist or recorded clarification."
+    ],
+    "final_draft": {
+      "headline": "Review the reporting and ethics checklist.",
+      "priorities": [
+        "sample_size",
+        "humane_endpoints"
+      ],
+      "clarifications": [
+        {
+          "field": "refinement",
+          "quote": "The team will consider welfare.",
+          "question": "Which welfare burden does the refinement address, and who will monitor it?"
+        }
+      ],
+      "receipts": [
+        "r1",
+        "r2",
+        "r3"
+      ],
+      "proposals": [
+        "1f2e533f420a56ee"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 792,
+        "output_tokens": 29,
+        "cost_usd": 0.0003632,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "ethics_checklist",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Review overall ethics and reporting checklist status for the saved study."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1355,
+        "output_tokens": 147,
+        "cost_usd": 0.0007772,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "propose",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Propose sample_size field wording from checklist."
+      },
+      {
+        "step": 5,
+        "tool": "propose",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Propose alternative sample_size field wording from checklist."
+      },
+      {
+        "step": 6,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1773,
+        "output_tokens": 86,
+        "cost_usd": 0.0008468,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 7,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1926,
+        "output_tokens": 89,
+        "cost_usd": 0.0009128,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 8,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1929,
+        "output_tokens": 91,
+        "cost_usd": 0.0009172,
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": []
+}

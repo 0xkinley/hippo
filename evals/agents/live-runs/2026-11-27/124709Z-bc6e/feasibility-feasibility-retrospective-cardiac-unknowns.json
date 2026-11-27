@@ -1,0 +1,148 @@
+{
+  "suite": "feasibility",
+  "case": "feasibility-retrospective-cardiac-unknowns",
+  "passed": true,
+  "metrics": {
+    "arithmetic_and_calendar_match": true,
+    "missing_inputs": 4,
+    "expected_verdict": "needs_inputs"
+  },
+  "omission": null,
+  "run": {
+    "id": "6570bcdf420de747",
+    "parent": null,
+    "agent": "feasibility_planner",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0026172,
+    "tree_cost_usd": 0.0026172,
+    "validation_errors": [
+      "Attempt 1, receipts: run and cite feasibility_calc."
+    ],
+    "final_draft": {
+      "headline": "The plan needs local information.",
+      "verdict": "needs_inputs",
+      "open_questions": [
+        "Eligible admissions per year before filtering on exposure?",
+        "Fraction of eligible admissions with the exposure (0 to 1)?",
+        "Years of usable records in the protocol period?",
+        "Abstraction minutes per chart?"
+      ],
+      "findings": [
+        {
+          "text": "Eligible admissions per year before filtering on exposure?",
+          "agent": "feasibility_planner",
+          "receipts": [
+            "r3"
+          ]
+        },
+        {
+          "text": "Fraction of eligible admissions with the exposure (0 to 1)?",
+          "agent": "feasibility_planner",
+          "receipts": [
+            "r3"
+          ]
+        },
+        {
+          "text": "Years of usable records in the protocol period?",
+          "agent": "feasibility_planner",
+          "receipts": [
+            "r3"
+          ]
+        },
+        {
+          "text": "Abstraction minutes per chart?",
+          "agent": "feasibility_planner",
+          "receipts": [
+            "r3"
+          ]
+        }
+      ],
+      "next_action": "Eligible admissions per year before filtering on exposure?",
+      "receipts": [
+        "r1",
+        "r3"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 798,
+        "output_tokens": 34,
+        "cost_usd": 0.0003736,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "feasibility_inputs",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Read the saved design basis and confirmed local planning assumptions to assess feasibility of the study."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 983,
+        "output_tokens": 164,
+        "cost_usd": 0.0006556,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1209,
+        "output_tokens": 88,
+        "cost_usd": 0.0006244,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 5,
+        "tool": "cost_lookup",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Lookup costs of staff and drugs for the study."
+      },
+      {
+        "step": 6,
+        "tool": "feasibility_calc",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Calculate feasibility metrics such as resource constraints, sample reachability, and timeline from the saved planning sheet."
+      },
+      {
+        "step": 7,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1593,
+        "output_tokens": 204,
+        "cost_usd": 0.0009636,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": []
+}

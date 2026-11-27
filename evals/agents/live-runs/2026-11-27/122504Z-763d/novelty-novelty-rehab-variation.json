@@ -1,0 +1,301 @@
+{
+  "suite": "novelty",
+  "case": "novelty-rehab-variation",
+  "passed": false,
+  "metrics": {
+    "expected": "novel",
+    "actual": null,
+    "citation": "PMID 39989369"
+  },
+  "omission": null,
+  "run": {
+    "id": "208cff84241d6029",
+    "parent": null,
+    "agent": "novelty_checker",
+    "status": "incomplete",
+    "reason": "AI is unavailable or the run reached its budget. The free next step is available.",
+    "cost_usd": 0.018584,
+    "tree_cost_usd": 0.018584,
+    "validation_errors": [
+      "Evidence collection: closest study: call compare_novelty_methods with design=r1 and methods=[r7]. For each reported field select its full short Methods fragment as {field,value}, including reported differences. For longer prose supply its exact quote and location. Omit unreported fields.",
+      "Attempt 1, closest study 1: cite its own Methods comparison with the exact citation.",
+      "Attempt 1, closest_studies: report missing Methods comparison receipts ['r9']."
+    ],
+    "final_draft": {
+      "headline": "Novelty check: Effect of CR participation on return to driving among US Medicare fee-for-service beneficiaries",
+      "verdict": "novel",
+      "closest_studies": [
+        {
+          "citation": "PMID 39989369: Health Care Use and Expenditures Associated With Cardiac Rehabilitation Among Eligible Medicare Fee-for-Service Beneficiaries.",
+          "differences": [
+            "outcome"
+          ],
+          "receipts": [
+            "r7",
+            "r9"
+          ]
+        }
+      ],
+      "variations": [],
+      "findings": [
+        {
+          "text": "No studies were found that directly assess the return to driving following CR participation among US Medicare fee-for-service beneficiaries. PMID 39989369, the closest match, examined health care use and expenditures, with no report of return to driving as an outcome.",
+          "agent": "novelty_checker",
+          "receipts": [
+            "r2",
+            "r3",
+            "r4",
+            "r5",
+            "r6",
+            "r7",
+            "r9"
+          ]
+        }
+      ],
+      "next_action": "Confirm novelty status with a focused search for outcomes related specifically to driving among cardiac rehabilitation participants in the US Medicare population; consider protocol registration if none exist.",
+      "receipts": [
+        "r1",
+        "r2",
+        "r3",
+        "r4",
+        "r5",
+        "r6",
+        "r7",
+        "r9"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1260,
+        "output_tokens": 32,
+        "cost_usd": 0.0005552,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "novelty_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Retrieving the saved study design fields and correlated exposures for a novelty check."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1438,
+        "output_tokens": 315,
+        "cost_usd": 0.0010792,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Searching PubMed for studies on CR participants impact on return to driving in US Medicare fee-for-service beneficiaries in post-CR period."
+      },
+      {
+        "step": 5,
+        "tool": "europepmc_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Searching Europe PMC including preprints for studies on CR participants impact on return to driving in US Medicare fee-for-service beneficiaries in post-CR period."
+      },
+      {
+        "step": 6,
+        "tool": "trials_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "step_note": "Searching ClinicalTrials.gov for trials on CR participants impact on return to driving in US Medicare beneficiaries."
+      },
+      {
+        "step": 7,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "step_note": "Broad PubMed search for CR participants and Nonparticipants."
+      },
+      {
+        "step": 8,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r6",
+        "step_note": "Secondary PubMed search for CR participants alone in case broader query is empty."
+      },
+      {
+        "step": 9,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2278,
+        "output_tokens": 52,
+        "cost_usd": 0.0009944,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 10,
+        "tool": "read_full_text",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r7",
+        "step_note": "Reading methods section of PMID 39989369 for relevant design details on CR participants and return to driving."
+      },
+      {
+        "step": 11,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2528,
+        "output_tokens": 206,
+        "cost_usd": 0.0013408,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 12,
+        "tool": "compare_novelty_methods",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Checking the requested tool."
+      },
+      {
+        "step": 13,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2571,
+        "output_tokens": 14,
+        "cost_usd": 0.0010508,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 14,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2653,
+        "output_tokens": 164,
+        "cost_usd": 0.0013236,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 15,
+        "tool": "compare_novelty_methods",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r9",
+        "step_note": "Comparing saved design with Methods of closest related study PMID 39989369."
+      },
+      {
+        "step": 16,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3408,
+        "output_tokens": 14,
+        "cost_usd": 0.0013856,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 17,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 2569,
+        "output_tokens": 295,
+        "cost_usd": 0.007498,
+        "step_note": "Writing the final report."
+      },
+      {
+        "step": 18,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3716,
+        "output_tokens": 145,
+        "cost_usd": 0.0017184,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 19,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r10",
+        "step_note": "Focused PubMed search for return to driving or driving-related outcomes in CR participants and Nonparticipants in US Medicare beneficiaries."
+      },
+      {
+        "step": 20,
+        "tool": "trials_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r11",
+        "step_note": "Focused ClinicalTrials.gov search for trials on driving outcomes post-CR participation versus nonparticipation in US Medicare beneficiaries."
+      },
+      {
+        "step": 21,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 4039,
+        "output_tokens": 14,
+        "cost_usd": 0.001638,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 22,
+        "tool": null,
+        "status": "error",
+        "model_tier": "strong",
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Writing the final report."
+      }
+    ]
+  },
+  "children": []
+}

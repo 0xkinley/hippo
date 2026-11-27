@@ -155,29 +155,52 @@ def tool_definitions():
 
 
 def validate_output(report, receipts):
-    used = validation.checked_receipts(report["receipts"], receipts)
+    problems = []
+    used = [receipts[k] for k in report["receipts"] if k in receipts]
     profiles = [r for r in used if r["tool"] == PROFILE]
     searches = [r for r in receipts.values() if r["tool"] == SEARCH]
-    if (len(profiles) != 1 or len(used) != len(searches) + 1 or
-            {r["id"] for r in used} != {profiles[0]["id"], *(r["id"] for r in searches)}):
-        raise ValueError("Cite the manuscript profile and each completed public search.")
+    if len(profiles) != 1:
+        problems.append("receipts: cite exactly one journal_search_profile.")
+    for record in searches:
+        if record["id"] not in report["receipts"]:
+            problems.append(f"receipts: cite completed public search {record['id']}.")
+    for record in used:
+        if record["tool"] not in (PROFILE, SEARCH):
+            problems.append(f"receipts: {record['id']} is unrelated to the journal search.")
     candidates = {c["journal"].casefold() for r in searches for c in r["value"]["candidates"]}
     names = set()
-    for item in report["journals"]:
+    for index, item in enumerate(report["journals"], 1):
         name = item["journal"].casefold()
-        if name in names or len(item["receipts"]) != 1:
-            raise ValueError("Each journal needs a unique entry and the relevant PubMed search receipt.")
-        receipt, = validation.checked_receipts(item["receipts"], receipts)
-        if receipt["tool"] != SEARCH or {k:v for k,v in item.items() if k != "receipts"} not in receipt["value"]["candidates"]:
-            raise ValueError("Copy the journal, paper, reason and policy details from its search receipt.")
+        if name in names:
+            problems.append(f"journal {index}: duplicate journal.")
+        evidence = [receipts[r] for r in item["receipts"] if r in receipts]
+        if len(evidence) != 1 or evidence[0]["tool"] != SEARCH:
+            problems.append(f"journal {index}.receipts: cite its single PubMed search.")
+        else:
+            offered = evidence[0]["value"]["candidates"]
+            supplied = {key:value for key,value in item.items() if key != "receipts"}
+            candidate = supplied if supplied in offered else next(
+                (c for c in offered if c["journal"].casefold() == name and c["pmid"] == item["pmid"]), None)
+            if not candidate:
+                problems.append(f"journal {index}: copy the journal and its corresponding PMID from {evidence[0]['id']}.")
+            else:
+                for field, value in candidate.items():
+                    if item.get(field) != value:
+                        problems.append(f"journal {index}.{field}: copy the candidate's value from {evidence[0]['id']}.")
         names.add(name)
     limited = len(candidates) < 3
-    if (limited and names != candidates or not limited and len(names) < 3 or
-        report["status"] != ("limited" if limited else "matched") or report["headline"] != (LIMITED if limited else FULL)):
-        raise ValueError("Return a supported shortlist or identify its evidence limit.")
-    anchors = {p["pmid"] for p in profiles[0]["value"]["anchors"]}
-    if limited and {r["value"]["pmid"] for r in searches} != anchors:
-        raise ValueError("Try the remaining screened papers before declaring limited evidence.")
+    if limited and names != candidates or not limited and len(names) < 3:
+        problems.append("journals: include all qualifying venues when limited, or at least three distinct verified venues.")
+    if report["status"] != ("limited" if limited else "matched"):
+        problems.append(f"status: use {'limited' if limited else 'matched'} for the retrieved candidates.")
+    if report["headline"] != (LIMITED if limited else FULL):
+        problems.append(f"headline: use '{LIMITED if limited else FULL}'.")
+    if limited and profiles:
+        anchors = {p["pmid"] for p in profiles[0]["value"]["anchors"]}
+        if {r["value"]["pmid"] for r in searches} != anchors:
+            problems.append("receipts: search the remaining screened papers before declaring limited evidence.")
+    if problems:
+        raise validation.ReportProblems(problems)
 
 
 SPEC = runtime.AgentSpec(NAME, "1",

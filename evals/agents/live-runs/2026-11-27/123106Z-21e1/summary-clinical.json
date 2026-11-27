@@ -1,0 +1,149 @@
+{
+  "suite": "summary",
+  "case": "clinical",
+  "passed": true,
+  "metrics": {},
+  "omission": null,
+  "run": {
+    "id": "3d6944b1451a71e6",
+    "parent": null,
+    "agent": "evo",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0022668,
+    "tree_cost_usd": 0.0032776,
+    "validation_errors": [
+      "Attempt 1, finding 1.receipts 2: receipt r2 does not exist."
+    ],
+    "final_draft": {
+      "headline": "Summary of the current research project",
+      "findings": [
+        {
+          "text": "The research project is a clinical retrospective study investigating whether an elevated admission marker is associated with later transfer to intensive care.",
+          "receipts": [
+            "r1"
+          ],
+          "agent": "project_summariser"
+        }
+      ],
+      "conflicts": [],
+      "proposals": [],
+      "next_action": "No further immediate actions suggested; project overview and question successfully summarized."
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1387,
+        "output_tokens": 47,
+        "cost_usd": 0.00063,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "call_subagent",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Summarising the current research project"
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1622,
+        "output_tokens": 88,
+        "cost_usd": 0.0007896,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1778,
+        "output_tokens": 85,
+        "cost_usd": 0.0008472,
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [
+    {
+      "id": "6b09e8e1af73e9db",
+      "parent": "3d6944b1451a71e6",
+      "agent": "project_summariser",
+      "status": "done",
+      "reason": "",
+      "cost_usd": 0.0010108,
+      "tree_cost_usd": 0.0010108,
+      "validation_errors": [],
+      "final_draft": {
+        "headline": "Summary of the current research project",
+        "findings": [
+          {
+            "text": "The research project is a clinical retrospective study investigating whether an elevated admission marker is associated with later transfer to intensive care.",
+            "receipts": [
+              "r1",
+              "r2"
+            ],
+            "agent": "project_summariser"
+          }
+        ],
+        "conflicts": [],
+        "proposals": [],
+        "next_action": "No further immediate actions suggested; project overview and question successfully summarized."
+      },
+      "steps": [
+        {
+          "step": 1,
+          "tool": null,
+          "status": "done",
+          "model_tier": "fast",
+          "input_tokens": 854,
+          "output_tokens": 65,
+          "cost_usd": 0.0004456,
+          "step_note": "Reviewing the available evidence."
+        },
+        {
+          "step": 2,
+          "tool": "get_project",
+          "status": "done",
+          "model_tier": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cost_usd": 0,
+          "receipt": "r1",
+          "step_note": "Retrieve project overview for summarisation"
+        },
+        {
+          "step": 3,
+          "tool": "get_project",
+          "status": "done",
+          "model_tier": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cost_usd": 0,
+          "receipt": "r2",
+          "step_note": "Retrieve project question for summarisation"
+        },
+        {
+          "step": 4,
+          "tool": null,
+          "status": "done",
+          "model_tier": "fast",
+          "input_tokens": 1061,
+          "output_tokens": 88,
+          "cost_usd": 0.0005652,
+          "step_note": "Reviewing the available evidence."
+        }
+      ]
+    }
+  ]
+}

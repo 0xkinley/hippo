@@ -73,7 +73,7 @@ def demo(store, stack):
     return project, draft, Replay(SECTION_FIXTURE)
 
 
-def run_cases(*, live=False, budget=2.0):
+def run_cases(*, live=False, budget=2.0, case_results=None):
     if not math.isfinite(budget) or not 0 < budget <= 2 or (live and os.getenv("CI","").lower() not in ("","0","false")):
         raise ValueError("Use replay in CI and a finite total budget of up to two US dollars.")
     corpus = json.loads(CASES.read_text())
@@ -95,5 +95,7 @@ def run_cases(*, live=False, budget=2.0):
         false = sum(rulings.get(t,{}).get("label")!="supported" for t,label in expected.items() if label=="supported")
         passed = (len(rulings)==30 and caught>=9 and false<=2 and (not replay or all(
             marker not in json.dumps(replay.wire)+json.dumps(run) for marker in ("G01-A001","echo-fixture.csv","plot_points"))))
-        return [{"case":"writing-claim-checker","passed":passed,"run":run,
-                 "metrics":{"detected_of_ten":caught,"false_flags_on_twenty":false,"claims_checked":len(rulings)}}]
+        results = [] if case_results is None else case_results
+        results.append({"case":"writing-claim-checker","passed":passed,"run":run,
+                 "metrics":{"detected_of_ten":caught,"false_flags_on_twenty":false,"claims_checked":len(rulings)}})
+        return results

@@ -1,0 +1,143 @@
+{
+  "suite": "panel",
+  "case": "clinical-reviewer-panel",
+  "passed": false,
+  "metrics": {
+    "major_flaws_found": 0,
+    "planted": 5,
+    "lenses": 0,
+    "merged_issues": 0
+  },
+  "omission": null,
+  "run": {
+    "id": "67f1497c6d46db38",
+    "parent": null,
+    "agent": "evo",
+    "status": "incomplete",
+    "reason": "The specialist did not finish. Its activity is available.",
+    "cost_usd": 0.0,
+    "tree_cost_usd": 0.0176168,
+    "validation_errors": [],
+    "final_draft": null,
+    "steps": [
+      {
+        "step": 1,
+        "tool": "call_subagent",
+        "status": "interrupted",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Review the manuscript with your assigned lens."
+      },
+      {
+        "step": 2,
+        "tool": "call_subagent",
+        "status": "interrupted",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Review the manuscript with your assigned lens."
+      },
+      {
+        "step": 3,
+        "tool": "call_subagent",
+        "status": "interrupted",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Review the manuscript with your assigned lens."
+      }
+    ]
+  },
+  "children": [
+    {
+      "id": "835bcd04387a8b77",
+      "parent": "67f1497c6d46db38",
+      "agent": "methods_reviewer",
+      "status": "incomplete",
+      "reason": "AI is unavailable or the run reached its budget. The free next step is available.",
+      "cost_usd": 0.001446,
+      "tree_cost_usd": 0.001446,
+      "validation_errors": [],
+      "final_draft": null,
+      "steps": [
+        {
+          "step": 1,
+          "tool": null,
+          "status": "done",
+          "model_tier": "fast",
+          "input_tokens": 597,
+          "output_tokens": 34,
+          "cost_usd": 0.0002932,
+          "step_note": "Reviewing the available evidence."
+        },
+        {
+          "step": 2,
+          "tool": "panel_read_draft",
+          "status": "done",
+          "model_tier": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cost_usd": 0,
+          "receipt": "r1",
+          "step_note": "Read the research question and anchored figure titles to understand context for the methods and statistics review"
+        },
+        {
+          "step": 3,
+          "tool": null,
+          "status": "done",
+          "model_tier": "fast",
+          "input_tokens": 997,
+          "output_tokens": 104,
+          "cost_usd": 0.0005652,
+          "step_note": "Reviewing the available evidence."
+        },
+        {
+          "step": 4,
+          "tool": "panel_read_section",
+          "status": "done",
+          "model_tier": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cost_usd": 0,
+          "receipt": "r2",
+          "step_note": "Read first 500 characters of methods to assess allocation, sampling and experimental unit"
+        },
+        {
+          "step": 5,
+          "tool": "panel_read_section",
+          "status": "done",
+          "model_tier": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cost_usd": 0,
+          "receipt": "r3",
+          "step_note": "Read first 500 characters of results to assess analysis, multiplicity, missingness and uncertainty"
+        },
+        {
+          "step": 6,
+          "tool": null,
+          "status": "done",
+          "model_tier": "fast",
+          "input_tokens": 1413,
+          "output_tokens": 14,
+          "cost_usd": 0.0005876,
+          "step_note": "Reviewing the available evidence."
+        },
+        {
+          "step": 7,
+          "tool": null,
+          "status": "error",
+          "model_tier": "strong",
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cost_usd": 0,
+          "step_note": "Writing the final report."
+        }
+      ]
+    }
+  ]
+}

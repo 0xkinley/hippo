@@ -23,11 +23,11 @@ class BeforeExportReplay:
 
     def __call__(self, method, url, payload, timeout):
         tools = {tool["name"] for tool in payload["tools"]}
-        if claims.PAGE in tools:
+        if claims.PAGE in tools or "Review every page of the requested manuscript" in payload["instructions"]:
             return self.claim(method, url, payload, timeout)
-        if panel.DRAFT_TOOL in tools:
+        if panel.DRAFT_TOOL in tools or any(f"You are the {label}." in payload["instructions"] for label, _ in panel.LENSES.values()):
             return self.panel(method, url, payload, timeout)
-        if "call_subagent" not in tools or method != "POST" or payload["store"] is not False:
+        if tools or method != "POST" or payload["store"] is not False:
             raise AssertionError("Unexpected repair or provider request during the pre-export replay.")
         self.parent_calls += 1
         report = {"headline": "Manuscript review", "findings": self.parent_findings, "conflicts": [], "proposals": [],
@@ -77,7 +77,10 @@ class BeforeExportTests(unittest.TestCase):
         self.assertEqual(names, {claims.NAME, *panel.NAMES})
         self.assertEqual(state["panel"]["state"], "ready")
         self.assertEqual(len(state["panel"]["issues"]), 5)
-        self.assertEqual(len(replay.panel.requests), 6)
+        calls = [json.loads(request) for request in replay.panel.requests]
+        self.assertEqual(len(calls), 6)
+        self.assertEqual(sum(bool(request["tools"]) for request in calls), 3)
+        self.assertEqual(sum(request["model"] == "gpt-4.1" and not request["tools"] for request in calls), 3)
 
     def test_limited_budget_completes_only_the_claim_checker(self):
         names, state, replay = self.launch(limited=True)

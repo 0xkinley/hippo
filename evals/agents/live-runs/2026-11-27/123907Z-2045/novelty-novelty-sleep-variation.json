@@ -1,0 +1,234 @@
+{
+  "suite": "novelty",
+  "case": "novelty-sleep-variation",
+  "passed": true,
+  "metrics": {
+    "expected": "novel",
+    "actual": "novel",
+    "citation": "PMID 38441893"
+  },
+  "omission": null,
+  "run": {
+    "id": "e33b6936bb038a9d",
+    "parent": null,
+    "agent": "novelty_checker",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0142852,
+    "tree_cost_usd": 0.0142852,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "No existing studies found on moderate short sleep and incident T2D in younger rotating shift workers.",
+      "verdict": "novel",
+      "closest_studies": [
+        {
+          "citation": "PMID 38441893",
+          "differences": [
+            "population"
+          ],
+          "receipts": [
+            "r8"
+          ]
+        }
+      ],
+      "variations": [],
+      "findings": [
+        {
+          "text": "A PubMed study (PMID 38441893) examined moderate short sleep vs. normal sleep duration and incident type 2 diabetes, matching exposure, comparator, outcome, and timing; however, the population studied was 38 to 71 years old, not explicitly defined as 'younger rotating shift workers.'",
+          "agent": "novelty_checker",
+          "receipts": [
+            "r8"
+          ]
+        },
+        {
+          "text": "[withheld]",
+          "agent": "novelty_checker",
+          "receipts": [
+            "r2",
+            "r3",
+            "r4"
+          ]
+        }
+      ],
+      "next_action": "Proceed to further review potential related studies if broader populations are considered relevant, or move forward with a novel study targeting younger rotating shift workers.",
+      "receipts": [
+        "r1",
+        "r2",
+        "r3",
+        "r4",
+        "r5",
+        "r6",
+        "r7",
+        "r8"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1480,
+        "output_tokens": 32,
+        "cost_usd": 0.0006432,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "novelty_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Retrieving the saved study design fields and correlated exposures to check for novelty."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1667,
+        "output_tokens": 262,
+        "cost_usd": 0.001086,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Searching PubMed for studies on moderate short sleep vs normal sleep in younger rotating shift workers and incident T2D around Sept 2021."
+      },
+      {
+        "step": 5,
+        "tool": "europepmc_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Searching Europe PMC including preprints for same query."
+      },
+      {
+        "step": 6,
+        "tool": "trials_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "step_note": "Searching trials register for studies on moderate short sleep and incident T2D in younger rotating shift workers."
+      },
+      {
+        "step": 7,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "step_note": "Broader search in PubMed for 'moderate short sleep AND normal sleep duration' without filters."
+      },
+      {
+        "step": 8,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2326,
+        "output_tokens": 49,
+        "cost_usd": 0.0010088,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 9,
+        "tool": "read_full_text",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r6",
+        "step_note": "Reading Methods section of the paper on habitual short sleep duration and incident type 2 diabetes."
+      },
+      {
+        "step": 10,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2524,
+        "output_tokens": 48,
+        "cost_usd": 0.0010864,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 11,
+        "tool": "index_novelty_methods",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r7",
+        "step_note": "Indexing the Methods section of the paper to identify exact study fields for comparison with saved design."
+      },
+      {
+        "step": 12,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2860,
+        "output_tokens": 88,
+        "cost_usd": 0.0012848,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 13,
+        "tool": "select_novelty_fields",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r8",
+        "step_note": "Selecting the exact indexed fields from Methods for novelty comparison."
+      },
+      {
+        "step": 14,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3469,
+        "output_tokens": 14,
+        "cost_usd": 0.00141,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 15,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 2531,
+        "output_tokens": 338,
+        "cost_usd": 0.007766,
+        "model": "[withheld]",
+        "step_note": "Writing the final report."
+      }
+    ]
+  },
+  "children": []
+}

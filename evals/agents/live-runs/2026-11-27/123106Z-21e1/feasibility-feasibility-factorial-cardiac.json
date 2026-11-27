@@ -1,0 +1,107 @@
+{
+  "suite": "feasibility",
+  "case": "feasibility-factorial-cardiac",
+  "passed": true,
+  "metrics": {
+    "arithmetic_and_calendar_match": true,
+    "missing_inputs": 0,
+    "expected_verdict": "constrained"
+  },
+  "omission": null,
+  "run": {
+    "id": "54a598d70aec1f1f",
+    "parent": null,
+    "agent": "feasibility_planner",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0019184,
+    "tree_cost_usd": 0.0019184,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "The confirmed schedule has resource constraints.",
+      "verdict": "constrained",
+      "open_questions": [],
+      "findings": [
+        {
+          "text": "Echo volume exceeds the scanner capacity of a scheduled day.",
+          "agent": "feasibility_planner",
+          "receipts": [
+            "r3"
+          ]
+        }
+      ],
+      "next_action": "Reserve additional scanner days or revise the assessment schedule.",
+      "receipts": [
+        "r1",
+        "r2",
+        "r3"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 798,
+        "output_tokens": 30,
+        "cost_usd": 0.0003672,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "feasibility_inputs",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Reading the saved design basis and local planning assumptions for feasibility assessment."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1189,
+        "output_tokens": 111,
+        "cost_usd": 0.0006532,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "cost_lookup",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Retrieving selected confirmed project prices for feasibility assessment."
+      },
+      {
+        "step": 5,
+        "tool": "feasibility_calc",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Calculating costs, timeline, staff hours, bottlenecks and sample accrual from the confirmed study plan."
+      },
+      {
+        "step": 6,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1905,
+        "output_tokens": 85,
+        "cost_usd": 0.000898,
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": []
+}

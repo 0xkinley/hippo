@@ -1,0 +1,20 @@
+{
+  "status": "interrupted after the Daniel failure to correct evidence collection",
+  "completed_cases": 8,
+  "passed": [
+    "clinical"
+  ],
+  "failed": [
+    "novelty-daniel-cardio",
+    "novelty-rehab-variation",
+    "novelty-rehab",
+    "search-blood-pressure",
+    "search-cardio",
+    "search-heart-failure",
+    "cardio"
+  ],
+  "provider_requests": 78,
+  "provider_cost_usd": 0.3143332,
+  "unknown_max_usd": 0,
+  "remaining_session_budget_usd": 1.6856668
+}

@@ -50,11 +50,11 @@ class LiteratureReplay:
                                                    for pmid in ids]}}).encode()
 
 
-def run_cases(*, live=False, budget=2.0):
+def run_cases(*, live=False, budget=2.0, case_results=None):
     if live and os.environ.get("CI", "").lower() not in ("", "false", "0"):
         raise ValueError("CI requires recorded responses.")
     cases = json.loads((ROOT / "evals/agents/search-strategist.json").read_text())
-    results = []
+    results = [] if case_results is None else case_results
     for case in cases:
         with ExitStack() as stack:
             if budget <= 0:

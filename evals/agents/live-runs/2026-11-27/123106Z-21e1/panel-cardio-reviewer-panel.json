@@ -1,0 +1,154 @@
+{
+  "suite": "panel",
+  "case": "cardio-reviewer-panel",
+  "passed": false,
+  "metrics": {
+    "major_flaws_found": 0,
+    "planted": 5,
+    "lenses": 0,
+    "merged_issues": 0
+  },
+  "omission": null,
+  "run": {
+    "id": "28bd9a87e5df8422",
+    "parent": null,
+    "agent": "evo",
+    "status": "incomplete",
+    "reason": "The specialist did not finish. Its activity is available.",
+    "cost_usd": 0.0,
+    "tree_cost_usd": 0.0440212,
+    "validation_errors": [],
+    "final_draft": null,
+    "steps": [
+      {
+        "step": 1,
+        "tool": "call_subagent",
+        "status": "interrupted",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Review the manuscript with your assigned lens."
+      },
+      {
+        "step": 2,
+        "tool": "call_subagent",
+        "status": "interrupted",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Review the manuscript with your assigned lens."
+      },
+      {
+        "step": 3,
+        "tool": "call_subagent",
+        "status": "interrupted",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Review the manuscript with your assigned lens."
+      }
+    ]
+  },
+  "children": [
+    {
+      "id": "e7adbee8316b0373",
+      "parent": "28bd9a87e5df8422",
+      "agent": "methods_reviewer",
+      "status": "incomplete",
+      "reason": "AI is unavailable or the run reached its budget. The free next step is available.",
+      "cost_usd": 0.001626,
+      "tree_cost_usd": 0.001626,
+      "validation_errors": [],
+      "final_draft": null,
+      "steps": [
+        {
+          "step": 1,
+          "tool": null,
+          "status": "done",
+          "model_tier": "fast",
+          "input_tokens": 597,
+          "output_tokens": 54,
+          "cost_usd": 0.0003252,
+          "step_note": "Reviewing the available evidence."
+        },
+        {
+          "step": 2,
+          "tool": "panel_read_draft",
+          "status": "done",
+          "model_tier": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cost_usd": 0,
+          "receipt": "r1",
+          "step_note": "Read the research question and anchored excerpts from the saved manuscript and figure titles to gather information pertinent to allocation, sampling, experimental unit, analysis, multiplicity, missingness, and uncertainty."
+        },
+        {
+          "step": 3,
+          "tool": null,
+          "status": "done",
+          "model_tier": "fast",
+          "input_tokens": 1074,
+          "output_tokens": 122,
+          "cost_usd": 0.0006248,
+          "step_note": "Reviewing the available evidence."
+        },
+        {
+          "step": 4,
+          "tool": "panel_read_section",
+          "status": "done",
+          "model_tier": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cost_usd": 0,
+          "receipt": "r2",
+          "step_note": "Read the first 1000 characters of the methods section for details on allocation, sampling, experimental units, analysis, multiplicity, missingness, and uncertainty."
+        },
+        {
+          "step": 5,
+          "tool": "panel_read_section",
+          "status": "done",
+          "model_tier": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cost_usd": 0,
+          "receipt": "r3",
+          "step_note": "Read the first 500 characters of the results section to assess data completeness and uncertainty reporting."
+        },
+        {
+          "step": 6,
+          "tool": null,
+          "status": "done",
+          "model_tier": "fast",
+          "input_tokens": 1518,
+          "output_tokens": 43,
+          "cost_usd": 0.000676,
+          "step_note": "Reviewing the available evidence."
+        },
+        {
+          "step": 7,
+          "tool": "panel_read_section",
+          "status": "done",
+          "model_tier": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cost_usd": 0,
+          "receipt": "r4",
+          "step_note": "Read figure titles and outcomes to gain insight into design and analysis details."
+        },
+        {
+          "step": 8,
+          "tool": null,
+          "status": "error",
+          "model_tier": "fast",
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cost_usd": 0,
+          "step_note": "Reviewing the available evidence."
+        }
+      ]
+    }
+  ]
+}

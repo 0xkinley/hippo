@@ -3,7 +3,7 @@ from types import MappingProxyType
 
 from .. import ai_gateway
 from . import analysis_target, appraisal, audit, data_qa, design_review, ethics, extraction, feasibility, interpreter, literature, novelty, proposals, research, search_strategy
-from . import claims, journals, panel, writing_target
+from . import claims, journals, panel, record_counts, writing_target
 from .contracts import (AGGREGATES, ARTICLE, FREE_OBJECT, ID, NULL_NUMBER, NUMBER, PMID, PUBLIC, QUERY,
                         RECEIPTS, SECTION, USER, Tool, ToolContext, ToolResult, _tool, array, choice, obj, text)
 
@@ -64,6 +64,7 @@ CLINICAL = obj({"data_kind": text(), "incidence": FREE_OBJECT, "comparison": FRE
 PROPOSAL = obj({"id": ID, "kind": choice("review_note", "ethics_text"), "status": choice("pending"), "text": text(1000), "receipts": RECEIPTS})
 
 _TOOLS = (
+    record_counts.tool_definition(),
     _tool("get_project", "Read an approved project section. Overview contains the research question and study type.",
           {"section": choice("overview", "question", "ask", "design", "protocol", "run_kit", "results")},
           PROJECT, research.get_project, USER + AGGREGATES, 0.05),

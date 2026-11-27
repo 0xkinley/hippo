@@ -103,10 +103,10 @@ def seed(store, case, replay):
     return project, draft
 
 
-def run_cases(*, live=False, budget=2.0):
+def run_cases(*, live=False, budget=2.0, case_results=None):
     if not math.isfinite(budget) or not 0 < budget <= 2 or live and os.getenv("CI", "").lower() not in ("", "0", "false"):
         raise ValueError("Use replay in CI and a shared budget within USD 2.")
-    results = []
+    results = [] if case_results is None else case_results
     for case in json.loads(CASES.read_text()):
         if budget <= 0:
             raise ValueError("The shared journal evaluation budget was exhausted.")

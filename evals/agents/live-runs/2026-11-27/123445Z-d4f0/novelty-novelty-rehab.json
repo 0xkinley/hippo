@@ -1,0 +1,340 @@
+{
+  "suite": "novelty",
+  "case": "novelty-rehab",
+  "passed": false,
+  "metrics": {
+    "expected": "already_tested",
+    "actual": null,
+    "citation": "PMID 39989369"
+  },
+  "omission": null,
+  "run": {
+    "id": "81181c89ce8c18ef",
+    "parent": null,
+    "agent": "novelty_checker",
+    "status": "failed",
+    "reason": "The final report still had validation errors after two repairs.",
+    "cost_usd": 0.0405148,
+    "tree_cost_usd": 0.0405148,
+    "validation_errors": [
+      "Evidence collection: variations: the design matches published Methods. Choose two distinct substantive changes to sex, population, outcome or timing and call search_novelty_variation for each with the design receipt, field and changed value.",
+      "Attempt 1, closest study 1: cite its own Methods comparison with the exact citation.",
+      "Attempt 1, closest_studies: report missing Methods comparison receipts ['r10'].",
+      "Attempt 2, finding 1.text: number 10 not found in cited receipts r3, r7, r8, r9, r10, r11, r12, r1, r2, r4, r5, r6.",
+      "Attempt 2, closest study 1: cite its own Methods comparison with the exact citation.",
+      "Attempt 2, closest_studies: report missing Methods comparison receipts ['r10'].",
+      "Attempt 3, closest_studies 1.citation: number 10 not found in cited receipts r3, r7, r8, r9, r10, r11, r12, r1, r2, r4, r5, r6.",
+      "Attempt 3, finding 1.text: number 10 not found in cited receipts r3, r7, r8, r9, r10, r11, r12, r1, r2, r4, r5, r6.",
+      "Attempt 3, closest study 1: cite its own Methods comparison with the exact citation.",
+      "Attempt 3, closest_studies: report missing Methods comparison receipts ['r10']."
+    ],
+    "final_draft": {
+      "headline": "CR participation and inpatient hospitalizations among US Medicare fee-for-service beneficiaries: already tested except for female-only or 1-year post-CR designs",
+      "verdict": "already_tested",
+      "closest_studies": [
+        {
+          "citation": "[withheld]",
+          "differences": [],
+          "receipts": [
+            "r3",
+            "r7",
+            "r8",
+            "r9",
+            "r10"
+          ]
+        }
+      ],
+      "variations": [
+        {
+          "field": "sex",
+          "value": "female",
+          "query": "CR participants AND female",
+          "search_result": "no_records_returned",
+          "receipts": [
+            "r11"
+          ]
+        },
+        {
+          "field": "timing",
+          "value": "1 year post-CR period",
+          "query": "CR participants AND 1 year post-CR period",
+          "search_result": "no_records_returned",
+          "receipts": [
+            "r12"
+          ]
+        }
+      ],
+      "findings": [
+        {
+          "text": "[withheld]",
+          "agent": "novelty_checker",
+          "receipts": [
+            "r3",
+            "r7",
+            "r8",
+            "r9",
+            "r10"
+          ]
+        },
+        {
+          "text": "No records were found for the same study limited to females, or for a timing variation examining 1 year post-CR; these designs could represent novel substantive variations.",
+          "agent": "novelty_checker",
+          "receipts": [
+            "r11",
+            "r12"
+          ]
+        }
+      ],
+      "next_action": "Consider a study design targeting only females or examining outcomes at 1 year post-CR, as neither variation has been previously tested per the current evidence review.",
+      "receipts": [
+        "r1",
+        "r2",
+        "r3",
+        "r4",
+        "r5",
+        "r6",
+        "r7",
+        "r8",
+        "r9",
+        "r10",
+        "r11",
+        "r12"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1480,
+        "output_tokens": 29,
+        "cost_usd": 0.0006384,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "novelty_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Identify saved study design fields and correlated exposures for novelty check."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1653,
+        "output_tokens": 274,
+        "cost_usd": 0.0010996,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Search PubMed for saved design combination of exposure, comparator, population, outcome, and timing"
+      },
+      {
+        "step": 5,
+        "tool": "europepmc_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Search Europe PMC for saved design combination of exposure, comparator, population, outcome, and timing"
+      },
+      {
+        "step": 6,
+        "tool": "trials_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "step_note": "Search clinical trials registry for saved design combination"
+      },
+      {
+        "step": 7,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "step_note": "Search PubMed with broader query from design"
+      },
+      {
+        "step": 8,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r6",
+        "step_note": "Search PubMed with exposure alone"
+      },
+      {
+        "step": 9,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2405,
+        "output_tokens": 14,
+        "cost_usd": 0.0009844,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 10,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r7",
+        "step_note": "Search the saved exposure and comparator without filters."
+      },
+      {
+        "step": 11,
+        "tool": "read_full_text",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r8",
+        "step_note": "Open the leading publication's Methods."
+      },
+      {
+        "step": 12,
+        "tool": "index_novelty_methods",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r9",
+        "step_note": "Index exact passages and table cells in the retrieved Methods."
+      },
+      {
+        "step": 13,
+        "tool": "select_novelty_fields",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r10",
+        "step_note": "Compare the uniquely supported Methods fields."
+      },
+      {
+        "step": 14,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3692,
+        "output_tokens": 116,
+        "cost_usd": 0.0016624,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 15,
+        "tool": "search_novelty_variation",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r11",
+        "step_note": "Check novelty for changing sex to female instead of unknown."
+      },
+      {
+        "step": 16,
+        "tool": "search_novelty_variation",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r12",
+        "step_note": "Check novelty for changing timing to 1 year post-CR period instead of post-CR period."
+      },
+      {
+        "step": 17,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 4038,
+        "output_tokens": 14,
+        "cost_usd": 0.0016376,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 18,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 2987,
+        "output_tokens": 496,
+        "cost_usd": 0.009942,
+        "step_note": "Writing the final report."
+      },
+      {
+        "step": 19,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 4492,
+        "output_tokens": 14,
+        "cost_usd": 0.0018192,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 20,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 3457,
+        "output_tokens": 430,
+        "cost_usd": 0.010354,
+        "step_note": "Writing the final report."
+      },
+      {
+        "step": 21,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 4587,
+        "output_tokens": 14,
+        "cost_usd": 0.0018572,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 22,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 3552,
+        "output_tokens": 427,
+        "cost_usd": 0.01052,
+        "step_note": "Writing the final report."
+      }
+    ]
+  },
+  "children": []
+}

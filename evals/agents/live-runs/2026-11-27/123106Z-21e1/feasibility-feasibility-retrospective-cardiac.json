@@ -1,0 +1,151 @@
+{
+  "suite": "feasibility",
+  "case": "feasibility-retrospective-cardiac",
+  "passed": false,
+  "metrics": {
+    "arithmetic_and_calendar_match": true,
+    "missing_inputs": 0,
+    "expected_verdict": "not_reachable"
+  },
+  "omission": null,
+  "run": {
+    "id": "847c76c47b91a4f8",
+    "parent": null,
+    "agent": "feasibility_planner",
+    "status": "failed",
+    "reason": "The final report still had validation errors after two repairs.",
+    "cost_usd": 0.0037648,
+    "tree_cost_usd": 0.0037648,
+    "validation_errors": [
+      "Attempt 1, finding 1.text: copy one complete risk, question or change from r3.",
+      "Attempt 1, finding 2.text: copy one complete risk, question or change from r3.",
+      "Attempt 1, finding 3.text: copy one complete risk, question or change from r3.",
+      "Attempt 2, finding 1.text: copy one complete risk, question or change from r3.",
+      "Attempt 2, finding 2.text: copy one complete risk, question or change from r3.",
+      "Attempt 2, finding 3.text: copy one complete risk, question or change from r3.",
+      "Attempt 3, finding 1.text: copy one complete risk, question or change from r3.",
+      "Attempt 3, finding 2.text: copy one complete risk, question or change from r3.",
+      "Attempt 3, finding 3.text: copy one complete risk, question or change from r3."
+    ],
+    "final_draft": {
+      "headline": "The required sample exceeds the available allocation.",
+      "verdict": "not_reachable",
+      "open_questions": [],
+      "findings": [
+        {
+          "text": "The required sample exceeds the available allocation.",
+          "agent": "feasibility_planner",
+          "receipts": [
+            "r3"
+          ]
+        },
+        {
+          "text": "The planned study period is 4 years but estimating to reach the required sample size requires 5 years, indicating a time shortfall.",
+          "agent": "feasibility_planner",
+          "receipts": [
+            "r3"
+          ]
+        },
+        {
+          "text": "The total staff hours needed to reach the target is 50 hours, which is within the available 100 hours, so staff capacity is not a limiting factor at this stage.",
+          "agent": "feasibility_planner",
+          "receipts": [
+            "r3"
+          ]
+        }
+      ],
+      "next_action": "Review the usable period, eligible admissions or allocation with the study statistician.",
+      "receipts": [
+        "r1",
+        "r2",
+        "r3"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 798,
+        "output_tokens": 30,
+        "cost_usd": 0.0003672,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "feasibility_inputs",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Read the saved study plan and local planning assumptions to assess feasibility."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 977,
+        "output_tokens": 114,
+        "cost_usd": 0.0005732,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "cost_lookup",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Lookup confirmed prices for all relevant project cost items."
+      },
+      {
+        "step": 5,
+        "tool": "feasibility_calc",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Calculate feasibility metrics including costs, timeline, staff hours, bottlenecks, and cohort accrual from the confirmed study plan."
+      },
+      {
+        "step": 6,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1376,
+        "output_tokens": 212,
+        "cost_usd": 0.0008896,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 7,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1692,
+        "output_tokens": 185,
+        "cost_usd": 0.0009728,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 8,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1665,
+        "output_tokens": 185,
+        "cost_usd": 0.000962,
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": []
+}

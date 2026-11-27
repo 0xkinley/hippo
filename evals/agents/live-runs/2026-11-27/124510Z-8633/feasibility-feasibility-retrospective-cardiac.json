@@ -1,0 +1,124 @@
+{
+  "suite": "feasibility",
+  "case": "feasibility-retrospective-cardiac",
+  "passed": false,
+  "metrics": {
+    "arithmetic_and_calendar_match": true,
+    "missing_inputs": 0,
+    "expected_verdict": "not_reachable"
+  },
+  "omission": null,
+  "run": {
+    "id": "c7046f30e17bf6f2",
+    "parent": null,
+    "agent": "feasibility_planner",
+    "status": "failed",
+    "reason": "The final report still had validation errors after two repairs.",
+    "cost_usd": 0.0028276,
+    "tree_cost_usd": 0.0028276,
+    "validation_errors": [
+      "Attempt 1, receipts: run and cite feasibility_inputs.",
+      "Attempt 2, receipts: run and cite feasibility_inputs.",
+      "Attempt 3, receipts: run and cite feasibility_inputs."
+    ],
+    "final_draft": {
+      "headline": "The required sample exceeds the available allocation.",
+      "verdict": "not_reachable",
+      "open_questions": [],
+      "findings": [
+        {
+          "text": "Review the usable period, eligible admissions or allocation with the study statistician.",
+          "agent": "feasibility_planner",
+          "receipts": [
+            "r2"
+          ]
+        }
+      ],
+      "next_action": "Review the usable period, eligible admissions or allocation with the study statistician.",
+      "receipts": [
+        "r2",
+        "r2"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 798,
+        "output_tokens": 31,
+        "cost_usd": 0.0003688,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "feasibility_inputs",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Read the saved design basis and confirmed local planning assumptions for feasibility assessment."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 979,
+        "output_tokens": 29,
+        "cost_usd": 0.000438,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "feasibility_calc",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Calculate feasibility using read saved study plan and local confirmed assumptions."
+      },
+      {
+        "step": 5,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1186,
+        "output_tokens": 90,
+        "cost_usd": 0.0006184,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 6,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1433,
+        "output_tokens": 90,
+        "cost_usd": 0.0007172,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 7,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1341,
+        "output_tokens": 93,
+        "cost_usd": 0.0006852,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": []
+}

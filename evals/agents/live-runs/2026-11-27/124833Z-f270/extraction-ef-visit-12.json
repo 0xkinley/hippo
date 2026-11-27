@@ -1,0 +1,70 @@
+{
+  "suite": "extraction",
+  "case": "ef-visit-12",
+  "passed": false,
+  "metrics": {
+    "fields_correct": 0,
+    "fields_scored": 6,
+    "complete_contrast": false
+  },
+  "omission": null,
+  "run": {
+    "id": "bb14885f8d0fecba",
+    "parent": null,
+    "agent": "evo",
+    "status": "incomplete",
+    "reason": "The specialist did not finish. Its activity is available.",
+    "cost_usd": 0.0006244,
+    "tree_cost_usd": 0.00558,
+    "validation_errors": [],
+    "final_draft": null,
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1385,
+        "output_tokens": 44,
+        "cost_usd": 0.0006244,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "call_subagent",
+        "status": "interrupted",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Extract published group measurements from the project for review."
+      }
+    ]
+  },
+  "children": [
+    {
+      "id": "35677a9bf221e4a7",
+      "parent": "bb14885f8d0fecba",
+      "agent": "extractor",
+      "status": "failed",
+      "reason": "The agent service could not finish this run. Retry when it is available.",
+      "cost_usd": 0.0049556,
+      "tree_cost_usd": 0.0049556,
+      "validation_errors": [],
+      "final_draft": null,
+      "steps": [
+        {
+          "step": 1,
+          "tool": null,
+          "status": "error",
+          "model_tier": "fast",
+          "input_tokens": 4197,
+          "output_tokens": 2048,
+          "cost_usd": 0.0049556,
+          "step_note": "Reviewing the available evidence."
+        }
+      ]
+    }
+  ]
+}

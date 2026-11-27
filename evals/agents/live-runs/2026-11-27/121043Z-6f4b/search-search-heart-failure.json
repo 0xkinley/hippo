@@ -1,0 +1,223 @@
+{
+  "suite": "search",
+  "case": "search-heart-failure",
+  "passed": false,
+  "metrics": {
+    "core": 2,
+    "found": 0,
+    "recall": 0.0
+  },
+  "omission": null,
+  "run": {
+    "id": "2146b29a49ac8827",
+    "agent": "search_strategist",
+    "status": "failed",
+    "reason": "The final report still had validation errors after two repairs.",
+    "cost_usd": 0.1032792,
+    "tree_cost_usd": 0.1032792,
+    "validation_errors": [
+      "Attempt 1, reason: expected 1 to 500 characters.",
+      "Attempt 1, reason: count 30 records needs a matching count_records receipt.",
+      "Attempt 1, receipts: r2 must be a final search_yield or study count.",
+      "Attempt 1, receipts: r3 must be a final search_yield or study count.",
+      "Attempt 1, receipts: r4 must be a final search_yield or study count.",
+      "Attempt 1, receipts: r5 must be a final search_yield or study count.",
+      "Attempt 1, receipts: r6 must be a final search_yield or study count.",
+      "Attempt 1, receipts: r7 must be a final search_yield or study count.",
+      "Attempt 1, adequacy: r8 shows a small, truncated or unsaturated search.",
+      "Attempt 2, reason: expected 1 to 500 characters.",
+      "Attempt 2, reason: count 30 records needs a matching count_records receipt.",
+      "Attempt 3, reason: expected 1 to 500 characters."
+    ],
+    "final_draft": {
+      "headline": "Literature on Clinical Trials of SGLT2 Inhibitors for Heart Failure with Reduced Ejection Fraction: Current Scope and Retrieval Adequacy",
+      "adequacy": "limited",
+      "reason": "A total of 128 unique records were identified regarding SGLT2 inhibitors and heart failure with reduced ejection fraction from multiple targeted query strategies. This set covers key clinical trials and systematic reviews, with significant overlap indicating retrieval of most major studies published under indexed terms. However, capped result returns (20-30 per search) and yield tool analysis show that the full breadth of literature has not been exhausted, as many relevant records remain unretrieved due to technical limits on batch export. Absence of a count_records receipt precludes confirmation of the total eligible literature set.",
+      "saturation_note": "Coverage is broad and includes all major clinical trial and review types, but capped export size and ongoing appearance of new records across search variants indicate the set is not fully saturated. Further retrieval or uncapped exports would be necessary for exhaustiveness.",
+      "receipts": [
+        "r8"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 797,
+        "output_tokens": 28,
+        "cost_usd": 0.0003636,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "get_project",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Retrieve the confirmed research question for literature search."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 905,
+        "output_tokens": 497,
+        "cost_usd": 0.0011572,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Search clinical trials testing SGLT2 inhibitors for heart failure with reduced ejection fraction using exact concept terms."
+      },
+      {
+        "step": 5,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Search for clinical trials testing SGLT2 inhibitors in HFrEF using abbreviation and synonyms."
+      },
+      {
+        "step": 6,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "step_note": "Search using MeSH terms and broader heart failure term with randomized controlled trial filter."
+      },
+      {
+        "step": 7,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "step_note": "Search with alternative exposure terms and specific reduced ejection fraction heart failure."
+      },
+      {
+        "step": 8,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r6",
+        "step_note": "General search for SGLT2 inhibitors and heart failure to capture any trials missed with specific terms."
+      },
+      {
+        "step": 9,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r7",
+        "step_note": "Broad search for SGLT2 inhibitors to detect any related heart failure trials not captured in outcome-specific searches."
+      },
+      {
+        "step": 10,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 11892,
+        "output_tokens": 42,
+        "cost_usd": 0.004824,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 11,
+        "tool": "search_yield",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r8",
+        "step_note": "Deduplicate and analyze hits from all previous variant searches on SGLT2 inhibitors for heart failure with reduced ejection fraction trials."
+      },
+      {
+        "step": 12,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 13179,
+        "output_tokens": 14,
+        "cost_usd": 0.005294,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 13,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 12235,
+        "output_tokens": 290,
+        "cost_usd": 0.02679,
+        "step_note": "Writing the final report."
+      },
+      {
+        "step": 14,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 13661,
+        "output_tokens": 14,
+        "cost_usd": 0.0054868,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 15,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 12717,
+        "output_tokens": 218,
+        "cost_usd": 0.027178,
+        "step_note": "Writing the final report."
+      },
+      {
+        "step": 16,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 13478,
+        "output_tokens": 14,
+        "cost_usd": 0.0054136,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 17,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 12534,
+        "output_tokens": 213,
+        "cost_usd": 0.026772,
+        "step_note": "Writing the final report."
+      }
+    ]
+  },
+  "children": []
+}

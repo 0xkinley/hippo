@@ -1,0 +1,68 @@
+{
+  "requests": 84,
+  "provider_reports": 83,
+  "pending": 0,
+  "unknown": 1,
+  "input_tokens": 224004,
+  "output_tokens": 10853,
+  "cached_tokens": 31744,
+  "provider_cost_nano_usd": 187062400,
+  "unknown_max_nano_usd": 8845600,
+  "budget_usd": 0.3922408,
+  "peak_reserved_or_spent_usd": 0.229572,
+  "upper_bound_usd": 0.195908,
+  "provider_cost_usd": 0.1870624,
+  "unknown_max_usd": 0.0088456,
+  "suites": {
+    "novelty": {
+      "requests": 84,
+      "provider_reports": 83,
+      "pending": 0,
+      "unknown": 1,
+      "input_tokens": 224004,
+      "output_tokens": 10853,
+      "cached_tokens": 31744,
+      "provider_cost_nano_usd": 187062400,
+      "unknown_max_nano_usd": 8845600
+    }
+  },
+  "models": {
+    "gpt-4.1-mini": {
+      "requests": 71,
+      "provider_reports": 70,
+      "pending": 0,
+      "unknown": 1,
+      "input_tokens": 185928,
+      "output_tokens": 6369,
+      "cached_tokens": 31744,
+      "provider_cost_nano_usd": 75038400,
+      "unknown_max_nano_usd": 8845600
+    },
+    "gpt-4.1": {
+      "requests": 13,
+      "provider_reports": 13,
+      "pending": 0,
+      "unknown": 0,
+      "input_tokens": 38076,
+      "output_tokens": 4484,
+      "cached_tokens": 0,
+      "provider_cost_nano_usd": 112024000,
+      "unknown_max_nano_usd": 0
+    }
+  },
+  "passed": [
+    "novelty-rehab",
+    "novelty-rehab-variation",
+    "novelty-empagliflozin",
+    "novelty-empagliflozin-variation",
+    "novelty-coffee",
+    "novelty-coffee-variation",
+    "novelty-walking",
+    "novelty-walking-variation",
+    "novelty-sleep",
+    "novelty-sleep-variation"
+  ],
+  "failed": [
+    "novelty-daniel-cardio"
+  ]
+}

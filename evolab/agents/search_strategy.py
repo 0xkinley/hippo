@@ -6,7 +6,7 @@ import re
 
 from .. import lifecycle, pubmed_review
 from ..storage import file_lock, read_json, write_json
-from . import contracts as t, literature
+from . import contracts as t, literature, validation
 
 
 METHODS = ("confirmed concepts", "synonyms", "MeSH terms", "alternative exposure", "population filter",
@@ -40,10 +40,10 @@ def search_variant(ctx, args):
     _confirmed(ctx.project)
     previous = _variants(ctx.evidence or {})
     if len(previous) >= 6:
-        raise ValueError("The search has reached six variants.")
+        raise validation.ReportProblems(["search_variant: six variants already ran. Call search_yield."])
     query = (args["pubmed_query"], args["europe_pmc_query"])
     if any(query == (v["pubmed_query"], v["europe_pmc_query"]) for v in previous):
-        raise ValueError("Choose a different search variant.")
+        raise validation.ReportProblems(["search_variant: this query already ran. Use a distinct query."])
     pubmed = literature.pubmed_search(ctx, {"query": query[0], "filters": args["filters"], "max": 20}, with_totals=True)
     europe = literature.europepmc_search(ctx, {"query": query[1], "include_preprints": True}, with_totals=True)
     return {**args, "pubmed": pubmed["papers"], "europe_pmc": europe["papers"],
@@ -55,10 +55,10 @@ def search_yield(ctx, args):
     variants = _variants(ctx.evidence or {})
     _confirmed(ctx.project)
     if not 3 <= len(variants) <= 6:
-        raise ValueError("Run three to six variants against this confirmed question first.")
+        raise validation.ReportProblems([f"search_yield: {len(variants)} variants succeeded. Run three to six distinct variants."])
     pairs = [(v["pubmed_query"].strip().casefold(), v["europe_pmc_query"].strip().casefold()) for v in variants]
     if len(set(pairs)) != len(pairs):
-        raise ValueError("Search variants must be distinct.")
+        raise validation.ReportProblems(["search_yield: choose distinct query variants before calculating yield."])
     # MED and PubMed share PMIDs. Europe PMC associates some MED citations with a
     # PMC record explicitly; matching a title alone could conflate distinct papers.
     aliases = {p["pmcid"]: p["reference"][5:] for v in variants for p in v["europe_pmc"]
@@ -79,15 +79,24 @@ def search_yield(ctx, args):
                        | {"unique_returned": len(found), "new_records": len(fresh), "overlap": len(found) - len(fresh)})
         seen.update(found)
     if len(seen) < 10 and not any(v["method"] in WIDENING for v in variants[1:]):
-        raise ValueError("The retrieved set remains small. Widen deliberately before rating adequacy.")
+        raise validation.ReportProblems(["search_yield: the retrieved set remains small. Run search_variant with a broader query and a broader method before rating adequacy."])
     last = queries[-1]
     saturated = last["unique_returned"] > 0 and last["overlap"] > last["new_records"]
     if not saturated and len(variants) != 6:
-        raise ValueError("The search has not saturated. Try another variant before finishing.")
+        raise validation.ReportProblems([f"search_yield: the search has not saturated after {len(variants)} variants. Run another distinct search_variant and then search_yield."])
     return {"queries": queries, "unique": len(seen),
             "pmids": sorted(ref for ref in seen if ref.isdecimal()), "other_sources": other,
             "saturated": saturated, "capped_retrieval": any(v[src + "_hits"] is None or v[src + "_hits"] > v[src + "_returned"]
                                                           for v in variants for src in ("pubmed", "europe_pmc"))}
+
+
+def prepare_synthesis(receipts):
+    variants = _variants(receipts)
+    if len(variants) < 3:
+        raise validation.ReportProblems(["search_variant: run at least three distinct searches before rating adequacy."])
+    if any(r["tool"] == "search_yield" and len(r["value"]["queries"]) == len(variants) for r in receipts.values()):
+        return []
+    return [{"name": "search_yield", "arguments": {"step_note": "Calculate the yield of the completed search variants."}}]
 
 
 def tool_definitions():
@@ -112,33 +121,64 @@ def tool_definitions():
                     {}, summary, search_yield, t.PUBLIC, .05))
 
 
-def validate_final(output, receipts):
-    yield_record = receipts.get(output["receipts"][0], {})
-    if yield_record.get("tool") != "search_yield":
-        raise ValueError("Cite the search yield containing the queries and de-duplicated results.")
-    report = yield_record["value"]
+def validate_final_problems(output, receipts):
+    problems = []
+    cited = [receipts[key] for key in output["receipts"] if key in receipts]
+    yields = [r for r in cited if r["tool"] == "search_yield"]
+    if len(yields) != 1:
+        problems.append("receipts: cite exactly one final search_yield with the queries and deduplicated results.")
+    for r in cited:
+        if r["tool"] not in {"search_yield", "count_records"}:
+            problems.append(f"receipts: {r['id']} must be a final search_yield or study count.")
     variants = _variants(receipts)
-    if len(report["queries"]) != len(variants):
-        raise ValueError("Recalculate the search yield after adding variants.")
-    if output["adequacy"] == "adequate" and (report["unique"] < 10 or not report["saturated"] or report["capped_retrieval"]):
-        raise ValueError("Describe the limitations of a small, truncated or unsaturated search.")
+    for record in yields:
+        report = record["value"]
+        if len(report["queries"]) != len(variants):
+            problems.append(f"receipts: recalculate {record['id']} after adding variants.")
+        if output["adequacy"] == "adequate" and (report["unique"] < 10 or not report["saturated"] or report["capped_retrieval"]):
+            problems.append(f"adequacy: {record['id']} shows a small, truncated or unsaturated search.")
+    return problems
+
+
+def validate_final(output, receipts):
+    problems = validate_final_problems(output, receipts)
+    if problems:
+        raise ValueError("\n".join(problems))
+
+
+def synthesis_schema(schema, receipts):
+    variants = _variants(receipts)
+    current = [r for r in receipts.values() if r["tool"] == "search_yield"
+               and len(r["value"]["queries"]) == len(variants)]
+    if current:
+        latest = current[-1]
+        fields = schema["properties"]
+        fields["receipts"]["items"]["enum"] = [latest["id"], *(
+            r["id"] for r in receipts.values() if r["tool"] == "count_records")]
+        totals = latest["value"]
+        if totals["unique"] < 10 or not totals["saturated"] or totals["capped_retrieval"]:
+            fields["adequacy"]["enum"] = ["limited", "inadequate"]
+    return schema
 
 
 def make_spec():
     from .runtime import AgentSpec
-    return AgentSpec(name="search_strategist", version="1", model_tier="fast", max_parallel=1,
-        tools=("get_project", "search_variant", "search_yield"),
+    return AgentSpec(name="search_strategist", version="2", model_tier="fast", synthesis_tier="strong", max_parallel=1,
+        tools=("get_project", "search_variant", "search_yield","count_records"),
         instructions=("Find relevant literature for the confirmed question. Inspect the project question and Ask fields. "
             "Build three to six distinct variants using synonyms, MeSH, alternate exposure names and the appropriate "
             "population filter. Call search_variant sequentially; use the preceding returns to decide the next query. "
             "If the relevant set looks sparse, deliberately widen remaining variants, choose the matching broader method "
-            "and explain what changed in step_note. Stop once later queries mostly repeat records; otherwise try six. "
+            "and explain what changed in step_note. Search the exposure and main endpoint with common public names, "
+            "and run a broad exposure-only variant when the specific population or endpoint retrieves few records. "
+            "Stop once later queries mostly repeat records; otherwise run all six distinct variants. "
             "Call search_yield to get the de-duplicated record set and per-variant hit counts. Rate adequacy and explain "
             "scope, retrieved limits, remaining gaps and saturation. Titles are candidates for human-approved screening. "
-            "Cite only the final yield receipt. Use source-backed numbers only."),
+            "Finish after search_yield returns a receipt. Cite that final yield and any count_records receipt used for study counts. "
+            "Keep the reason to two short sentences and the saturation note to one."),
         output_schema=t.obj({"headline":t.text(350, 1), "adequacy":t.choice("adequate", "limited", "inadequate"),
-                             "reason":t.text(500, 1), "saturation_note":t.text(350, 1), "receipts":t.array(t.text(12,2),1,1)}),
-        validate_output=validate_final)
+                             "reason":t.text(500, 1), "saturation_note":t.text(350, 1), "receipts":t.array(t.text(12,2),8,1)}),
+        validate_output=validate_final_problems, prepare_synthesis=prepare_synthesis, synthesis_schema=synthesis_schema)
 
 
 def _external_record(identifier, item):
@@ -159,7 +199,7 @@ def apply(store, project_id, run_id):
         raise ValueError("Choose a completed search strategy from this project.")
     receipts = {r["id"]: r for r in run["receipts"]}
     validate_final(run["output"], receipts)
-    summary = receipts[run["output"]["receipts"][0]]["value"]
+    summary = next(receipts[key]["value"] for key in run["output"]["receipts"] if receipts[key]["tool"] == "search_yield")
     with file_lock(folder / "project.lock", blocking=True):
         project = lifecycle.load(store, project_id)
         if not run.get("review_id") or project.get("review_id") != run["review_id"]:

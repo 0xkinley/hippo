@@ -50,15 +50,15 @@ class Replay:
         def reading(role):
             fields = {key: dict(zip(("value", "location", "quote"), triple))
                       for key, triple in record[role].items()}
-            note = ("Opening the published measurement location." if role == "extractor"
-                    else "Reopening the indexed location independently.")
-            final = {"measurements":[{"pmid":record["pmid"], "outcome":OUTCOME, "fields":fields}], "receipts":["r1","r2"]}
-            return [_call("extraction_targets", "Reading eligible planned outcomes.", offset=0),
-                    _call("read_measurement_source", note, pmid=record["pmid"], page=1), _final(final)]
+            # Readers get only their own tool results. The extractor discovers the
+            # result page through the abstract index; the verifier gets its blind address.
+            source_receipt = "r3" if role == "extractor" else "r2"
+            final = {"measurements":[{"pmid":record["pmid"], "outcome":OUTCOME, "fields":fields}], "receipts":["r1",source_receipt]}
+            return [_call("extraction_targets", "Reading eligible planned outcomes.", offset=0), _final(final)]
 
         self.replies = iter([_call("call_subagent", "Requesting two independent readings.",
                                    name="extractor", goal="Read the included outcomes."),
-                             *reading("extractor"), *reading("verifier"),
+                             *reading("extractor"), *reading("verifier"), _final({"ready_for_synthesis":True}),
                              _final({"headline":"Public measurements reviewed.", "findings":[{"agent":"extractor",
                                      "text":"Independent source review is available.", "receipts":["r1"]}],
                                      "conflicts":[], "proposals":[], "next_action":"Check the source locations."})])
@@ -69,7 +69,7 @@ class Replay:
         if method != "POST" or payload["store"] is not False:
             raise AssertionError("Expected a stateless gateway request.")
         try:
-            return next(self.replies)
+            return {**next(self.replies), "model":payload["model"]}
         except StopIteration:
             raise AssertionError("Unexpected extra extraction evaluation call.") from None
 
@@ -81,6 +81,9 @@ def run_visit(store, source, *, send, budget):
     section = {"location":source["locator"], "text":"", "cells":[
         {"location":label, "text":value or "Unreported"} for label, value in source["cells"]]}
     with ExitStack() as stack:
+        if send is not None:
+            stack.enter_context(patch.dict(os.environ, {"EVOLAB_AI_CALLS_PER_MINUTE_PER_USER":"100",
+                                                       "EVOLAB_AI_MODEL_STRONG":"gpt-4.1"}))
         stack.enter_context(patch.object(extraction.know_job, "included_sources", return_value=[paper]))
         stack.enter_context(patch.object(extraction.literature, "read_abstract", return_value={"text":"Public EF table available."}))
         stack.enter_context(patch.object(extraction.literature, "article_sections", return_value=("PMC123", [section])))
@@ -129,7 +132,7 @@ def planted(first, second):
             false_verified += 1
     return caught, false_verified
 
-def run_cases(*, live=False, budget=2.0):
+def run_cases(*, live=False, budget=2.0, case_results=None):
     if not math.isfinite(budget) or not 0 < budget <= 2:
         raise ValueError("Choose a finite evaluation budget above zero and at most two US dollars.")
     if live and os.environ.get("CI", "").lower() not in {"", "0", "false"}:
@@ -138,7 +141,7 @@ def run_cases(*, live=False, budget=2.0):
     sources, records = corpus()
     if len(sources) != len(records) or len(gold) != len(records):
         raise ValueError("The frozen corpus and current EF transcriptions cover different visits.")
-    result = []
+    result = [] if case_results is None else case_results
     remaining = budget
     for source, record, truth in zip(sources, records, gold):
         if (source["study"], source["locator"], source["case"]) != (truth["study"], truth["locator"], record["case"]):

@@ -78,13 +78,13 @@ class Replay:
                 "usage": {"input_tokens": 850, "output_tokens": 180}}
 
 
-def run_cases(*, live=False, budget=2.0):
+def run_cases(*, live=False, budget=2.0, case_results=None):
     if not math.isfinite(budget) or not 0 < budget <= 2:
         raise ValueError("Choose an evaluation budget above zero and at most two US dollars.")
     if live and os.environ.get("CI", "").lower() not in ("", "0", "false"):
         raise ValueError("CI uses recorded transcripts.")
     scripts = json.loads(FIXTURE.read_text())
-    records = []
+    records = [] if case_results is None else case_results
     remaining = budget
     for case in json.loads(CASES.read_text()):
         config = nullcontext() if live else patch.dict(os.environ, {

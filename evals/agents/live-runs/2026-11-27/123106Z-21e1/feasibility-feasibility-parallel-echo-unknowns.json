@@ -1,0 +1,140 @@
+{
+  "suite": "feasibility",
+  "case": "feasibility-parallel-echo-unknowns",
+  "passed": false,
+  "metrics": {
+    "arithmetic_and_calendar_match": true,
+    "missing_inputs": 3,
+    "expected_verdict": "needs_inputs"
+  },
+  "omission": null,
+  "run": {
+    "id": "6be912b22a3fcecd",
+    "parent": null,
+    "agent": "feasibility_planner",
+    "status": "failed",
+    "reason": "The final report still had validation errors after two repairs.",
+    "cost_usd": 0.0040764,
+    "tree_cost_usd": 0.0040764,
+    "validation_errors": [
+      "Attempt 1, finding 1.text: copy one complete risk, question or change from r3.",
+      "Attempt 1, next_action: copy one complete question or change from r3.",
+      "Attempt 2, finding 1.text: copy one complete risk, question or change from r3.",
+      "Attempt 2, next_action: copy one complete question or change from r3.",
+      "Attempt 3, finding 1.text: copy one complete risk, question or change from r3.",
+      "Attempt 3, next_action: copy one complete question or change from r3."
+    ],
+    "final_draft": {
+      "headline": "The plan needs local information.",
+      "verdict": "needs_inputs",
+      "open_questions": [
+        "How many work units per scheduled day for Acclimatisation (zero if unused)?",
+        "Which project days are scheduled for Echo assessments?",
+        "Project staff per hour (USD)?"
+      ],
+      "findings": [
+        {
+          "text": "The saved study plan is locked and includes 2 groups with 4 mice each, planning for Echo assessments with a schedule but incomplete input on staff cost and workload units.",
+          "agent": "feasibility_planner",
+          "receipts": [
+            "r1",
+            "r2",
+            "r3"
+          ]
+        }
+      ],
+      "next_action": "Provide the number of work units per scheduled day for Acclimatisation, specify which project days are scheduled for Echo assessments, and confirm the staff cost per hour in USD.",
+      "receipts": [
+        "r1",
+        "r2",
+        "r3"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 798,
+        "output_tokens": 30,
+        "cost_usd": 0.0003672,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "feasibility_inputs",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Read the saved feasibility inputs to assess the current study plan assumptions."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1188,
+        "output_tokens": 125,
+        "cost_usd": 0.0006752,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "cost_lookup",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Retrieve confirmed local prices for mouse, housing, drug, echo, qpcr, western and staff cost items."
+      },
+      {
+        "step": 5,
+        "tool": "feasibility_calc",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Calculate feasibility outputs including costs, timeline, staffing, and sample accrual based on the saved study plan and local assumptions."
+      },
+      {
+        "step": 6,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1661,
+        "output_tokens": 174,
+        "cost_usd": 0.0009428,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 7,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1918,
+        "output_tokens": 174,
+        "cost_usd": 0.0010456,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 8,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1918,
+        "output_tokens": 174,
+        "cost_usd": 0.0010456,
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": []
+}

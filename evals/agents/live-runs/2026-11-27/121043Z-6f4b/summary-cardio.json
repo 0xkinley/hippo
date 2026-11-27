@@ -1,0 +1,138 @@
+{
+  "suite": "summary",
+  "case": "cardio",
+  "passed": false,
+  "metrics": {},
+  "omission": null,
+  "run": {
+    "id": "0204b42f8a38940f",
+    "agent": "evo",
+    "status": "incomplete",
+    "reason": "The specialist did not finish. Its activity is available.",
+    "cost_usd": 0.0005716,
+    "tree_cost_usd": 0.0028536,
+    "validation_errors": [],
+    "final_draft": null,
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1225,
+        "output_tokens": 51,
+        "cost_usd": 0.0005716,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "call_subagent",
+        "status": "interrupted",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Summarising the research project from its overview and protocol"
+      }
+    ]
+  },
+  "children": [
+    {
+      "id": "e2ce001e7ed56266",
+      "agent": "project_summariser",
+      "status": "failed",
+      "reason": "The final report still had validation errors after two repairs.",
+      "cost_usd": 0.002282,
+      "tree_cost_usd": 0.002282,
+      "validation_errors": [
+        "Attempt 1, proposals 1: expected 1 to 64 characters.",
+        "Attempt 1, proposals 1: use a proposal created in this run.",
+        "Attempt 2, proposals 1: expected 1 to 64 characters.",
+        "Attempt 2, proposals 1: use a proposal created in this run.",
+        "Attempt 3, proposals 1: expected 1 to 64 characters.",
+        "Attempt 3, proposals 1: use a proposal created in this run."
+      ],
+      "final_draft": {
+        "headline": "Summary of Current Research Project on Doxorubicin and Stress Effects on Cardiac Outcomes in Mice",
+        "findings": [
+          {
+            "text": "The research project is a synthetic practice study investigating how doxorubicin and stress affect cardiac outcomes in mice. It is a laboratory animal study.",
+            "receipts": [
+              "r1"
+            ],
+            "agent": "project_summariser"
+          }
+        ],
+        "conflicts": [],
+        "proposals": [
+          "Obtain the project protocol once it becomes accessible to gain detailed insight into the methods and experimental design."
+        ],
+        "next_action": "Obtain the project protocol once it becomes accessible to gain detailed insight into the methods and experimental design."
+      },
+      "steps": [
+        {
+          "step": 1,
+          "tool": null,
+          "status": "done",
+          "model_tier": "fast",
+          "input_tokens": 692,
+          "output_tokens": 80,
+          "cost_usd": 0.0004048,
+          "step_note": "Reviewing the available evidence."
+        },
+        {
+          "step": 2,
+          "tool": "get_project",
+          "status": "done",
+          "model_tier": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cost_usd": 0,
+          "receipt": "r1",
+          "step_note": "Retrieve the project overview to summarise the research question and study type."
+        },
+        {
+          "step": 3,
+          "tool": "get_project",
+          "status": "done",
+          "model_tier": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cost_usd": 0,
+          "receipt": "r2",
+          "step_note": "Retrieve the main protocol details of the research project for summarisation."
+        },
+        {
+          "step": 4,
+          "tool": null,
+          "status": "done",
+          "model_tier": "fast",
+          "input_tokens": 921,
+          "output_tokens": 121,
+          "cost_usd": 0.000562,
+          "step_note": "Reviewing the available evidence."
+        },
+        {
+          "step": 5,
+          "tool": null,
+          "status": "done",
+          "model_tier": "fast",
+          "input_tokens": 1121,
+          "output_tokens": 127,
+          "cost_usd": 0.0006516,
+          "step_note": "Reviewing the available evidence."
+        },
+        {
+          "step": 6,
+          "tool": null,
+          "status": "done",
+          "model_tier": "fast",
+          "input_tokens": 1127,
+          "output_tokens": 133,
+          "cost_usd": 0.0006636,
+          "step_note": "Reviewing the available evidence."
+        }
+      ]
+    }
+  ]
+}

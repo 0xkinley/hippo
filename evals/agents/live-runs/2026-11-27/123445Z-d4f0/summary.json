@@ -1,0 +1,17 @@
+{
+  "status": "interrupted to bind citation fields to actual Methods receipt strings",
+  "completed_cases": 5,
+  "passed": [],
+  "failed": [
+    "novelty-daniel-cardio",
+    "novelty-empagliflozin",
+    "novelty-empagliflozin-variation",
+    "novelty-rehab",
+    "novelty-rehab-variation"
+  ],
+  "provider_requests": 52,
+  "provider_cost_usd": 0.1676956,
+  "unknown_max_usd": 0,
+  "other_concurrent_suite_ceiling_usd": 1.06,
+  "available_for_novelty_usd": 0.3922408
+}

@@ -1,0 +1,113 @@
+{
+  "suite": "journals",
+  "case": "critical-care-journals",
+  "passed": false,
+  "metrics": {
+    "verified_journals": 1,
+    "public_searches": 1
+  },
+  "omission": null,
+  "run": {
+    "id": "26ac571d75bd30ed",
+    "parent": null,
+    "agent": "journal_matcher",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0021908,
+    "tree_cost_usd": 0.0021908,
+    "validation_errors": [
+      "Attempt 1, journal 1.reason: copy the candidate's value from r2.",
+      "Attempt 1, status: use limited for the retrieved candidates.",
+      "Attempt 1, headline: use 'Limited evidence for a journal shortlist'."
+    ],
+    "final_draft": {
+      "headline": "Limited evidence for a journal shortlist",
+      "status": "limited",
+      "journals": [
+        {
+          "journal": "Tunis Med",
+          "pmid": "41784250",
+          "title": "[Not Available].",
+          "reason": "PubMed indexes this observational human study under Intensive Care Units and Critical Care.",
+          "article_type": "Original observational research",
+          "guideline": "STROBE applies to this study. Check the journal’s instructions.",
+          "word_limit": "Journal word limit unverified.",
+          "policy_url": "",
+          "policy_checked": "",
+          "receipts": [
+            "r2"
+          ]
+        }
+      ],
+      "receipts": [
+        "r1",
+        "r2"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 753,
+        "output_tokens": 35,
+        "cost_usd": 0.0003572,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "journal_search_profile",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Determine the article type and reporting guideline for the manuscript to find a comparable anchor for journal search"
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 903,
+        "output_tokens": 52,
+        "cost_usd": 0.0004444,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "search_journal_studies",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Search PubMed for journals publishing studies similar to the anchor paper on lactate level and ICU readmission using STROBE observational research guideline"
+      },
+      {
+        "step": 5,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1139,
+        "output_tokens": 127,
+        "cost_usd": 0.0006588,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 6,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1354,
+        "output_tokens": 118,
+        "cost_usd": 0.0007304,
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": []
+}

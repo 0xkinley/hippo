@@ -1,0 +1,48 @@
+{
+  "requests": 9,
+  "provider_reports": 9,
+  "pending": 0,
+  "unknown": 0,
+  "input_tokens": 13062,
+  "output_tokens": 1118,
+  "cached_tokens": 0,
+  "provider_cost_nano_usd": 7013600,
+  "unknown_max_nano_usd": 0,
+  "budget_usd": 0.032,
+  "peak_reserved_or_spent_usd": 0.0138576,
+  "upper_bound_usd": 0.0070136,
+  "provider_cost_usd": 0.0070136,
+  "unknown_max_usd": 0.0,
+  "suites": {
+    "ethics": {
+      "requests": 9,
+      "provider_reports": 9,
+      "pending": 0,
+      "unknown": 0,
+      "input_tokens": 13062,
+      "output_tokens": 1118,
+      "cached_tokens": 0,
+      "provider_cost_nano_usd": 7013600,
+      "unknown_max_nano_usd": 0
+    }
+  },
+  "models": {
+    "gpt-4.1-mini": {
+      "requests": 9,
+      "provider_reports": 9,
+      "pending": 0,
+      "unknown": 0,
+      "input_tokens": 13062,
+      "output_tokens": 1118,
+      "cached_tokens": 0,
+      "provider_cost_nano_usd": 7013600,
+      "unknown_max_nano_usd": 0
+    }
+  },
+  "passed": [
+    "ethics-lab-welfare",
+    "ethics-lab-vague-refinement",
+    "ethics-clinical-pending"
+  ],
+  "failed": []
+}

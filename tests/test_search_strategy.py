@@ -33,6 +33,14 @@ class SearchStrategyTests(unittest.TestCase):
             self.assertEqual(ledger["queries"][-1]["new_records"], 0)
             self.assertEqual(ledger["queries"][0]["pubmed_hits"], 1)
 
+    def test_synthesis_cannot_declare_a_truncated_yield_adequate(self):
+        receipts = {"r1": {"id": "r1", "tool": "search_variant", "value": {}},
+                    "r2": {"id": "r2", "tool": "search_yield", "value": {
+                        "queries": [{}], "unique": 22, "saturated": True, "capped_retrieval": True}}}
+        fields = search_strategy.synthesis_schema(search_strategy.make_spec().output_schema, receipts)["properties"]
+        self.assertEqual(fields["receipts"]["items"]["enum"], ["r2"])
+        self.assertNotIn("adequate", fields["adequacy"]["enum"])
+
     def test_human_import_includes_each_citation_once_and_respects_review_versions(self):
         replay = LiteratureReplay("cardio")
         self.enterContext(patch.object(pubmed_review, "_get", replay.pubmed))

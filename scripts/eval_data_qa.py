@@ -73,10 +73,10 @@ class Replay:
         return {"status":"completed","model":payload["model"],"usage":{"input_tokens":660,"output_tokens":180},"output":output}
 
 
-def run_cases(*, live=False, budget=2.0):
+def run_cases(*, live=False, budget=2.0, case_results=None):
     if not math.isfinite(budget) or not 0 < budget <= 2 or live and os.getenv("CI", "").lower() not in ("", "0", "false"):
         raise ValueError("Use recorded replies in CI and a shared budget above zero and at most USD 2.")
-    results = []
+    results = [] if case_results is None else case_results
     for case in json.loads(CASES.read_text()):
         config = nullcontext() if live else patch.dict(os.environ, {"EVOLAB_AI_PROVIDER":"openai"}, clear=True)
         network = nullcontext() if live else patch.object(egress, "open", side_effect=AssertionError("Unexpected network access"))

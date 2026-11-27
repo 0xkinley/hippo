@@ -1,0 +1,240 @@
+{
+  "suite": "search",
+  "case": "search-blood-pressure",
+  "passed": false,
+  "metrics": {
+    "core": 3,
+    "found": 0,
+    "recall": 0.0
+  },
+  "omission": null,
+  "run": {
+    "id": "766f1200bcdf6591",
+    "agent": "search_strategist",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0814724,
+    "tree_cost_usd": 0.0814724,
+    "validation_errors": [
+      "Attempt 1, reason: expected 1 to 500 characters.",
+      "Attempt 1, saturation_note: expected 1 to 350 characters.",
+      "Attempt 1, reason: number 6 not found in cited receipts r9.",
+      "Attempt 1, saturation_note: number 2026 not found in cited receipts r9.",
+      "Attempt 1, adequacy: r9 shows a small, truncated or unsaturated search.",
+      "Attempt 2, reason: expected 1 to 500 characters.",
+      "Attempt 2, reason: number 9 not found in cited receipts r9.",
+      "Attempt 2, saturation_note: number 9 not found in cited receipts r9."
+    ],
+    "final_draft": {
+      "headline": "Evidence for intensive blood pressure management and cardiovascular outcomes: incomplete saturation with limited adequacy",
+      "adequacy": "limited",
+      "reason": "A structured, multi-variant search combining PubMed and Europe PMC retrieved 126 unique records for intensive blood pressure management and cardiovascular outcomes. The search used synonyms, MeSH, and broader/narrower exposures and outcomes to maximize coverage, but retrieval was capped and new unique records appeared in each additional query. Thus, while the evidence set includes many high-quality studies and syntheses, the search remains incomplete and has not reached full saturation.",
+      "saturation_note": "Unique relevant literature continued to appear with each search variant, and search result caps prevented full saturation, so additional studies may exist beyond the retrieved set.",
+      "receipts": [
+        "r9"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 797,
+        "output_tokens": 27,
+        "cost_usd": 0.000362,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "get_project",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Retrieve the confirmed question for literature search."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 896,
+        "output_tokens": 29,
+        "cost_usd": 0.0004048,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "get_project",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Retrieve the ask field details for forming search variants."
+      },
+      {
+        "step": 5,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1021,
+        "output_tokens": 460,
+        "cost_usd": 0.0011444,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 6,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Search literature on intensive blood pressure control and cardiovascular outcomes using confirmed concepts."
+      },
+      {
+        "step": 7,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "step_note": "Search literature replacing intensive with aggressive management and cardiovascular outcomes with cardiovascular diseases."
+      },
+      {
+        "step": 8,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "step_note": "Search literature using MeSH terms related to hypertension management and major cardiovascular events."
+      },
+      {
+        "step": 9,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r6",
+        "step_note": "Search for literature considering alternative phrasing of intensive management and specific heart disease as outcome."
+      },
+      {
+        "step": 10,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r7",
+        "step_note": "Using broader cardiovascular mortality outcome to widen exposure."
+      },
+      {
+        "step": 11,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r8",
+        "step_note": "Broaden exposure only to all blood pressure management to capture more."
+      },
+      {
+        "step": 12,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 9260,
+        "output_tokens": 38,
+        "cost_usd": 0.0037648,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 13,
+        "tool": "search_yield",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r9",
+        "step_note": "Deduplicate and calculate hits, overlap, and saturation for all blood pressure intensive management and cardiovascular outcomes search variants."
+      },
+      {
+        "step": 14,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 10483,
+        "output_tokens": 14,
+        "cost_usd": 0.0042156,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 15,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 9548,
+        "output_tokens": 220,
+        "cost_usd": 0.020856,
+        "step_note": "Writing the final report."
+      },
+      {
+        "step": 16,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 10843,
+        "output_tokens": 14,
+        "cost_usd": 0.0043596,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 17,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 9892,
+        "output_tokens": 173,
+        "cost_usd": 0.021168,
+        "step_note": "Writing the final report."
+      },
+      {
+        "step": 18,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 10752,
+        "output_tokens": 14,
+        "cost_usd": 0.0043232,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 19,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 9817,
+        "output_tokens": 155,
+        "cost_usd": 0.020874,
+        "step_note": "Writing the final report."
+      }
+    ]
+  },
+  "children": []
+}

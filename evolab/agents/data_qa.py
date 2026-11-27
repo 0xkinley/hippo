@@ -124,20 +124,28 @@ def tool_definitions():
 
 def validate_final(output, receipts):
     expected = {}
+    problems = []
+    used = [receipts[k] for k in output["receipts"] if k in receipts]
     for name in TOOLS:
-        selected = [r for r in validation.checked_receipts(output["receipts"], receipts) if r["tool"] == name]
+        selected = [r for r in used if r["tool"] == name]
         if len(selected) != 1:
-            raise ValueError("Cite one assessment and one literature-range check.")
+            problems.append(f"receipts: cite exactly one {name} receipt.")
+            continue
         record = selected[0]
         expected[record["id"]] = set(record["value"]["statements"])
     reported = set()
-    for item in output["findings"]:
+    for index, item in enumerate(output["findings"], 1):
         refs = tuple(item["receipts"])
         if len(refs) != 1 or item["text"] not in expected.get(refs[0], set()):
-            raise ValueError("Use the supported QA sentence and its own receipt.")
+            problems.append(f"finding {index}: copy a QA statement from its own cited receipt.")
+            continue
         reported.add((refs[0], item["text"]))
-    if reported != {(r, s) for r, statements in expected.items() for s in statements}:
-        raise ValueError("Include every reported QA signal and limit.")
+    for record in expected:
+        missing = [i for i,s in enumerate(receipts[record]["value"]["statements"],1) if (record,s) not in reported]
+        if missing:
+            problems.append(f"findings: include statements {missing} from {record}.")
+    if problems:
+        raise validation.ReportProblems(problems)
 
 
 def make_spec():

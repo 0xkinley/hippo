@@ -7,19 +7,172 @@ import unittest
 from unittest.mock import patch
 
 from evolab import ai_gateway, egress, manuscript
-from evolab.agents import claims, runtime, writing_target
+from evolab.agents import claims, runtime, validation, writing_target
 from evolab.agents.contracts import ToolContext
 from evolab.storage import Store
 from scripts import eval_claims, eval_interpreter
 
 
 class ClaimCheckerTests(unittest.TestCase):
+    def test_prepare_opens_all_pages_and_papers_before_synthesising(self):
+        prepare = claims.SPEC.prepare_synthesis
+        statement = "Outcome assessors were masked."
+        item = {"anchor":"discussion.1.1","pmids":["431","432"],"label":"review",
+                "text":"Outcome assessors were masked [PMID 431] [PMID 432]."}
+        def page(num, items):
+            return {"id":"r"+str(num),"tool":claims.PAGE, "data_class":"lab_aggregate",
+                    "value":{"page":num,"pages":2,"claims":items}}
+        def paper(pmid,statement):
+            return {"tool":claims.PAPER,"value":{"pmid":pmid,"passages":[{"location":"Abstract","text":statement}]}}
+        refs = {}
+        self.assertEqual(prepare(refs)[0]["arguments"]["page"],1)
+        refs["r1"] = page(1,[item])
+        self.assertEqual(prepare(refs)[0]["arguments"]["page"],2)
+        refs["r2"] = page(2,[{**item,"anchor":"discussion.2.1","text":"Our outcome assessors were masked."}])
+        self.assertEqual([c["arguments"]["pmid"] for c in prepare(refs)],["431","432"])
+        refs["r3"] = paper("431",statement)
+        refs["r4"] = paper("another",statement)
+        self.assertEqual([c["arguments"]["pmid"] for c in prepare(refs)],["432"])
+        refs["r5"] = paper("432","Earlier limitations apply. "+statement)
+        autofill, = prepare(refs)
+        self.assertEqual(autofill["name"],claims.ASSESS)
+        self.assertEqual(autofill["arguments"]["assessments"],[])
+        _,answer = claims.assess(ToolContext(None,None,evidence=refs),autofill["arguments"])
+        self.assertEqual(answer["decisions"][0]["evidence"],[{"receipt":"r3","quote":statement},{"receipt":"r5","quote":statement}])
+        refs["r6"] = {"id":"r6","tool":claims.ASSESS,"value":answer}
+        with self.assertRaisesRegex(validation.ReportProblems,"discussion.2.1"):
+            prepare(refs)
+        with self.assertRaisesRegex(validation.ReportProblems,"unresolved"):
+            claims.assess(ToolContext(None,None,evidence=refs),{"page_receipt":"r2","assessments":[]})
+        _,answer = claims.assess(ToolContext(None,None,evidence=refs),{"page_receipt":"r2","assessments":[{
+            "anchor":"discussion.2.1","label":"unsupported","reason":"Our own study has no independent support.","evidence":[]}]})
+        refs["r7"] = {"id":"r7","tool":claims.ASSESS,"value":answer}
+        self.assertEqual(prepare(refs),[])
+
+    def test_qualified_and_compound_claims_require_an_assessment(self):
+        self.assertTrue(all(compound for _,_,compound in claims._parts("A comparison was made; recovery was universal.")))
+        for claim in ("Only exposed participants recovered.", "Markers rose and recovery occurred.", "Risk might increase.",
+                      "Our outcome assessors were masked.", "Recovery was universal."):
+            item={"anchor":"discussion.1.1","pmids":["411"],"label":"review","text":claim,
+                  "compound":claim=="Recovery was universal."}
+            source={"tool":claims.PAPER,"value":{"pmid":"411","passages":[{"location":"Abstract","text":claim}]}}
+            with self.subTest(claim=claim):
+                self.assertFalse(claims._verbatim_evidence(item,{"r2":source}))
+
+    def test_unavailable_full_text_opens_the_cited_abstract_and_resolves_false_alarm(self):
+        corpus = json.loads(eval_claims.CASES.read_text())
+        with tempfile.TemporaryDirectory() as tmp, ExitStack() as stack:
+            store = Store(tmp)
+            project, draft = eval_claims.seed(store, corpus, stack)
+            stack.enter_context(patch.object(writing_target,"selected",return_value=(draft,"discussion")))
+            stack.enter_context(ai_gateway.scope(store.root, project["id"], "fixture", purposes={runtime.PURPOSE}))
+            ctx = ToolContext(store, project)
+            paper = claims.open_paper(ctx, {"pmid":"73101","part":"full_text"})
+            self.assertEqual((paper["pmid"],paper["part"]), ("73101","abstract"))
+            statement = corpus["papers"]["73101"][0]
+            self.assertEqual(paper["passages"][0], {"location":"Abstract","text":statement})
+            item = {**claims.entries(draft, "discussion")[0], "label":"review"}
+            page = {"page":1, "claims":[item]}
+            evidence = {"r1":{"tool":claims.PAGE,"value":page,"data_class":"lab_aggregate"},
+                        "r2":{"tool":claims.PAPER,"value":paper}}
+            false_alarm = {"anchor":item["anchor"],"label":"unsupported","reason":"No support.","evidence":[]}
+            result = claims.assess(ToolContext(store, project, evidence=evidence),
+                                   {"page_receipt":"r1","assessments":[false_alarm]})[1]["decisions"][0]
+            self.assertEqual((result["label"],result["evidence"]), ("supported",[{"receipt":"r2","quote":statement}]))
+            paragraph = {"location":"Results", "text":"A cohort was enrolled. " + statement + " The study ended."}
+            evidence["r2"]["value"] = {**paper, "passages":[paragraph]}
+            self.assertEqual(claims._verbatim_evidence(item,evidence), [{"receipt":"r2","quote":statement}])
+            paragraph["text"] = "It was incorrect to state that " + statement
+            self.assertEqual(claims._verbatim_evidence(item,evidence), [])
+            # A similar sentence in a different PMID cannot overturn the finding.
+            unrelated = {**paper, "pmid":"73102"}
+            evidence["r2"] = {"tool":claims.PAPER,"value":unrelated}
+            with self.assertRaisesRegex(ValueError, "Open each citation"):
+                claims.assess(ToolContext(store, project, evidence=evidence),
+                              {"page_receipt":"r1","assessments":[false_alarm]})
+
     def test_replayed_human_manuscript_benchmark(self):
         result, = eval_claims.run_cases()
         self.assertTrue(result["passed"], result["run"]["reason"])
         self.assertEqual(result["metrics"], {"detected_of_ten":10,"false_flags_on_twenty":0,"claims_checked":30})
-        self.assertEqual(claims.SPEC.model_tier,"strong")
+        self.assertEqual(claims.SPEC.model_tier,"fast")
+        self.assertEqual(claims.SPEC.synthesis_tier,"strong")
         self.assertLess(result["run"]["tree_cost_usd"], .05)
+
+    def test_eager_source_reads_and_candidate_indices_ground_the_full_benchmark(self):
+        turns = json.loads(eval_claims.FIXTURE.read_text())
+        assess_calls = [c for turn in turns for c in turn.get("calls",[]) if c["name"] == claims.ASSESS]
+        for call in assess_calls:
+            for verdict in call["arguments"]["assessments"]:
+                if verdict["anchor"] in {"discussion.14.1","discussion.17.1","discussion.18.1"}:
+                    verdict["label"] = "unsupported"
+                    verdict["reason"] = "The study did not report this finding."
+                elif verdict["anchor"] == "discussion.23.1":
+                    verdict["label"] = "supported"
+                    verdict["reason"] = "The study states a primary endpoint."
+                for evidence in verdict["evidence"]:
+                    if evidence["receipt"] == call["arguments"]["page_receipt"]:
+                        evidence["quote"] = "@1"
+        replay = eval_claims.Replay()
+        replay.turns = iter([{"output":{"ready_for_synthesis":True}},{"calls":assess_calls},turns[-1]])
+        with patch.object(eval_claims,"Replay",return_value=replay):
+            result, = eval_claims.run_cases()
+        self.assertTrue(result["passed"],result["run"]["reason"])
+        self.assertEqual(result["metrics"],{"detected_of_ten":10,"false_flags_on_twenty":0,"claims_checked":30})
+        self.assertEqual(len(replay.wire),3)
+        self.assertIn("required_report_receipts", replay.wire[-1])
+        self.assertNotIn("Available follow-up images", replay.wire[-1])
+        index = claims.synthesis_evidence({r["id"]:r for r in result["run"]["receipts"]})
+        self.assertEqual(set(index["required_report_receipts"]), set(result["run"]["output"]["receipts"]) -
+                         {r["id"] for r in result["run"]["receipts"] if r["tool"] == claims.PAPER})
+        self.assertIn("supported", index["assessment_outcomes"])
+        self.assertNotIn("review", index["assessment_outcomes"])
+        self.assertEqual([s["model_tier"] for s in result["run"]["steps"] if s.get("model_tier")],["fast","fast","strong"])
+        self.assertTrue(any("discussion.19.1: r2 @1" in req for req in replay.wire))
+        rulings = [d for r in result["run"]["receipts"] if r["tool"]==claims.ASSESS for d in r["value"]["decisions"]]
+        saved = next(d for d in rulings if d["anchor"]=="discussion.19.1")
+        self.assertEqual(saved["label"],"supported")
+        self.assertEqual(saved["evidence"][0]["receipt"],"r2")
+        self.assertIn("confidence interval",saved["evidence"][0]["quote"])
+
+    def test_candidate_references_cannot_borrow_another_anchor_or_page(self):
+        a = {"anchor":"discussion.1.1","text":"The locked mean was 4%.","label":"review","pmids":[],
+             "candidates":[{"source":"Saved analysis","quote":"The locked mean was 4%."}]}
+        b = {**a,"anchor":"discussion.2.1","text":"The locked mean was 8%.","candidates":[]}
+        rec = {"tool":claims.PAGE,"data_class":"lab_aggregate","value":{"page":1,"claims":[a,b]}}
+        refs = {"r1":rec,"r2":{**rec,"value":{"page":2,"claims":[{**b,"candidates":a["candidates"]}]}}}
+        d = {"label":"supported","reason":"The recorded mean agrees.","evidence":[{"receipt":"r1","quote":"@1"}]}
+        with self.assertRaisesRegex(ValueError,"numbered independent source"):
+            claims._review(b,d,refs,page_receipt="r1")
+        with self.assertRaisesRegex(ValueError,"this claim page"):
+            claims._review(b,{**d,"evidence":[{"receipt":"r2","quote":"@1"}]},refs,page_receipt="r1")
+
+    def test_paraphrases_preserve_actor_objects_timing_and_endpoint_identity(self):
+        for c,q in (("Safety outcomes were recorded.","The investigators recorded safety outcomes."),
+                    ("Eligible records were retained in the analysis.","The analysis retained eligible records."),
+                    ("Group allocation occurred after screening.","Volunteers were assigned to groups after screening.")):
+            self.assertTrue(claims._supports(c,q))
+            item = {"text":c,"anchor":"discussion.1.1","pmids":["918"],"label":"review"}
+            page = {"tool":claims.PAGE,"data_class":"lab_aggregate","value":{"page":1,"claims":[item]}}
+            paper = {"tool":claims.PAPER,"value":{"pmid":"918","passages":[{"text":q,"location":"Methods"}]}}
+            ctx = ToolContext(None,None,evidence={"r1":page,"r2":paper})
+            verdict = {"anchor":item["anchor"],"label":"unsupported","reason":"No supporting passage.","evidence":[]}
+            result = claims.assess(ctx,{"page_receipt":"r1","assessments":[verdict]})[1]["decisions"][0]
+            self.assertEqual((result["label"],result["evidence"]),("supported",[{"receipt":"r2","quote":q}]))
+            with self.assertRaisesRegex(validation.ReportProblems,"unresolved"):
+                claims.assess(ctx,{"page_receipt":"r1","assessments":[]})
+        for c,q in (("Group allocation occurred after screening.","Patients were allocated to groups before screening."),
+                    ("Coded records were retained by the investigators.","The authors retained uncoded records."),
+                    ("Eligible measurements were reviewed.","The study assessed eligible measurements.")):
+            self.assertFalse(claims._equivalent_method(c,q))
+        primary = {"anchor":"results.2.1","text":"The primary endpoint was disease recurrence.","pmids":["918"]}
+        other = "The primary endpoint was symptom duration."
+        paper = {"tool":claims.PAPER,"value":{"pmid":"918","passages":[{"text":other,"location":"Results"}]}}
+        self.assertFalse(claims._supports(primary["text"],other))
+        checked = claims._review(primary,{"label":"supported","reason":"The endpoint is listed.",
+                                "evidence":[{"receipt":"r2","quote":other}]},{"r2":paper})
+        self.assertIn(checked["label"],claims.BLOCKING)
+        self.assertEqual(checked["evidence"],[{"receipt":"r2","quote":other}])
 
     def test_matched_metric_group_qualifier_and_negation(self):
         evidence = "The adjusted risk ratio was 0.25 in the exposed group and 1.1 in the control group."
@@ -107,6 +260,7 @@ class ClaimCheckerTests(unittest.TestCase):
             binding = {**writing_target.binding(draft,"discussion"),"page":"write","trigger":"check_claims"}
             replay = eval_claims.Replay()
             replay.turns = iter([{"calls":[{"id":"a","name":claims.PAGE,"arguments":{"step_note":"Read the selected manuscript claims."}}]},
+                                 {"output":{"ready_for_synthesis":True}},
                                  {"output":{"headline":claims.HEADLINE,"receipts":["r1"]}}])
             with ai_gateway.scope(store.root,project["id"],"fixture",purposes={runtime.PURPOSE}):
                 task = runtime.initialise_run(claims.SPEC,eval_claims.GOAL,{},store=store,project=project["id"],user="fixture",launch=binding)

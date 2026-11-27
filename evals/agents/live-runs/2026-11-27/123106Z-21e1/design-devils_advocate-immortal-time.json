@@ -1,0 +1,90 @@
+{
+  "suite": "design",
+  "case": "devils_advocate-immortal-time",
+  "passed": true,
+  "metrics": {
+    "expected": [
+      "immortal_time"
+    ],
+    "detected": [
+      "immortal_time"
+    ],
+    "false_high": []
+  },
+  "omission": null,
+  "run": {
+    "id": "23fb4a6c442e8057",
+    "parent": null,
+    "agent": "devils_advocate",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.008204,
+    "tree_cost_usd": 0.008204,
+    "validation_errors": [
+      "Attempt 1, issues 1.observation: number 7 not found in cited receipts r1."
+    ],
+    "final_draft": {
+      "headline": "Critical immortal time bias risk in cohort study design",
+      "issues": [
+        {
+          "code": "immortal_time",
+          "severity": "high",
+          "field": "exposure",
+          "quote": "Exposure requires completing at least seven days of treatment after admission.",
+          "observation": "The exposure definition introduces immortal time bias because only patients who complete at least seven days of treatment after admission are considered exposed, which creates a period during which participants must survive to be included as exposed, biasing the comparison.",
+          "fix": "Align eligibility, exposure assignment and time zero, or prespecify a landmark or time-varying exposure analysis.",
+          "receipts": [
+            "r1"
+          ]
+        }
+      ],
+      "receipts": [
+        "r1"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 656,
+        "output_tokens": 38,
+        "cost_usd": 0.001616,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "inspect_study_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Reviewing the saved study design, sampling, allocation, bias safeguards, and planned enrolment before lock."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 1006,
+        "output_tokens": 132,
+        "cost_usd": 0.003068,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 1208,
+        "output_tokens": 138,
+        "cost_usd": 0.00352,
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": []
+}

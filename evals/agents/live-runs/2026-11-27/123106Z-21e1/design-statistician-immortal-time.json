@@ -1,0 +1,115 @@
+{
+  "suite": "design",
+  "case": "statistician-immortal-time",
+  "passed": false,
+  "metrics": {
+    "expected": [
+      "immortal_time"
+    ],
+    "detected": [],
+    "false_high": []
+  },
+  "omission": null,
+  "run": {
+    "id": "155e783ede5a80ba",
+    "parent": null,
+    "agent": "statistician",
+    "status": "failed",
+    "reason": "The final report still had validation errors after two repairs.",
+    "cost_usd": 0.003036,
+    "tree_cost_usd": 0.003036,
+    "validation_errors": [
+      "Attempt 1, issues 1.observation: number 7 not found in cited receipts r1, r2.",
+      "Attempt 2, issues 1.observation: number 7 not found in cited receipts r1, r2.",
+      "Attempt 3, issues 1.observation: number 7 not found in cited receipts r1, r2."
+    ],
+    "final_draft": {
+      "headline": "Audit of clinical study plan for admission marker predicting critical care transfer",
+      "issues": [
+        {
+          "code": "immortal_time",
+          "severity": "high",
+          "field": "exposure",
+          "quote": "Exposure requires completing at least seven days of treatment after admission.",
+          "observation": "[withheld]",
+          "fix": "Align eligibility, exposure assignment and time zero or use a prespecified landmark or time-varying exposure analysis to avoid immortal time bias.",
+          "receipts": [
+            "r1"
+          ]
+        }
+      ],
+      "receipts": [
+        "r1",
+        "r2"
+      ],
+      "power_status": "insufficient",
+      "sensitivity": [],
+      "reductions": []
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 862,
+        "output_tokens": 73,
+        "cost_usd": 0.0004616,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "inspect_study_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Reviewing saved study design for audit before locking."
+      },
+      {
+        "step": 3,
+        "tool": "verified_design_power",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Calculating power based on verified source contrasts in the saved study plan."
+      },
+      {
+        "step": 4,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1476,
+        "output_tokens": 137,
+        "cost_usd": 0.0008096,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 5,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1548,
+        "output_tokens": 146,
+        "cost_usd": 0.0008528,
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 6,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1696,
+        "output_tokens": 146,
+        "cost_usd": 0.000912,
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": []
+}

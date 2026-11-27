@@ -1,0 +1,46 @@
+{
+  "requests": 12,
+  "provider_reports": 12,
+  "pending": 0,
+  "unknown": 0,
+  "input_tokens": 77155,
+  "output_tokens": 7041,
+  "cached_tokens": 15744,
+  "provider_cost_nano_usd": 37404400,
+  "unknown_max_nano_usd": 0,
+  "budget_usd": 0.16,
+  "peak_reserved_or_spent_usd": 0.057186,
+  "upper_bound_usd": 0.0374044,
+  "provider_cost_usd": 0.0374044,
+  "unknown_max_usd": 0.0,
+  "suites": {
+    "claims": {
+      "requests": 12,
+      "provider_reports": 12,
+      "pending": 0,
+      "unknown": 0,
+      "input_tokens": 77155,
+      "output_tokens": 7041,
+      "cached_tokens": 15744,
+      "provider_cost_nano_usd": 37404400,
+      "unknown_max_nano_usd": 0
+    }
+  },
+  "models": {
+    "gpt-4.1-mini": {
+      "requests": 12,
+      "provider_reports": 12,
+      "pending": 0,
+      "unknown": 0,
+      "input_tokens": 77155,
+      "output_tokens": 7041,
+      "cached_tokens": 15744,
+      "provider_cost_nano_usd": 37404400,
+      "unknown_max_nano_usd": 0
+    }
+  },
+  "passed": [],
+  "failed": [
+    "writing-claim-checker"
+  ]
+}

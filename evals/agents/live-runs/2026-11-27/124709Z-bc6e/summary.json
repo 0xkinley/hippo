@@ -1,0 +1,51 @@
+{
+  "requests": 25,
+  "provider_reports": 25,
+  "pending": 0,
+  "unknown": 0,
+  "input_tokens": 32919,
+  "output_tokens": 2144,
+  "cached_tokens": 1536,
+  "provider_cost_nano_usd": 16137200,
+  "unknown_max_nano_usd": 0,
+  "budget_usd": 0.06,
+  "peak_reserved_or_spent_usd": 0.0219428,
+  "upper_bound_usd": 0.0161372,
+  "provider_cost_usd": 0.0161372,
+  "unknown_max_usd": 0.0,
+  "suites": {
+    "feasibility": {
+      "requests": 25,
+      "provider_reports": 25,
+      "pending": 0,
+      "unknown": 0,
+      "input_tokens": 32919,
+      "output_tokens": 2144,
+      "cached_tokens": 1536,
+      "provider_cost_nano_usd": 16137200,
+      "unknown_max_nano_usd": 0
+    }
+  },
+  "models": {
+    "gpt-4.1-mini": {
+      "requests": 25,
+      "provider_reports": 25,
+      "pending": 0,
+      "unknown": 0,
+      "input_tokens": 32919,
+      "output_tokens": 2144,
+      "cached_tokens": 1536,
+      "provider_cost_nano_usd": 16137200,
+      "unknown_max_nano_usd": 0
+    }
+  },
+  "passed": [
+    "feasibility-factorial-cardiac",
+    "feasibility-factorial-cardiac-unknowns",
+    "feasibility-parallel-echo",
+    "feasibility-parallel-echo-unknowns",
+    "feasibility-retrospective-cardiac",
+    "feasibility-retrospective-cardiac-unknowns"
+  ],
+  "failed": []
+}

@@ -52,14 +52,16 @@ SUMMARISER = runtime.AgentSpec(
     output_schema=REPORT,
 )
 EVO = runtime.AgentSpec(
-    name="evo", version="5", model_tier="fast", max_usd=0.60,
+    name="evo", version="5", model_tier="fast", max_steps=28, max_usd=0.60,
     tools=("get_project", "call_subagent", "propose"),
     instructions=RULES + "Choose specialists according to the request. For a simple project summary delegate to "
     "project_summariser. For the confirmed literature question use search_strategist. At Design entry or when "
     "asked about a gap or prior studies, use novelty_checker. At Design entry also ask feasibility_planner about "
     "the resources and timeline. For power, analysis or the 3Rs ask statistician; for a pre-mortem ask "
     "devils_advocate; for reporting and ethics ask ethics_officer. Required reviews already in the transcript "
-    "have run: cite their findings and surface conflicts. For outcome measurements use extractor, which "
+    "have run: cite their findings and surface conflicts. When asked to check published group measurements or extract "
+    "outcomes from included articles, first call call_subagent with name=extractor. A project overview cannot "
+    "supply independently verified measurements. The extractor "
     "starts a separate blinded verifier. For study bias use quality_appraiser. Public literature searches send "
     "public scientific concepts only. Cite the returned receipt and its actual author. "
     "You may inspect project context, surface disagreements and propose a review_note for the researcher. "
@@ -79,8 +81,22 @@ SPECIALISTS = {spec.name: spec for spec in (SUMMARISER, appraisal.make_spec(), n
                                             claims.SPEC, journals.SPEC, *panel.SPECS)}
 
 
+def requires_extraction(goal, context):
+    """An explicit request to check published measurements needs a paired source reading."""
+    if not isinstance(context, dict) or context.get("page") not in {"know", "evidence"}:
+        return False
+    text = goal.casefold()
+    if re.search(r"\b(?:do not|don't|without|how (?:do|can|would)|explain how)\b", text):
+        return False
+    return all(re.search(pattern, text) for pattern in (
+        r"\b(?:check|verify|extract|transcribe|read)\b",
+        r"\b(?:published|publications?|articles?|papers?|literature)\b",
+        r"\b(?:measurements?|means?|sample sizes?|outcome values?|numerical results?)\b"))
+
+
 def writing_spec():
     return replace(EVO, tools=("call_subagent",), max_steps=36, max_tool_calls=80, max_parallel=4,
+                   synthesis_schema=writing_target.parent_schema,
                    instructions=RULES + "The selected manuscript checks have already run. "
                    "Report each specialist's exact headline or recommendation with its own receipt. "
                    "If recommendations differ, cite both with the text 'The reviewers differ on the recommendation.'. "
@@ -339,8 +355,12 @@ def feed(store, project, *, owner=False):
         # A short summary is the lower-cost reference; evidence reviews share the root ceiling.
         result["estimate_usd"] = ai_gateway.agent_estimate(AGENT_SEND)
         result["run_limit_usd"] = EVO.max_usd
-        result["writing_estimates"] = {
-            trigger: ai_gateway.agent_estimate(AGENT_SEND, tiers=("fast", *(SPECIALISTS[n].model_tier for n in names)))
-            for trigger, names in writing_target.TRIGGERS.items() if trigger != "manual"
-        }
+        result["writing_estimates"] = {}
+        for trigger, names in writing_target.TRIGGERS.items():
+            tiers = []
+            for name in names:
+                spec = SPECIALISTS[name]
+                tiers.extend(("fast", spec.synthesis_tier) if spec.synthesis_tier else (spec.model_tier,))
+            tiers.append("strong" if "strong" in tiers else "fast")
+            result["writing_estimates"][trigger] = ai_gateway.agent_estimate(AGENT_SEND, tiers=tiers)
     return result

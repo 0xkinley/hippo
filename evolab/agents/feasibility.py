@@ -1,7 +1,7 @@
 """Read-only planning tools. Only the researcher can edit or confirm the site assumptions."""
 from .. import lifecycle
 from ..feasibility import AVAILABILITY, CLINICAL_FIELDS, INTEGERS, LAB_FIELDS, PHASES, load_sheet, save_sheet
-from . import runtime
+from . import runtime, validation
 from .contracts import NUMBER, USER, _tool, array, choice, obj, text
 
 HEADLINES = {
@@ -38,26 +38,63 @@ def calculation(ctx, arguments):
     return {**version, **sheet["result"], "headline": HEADLINES[sheet["result"]["verdict"]]}
 
 
+def report_schema(schema, receipts):
+    """Limit verbatim output fields to the calculator choices actually available."""
+    calculator = next((r for r in reversed(list(receipts.values())) if r["tool"] == "feasibility_calc"), None)
+    if not calculator:
+        return schema
+    result = calculator["value"]
+    fields = schema["properties"]
+    for field in ("headline", "verdict"):
+        fields[field]["enum"] = [result[field]]
+    questions = result["questions"]
+    if questions:
+        fields["open_questions"]["items"]["enum"] = questions
+    actions = list(dict.fromkeys(questions + result["changes"]))
+    if actions:
+        fields["next_action"]["enum"] = actions
+    finding = fields["findings"]["items"]["properties"]
+    findings = list(dict.fromkeys([*result.get("risks", []), *actions]))
+    if findings:
+        finding["text"]["enum"] = findings
+    finding["receipts"] = {**finding["receipts"], "items": choice(calculator["id"])}
+    return schema
+
+
 def validate_final(output, receipts):
-    cited = [receipts[r] for r in output["receipts"]]
-    tools = {r["tool"] for r in cited}
-    if not {"feasibility_calc", "feasibility_inputs"} <= tools:
-        raise ValueError("Read the planning assumptions and cite the calculation.")
-    if next(r for r in cited if r["tool"] == "feasibility_inputs")["value"]["basis"]["kind"] == "lab" and "cost_lookup" not in tools:
-        raise ValueError("Read the project cost sheet before reporting a lab estimate.")
-    if len({(r["value"]["sheet_revision"], r["value"]["design_revision"]) for r in cited}) != 1:
-        raise ValueError("The planning assumptions changed. Restart from the current sheet.")
-    record = next(r for r in reversed(cited) if r["tool"] == "feasibility_calc")
-    result = record["value"]
-    if output["verdict"] != result["verdict"] or output["headline"] != result["headline"]:
-        raise ValueError("Use the calculator's verdict and headline.")
-    concerns = set(result["questions"]) | set(result.get("risks", ()))
-    actions = set(result["questions"]) | set(result["changes"])
-    findings = {f["text"] for f in output["findings"]}
-    if (output["open_questions"] != result["questions"] or not set(result.get("risks", ())) <= findings
-            or findings - (concerns | actions) or output["next_action"] not in actions
-            or any(record["id"] not in f["receipts"] for f in output["findings"])):
-        raise ValueError("Report all calculator questions and bottlenecks verbatim and cite the calculator.")
+    cited = [receipts[r] for r in output["receipts"] if r in receipts]
+    tools = {r["tool"]: r for r in cited}
+    problems = []
+    for tool in ("feasibility_calc", "feasibility_inputs"):
+        if tool not in tools:
+            problems.append(f"receipts: run and cite {tool}.")
+    assumptions = tools.get("feasibility_inputs")
+    if assumptions and assumptions["value"]["basis"]["kind"] == "lab" and "cost_lookup" not in tools:
+        problems.append("receipts: read and cite cost_lookup for a lab estimate.")
+    if len({(r["value"]["sheet_revision"], r["value"]["design_revision"]) for r in cited}) > 1:
+        problems.append("receipts: planning assumptions changed. Restart from the current sheet.")
+    if "feasibility_calc" in tools:
+        record = tools["feasibility_calc"]
+        result = record["value"]
+        for key in ("verdict", "headline"):
+            if output[key] != result[key]:
+                problems.append(f"{key}: copy {key} verbatim from {record['id']}.")
+        if output["open_questions"] != result["questions"]:
+            problems.append(f"open_questions: copy the entire questions array from {record['id']} in order.")
+        actions = set(result["questions"] + result["changes"])
+        risks = set(result.get("risks", ()))
+        for n, finding in enumerate(output["findings"], 1):
+            if finding["text"] not in actions | risks:
+                problems.append(f"finding {n}.text: copy one complete risk, question or change from {record['id']}.")
+            if record["id"] not in finding["receipts"]:
+                problems.append(f"finding {n}.receipts: cite {record['id']}.")
+        for n, risk in enumerate(result.get("risks", ()), 1):
+            if risk not in {f["text"] for f in output["findings"]}:
+                problems.append(f"findings: include risks entry {n} from {record['id']}.")
+        if output["next_action"] not in actions:
+            problems.append(f"next_action: copy one complete question or change from {record['id']}.")
+    if problems:
+        raise validation.ReportProblems(problems)
 
 
 def tool_definitions():
@@ -112,7 +149,7 @@ def make_spec():
                                         "receipts": refs}), 16, 1),
                   "next_action": text(300, 1), "receipts": refs})
     return runtime.AgentSpec(name="feasibility_planner", version="1", tools=("feasibility_inputs", "cost_lookup", "feasibility_calc"),
-        output_schema=schema, validate_output=validate_final, instructions=(
+        output_schema=schema, validate_output=validate_final, synthesis_schema=report_schema, instructions=(
             "Read feasibility_inputs for the saved protocol or lab design. For lab costs use cost_lookup. "
             "Call feasibility_calc for all arithmetic. The researcher edits the planning sheet; illustrative defaults "
             "must be confirmed before they support a verdict. Return the calculator headline and verdict verbatim. "

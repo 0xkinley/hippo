@@ -1,0 +1,57 @@
+{
+  "requests": 6,
+  "provider_reports": 6,
+  "pending": 0,
+  "unknown": 0,
+  "input_tokens": 16830,
+  "output_tokens": 961,
+  "cached_tokens": 5120,
+  "provider_cost_nano_usd": 15008800,
+  "unknown_max_nano_usd": 0,
+  "budget_usd": 0.065,
+  "peak_reserved_or_spent_usd": 0.0515308,
+  "upper_bound_usd": 0.0150088,
+  "provider_cost_usd": 0.0150088,
+  "unknown_max_usd": 0.0,
+  "suites": {
+    "novelty": {
+      "requests": 6,
+      "provider_reports": 6,
+      "pending": 0,
+      "unknown": 0,
+      "input_tokens": 16830,
+      "output_tokens": 961,
+      "cached_tokens": 5120,
+      "provider_cost_nano_usd": 15008800,
+      "unknown_max_nano_usd": 0
+    }
+  },
+  "models": {
+    "gpt-4.1-mini": {
+      "requests": 5,
+      "provider_reports": 5,
+      "pending": 0,
+      "unknown": 0,
+      "input_tokens": 13658,
+      "output_tokens": 461,
+      "cached_tokens": 5120,
+      "provider_cost_nano_usd": 4664800,
+      "unknown_max_nano_usd": 0
+    },
+    "gpt-4.1": {
+      "requests": 1,
+      "provider_reports": 1,
+      "pending": 0,
+      "unknown": 0,
+      "input_tokens": 3172,
+      "output_tokens": 500,
+      "cached_tokens": 0,
+      "provider_cost_nano_usd": 10344000,
+      "unknown_max_nano_usd": 0
+    }
+  },
+  "passed": [
+    "novelty-daniel-cardio"
+  ],
+  "failed": []
+}
