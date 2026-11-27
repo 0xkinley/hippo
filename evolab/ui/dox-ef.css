@@ -115,3 +115,7 @@
 @media (prefers-reduced-motion: reduce) {
   .sim-illustration[data-heart-activity="playing"] .sim-mouse-organ { animation: none; }
 }
+
+/* Unclassed blocks inside the virtual-mouse card line up with the card's other sections. */
+.sim-lab > section:not([class]) { padding: 12px var(--sim-pad) 15px; }
+.sim-lab > section:not([class]) > :is(h2,h3) { font-family: var(--font-display); font-weight: 800; letter-spacing: -.02em; margin-bottom: 4px; }

@@ -121,7 +121,7 @@ nav a[aria-current="page"] { background: var(--ink); color: var(--bg); }
 .global-nav { flex: 1; }
 .theme-choice { margin: 0 0 0 auto; }
 .theme-choice select {
-  min-height: 36px; max-width: 110px; padding: 5px 8px; border: 2px solid var(--ink);
+  min-height: 36px; max-width: 132px; padding: 5px 8px 5px 12px; border: 2px solid var(--ink);
   border-radius: 8px; background: var(--card); color: var(--ink); font-size: var(--type-14); font-weight: 700;
 }
 .new-study { flex: none; margin: 0; }
@@ -327,6 +327,16 @@ button:disabled { opacity: .55; cursor: not-allowed; transform: none !important;
 /* forms + dialogs */
 select, textarea, input:not([type=checkbox]) { border: 2px solid var(--ink); border-radius: 12px; background: var(--card); color: var(--ink); }
 select:not([multiple]):is(:not([size]), [size="1"]) { block-size: 44px; }
+/* One chevron for every single-line select: Lucide chevron-down, vertically centred, 12px from the edge. */
+:root { --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23141414' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23f7f2ea' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); } }
+:root[data-theme="dark"] { --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23f7f2ea' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
+select:not([multiple]):is(:not([size]), [size="1"]) {
+  -webkit-appearance: none; appearance: none;
+  background-image: var(--select-chevron) !important; background-repeat: no-repeat !important;
+  background-position: right 12px center !important; background-size: 16px 16px !important;
+  padding-right: 38px !important; padding-left: 12px !important; line-height: 1.2;
+}
 dialog { border: var(--border); border-radius: 24px; padding: 24px; width: min(540px, calc(100vw - 28px)); color: var(--ink); background: var(--card); max-height: 90vh; box-shadow: 8px 8px 0 var(--ink); }
 dialog::backdrop { background: #14141488; }
 .dialog-head { display: flex; justify-content: space-between; align-items: center; gap: 15px; margin-bottom: 16px; }
@@ -808,3 +818,10 @@ body.folder-transition::after { content: ""; position: fixed; inset: 0; backgrou
   :where(a[href], summary) { align-content: center; }
   label:has(input:is([type=checkbox], [type=radio])) { min-block-size: 44px; min-inline-size: 44px; }
 }
+
+/* Alignment guard: a card without .panel-head/.panel-body wrappers still gets inner padding,
+   so its text never sits on the border. */
+.panel:not(:has(> .panel-head, > .panel-body, > header, > .sim-banner)) { padding: 18px 20px 20px; }
+.panel:not(:has(> .panel-head, > .panel-body, > header, > .sim-banner)) > :first-child { margin-top: 0; }
+.panel:not(:has(> .panel-head, > .panel-body, > header, > .sim-banner)) :is(h2,h3,h4):not([class]) { font-weight: 800; letter-spacing: -.02em; margin-bottom: 4px; }
+main .panel :is(ul,ol):not([class]) { padding-left: 1.25em; }

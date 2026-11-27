@@ -56,3 +56,6 @@
 [data-chart-fix] label, [data-chart-collection] input { min-width: 0; max-width: 100%; }
 [data-chart-collection], [data-chart-results], [data-chart-saved] { min-width: 0; overflow-wrap: anywhere; }
 .chart-save, [data-chart-exact] { margin-bottom: .85rem; }
+
+/* Data-source label sits above its dropdown with a clear gap. */
+[data-chart-controls] > label { display: grid; gap: 6px; max-width: 360px; font-weight: 600; }
