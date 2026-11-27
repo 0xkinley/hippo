@@ -25,7 +25,7 @@ function dashboard() {
   }};
 }
 
-const automatic = {status: "excluded", by: "test (OpenAI API, check before relying)", producer: "hippo screening",
+const automatic = {status: "excluded", by: "Drafted by AI · check before relying", producer: "hippo screening",
   reason: "The study reports observations in rats.", design: "animal study", population: "animal", digest: "paper-version"};
 const paper = {...automatic, pmid: "123", title: "New observations", author: "Research group"};
 const included = {...paper, status: "included", producer: "hippo researcher inclusion",

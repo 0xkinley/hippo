@@ -44,9 +44,19 @@ function privacyView(state, project) {
 
 function ownerUsageView(rows) {
   if (!rows.length) return '<p>No AI usage has been recorded.</p>';
-  return '<ul class="lc-list">' + rows.map(row => '<li><strong>' + escapeHTML(row.day) + ' UTC</strong><p>Account hash ' +
-    '<code class="privacy-hash">' + escapeHTML(row.user_hash) + '</code></p><p>' + escapeHTML(row.calls) +
-    ' calls · estimated $' + escapeHTML(Number(row.estimated_cost_usd).toFixed(6)) + '</p></li>').join('') + '</ul>';
+  return '<ul class="lc-list" data-owner-ai-usage>' + rows.map(row => {
+    const tools = (row.tools || []).map(tool => {
+      const parts = [tool.provider, tool.model];
+      if (tool.model_version) parts.push("version " + tool.model_version);
+      if (tool.requested_model && tool.requested_model !== tool.model) parts.push("requested " + tool.requested_model);
+      return '<li>' + escapeHTML(parts.join(" · ")) + '</li>';
+    });
+    return '<li><strong>' + escapeHTML(row.day) + ' UTC</strong><p>Account hash ' +
+      '<code class="privacy-hash">' + escapeHTML(row.user_hash) + '</code></p><p>' + escapeHTML(row.calls) +
+      ' calls · estimated $' + escapeHTML(Number(row.estimated_cost_usd).toFixed(6)) + '</p>' +
+      (tools.length ? '<ul aria-label="Recorded AI tools">' + tools.join("") + '</ul>' : '<p>Tool details unavailable.</p>') +
+      '</li>';
+  }).join('') + '</ul>';
 }
 
 async function openPrivacy(id) {
@@ -148,8 +158,7 @@ function dataFlowView(policy) {
         (symbol ? '<span aria-hidden="true">' + symbol + '</span> ' : '') +
         '<strong>' + place + '</strong>' + escapeHTML(rule) + '</li>').join("") + '</ol></li>';
   });
-  return '<p>' + escapeHTML(policy.installation) + '</p><p>' + escapeHTML(policy.provider) +
-    '</p><ol class="data-flows">' + classes.join("") + '</ol>';
+  return '<p>' + escapeHTML(policy.installation) + '</p><ol class="data-flows">' + classes.join("") + '</ol>';
 }
 
 async function openDataFlow(id) {

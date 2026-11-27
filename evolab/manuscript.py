@@ -202,19 +202,38 @@ def _refresh(draft, records, analysis, source_text):
     _disclosure(draft, all_accepted)
 
 
+def _writing_tools(draft):
+    tools = {}
+    for section in draft["sections"]:
+        for version in [*section.get("history", ()), section]:
+            credits = [(p["by"], p.get("ai_provider"), p.get("model_version"))
+                       for p in version["paragraphs"] if p["kind"] == "ai-edited"]
+            if version.get("outline_by"):
+                credits.append((version["outline_by"], version.get("outline_provider"), version.get("outline_model_version")))
+            for credit, provider, model_version in credits:
+                if openai_review.is_author(credit):
+                    model = credit.split(" (", 1)[0]
+                    provider = provider or ("OpenAI" if "(OpenAI API," in credit else None)
+                    tools[model, provider, model_version] = {"model": model, "provider": provider, "model_version": model_version}
+    return list(tools.values())
+
+
+def disclosure_details(store, project, draft_id, revision):
+    draft = _current(_location(store, project))
+    if not draft or draft["id"] != draft_id or draft["revision"] != revision:
+        raise ValueError("Reopen disclosure details for the current manuscript revision.")
+    return {"tools": _writing_tools(draft)}
+
+
 def _disclosure(draft, accepted):
-    ai = dict.fromkeys(paragraph["by"] for section in draft["sections"] for paragraph in section["paragraphs"]
-                       if paragraph["kind"] == "ai-edited")
-    outlines = dict.fromkeys(section["outline_by"] for section in draft["sections"] if section.get("outline_by"))
-    model = (" The authors used " + ", ".join(ai) + " to revise wording in this draft.") if ai else ""
-    if outlines:
-        model += " The authors used " + ", ".join(outlines) + " for the section outlines."
+    assistance = (" AI writing assistance in hippo was used in preparing this manuscript." if _writing_tools(draft) else
+                  " No AI writing assistance in hippo was recorded for this manuscript.")
     review = (" A researcher explicitly accepted each section in this workspace." if accepted else
               " The authors still need to check the draft and approve its sections.")
-    provenance = ("hippo generated draft text from the locked chart-review protocol, included literature, and aggregate analyses. "
-                  "No AI model was used to compose or edit this manuscript." if draft.get("study_type") == study_types.CLINICAL else
+    provenance = ("hippo generated draft text from the locked chart-review protocol, included literature, and aggregate analyses."
+                  if draft.get("study_type") == study_types.CLINICAL else
                   "hippo generated draft text from the saved research records.")
-    draft["ai_disclosure"] = (provenance + model + review +
+    draft["ai_disclosure"] = (provenance + assistance + review +
                               " The authors are responsible for the manuscript. Check the journal's policy on AI disclosure.")
 
 
@@ -392,7 +411,9 @@ def generate(store, project, payload):
 
 def _archive(section):
     section["history"].append({"at": utc_now(), "status": section["status"], "paragraphs": section["paragraphs"],
-                               "outline": section.get("outline", []), "outline_by": section.get("outline_by")})
+                               "outline": section.get("outline", []), "outline_by": section.get("outline_by"),
+                               "outline_provider": section.get("outline_provider"),
+                               "outline_model_version": section.get("outline_model_version")})
 
 
 def _replace_paragraphs(section, values):
@@ -520,7 +541,8 @@ def for_export(store, project, revision=None, *, acknowledge_originality=False):
     if any(section["warnings"] and section.get("accepted_warnings") != section["warnings"]
            for section in draft["sections"]) and acknowledge_originality is not True:
         raise ValueError("Review or acknowledge flagged wording before exporting this draft.")
-    return draft, analysis
+    from . import ai_display
+    return ai_display.project(draft, identities=ai_display.identities(draft)), analysis
 
 
 def for_figure(store, project, identifier, revision=None):
@@ -543,7 +565,7 @@ def render_text(draft, value):
     return text.CITATION.sub(replace_citation, value)
 
 
-def _polish_paragraph(value, send, *, verified_results=None):
+def _polish_paragraph(value, send, *, verified_results=None, usage=None):
     prompt = ("Revise only the wording of this manuscript paragraph for clarity. Preserve every quantity, "
               "sign, unit, comparison and [PMID] marker. Add no claims, headings or references. The JSON "
               "output contains a single field named text.")
@@ -563,7 +585,7 @@ def _polish_paragraph(value, send, *, verified_results=None):
         prompt += " Preserve every EVOLABSTAT marker exactly."
     data_class = "lab_aggregate" if verified_results is not None else "user_text"
     content, model = ai_gateway.complete("Edit manuscript paragraph", [{"class": data_class, "text": value}],
-                                         schema=SCHEMA, instructions=prompt, send=send, wire="generate")
+                                         schema=SCHEMA, instructions=prompt, send=send, wire="generate", usage=usage)
     if not isinstance(content, dict) or set(content) != {"text"}:
         raise ValueError("The AI model returned a different format.")
     candidate = _safe_text(content["text"], 12000)
@@ -574,7 +596,7 @@ def _polish_paragraph(value, send, *, verified_results=None):
     return candidate, model
 
 
-def _suggest_outline(section, send):
+def _suggest_outline(section, send, *, usage=None):
     source = "\n\n".join(paragraph["text"] for paragraph in section["paragraphs"])
     guide = "\n".join(section["outline"])
     prompt = (f"Suggest a brief writing outline with key points for the {section['title']} section. Write two to six "
@@ -583,7 +605,7 @@ def _suggest_outline(section, send):
               "field named outline.")
     parts = [{"class": "user_text", "data": {"guide": guide, "draft": source[:12_000]}}]
     content, model = ai_gateway.complete("Outline manuscript section", parts, schema=OUTLINE_SCHEMA, instructions=prompt,
-                                         send=send, wire="generate")
+                                         send=send, wire="generate", usage=usage)
     if not isinstance(content, dict) or set(content) != {"outline"}:
         raise ValueError("The AI model returned a different outline format.")
     points = content["outline"]
@@ -607,15 +629,16 @@ def _polish_worker(store, project, folder, draft, key, paragraph, owner, send):
            "mode": "outline" if outline else "paragraph"}
     with owner, request_jobs.queue_ai_calls(folder / "job.json"):
         try:
+            usage = {}
             if outline:
-                value, model = _suggest_outline(_section(draft, key), send)
+                value, model = _suggest_outline(_section(draft, key), send, usage=usage)
             else:
                 prior = paragraph["text"]
                 verified = None
                 if paragraph["kind"] == "template" and key in {"results", "abstract"}:
                     _, analysis, _, _ = _pinned(store, project, draft)
                     verified = text.allowed_result_numbers(analysis)
-                value, model = _polish_paragraph(prior, send, verified_results=verified)
+                value, model = _polish_paragraph(prior, send, verified_results=verified, usage=usage)
                 if text.CITATION.findall(value) != text.CITATION.findall(prior) or (
                         text._numbers(text.CITATION.sub("", value)) != text._numbers(text.CITATION.sub("", prior))):
                     raise ValueError("The AI model changed a number or citation.")
@@ -635,12 +658,14 @@ def _polish_worker(store, project, folder, draft, key, paragraph, owner, send):
                         if text._numbers(text.CITATION.sub("", point)):
                             raise ValueError("The suggested outline introduced a number.")
                     _archive(section)
-                    section.update(outline=value, outline_by=by)
+                    section.update(outline=value, outline_by=by, outline_provider=usage.get("provider"),
+                                   outline_model_version=usage.get("model_version"))
                 else:
                     _validate(key, value, records, analysis)
                 if not outline and value != paragraph["text"]:
                     _archive(section)
-                    section["paragraphs"] = [_paragraph(value, "ai-edited", by, row["id"])
+                    section["paragraphs"] = [{**_paragraph(value, "ai-edited", by, row["id"]),
+                                              "ai_provider": usage.get("provider"), "model_version": usage.get("model_version")}
                                              if row["id"] == paragraph["id"] else row for row in section["paragraphs"]]
                     section["status"] = "draft"
                     section.pop("accepted_at", None)

@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 import test_account_controls as signed
 from test_hosting import ALICE, BOB
-from evolab import ai_gateway, lifecycle, manuscript
+from evolab import ai_gateway, lifecycle, manuscript, storage
 from evolab.agents import evo
 from scripts.run_agent_evals import Replay, run_cases
 from scripts import eval_panel
@@ -70,14 +70,69 @@ class EvoProjectTests(unittest.TestCase):
             audit = self.request(ALICE, self.path.removesuffix("/agents") + "/ai-log")
         self.assertNotIn("estimate_usd", public)
         self.assertNotIn("cost_usd", json.dumps(public))
-        self.assertNotIn("estimated_cost_usd", json.dumps(audit))
-        self.assertIn("estimated_cost_usd", self.request(ALICE, self.path.removesuffix("/agents") + "/ai-log")[0])
+        self.assertEqual(audit, self.request(ALICE, self.path.removesuffix("/agents") + "/ai-log"))
+        for entry in audit:
+            self.assertEqual(set(entry), {"time", "purpose", "classes", "bytes", "estimated_cost_usd", "status", "usage_source"})
+            self.assertGreater(entry["estimated_cost_usd"], 0)
+        account, = self.request(ALICE, "/api/owner/ai-usage")
+        stored = ai_gateway.project_log(self.alice.root, self.project["id"])
+        self.assertEqual({(tool["model"], tool["provider"]) for tool in account["tools"]},
+                         {(row["model"], row["provider"]) for row in stored})
+        self.request(BOB, "/api/owner/ai-usage", status=403)
         self.assertEqual(len(wire), 4)
         self.assertEqual({t["name"] for t in wire[0]["tools"]}, set(evo.EVO.tools))
         self.assertEqual({t["name"] for t in wire[1]["tools"]}, {"get_project"})
         self.assertTrue(all(p["store"] is False for p in wire))
         self.assertTrue(any(i.get("type") == "function_call_output" for i in wire[-1]["input"]))
         self.assertEqual(len(ai_gateway.project_log(self.alice.root, self.project["id"])), 4)
+
+    def test_saved_agent_receipts_notebook_and_activity_hide_identity_for_every_researcher(self):
+        self.enterContext(patch.object(evo, "AGENT_SEND", Replay("cardio")))
+        root_id = self.request(ALICE, self.path + "/start", {"trigger":"manual", "page":"ask"}, status=202)["id"]
+        self.finish()
+        folder = lifecycle.project_dir(self.alice, self.project["id"])
+        root = evo.runtime.load_run(self.alice, self.project["id"], root_id)
+        child_path = evo.runtime.run_path(self.alice, self.project["id"], root["children"][0])
+        child = storage.read_json(child_path)
+        child["model"] = "retired-deployment-42"
+        child["warnings"] = ["Retried retired-deployment-42 before the next step."]
+        child["steps"][0].update(model="private-west-deployment", provider="azure", model_version="2025-04-14")
+        child["steps"][0]["step_note"] = "Reviewing evidence with private-west-deployment."
+        receipt = child["receipts"][0]
+        receipt["value"]["model"] = "mouse disease model"
+        receipt["value"]["by"] = "gpt-4.1-mini-2025-04-14 (AI, check before relying)"
+        receipt["summary"] = '{"by":"claude-old-version'
+        storage.write_json(child_path, child)
+        note = {"at":child["started"], "action":"Approved note", "tool":"Researcher decision",
+                "result":"Reviewed by Gemini.", "by":"llama-local (AI, check before relying)"}
+        storage.write_json(folder / "evo-notebook.json", [note])
+        proposed = "Check the review from retired-deployment-42."
+        card = evo.proposals.save_proposal(self.alice, self.project["id"], "review_note", {"text": proposed},
+                                           ["r1"], run_id=child["id"])
+        with ai_gateway.scope(self.alice.root, self.project["id"], self.alice_id) as scope:
+            ai_gateway._audit(scope, {"rule":"azure_endpoint", "classes":["public"]})
+        base = self.path.removesuffix("/agents")
+        hidden = r"(?i)gpt-|claude-|gemini|llama|openai|azure|bedrock|ollama|retired-deployment|private-west-deployment"
+        for owner in ("", ALICE):
+            with self.subTest(owner=bool(owner)), patch.dict(os.environ, {"EVOLAB_OWNER_EMAILS":owner}):
+                feed = self.request(ALICE, self.path)
+                accepted = self.request(ALICE, self.path + "/proposals/" + card["id"] + "/apply", {})
+                notebook = self.request(ALICE, base + "/evo")
+                activity = self.request(ALICE, base + "/ai-log")
+                self.assertNotRegex(json.dumps([feed, accepted, notebook, activity]), hidden)
+                run = feed["runs"][0]["children"][0]
+                self.assertNotIn("model", run)
+                self.assertNotIn("model_version", run["steps"][0])
+                self.assertEqual(run["receipts"][0]["value"]["model"], "mouse disease model")
+                self.assertIn("Approved note", json.dumps(notebook))
+                self.assertIn("Check the review", json.dumps(notebook))
+                self.assertEqual(activity[0], {"rule":"AI service configuration", "classes":["public"]})
+        self.assertEqual(storage.read_json(child_path), child)
+        self.assertEqual(storage.read_json(folder / "evo-notebook.json")[0], note)
+        self.assertIn(proposed, (folder / "evo-notebook.json").read_text())
+        raw_log = ai_gateway.project_log(self.alice.root, self.project["id"])
+        self.assertEqual(raw_log[0]["rule"], "azure_endpoint")
+        self.assertTrue(all(entry["model"] and entry["provider"] for entry in raw_log[1:]))
 
     def test_generic_write_question_cannot_delegate_manuscript_access(self):
         project = eval_panel.seed(self.alice, "clinical")

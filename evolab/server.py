@@ -14,7 +14,7 @@ from tempfile import NamedTemporaryFile
 from time import monotonic
 from urllib.parse import parse_qs, unquote, urlsplit
 
-from . import __version__, ai_gateway, hosting, http_monitoring, lifecycle, request_jobs, study_types
+from . import __version__, ai_display, ai_gateway, hosting, http_monitoring, lifecycle, request_jobs, study_types
 from .clinical_assets import PYODIDE_BASE, runtime_assets
 from .evolution import POLICIES
 from .public_errors import validation_message
@@ -130,6 +130,10 @@ def serve(store, port, *, hosting_options=None):
             self.json_response({"error": "This request is unavailable."}, code)
 
         def json_response(self, data, status=200):
+            self.audit_response(ai_display.project(data), status)
+
+        def audit_response(self, data, status=200):
+            """Serialize data already approved for this view, e.g. owner usage or Write disclosure."""
             self.send(json.dumps(data, allow_nan=False).encode(), "application/json; charset=utf-8", status)
 
         def process(self, label, work, *, always=False):
@@ -163,7 +167,8 @@ def serve(store, port, *, hosting_options=None):
             if filename not in supported:
                 raise FileNotFoundError(filename)
             mime = "application/json" if filename.endswith(".json") else "text/plain"
-            self.send((project / filename).read_bytes(), f"{mime}; charset=utf-8")
+            from .export_files import StudyExport
+            self.send(StudyExport(project).read(filename), f"{mime}; charset=utf-8")
 
         def state_with_job(self, state):
             with lock:
@@ -182,8 +187,7 @@ def serve(store, port, *, hosting_options=None):
                 from . import privacy_pages
 
                 if path == "/api/data-policy":
-                    self.json_response({"classes": privacy_pages.flows(), "provider": privacy_pages.provider(),
-                                        "installation": privacy_pages.installation(host)})
+                    self.json_response({"classes": privacy_pages.flows(), "installation": privacy_pages.installation(host)})
                 else:
                     self.send(privacy_pages.page(path, host), "text/html; charset=utf-8")
                 return
@@ -231,7 +235,7 @@ def serve(store, port, *, hosting_options=None):
             if method == "GET" and path == "/api/owner/ai-usage":
                 if not self.is_owner():
                     raise hosting.RequestError(HTTPStatus.FORBIDDEN, "This view is available to the workspace owner.")
-                self.json_response(ai_gateway.owner_usage(host.base_store.root, self.request_context.account))
+                self.audit_response(ai_gateway.owner_usage(host.base_store.root, self.request_context.account))
                 return
             if method == "POST" and path in {"/api/feedback", "/api/privacy/delete-project", "/api/privacy/delete-all",
                                              "/api/privacy/lab-consent"}:
@@ -490,7 +494,8 @@ def serve(store, port, *, hosting_options=None):
                         from .agents import search_strategy
                         result = search_strategy.apply(self.store, project["id"], action[0])
                     elif not payload and len(action) == 3 and action[0] == "proposals" and action[2] in ("apply", "dismiss"):
-                        result = evo.proposals.decide(self.store, project["id"], action[1], action[2])
+                        card = evo.proposals.decide(self.store, project["id"], action[1], action[2])
+                        result = evo.proposals.display(self.store, project["id"], card)
                     else:
                         raise FileNotFoundError("Agent action")
                 else:
@@ -528,11 +533,7 @@ def serve(store, port, *, hosting_options=None):
             if not action and method == "GET":
                 result = lifecycle.present(project)
             elif action == ["ai-log"] and method == "GET":
-                result = ai_gateway.project_log(self.store.root, identifier)
-                if not self.is_owner():
-                    for entry in result:
-                        if entry.get("purpose") == "Run research agent":
-                            entry.pop("estimated_cost_usd", None)
+                result = ai_gateway.project_activity(self.store.root, identifier)
             elif action[:1] == ["evo"] and len(action) <= 2 and method == "GET":
                 from . import project_agent
 
@@ -944,6 +945,13 @@ def serve(store, port, *, hosting_options=None):
             project = lifecycle.load(self.store, identifier)
             if method == "GET" and not action:
                 self.json_response(manuscript.state(self.store, project))
+                return
+            if method == "GET" and action == ["disclosure"]:
+                query = parse_qs(urlsplit(self.path).query, max_num_fields=2)
+                draft, revision = query.get("draft", []), query.get("revision", [])
+                if len(draft) != 1 or len(revision) != 1 or not revision[0].isdecimal():
+                    raise ValueError("Choose disclosure details for the current manuscript revision.")
+                self.audit_response(manuscript.disclosure_details(self.store, project, draft[0], int(revision[0])))
                 return
             if method == "GET" and action == ["checklist"]:
                 query = parse_qs(urlsplit(self.path).query)

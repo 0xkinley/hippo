@@ -24,7 +24,8 @@ function writeParagraphList(paragraphs, anchors = false) {
   if (!paragraphs?.length) return '<p>No prose has been added yet.</p>';
   return '<ol class="write-provenance">' + paragraphs.map(({id, text, by, kind}) =>
     '<li' + (anchors ? ' id="write-paragraph-' + escapeHTML(id) + '" tabindex="-1"' : '') + '><p>' + escapeHTML(text) + '</p><small>' +
-    escapeHTML(kind === "template" && by === "EvoLab template" ? "hippo template" :
+    escapeHTML(kind === "ai-edited" ? "Drafted by AI · check before relying" :
+      kind === "template" && by === "EvoLab template" ? "hippo template" :
       by || (kind === "researcher" ? "Written by you" : "Unverified author")) + '</small></li>').join("") + '</ol>';
 }
 
@@ -99,7 +100,7 @@ function writeSection(base, draft, section, edit, projectId) {
     "Write your draft from the outline" : "Edit the draft";
   const outline = section.outline?.length ? '<div class="write-outline"><h3>Suggested outline</h3><ul>' +
     section.outline.map(item => '<li>' + escapeHTML(item) + '</li>').join("") + '</ul>' +
-    (section.outline_by ? '<p class="lc-by">' + escapeHTML(section.outline_by) + '</p>' : "") +
+    (section.outline_by ? '<p class="lc-by">Drafted by AI · check before relying</p>' : "") +
     (aiAvailable ? '<button class="quiet" type="button" data-write-action="outline">Suggest an outline</button>' : "") + '</div>' : "";
   const methods = id === "methods" && !clinical ? '<fieldset class="write-methods"><legend>Study details</legend><div class="lc-fields">' +
     Object.entries(writeMethodFields).map(([key, title]) => '<label>' + title + '<textarea name="' + key +
@@ -176,7 +177,9 @@ function writeDownloads(base, draft) {
     (warnings ? '<label class="write-check"><input type="checkbox" data-write-export-ack> I reviewed the originality notes before exporting.</label>' : '') +
     '<div class="write-actions">' + links + '</div>' +
     '<details class="lc-disclosure write-receipts"><summary>AI-use disclosure</summary><p>' + escapeHTML(draft.ai_disclosure ||
-      "Review the AI-use statement before submission.") + '</p><p>Check the target journal’s AI disclosure policy.</p></details>' + publication +
+      "Review the AI-use statement before submission.") + '</p><p>Check the target journal’s AI disclosure policy.</p>' +
+    '<button type="button" class="secondary" data-write-show-tools>Show exact writing tools for journal disclosure</button>' +
+    '<p data-ai-disclosure-details aria-live="polite"></p></details>' + publication +
     '<p class="form-hint" data-write-package-result></p>') + '</div>';
 }
 
@@ -529,7 +532,18 @@ async function openWriteStage(project, live, requestedRun) {
   host.addEventListener("click", async event => {
     const control = event.target.closest("button, [data-write-export]");
     if (!control) return;
-    if (control.dataset.writeReview) {
+    if (control.matches("[data-write-show-tools]")) {
+      const detail = control.parentElement.querySelector("[data-ai-disclosure-details]");
+      control.disabled = true;
+      try {
+        const draft = state.draft;
+        const data = await api(base + "/disclosure?draft=" + encodeURIComponent(draft.id) + "&revision=" + draft.revision);
+        detail.textContent = data.tools.length ? data.tools.map(tool =>
+          [tool.provider, tool.model, tool.model_version].filter(Boolean).join(" · ")).join(", ") :
+          "No AI writing tool is recorded for this manuscript.";
+      } catch (problem) { detail.textContent = problem.message; }
+      finally { control.disabled = false; }
+    } else if (control.dataset.writeReview) {
       error.textContent = "";
       control.disabled = true;
       try { await startReview(control.dataset.writeReview); }

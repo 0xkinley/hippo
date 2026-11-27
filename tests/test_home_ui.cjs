@@ -96,23 +96,23 @@ test("modern links remove the unrelated legacy project parameter and archived ro
   }
 });
 
-test("the project AI drawer distinguishes blocked calls and escapes provider-derived text", () => {
+test("the project AI drawer shows request metadata and omits raw provenance and previews", () => {
   const source = fs.readFileSync(path.join(__dirname, "../evolab/ui/lifecycle.js"), "utf8");
   vm.runInContext(source.slice(source.indexOf("function aiLogView("), source.indexOf("function askView(")), ctx);
   assert.match(ctx.aiLogView([]), /no recorded AI requests/);
   const html = ctx.aiLogView([{rule:"email", classes:["user_text"]},
-    {purpose:"Review", provider:"openai", model:"model", classes:["public"], time:"2026-11-25T00:00:00Z",
+    {purpose:"Review <paper>", provider:"openai", model:"gpt-4.1-mini", classes:["public"], time:"2026-11-25T00:00:00Z",
       preview:"<script>unsafe</script>", sha256:"1234", bytes:211, input_tokens:18, output_tokens:6,
       estimated_cost_usd:0.0001, status:"sent"}]);
   assert.ok(html.indexOf("Request blocked") < html.indexOf("Review"));
   assert.match(html, /email · user_text/);
-  assert.match(html, /&lt;script&gt;/);
-  assert.doesNotMatch(html, /<script>/);
-  assert.match(html, /18 input tokens · 6 output tokens/);
+  assert.match(html, /Review &lt;paper&gt;/);
+  assert.match(html, /public · 211 bytes · Estimated cost \$0\.000100/);
+  assert.doesNotMatch(html, /script|unsafe|fingerprint|tokens|openai|gpt-/i);
   const pending = ctx.aiLogView([{purpose:"Screen paper", status:"dispatch_unconfirmed", usage_source:"reserved_maximum",
     input_tokens:400, output_tokens:200, bytes:150, estimated_cost_usd:0.01}]);
-  assert.match(pending, /Delivery to the provider is unconfirmed/);
-  assert.match(pending, /Reserved maximum · 400 input tokens · 200 output tokens/);
+  assert.match(pending, /Delivery is unconfirmed/);
+  assert.match(pending, /Reserved maximum \$0\.010000/);
 });
 
 test("background polling shows the wait, restores the job label and clears the status on completion", async () => {

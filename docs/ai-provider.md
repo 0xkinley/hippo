@@ -27,7 +27,9 @@ Select the resource region when creating the Azure resource. In Microsoft Foundr
 
 ## Usage in hippo
 
-A researcher can open **What Evo shared with AI** on the project page. A sent entry identifies the feature, model, data classes, request size, tokens, estimated cost and request fingerprint. A refusal records only the rule and data classes. A private research question or draft can be included when the user requests a feature that needs it.
+A researcher can open **What Evo shared with AI** on the project page to see the time, purpose, data classes, request size and estimated cost. A refusal records only the rule and data classes. A private research question or draft can be included when the user requests a feature that needs it.
+
+Gateway receipts retain the configured provider, requested model, returned model identifier and any separately reported model version. Signed accounts listed in `EVOLAB_OWNER_EMAILS` can see these details under **Account and data controls → AI usage by day and account**. For older days the view uses the retained audit receipts. The privacy notice identifies the installation’s configured provider. Researchers who need a precise writing-tool citation can open **AI-use disclosure** in Write for the selected manuscript revision.
 
 The gateway reserves a conservative maximum cost before contacting the provider, including during concurrent jobs. Provider usage reconciles the reservation. A timeout or missing usage can leave the larger estimate in the ledger. The app's cap covers requests made through this installation. Review deployment prices whenever you change the model or service tier.
 

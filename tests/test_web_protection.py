@@ -70,16 +70,19 @@ class DashboardProtectionTests(unittest.TestCase):
                 self.assertEqual(headers["Cache-Control"], "no-store")
 
     def test_policy_and_terms_explain_every_active_data_class_and_provider(self):
-        with patch.object(ai_gateway, "status", return_value={"available": True, "provider": "azure_openai"}):
+        with patch.dict(os.environ, {"EVOLAB_AI_PROVIDER": "azure_openai", "AZURE_OPENAI_DEPLOYMENT": "gpt-test"}, clear=True):
+            self.assertFalse(ai_gateway.status()["available"])
             status, _, privacy, _ = self.request("/privacy")
             self.assertEqual(status, 200)
             self.assertIn(b"TODO(owner/lawyer)", privacy)
-            self.assertIn(b"Azure OpenAI", privacy)
+            self.assertEqual(privacy.count(b"Azure OpenAI"), 1)
+            self.assertNotIn(b"gpt-test", privacy)
             self.assertIn(b"local development workspace", privacy)
             self.assertIn(b"14 days", privacy)
             self.assertIn(b"/#data-flow", privacy)
             status, _, body, _ = self.request("/api/data-policy")
             self.assertEqual(status, 200)
+            self.assertNotRegex(body.lower(), rb"azure|openai|gpt-")
         rows = {row["id"]: row for row in json.loads(body)["classes"]}
         self.assertEqual(rows.keys(), data_policy.CLASSES.keys())
         for key, rule in data_policy.CLASSES.items():

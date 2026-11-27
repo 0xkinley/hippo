@@ -7,6 +7,7 @@ from zipfile import ZipFile
 
 from evolab import lab_workflow, lifecycle, manuscript, paper_export, publish
 from evolab.storage import Store
+from ai_identity_scan import scan
 from lab_demo import files, prepare
 
 
@@ -33,6 +34,7 @@ class PaperExportTests(unittest.TestCase):
     def test_observed_word_embeds_numbered_figures_and_markdown_links_to_available_assets(self):
         draft = self.draft("real")
         raw, mime = paper_export.export(self.store, self.project, "zip", draft["revision"], acknowledge_originality=True)
+        scan(self, "manuscript.zip", raw)
         self.assertEqual(mime, "application/zip")
         with ZipFile(io.BytesIO(raw)) as bundle:
             md = bundle.read("paper.md").decode()

@@ -109,8 +109,11 @@ def sha256(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def research_package(project):
-    manifest = read_json(project / "manifest.json")
+def research_package(project, *, files=None):
+    from .export_files import StudyExport
+
+    files = files or StudyExport(project)
+    manifest = json.loads(files.manifest())
     names = [
         "manifest.json", "state.json", *manifest["artifacts"],
         *(f"snapshot/{name}" for name in manifest["provenance"]["files"]),
@@ -118,10 +121,7 @@ def research_package(project):
     with io.BytesIO() as buffer:
         with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
             for name in names:
-                path = (project / name).resolve()
-                if not path.is_relative_to(project):
-                    raise ValueError("The manifest contains an invalid artifact path.")
-                archive.write(path, name)
+                archive.writestr(name, files.read(name))
         return buffer.getvalue()
 
 

@@ -2,7 +2,7 @@
 from hashlib import sha256
 import re
 
-from .. import lifecycle, manuscript, manuscript_text, study_types
+from .. import ai_display, lifecycle, manuscript, manuscript_text, study_types
 from ..storage import file_lock, read_json, utc_now, write_json
 from . import runtime, validation
 from .contracts import AGGREGATES, FREE_OBJECT, RECEIPTS, _tool, array, choice, obj, text
@@ -178,7 +178,10 @@ def merge(draft, children):
         run = children.get(name)
         if not run or run["status"] != "done":
             continue
-        report = run["output"]
+        # Apply display attribution to reviewer prose before merging or exporting
+        # it. The source quote and the researcher's separately stored response
+        # still refer to the exact version of the manuscript they reviewed.
+        report = ai_display.project(run["output"], identities=runtime.model_identities(run))
         reviews.append({k:report[k] for k in ("summary","headline","recommendation","receipts")} |
                        {"agent":name,"run_id":run["id"]})
         for severity, key in (("major","major_issues"), ("minor","minor_issues")):

@@ -62,7 +62,7 @@ class ClinicalManuscriptTests(unittest.TestCase):
         discussion = " ".join(part["text"] for part in section(state, "discussion")["paragraphs"])
         for term in ("Retrospective", "one centre", "confounding", "Missing or incomplete records"):
             self.assertIn(term, discussion)
-        self.assertIn("No AI model", draft["ai_disclosure"])
+        self.assertIn("No AI writing assistance in hippo was recorded", draft["ai_disclosure"])
         send = Mock(side_effect=AssertionError("Clinical manuscript called a remote or local model"))
         with self.assertRaisesRegex(ValueError, "Edit chart-review drafts directly"):
             manuscript.polish(self.store, self.current(), {"revision": draft["revision"], "section": "methods"}, send=send)

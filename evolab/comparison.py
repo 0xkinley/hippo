@@ -308,8 +308,8 @@ def cost_lines(summary, cost):
         "the full optimization. Estimator CPU time sums container fit and prediction time. Wall time includes "
         "the Docker and adapter overhead.",
         "",
-        f"Shared estimator generation was metered in a separate replay using {shared['model']}. "
-        f"Ollama reported **{shared['input_tokens']} input tokens and {shared['output_tokens']} output tokens** "
+        "A separate replay measured shared estimator generation. "
+        f"The AI service reported **{shared['input_tokens']} input tokens and {shared['output_tokens']} output tokens** "
         f"across {calls} model {call_label} and {shared['model_eval_seconds']:.3f} seconds of model evaluation. "
         f"Generation and synthetic checks took {shared['wall_seconds']:.2f} wall seconds in that replay. "
         + ("Its generated code matched the comparison artifact. " if shared["same_code_sha256"] else

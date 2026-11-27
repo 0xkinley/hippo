@@ -1,5 +1,6 @@
 // Chrome DevTools pipe, including a paused-on-start network recorder for every dedicated worker.
 const assert = require("node:assert/strict");
+const {assertNeutral, assertNeutralPage} = require("./ai_identity.cjs");
 const {spawn} = require("node:child_process");
 const fs = require("node:fs");
 const debug = process.env.CLINICAL_CDP_DEBUG === "1";
@@ -68,7 +69,10 @@ async function wait(expression, ms=30000) {
     const failure=await evaluate("document.querySelector('[data-chart-status]')?.textContent || ''");
     if (/could not start|could not be processed|could not prepare|does not match the locked aggregate schema/.test(failure)) throw Error(failure+" "+errors.slice(-2));
     const found = await evaluate(expression);
-    if (found) return found;
+    if (found) {
+      await assertNeutralPage(evaluate);
+      return found;
+    }
     await delay(70);
   }
   throw new Error("Timed out waiting for " + expression + " (" +
@@ -176,6 +180,7 @@ async function protectedOutcome(base, revision) {
     JSON.stringify(base+"/write/export/md?revision="+draft.revision+"&acknowledge_originality=1") +
     ");if(!r.ok)throw Error(r.status);return await r.text()})()");
   assert.match(exported, /AUTHOR TO COMPLETE IN LOCAL COPY/);
+  assertNeutral(exported, "Exported clinical manuscript");
   for (const text of [post.body, JSON.stringify(fetched), JSON.stringify(review), JSON.stringify(draft), exported]) {
     assert.ok(privateTokens.every(token=>!text.includes(token)), "Protected numerical effect left the tab");
   }
@@ -216,8 +221,14 @@ async function labAccountJourney() {
   await savedAnalysisReview(base, analysis.runs[0], "lab");
   const draft = (await api(base + "/write/generate", {run_id:analysis.runs[0].id})).draft;
   assert.ok(draft.id);
+  for (const [stage, selector] of [["simulate", "#m2-sim-stage"], ["write", "[data-write-section]"]]) {
+    await evaluate("location.hash=" + JSON.stringify("#research/" + lab.id + "/" + stage));
+    await wait("!!document.querySelector(" + JSON.stringify(selector) + ")");
+  }
   await evaluate("location.hash=" + JSON.stringify("#data-flow/" + lab.id));
   await wait("document.querySelectorAll('.data-steps').length === 8 && !!document.querySelector('[data-ai-log]')");
+  await click("[data-ai-log] summary");
+  await wait("!!document.querySelector('[data-ai-log] li')");
   if (evidence) {
     const {cssContentSize} = await call("Page.getLayoutMetrics", {}, page);
     const {data} = await call("Page.captureScreenshot", {format:"png", captureBeyondViewport:true,
@@ -356,6 +367,14 @@ async function main() {
   assert.equal((await evaluate("indexedDB.databases()")).length,0);
   assert.equal((await evaluate("caches.keys()")).length,0);
   assert.ok(workers.size>=2 && network.some(r=>workers.has(r.session) && r.url.includes(".wasm")), "Worker traffic missing from CDP");
+  for (const [stage, selector] of [["ask", "#lc-ask"], ["know", "#lc-sources-heading"], ["design", "#clinical-design-stage"]]) {
+    await evaluate("location.hash=" + JSON.stringify("#research/" + project.id + "/" + stage));
+    await wait("!!document.querySelector(" + JSON.stringify(selector) + ")");
+  }
+  for (const path of ["/privacy", "/terms"]) {
+    await call("Page.navigate", {url:origin + path}, page);
+    await wait("location.pathname === " + JSON.stringify(path) + " && !!document.querySelector('.policy-page h1')");
+  }
   await labAccountJourney();
   for (const r of network) {
     if (r.url.startsWith("blob:") || r.url.startsWith("data:")) continue;

@@ -1,5 +1,6 @@
 """Verified account metadata and portable exports for a single signed workspace."""
 
+import json
 import os
 import re
 import shutil
@@ -7,7 +8,7 @@ import stat
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
-from . import storage
+from . import export_files, storage
 
 
 def touch(profile, email, *, consent=False):
@@ -46,7 +47,9 @@ account.json contains your signed-in email, first and last visits, and lab uploa
 workspace/ contains the saved files in your private hippo workspace, including project
 notebooks, lab measurements, result packages, drafts, AI activity and feedback, where present.
 For lab imports hippo saves confirmed measurements, column mappings and file metadata.
-Keep the original CSV/XLSX files yourself. The ZIP contains the data hippo actually stored.
+Keep the original CSV/XLSX files yourself. AI-generated material uses the same attribution as
+the dashboard. Internal model identities, provider configuration and the optional integration
+adapter are reserved for the operator. Study package manifests describe the exported files.
 Each project's allocation-downloads.json contains its investigator download receipts.
 Run-kit allocation files and seeds are investigator only. Store this archive privately.
 Exact clinical results and chart rows stay with the browser and are unavailable in this export.
@@ -56,9 +59,22 @@ Exact clinical results and chart rows stay with the browser and are unavailable 
 def export(store, profile, destination):
     """The caller holds the account's exclusive lease and has confirmed investigator-only access."""
     from . import project_agent, run_kit
+    from .agents.runtime import model_identities
 
     kits = set()
+    agent_names = {}
     for path in _files(store.root):
+        relative = path.relative_to(store.root)
+        parts = relative.parts
+        if (len(parts) == 4 and parts[0] == "research" and parts[2] == "agents"
+                and re.fullmatch(r"[a-f0-9]{16}\.json", path.name)):
+            try:
+                run = json.loads(export_files.read_regular(path))
+            except ValueError:
+                continue
+            if isinstance(run, dict) and isinstance(run.get("steps", []), list):
+                agent_names.setdefault(parts[1], set()).update(model_identities(
+                    {**run, "steps": [step for step in run.get("steps", []) if isinstance(step, dict)]}))
         if path.name in run_kit.UNBLINDING_FILES:
             match = re.fullmatch(r"research/([0-9a-f]{12})/run-kit/([0-9a-f]{16})/files",
                                  path.parent.relative_to(store.root).as_posix())
@@ -69,12 +85,42 @@ def export(store, profile, destination):
     with ZipFile(destination, "w", ZIP_DEFLATED, compresslevel=3) as archive:
         archive.writestr("README.txt", _README)
         archive.write(profile, "account.json")
+        studies = {}
         # A download can create a new notebook. Include its receipt in this snapshot.
         for path in _files(store.root):
-            name = "workspace/" + path.relative_to(store.root).as_posix()
+            relative = path.relative_to(store.root)
+            name = "workspace/" + relative.as_posix()
+            parts = relative.parts
+            study_file = (len(parts) > 2 and parts[0] == "projects" and
+                          re.fullmatch(r"[a-f0-9]{12}", parts[1]))
+            member = Path(*parts[2:]).as_posix() if study_file else None
+            if member == export_files.ADAPTER:
+                continue
             with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as source:
                 info = os.fstat(source.fileno())
                 if stat.S_ISREG(info.st_mode) and info.st_nlink == 1:
                     with archive.open(name, "w", force_zip64=True) as output:
-                        shutil.copyfileobj(source, output, 1024 * 1024)
+                        # Preserve investigator-supplied attachments and measurements exactly.
+                        original_data = ("attachments" in parts or parts[0] == "research-data" or
+                                         len(parts) > 4 and parts[2] == "lab" and parts[4] == "datasets")
+                        if original_data or path.suffix not in {".json", ".jsonl", ".md", ".txt", ".cff", ".py"}:
+                            shutil.copyfileobj(source, output, 1024 * 1024)
+                        elif study_file:
+                            if parts[1] not in studies:
+                                studies[parts[1]] = export_files.StudyExport(store.project_dir(parts[1]))
+                            study = studies[parts[1]]
+                            if member == "manifest.json" or member.startswith("publication/"):
+                                try:
+                                    projected = study.read(member)
+                                except (OSError, ValueError, TypeError, KeyError):
+                                    # A broken study must not block export of the researcher's other work.
+                                    projected = export_files.visible_file(member, source.read(), identities=study.identities)
+                                output.write(projected)
+                            else:
+                                output.write(study.member(member, source.read()))
+                        else:
+                            agent_file = (len(parts) > 2 and parts[0] == "research"
+                                          and parts[2] in {"agents", "evo-notebook.json"})
+                            aliases = agent_names.get(parts[1], ()) if agent_file else ()
+                            output.write(export_files.visible_file(relative.as_posix(), source.read(), identities=aliases))
     destination.seek(0)

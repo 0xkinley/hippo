@@ -176,7 +176,13 @@ class ManuscriptTests(unittest.TestCase):
             accepted = self.finished()
             self.assertEqual(accepted["job"]["status"], "done")
             self.assertEqual(section(accepted, "results")["paragraphs"][0]["kind"], "ai-edited")
-            self.assertIn("fixture-model (AI", accepted["draft"]["ai_disclosure"])
+            self.assertIn("AI writing assistance in hippo", accepted["draft"]["ai_disclosure"])
+            self.assertNotIn("fixture-model", accepted["draft"]["ai_disclosure"])
+            draft = accepted["draft"]
+            details = manuscript.disclosure_details(self.store, self.project, draft["id"], draft["revision"])
+            self.assertEqual([tool["model"] for tool in details["tools"]], ["fixture-model"])
+            with self.assertRaisesRegex(ValueError, "current manuscript"):
+                manuscript.disclosure_details(self.store, self.project, draft["id"], draft["revision"] - 1)
 
     def test_results_text_reports_adjusted_only_posthoc_p_values(self):
         sentence = manuscript_text._test({"label": "Drug versus vehicle", "test": "Tukey HSD",
@@ -225,7 +231,11 @@ class ManuscriptTests(unittest.TestCase):
             self.assertEqual(revised["job"]["status"], "done")
             self.assertEqual(section(revised, "introduction")["outline"], suggestions)
             self.assertEqual(section(revised, "introduction")["paragraphs"], section(prepared, "introduction")["paragraphs"])
-            self.assertIn("fixture-model (AI", revised["draft"]["ai_disclosure"])
+            draft = revised["draft"]
+            self.assertIn("AI writing assistance in hippo", draft["ai_disclosure"])
+            self.assertNotIn("fixture-model", draft["ai_disclosure"])
+            tools = manuscript.disclosure_details(self.store, self.project, draft["id"], draft["revision"])["tools"]
+            self.assertEqual([tool["model"] for tool in tools], ["fixture-model"])
 
     def finished(self):
         for _ in range(200):

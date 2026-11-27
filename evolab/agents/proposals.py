@@ -3,7 +3,7 @@
 import re
 from contextlib import nullcontext
 
-from .. import ai_gateway, lifecycle, project_agent
+from .. import ai_display, ai_gateway, lifecycle, project_agent
 from ..storage import file_lock, read_json, utc_now, write_json
 from . import validation
 
@@ -65,6 +65,28 @@ def save_proposal(store, project_id, kind, payload, receipts, *, run_id):
 def list_proposals(store, project_id):
     cards = (read_json(_path(store, project_id, path.stem)) for path in _folder(store, project_id).glob("*.json"))
     return sorted(cards, key=lambda card: (card["created"], card["id"]), reverse=True)
+
+
+def display(store, project_id, card, *, entry=None):
+    """Use the originating agent's identity for its proposal and any approved notebook note."""
+    from . import runtime
+    try:
+        run = runtime.load_run(store, project_id, card["run_id"])
+    except FileNotFoundError:
+        run = {}
+    return ai_display.project(card if entry is None else entry, identities=runtime.model_identities(run))
+
+
+def display_note(store, project_id, entry):
+    reference = re.fullmatch(r"agent-proposal:([a-f0-9]{16})", entry.get("id", ""))
+    if reference:
+        try:
+            card = read_json(_path(store, project_id, reference[1]))
+        except FileNotFoundError:
+            pass
+        else:
+            return display(store, project_id, card, entry=entry)
+    return ai_display.project(entry)
 
 
 def decide(store, project_id, proposal_id, decision):

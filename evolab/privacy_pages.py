@@ -45,11 +45,12 @@ def flows():
 
 
 def provider():
-    status = ai_gateway.status()
-    if not status["available"]:
+    try:
+        configured = ai_gateway.configured_provider()
+    except ai_gateway.GatewayRefused:
         return "AI assistance is currently off or unavailable."
-    names = {"openai": "OpenAI", "azure_openai": "Azure OpenAI", "ollama": "the developer machine’s local provider"}
-    return "This installation currently uses " + names[status["provider"]] + " for enabled AI features."
+    names = {"openai": "OpenAI", "azure_openai": "Azure OpenAI", "ollama": "Ollama on the developer machine"}
+    return "This installation is configured to use " + names[configured] + " for AI features."
 
 
 def installation(hosting):

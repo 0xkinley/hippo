@@ -222,14 +222,17 @@ def build(store, project_id, payload, doi=None):
 
 def bundle(store, project_id):
     """The evidence package plus the publication files, as one ZIP."""
+    from .export_files import StudyExport
+
     project = store.project_dir(project_id)
+    files = StudyExport(project)
     with io.BytesIO() as buffer:
         with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
-            archive.writestr("evidence.zip", research_package(project))
+            archive.writestr("evidence.zip", research_package(project, files=files))
             for name in FILES:
                 path = project / "publication" / name
                 if path.exists():
-                    archive.write(path, name)
+                    archive.writestr(name, files.read("publication/" + name))
         return buffer.getvalue()
 
 
@@ -270,8 +273,10 @@ def zenodo_draft(store, project_id, payload, environ=os.environ, send=zenodo_req
         record = build(store, project_id, {"authors": record["authors"], "license": record["license"]}, doi=doi)
         bucket = deposit["links"]["bucket"]
         project = store.project_dir(project_id)
-        uploads = {f"hippo-{project_id}-evidence.zip": research_package(project)}
-        uploads.update({name: (folder / name).read_bytes() for name in ("paper.md", "CITATION.cff")})
+        from .export_files import StudyExport
+        files = StudyExport(project)
+        uploads = {f"hippo-{project_id}-evidence.zip": research_package(project, files=files)}
+        uploads.update({name: files.read("publication/" + name) for name in ("paper.md", "CITATION.cff")})
         for name, data in uploads.items():
             send("PUT", f"{bucket}/{name}", token, data, "application/octet-stream")
     record["zenodo"] = {

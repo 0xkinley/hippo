@@ -167,6 +167,39 @@ class GatewayTests(unittest.TestCase):
         with self.assertRaises(gateway.GatewayRefused), gateway.scope(self.workspace, PROJECT, "other", user_action=False):
             self.call(parts)
 
+    def test_owner_sees_returned_snapshot_and_declared_version_even_on_invalid_output(self):
+        parts = [{"class": "public", "text": "Review this abstract."}]
+        returned = "gpt-4.1-mini-2025-04-14"
+        self.provider.return_value = {**response({"summary": []}), "model": returned, "model_version": "build-42"}
+        with self.assertRaises(gateway.InvalidAIOutput):
+            self.call(parts)
+        receipt, = gateway.project_log(self.workspace, PROJECT)
+        expected = {"model": returned, "model_version": "build-42", "provider": "openai",
+                    "requested_model": gateway.DEFAULT_MODEL}
+        self.assertEqual({key: receipt[key] for key in expected}, expected)
+        with patch.dict(os.environ, {"EVOLAB_OWNER_EMAILS": "owner@example.org"}):
+            owner, = gateway.owner_usage(self.root, "owner@example.org")
+            self.assertEqual(owner["tools"], [expected])
+            with self.assertRaises(PermissionError):
+                gateway.owner_usage(self.root, "reader@example.org")
+        mirror = json.loads((self.workspace / ".ai-usage/workspace.json").read_text())
+        self.assertTrue(all(set(row) == {"calls", "nano_usd"} for row in mirror["days"].values()))
+
+    def test_owner_can_read_retained_pre_upgrade_provenance(self):
+        account = gateway._identity("reader@example.org")
+        old_workspace = self.root / "users" / account
+        with gateway.scope(old_workspace, PROJECT, account, self.root):
+            self.call([{"class": "public", "text": "Review this abstract."}])
+        ledger_path = gateway._global_path(self.root)
+        ledger = json.loads(ledger_path.read_text())
+        for users in ledger["days"].values():
+            del users[account]["tools"], users[account]["attributed_calls"]
+        ledger_path.write_text(json.dumps(ledger))
+        with patch.dict(os.environ, {"EVOLAB_OWNER_EMAILS": "owner@example.org", "EVOLAB_AI_PROVIDER": "off"}):
+            row, = gateway.owner_usage(self.root, "owner@example.org")
+        self.assertEqual((row["tools"][0]["provider"], row["tools"][0]["model"]), ("openai", "test-model"))
+        self.assertNotIn("Review this abstract", str(row))
+
     def test_parallel_reservation_and_uncertain_provider_spend(self):
         entered, finish = threading.Event(), threading.Event()
         errors = []

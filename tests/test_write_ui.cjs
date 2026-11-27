@@ -48,6 +48,19 @@ test("a practice draft shows the synthetic label and protects generated Results 
   assert.doesNotMatch(ui.writeView(project, {draft:practice}, "/demo/write", "figures", new Map()), /<img/);
 });
 
+test("Write uses neutral paragraph and outline credits and loads exact disclosure details only on demand", () => {
+  const name = "gpt-4.1-mini-2025-04-14 (OpenAI API, check before relying)";
+  const section = {...draft.sections[3], mode:"outline", outline:["Review the source."], outline_by:name,
+    paragraphs:[{id:"p", text:"Reviewed study.", kind:"ai-edited", by:name}]};
+  const marked = {...draft, sections:draft.sections.map(row => row.id === section.id ? section : row),
+    ai_disclosure:"AI writing assistance in hippo was used in preparing this manuscript."};
+  const html = ui.writeView(project, {draft:marked, runs}, "/demo/write", section.id, new Map());
+  assert.match(html, /Drafted by AI · check before relying/);
+  assert.match(html, /data-write-show-tools/);
+  assert.match(html, /<p data-ai-disclosure-details aria-live="polite"><\/p>/);
+  assert.doesNotMatch(html, /gpt-|claude-|gemini|llama|openai|azure|bedrock|ollama/i);
+});
+
 test("saved template bylines use hippo while manuscript prose keeps its original wording", () => {
   const html = ui.writeParagraphList([{kind:"template", by:"EvoLab template", text:"EvoLab appeared in the cited study."}]);
   assert.match(html, /<small>hippo template<\/small>/);
@@ -249,10 +262,12 @@ test("the credential diagram marks the service environment as origin and exclude
 test("AI usage is shown to owners and renders hash and daily cost as text", () => {
   assert.doesNotMatch(ui.privacyView({hosted:true}, null), /data-owner-usage/);
   assert.match(ui.privacyView({hosted:true, ai_usage_available:true}, null), /data-owner-usage/);
-  const html = ui.ownerUsageView([{day:"2026-11-25", user_hash:"<hash>", calls:2, estimated_cost_usd:0.003}]);
+  const html = ui.ownerUsageView([{day:"2026-11-25", user_hash:"<hash>", calls:2, estimated_cost_usd:0.003,
+    tools:[{provider:"azure_openai", requested_model:"pilot", model:"gpt-4.1-mini-2025-04-14", model_version:"build-42"}]}]);
   assert.match(html, /2026-11-25 UTC/);
   assert.match(html, /&lt;hash&gt;/);
   assert.match(html, /2 calls · estimated \$0\.003000/);
+  assert.match(html, /azure_openai · gpt-4.1-mini-2025-04-14 · version build-42 · requested pilot/);
 });
 
 test("Write anchors claim decisions, quotes each reviewer and labels earlier wording after an edit", () => {

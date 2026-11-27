@@ -10,7 +10,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import evoscientist, evolution
+from . import ai_display, evoscientist, evolution
 from .execution import (
     CONTAINER_LIMITS, PRIVATE_EVALUATION_ORDER, ExperimentError, Runner, identical, paired_interval,
     snapshot, worker_image_id,
@@ -401,6 +401,7 @@ def workflow_suite_id(provenance):
 
 def report(project, state):
     verification, workflow = state["verification"] or {}, state["workflow"] or {}
+    models = ai_display.identities(state)
     title = " ".join(state["title"].splitlines())
     lines = [
         f"# {title}", "", state["objective"], "",
@@ -427,7 +428,7 @@ def report(project, state):
             f"Test replay matched: {verification['test_reproduced']}.",
         ]
     if "reason" in verification:
-        lines += ["", verification["reason"]]
+        lines += ["", ai_display.text(verification["reason"], identities=models)]
     lines += [
         "", "## Experiment ledger", "",
         "| Experiment | Configuration | Validation accuracy | Δ baseline | Fit CPU s | Outcome |",
@@ -444,7 +445,8 @@ def report(project, state):
         lines.append(f"| {link} | {row['name']} | {accuracy} | {delta} | {cpu} | {outcome} |")
     failures = [row for row in state["trials"] if "error" in row]
     if failures:
-        lines += ["", "### Execution failures", ""] + [f"- {row['id']} · {row['error']}" for row in failures]
+        lines += ["", "### Execution failures", ""]
+        lines.extend(f"- {row['id']} · {ai_display.text(row['error'], identities=models)}" for row in failures)
     lines += ["", "## Workflow evaluation", ""]
     if workflow:
         lines.append(f"Outcome **{workflow['status'].replace('-', ' ')}**. [Workflow evidence](workflow.json).")
@@ -460,8 +462,8 @@ def report(project, state):
     if generation := state.get("hypothesis_generation"):
         lines += [
             "", "## Live hypotheses", "",
-            f"EvoScientist {generation['version']} generated {generation['count']} baseline interventions "
-            f"with {generation['model']} via Ollama in {generation['seconds']:.1f} seconds. "
+            ai_display.DRAFT, "",
+            f"The planner generated {generation['count']} baseline interventions in {generation['seconds']:.1f} seconds. "
             "The planner received the protocol and objective. It never received image rows or scores. "
             "[Prompt and response](hypotheses.json).",
             "",
@@ -470,12 +472,14 @@ def report(project, state):
             if row.get("proposal_source") == "EvoScientist":
                 trial = f"[{row['id']}]({row['artifact']})" if "artifact" in row else row["id"]
                 accuracy = f"{row['accuracy']:.2%} validation accuracy" if "accuracy" in row else row["status"]
-                lines.append(f"- {trial} · {row['name']} · {accuracy}. {row['hypothesis']}")
+                hypothesis_text = ai_display.text(row["hypothesis"], identities=models)
+                lines.append(f"- {trial} · {row['name']} · {accuracy}. {hypothesis_text}")
     if generation := state.get("code_generation"):
         limits = state["provenance"]["container_limits"]
         lines += [
             "", "## Generated experiment code", "",
-            f"EvoScientist {generation['version']} selected the numerical kernel implementations with {generation['model']} "
+            ai_display.DRAFT, "",
+            "The planner selected the numerical kernel implementations "
             f"in {generation['seconds']:.1f} seconds. hippo emitted the Python [estimator]({generation['source_file']}). "
             "The generated code passed synthetic checks for centroid, kNN, and ridge before real candidates ran. "
             "Candidate configurations reused this generated implementation. The baseline used the project’s "

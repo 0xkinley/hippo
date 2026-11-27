@@ -1,5 +1,6 @@
 // Drive the real feed and receipt drawer over Chrome's DevTools pipe.
 const assert = require("node:assert/strict");
+const {assertNeutral, assertNeutralPage} = require("./ai_identity.cjs");
 const {spawn} = require("node:child_process");
 const {writeFileSync} = require("node:fs");
 const {join} = require("node:path");
@@ -65,7 +66,10 @@ async function evaluate(expression) {
 async function waitFor(expression) {
   const deadline = Date.now() + 40000;
   while (Date.now() < deadline) {
-    if (await evaluate(expression)) return;
+    if (await evaluate(expression)) {
+      await assertNeutralPage(evaluate);
+      return;
+    }
     await delay(75);
   }
   const panel = await evaluate("document.querySelector('[data-agent-panel]')?.innerText || document.title");
@@ -76,6 +80,7 @@ async function checkLayout(theme, width, height) {
   await send("Emulation.setDeviceMetricsOverride", {width, height, deviceScaleFactor: 1, mobile: false});
   await evaluate(`applyTheme(${JSON.stringify(theme)}); document.querySelector('[data-agent-feed]').scrollIntoView({block:'start'})`);
   assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth"), "Feed overflows the viewport.");
+  await assertNeutralPage(evaluate);
   if (evidence) {
     const clip = await evaluate(`(() => {
       const bounds = document.querySelector('[data-agent-panel]').getBoundingClientRect();
@@ -184,6 +189,7 @@ async function main() {
       button.closest('li').querySelector('textarea').value = ${JSON.stringify(reason)}; button.click(); })()`);
     await waitFor(`document.querySelector('[data-writing-reviews]')?.innerText.includes(${JSON.stringify(reason)})`);
     const report = await evaluate(`fetch(document.querySelector('[data-writing-reviews] a[download]').href).then(r => r.text())`);
+    assertNeutral(report, "Downloaded review checklist");
     assert.ok(report.includes("Author response · rebutted") && report.includes(reason));
     assert.ok(report.includes("Author response · pending") && report.includes("Evidence · "));
   }

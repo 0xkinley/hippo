@@ -10,6 +10,7 @@ from openpyxl import load_workbook
 
 from evolab import lab_data, run_kit_artifacts
 from evolab.storage import Store
+from ai_identity_scan import scan
 from lab_demo import BLOT, GROUPS, OUTCOME, PCR, prepare
 
 
@@ -31,7 +32,10 @@ class RunKitArtifactTests(unittest.TestCase):
         self.options = {"kit_id": "0123456789abcdef", "seed": 21, "start_date": "2026-11-24"}
 
     def build(self, step):
-        return run_kit_artifacts.build(step, self.version, **self.options)
+        summary, files = run_kit_artifacts.build(step, self.version, **self.options)
+        for filename, content in files.items():
+            scan(self, filename, content)
+        return summary, files
 
     def test_seed_reproduces_balanced_allocation_and_blinds_recording_file(self):
         _, first = self.build("randomise")

@@ -80,6 +80,11 @@ def load_run(store, project, identifier):
     return record
 
 
+def model_identities(run):
+    """Exact deployment names on this run, including changes between model turns."""
+    return {entry["model"] for entry in [run, *run.get("steps", [])] if isinstance(entry.get("model"), str)}
+
+
 def stop_run(store, project, identifier):
     path = run_path(store, project, identifier)
     if storage.read_json(path)["status"] == ACTIVE:

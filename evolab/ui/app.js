@@ -405,7 +405,7 @@ function evidence() {
   if (project.hypothesis_generation) {
     const generation = project.hypothesis_generation;
     files.push([generation.artifact, "Live hypotheses",
-      generation.count + " EvoScientist proposals from " + generation.model + ", with validated interventions."]);
+      generation.count + " proposals by Evo, with validated interventions."]);
   }
   if (project.code_generation) {
     const generation = project.code_generation;
@@ -1880,7 +1880,7 @@ async function openResearch(owner = null) {
     const planner = await api("/api/research/planner");
     toggle.disabled = !planner.available;
     if (!planner.available) toggle.checked = false;
-    line.textContent = planner.available ? planner.model + " is available for planning. It suggests columns to drop, " +
+    line.textContent = planner.available ? "AI planning is available. Evo suggests columns to drop, " +
       "orders the ideas, lists caveats, and then acts as the agent that picks each experiment. hippo's rules check everything it does." :
       "hippo will use the rule-based plan. " + planner.reason;
   } catch (error) { line.textContent = error.message; }
@@ -1992,7 +1992,7 @@ function planHTML(plan, compact = false) {
   const memoryNotes = plan.memory?.notes?.length ? '<div class="plan-memory"><h4>🧠 what earlier studies on this file found</h4><ul>' +
     plan.memory.notes.map(note => "<li>" + escapeHTML(note) + "</li>").join("") + "</ul><p class=\"form-hint\">These set the order of ideas below.</p></div>" : "";
   return '<div class="plan-view">' +
-    (ai.used ? '<div class="plan-ai"><span class="badge good">AI planner · ' + escapeHTML(ai.model) + '</span><p><span class="guide-label">how the AI read your question · check it</span>' +
+    (ai.used ? '<div class="plan-ai"><span class="badge good">Drafted by AI · check before relying</span><p><span class="guide-label">How Evo read your question</span>' +
       escapeHTML(ai.summary) + "</p></div>" :
       ai.reason && !ai.reason.includes("turned off") ? '<p class="form-hint">' + escapeHTML(ai.reason) + "</p>" : "") +
     '<p class="plan-feasibility"><span class="badge ' + tone + '">' + {ok: "data can answer this", warning: "risky: small numbers", blocked: "can't answer this"}[plan.feasibility.level] +
@@ -2022,7 +2022,7 @@ function planHTML(plan, compact = false) {
     (ai.caveats?.length ? "<dt>caveats</dt><dd><ul class=\"plan-ideas\">" + ai.caveats.map(item => "<li>" + escapeHTML(item) + "</li>").join("") + "</ul></dd>" : "") +
     "<dt>counts as success</dt><dd>" + escapeHTML(plan.success) + "</dd>" +
     "<dt>fingerprint</dt><dd><code>" + escapeHTML(plan.fingerprint.slice(0, 16)) + "…</code> locked when you approve</dd></dl>" +
-    '<p class="form-hint">Planned by: ' + escapeHTML(plan.planner) + ".</p></div>";
+    (ai.used ? "" : '<p class="form-hint">Planned by ' + escapeHTML(plan.planner) + '.</p>') + "</div>";
 }
 
 function agentNotebook() {
@@ -2056,8 +2056,8 @@ function agentNotebook() {
   const thinking = running && trace.status === "thinking" ? '<li class="nb-step nb-live"><b>step ' + (trace.steps.length + 1) +
     '</b> 💭 the agent is reading the results and choosing the next experiment<span class="dots">…</span></li>' : "";
   return '<section class="block"><div class="block-head"><div><h2 class="section-title">the agent\'s <em>notebook</em></h2>' +
-    '<p class="section-sub">' + (trace.mode === "agent" ? "After every result, " + escapeHTML(trace.model || "the AI") +
-      " decides what to try next. hippo's guardrails check every move and take over if a move is invalid." :
+    '<p class="section-sub">' + (trace.mode === "agent" ?
+      "After every result, Evo decides what to try next. hippo's rules check each move and take over if a move is invalid." :
       "hippo's rules chose each experiment in this study.") + "</p></div>" +
     '<div class="nb-lock"><span>' + (verified ? "🔓" : "🔒") + "</span><div><b>final exam: " + (verified ? "opened once, by the verifier" : "sealed") +
     "</b><small>The agent has no tool to open it. It only ever sees practice scores.</small></div></div></div>" +
@@ -2076,8 +2076,7 @@ function reviewerPanel() {
   const ai = review.ai || {};
   return '<section class="block"><div class="block-head"><div><h2 class="section-title">reviewer <em>2</em></h2>' +
     '<p class="section-sub">' + (project.plan?.basket ? 'The verifier scored each external source. The AI reviewer can only comment on study design and practice results. ' : '') +
-    'Rule checks always run; ' +
-    (ai.used ? escapeHTML(ai.model) + " adds a written critique. The AI can make the verdict stricter, never more lenient." : "this review used the rule checks.") +
+    (ai.used ? "Evo adds a written critique to the rule checks and can make their verdict stricter." : "This review used the rule checks.") +
     '</p></div><div class="rv-verdict tone-' + tone + '"><small>verdict</small><b>' + escapeHTML(review.verdict) + "</b></div></div>" +
     '<div class="grid"><section class="panel"><div class="panel-head"><h2>what the checks found</h2></div><div class="panel-body">' +
     (rules ? '<ul class="rv-list">' + rules + "</ul>" : "<p>No problems found by the rule checks.</p>") +

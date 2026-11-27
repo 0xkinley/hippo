@@ -18,7 +18,7 @@ from time import sleep, time
 from urllib.error import HTTPError, URLError
 from urllib.request import Request
 
-from . import data_policy
+from . import ai_display, data_policy
 from .storage import Store, file_lock, read_json, reserve_write, utc_now, write_json
 
 
@@ -434,7 +434,8 @@ def is_owner(user):
         _identity(email.strip()) for email in os.getenv("EVOLAB_OWNER_EMAILS", "").split(",") if email.strip()}
 
 
-def _provider(injected=False):
+def configured_provider(injected=False):
+    """Return the enabled provider identity without checking credentials or sending a request."""
     provider = os.getenv("EVOLAB_AI_PROVIDER", "openai" if injected else "off").strip().lower()
     if provider == "off":
         raise GatewayRefused("off", OFF_MESSAGE)
@@ -464,7 +465,7 @@ def status(send=None):
     """Configuration readiness only: opening the dashboard never contacts a provider."""
     model = ""
     try:
-        provider = _provider(send is not None)
+        provider = configured_provider(send is not None)
         model = _model(provider)
         if not model or not _MODEL.fullmatch(model):
             raise GatewayRefused("model", "An AI model must be configured.")
@@ -579,7 +580,8 @@ def delete_account_usage(hosting_root, identity):
 def _write_ledgers(ctx, document, identity):
     # Global is authoritative. Write it last: a full workspace cannot incur a bill or leave a
     # charged global reservation for a request that never progressed past the mirror write.
-    mirror = {day: users[identity] for day, users in document["days"].items() if identity in users}
+    mirror = {day: {key: users[identity][key] for key in ("calls", "nano_usd")}
+              for day, users in document["days"].items() if identity in users}
     write_json(ctx.workspace / ".ai-usage" / "workspace.json", {"days": mirror})
     write_json(_global_path(ctx.hosting_root), document)
 
@@ -610,7 +612,7 @@ def agent_readiness(send=None):
     ctx = current_scope()
     try:
         _require_replay_in_ci(send)
-        provider = _provider(send is not None)
+        provider = configured_provider(send is not None)
         model = _tier_model(provider, "fast")
         if not model or not _MODEL.fullmatch(model):
             raise GatewayRefused("model", "Configure the fast agent model.")
@@ -637,7 +639,7 @@ def agent_estimate(send=None, *, tiers=("fast", "fast")):
     """Indicative price for a short parent/child review, using the configured tariff."""
     try:
         _require_replay_in_ci(send)
-        provider = _provider(send is not None)
+        provider = configured_provider(send is not None)
         rates = (_rates(provider, _tier_model(provider, tier), send is not None, tier=tier) for tier in tiers)
         return sum(2 * _nano_cost(rate, 2400, 350) for rate in rates) / 10**9
     except GatewayRefused:
@@ -673,13 +675,18 @@ def _reserve(ctx, estimate):
     return day, identity, now
 
 
-def _settle(ctx, reservation, adjustment, *, cancelled=False):
+def _settle(ctx, reservation, adjustment, *, cancelled=False, tool=None):
     day, identity, now = reservation
     path = _global_path(ctx.hosting_root)
     with file_lock(path.with_suffix(".lock"), blocking=True):
         ledger = _ledger(path)
         row = ledger["days"][day][identity]
         row["nano_usd"] += adjustment
+        if tool is not None:
+            versions = row.setdefault("tools", [])
+            if tool not in versions:
+                versions.append(tool)
+            row["attributed_calls"] = row.get("attributed_calls", 0) + 1
         if cancelled:
             row["calls"] -= 1
             recent = ledger["recent"][identity]
@@ -694,8 +701,34 @@ def owner_usage(hosting_root, user):
     if not is_owner(user):
         raise PermissionError("Owner access is required.")
     data = _ledger(_global_path(hosting_root))
-    return [{"day": day, "user_hash": user_hash, "calls": row["calls"], "estimated_cost_usd": row["nano_usd"] / 10**9}
-            for day, users in sorted(data["days"].items(), reverse=True) for user_hash, row in sorted(users.items())]
+    rows, incomplete = [], {}
+    for day, users in sorted(data["days"].items(), reverse=True):
+        for account, bill in sorted(users.items()):
+            row = {"day": day, "user_hash": account, "calls": bill["calls"],
+                   "estimated_cost_usd": bill["nano_usd"] / 10**9, "tools": list(bill.get("tools", []))}
+            rows.append(row)
+            if bill.get("attributed_calls", 0) < bill["calls"]:
+                incomplete.setdefault(account, {})[day] = row
+    # Older daily ledgers contain totals only. Recover identities from the original
+    # account's retained project receipts without guessing from today's configuration.
+    for account, days in incomplete.items():
+        root = Path(hosting_root).resolve()
+        workspace = root if account == _identity("local") else root / "users" / account
+        if not workspace.is_dir() or workspace.resolve() != workspace:
+            continue
+        folders = [workspace / ".ai-usage"]
+        for kind, pattern in (("research", _PROJECT), ("projects", _PROJECT), ("review-plans", _REVIEW)):
+            folders.extend(p for p in (workspace / kind).glob("*") if pattern.fullmatch(p.name))
+        for folder in folders:
+            if folder.resolve() != folder or not ((folder / "ai-log.jsonl").is_file() or (folder / ".ai-pending").is_dir()):
+                continue
+            for receipt in _read_project_log(folder):
+                row = days.get(receipt.get("time", "")[:10])
+                if row is not None and receipt.get("provider") and receipt.get("model"):
+                    tool = {key: receipt[key] for key in ("provider", "model", "requested_model", "model_version") if receipt.get(key)}
+                    if tool not in row["tools"]:
+                        row["tools"].append(tool)
+    return rows
 
 
 def _audit_folder(ctx):
@@ -724,6 +757,10 @@ def _audit(ctx, entry, *, pending=False):
 
 def project_log(workspace, project_id, project_kind="research"):
     folder = _project_folder(workspace, project_id, project_kind) if project_id else Path(workspace) / ".ai-usage"
+    return _read_project_log(folder)
+
+
+def _read_project_log(folder):
     if not folder.is_dir():
         return []
     with file_lock(folder / "ai-log.lock", blocking=True, shared=True):
@@ -735,6 +772,18 @@ def project_log(workspace, project_id, project_kind="research"):
         completed = {row.get("request_id") for row in rows}
         pending = [read_json(path) for path in (folder / ".ai-pending").glob("*.json") if path.stem not in completed]
         return sorted(pending, key=lambda row: row["time"], reverse=True) + rows
+
+
+def activity_entry(entry):
+    """Public metadata for a call or a policy refusal, also used by account downloads."""
+    fields = ("time", "purpose", "classes", "bytes", "estimated_cost_usd", "status", "usage_source")
+    display_fields = ("rule", "classes") if "rule" in entry else fields
+    return ai_display.project({key: entry[key] for key in display_fields if key in entry})
+
+
+def project_activity(workspace, project_id):
+    """Researcher-visible metadata for this project, including pending reservations."""
+    return [activity_entry(entry) for entry in project_log(workspace, project_id)]
 
 
 def _json(value):
@@ -1029,7 +1078,7 @@ def complete(purpose, parts, *, project_id=None, user=None, schema=None, instruc
                 _project_folder(ctx.workspace, project_id, ctx.project_kind)
                 ctx = replace(ctx, project_id=project_id)
         _require_replay_in_ci(send)
-        provider = _provider(send is not None)
+        provider = configured_provider(send is not None)
         if (send is None and (ctx is None or not ctx.user)) or (ctx is not None and not ctx.user_action):
             raise GatewayRefused("scope", "Open the project and request this AI feature to use it.")
         model = (model if send is not None else None) or _model(provider)
@@ -1075,7 +1124,7 @@ def complete(purpose, parts, *, project_id=None, user=None, schema=None, instruc
     # project drawer can still show what might have been transmitted and its reserved maximum cost.
     preview = raw.decode()[:200] if wire == "responses" and _agent_tools is None else _SYSTEM
     entry = {"request_id": secrets.token_hex(16), "time": utc_now(), "purpose": purpose,
-             "provider": provider, "model": model, "classes": classes, "bytes": len(raw),
+             "provider": provider, "model": model, "requested_model": model, "classes": classes, "bytes": len(raw),
              "input_tokens": inputs, "output_tokens": outputs, "estimated_cost_usd": reserved / 10**9,
              "sha256": hashlib.sha256(raw).hexdigest(), "preview": re.sub(r"\d{4,}", "••••", preview),
              "usage_source": "reserved_maximum", "status": "dispatch_unconfirmed"}
@@ -1089,15 +1138,28 @@ def complete(purpose, parts, *, project_id=None, user=None, schema=None, instruc
         raise
     status_label = "provider_error"
     usage_source = "reserved_maximum"
+    tool = {"provider": provider, "model": model, "requested_model": model}
     try:
         response = send("POST", url, payload, timeout) if send is not None else _transport(provider, url, raw, timeout, key)
         inputs, outputs, usage_source = _token_counts(response, wire, inputs, outputs)
-        value, actual_model = _agent_output(response) if _agent_tools is not None else _output(response, wire, model, rejected)
-        try:
-            data_policy.inspect_value(actual_model, "public", sensitive)
-        except data_policy.PolicyViolation:
-            raise ValueError("The provider returned an invalid model identity.") from None
-        model = actual_model
+        returned = response.get("model") if isinstance(response, dict) else None
+        if returned is not None:
+            if not isinstance(returned, str) or not _MODEL.fullmatch(returned):
+                raise ValueError("The provider returned an invalid model identity.")
+            try:
+                data_policy.inspect_value(returned, "public", sensitive)
+            except data_policy.PolicyViolation:
+                raise ValueError("The provider returned an invalid model identity.") from None
+            model = tool["model"] = returned
+        version = response.get("model_version") if isinstance(response, dict) else None
+        if isinstance(version, str) and _MODEL.fullmatch(version):
+            try:
+                data_policy.inspect_value(version, "public", sensitive)
+            except data_policy.PolicyViolation:
+                pass
+            else:
+                tool["model_version"] = version
+        value, _ = _agent_output(response) if _agent_tools is not None else _output(response, wire, model, rejected)
         if _agent_tools is None:
             try:
                 value = _validated(value, schema)
@@ -1116,9 +1178,13 @@ def complete(purpose, parts, *, project_id=None, user=None, schema=None, instruc
         cost = _nano_cost(rates, inputs, outputs)
         if budget is not None:
             budget.settle(reserved, cost)
+        if usage is not None:
+            usage.update(tool)
         if wire == "responses" and usage is not None:
             usage.update(input_tokens=inputs, output_tokens=outputs, cost_usd=cost / 10**9, model=model)
-        if reservation is not None and cost != reserved:
-            _settle(ctx, reservation, cost - reserved)
-        _audit(ctx, {**entry, "model": model, "input_tokens": inputs, "output_tokens": outputs,
-                     "estimated_cost_usd": cost / 10**9, "usage_source": usage_source, "status": status_label})
+        try:
+            if reservation is not None:
+                _settle(ctx, reservation, cost - reserved, tool=tool)
+        finally:
+            _audit(ctx, {**entry, **tool, "input_tokens": inputs, "output_tokens": outputs,
+                         "estimated_cost_usd": cost / 10**9, "usage_source": usage_source, "status": status_label})

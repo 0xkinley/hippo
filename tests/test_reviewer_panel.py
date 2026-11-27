@@ -89,6 +89,26 @@ class ReviewerPanelTests(unittest.TestCase):
         for term in (fixed["reason"], payload["reason"], run["id"]):
             self.assertIn(term,new_report)
 
+    def test_panel_checklist_hides_reviewer_models_and_retains_the_source_and_response(self):
+        project, root, _ = self.review()
+        path = runtime.run_path(self.store, project["id"], root["children"][0])
+        child = read_json(path)
+        child["model"] = "pilot"
+        child["output"]["summary"] = "Report supplied by gpt-4.1 and Azure."
+        issue = child["output"]["major_issues"][0]
+        issue.update(action="See the pilot assessment.", comment="Reviewed by claude-3.")
+        write_json(path, child)
+        view = panel.status(self.store, project)
+        selected = next(item for item in view["issues"] if item["code"] == issue["code"] and item["anchor"] == issue["anchor"])
+        reply = "We clarified the pilot cohort."
+        panel.respond(self.store, project, {"run_id":root["id"], "issue_id":selected["id"], "revision":view["revision"],
+                                            "decision":"rebutted", "reason":reply})
+        checklist = panel.checklist(self.store, project)
+        self.assertNotRegex(checklist, r"(?i)gpt-|claude-|gemini|llama|openai|azure|bedrock|ollama|pilot assessment")
+        self.assertIn(reply, checklist)
+        self.assertIn(panel._plain(issue["quote"]), checklist)
+        self.assertEqual(read_json(path), child)
+
     def test_different_anchors_are_distinct_and_merged_reviews_preserve_disagreement(self):
         project,run,_=self.review("clinical")
         draft=manuscript._current(manuscript._location(self.store,project))

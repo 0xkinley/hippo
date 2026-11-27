@@ -103,6 +103,21 @@ class AccountControlsTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "signed Linux pilot"):
             hosting.Hosting(self.base, 8765, env={"EVOLAB_ENCRYPTED_LAB_STORAGE": "1"})
 
+    def test_exact_writing_tool_details_are_scoped_to_the_current_accounts_manuscript(self):
+        project = lifecycle.create(self.alice, "Do animals respond to treatment?")
+        folder = lifecycle.project_dir(self.alice, project["id"]) / "manuscripts"
+        draft_id = "f" * 16
+        storage.write_json(folder / "current.json", {"id": draft_id})
+        storage.write_json(folder / (draft_id + ".json"), {"id":draft_id, "revision":2, "sections":[
+            {"paragraphs":[{"kind":"ai-edited", "by":"gpt-4.1-mini-2025-04-14 (AI, check before relying)",
+                            "ai_provider":"openai", "text":"Private wording."}]}]})
+        route = f"/api/research-projects/{project['id']}/write/disclosure?draft={draft_id}&revision="
+        tools = self.request(ALICE, route + "2")
+        self.assertEqual(tools, {"tools":[{"model":"gpt-4.1-mini-2025-04-14", "provider":"openai",
+                                          "model_version":None}]})
+        self.request(ALICE, route + "1", status=400)
+        self.request(BOB, route + "2", status=404)
+
     def test_exports_only_confirmed_accounts_files_and_investigator_receipts(self):
         project, _ = prepare(self.alice)
         root = lifecycle.project_dir(self.alice, project["id"])

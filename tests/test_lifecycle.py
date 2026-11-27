@@ -79,7 +79,8 @@ class LifecycleTests(unittest.TestCase):
         inputs = {"fields": dict(self.fields, population=""), "query": "memory AND sleep"}
         _, p = self.request(base + "/ask/confirm", inputs)
         self.assertEqual(p["stages"]["ask"]["status"], "done")
-        self.assertIn(openai_review.by("test-model"), p["question_by"])
+        self.assertEqual(p["question_by"], "Drafted by AI · check before relying · checked by researcher")
+        self.assertIn(openai_review.by("test-model"), lifecycle.load(self.store, p["id"])["question_by"])
         self.assertEqual(p, self.request(base + "/ask/confirm", inputs)[1])
         second = self.project()
         self.assertNotEqual(p["review_id"], self.request(second + "/ask/confirm", inputs)[1]["review_id"])
@@ -458,7 +459,7 @@ class LifecycleTests(unittest.TestCase):
                 time.sleep(.01)
             self.assertEqual(self.request(base + "/design/job")[1]["status"], "done")
         state = self.request(base + "/design")[1]
-        self.assertEqual(state["draft"]["by"], openai_review.by("test-model"))
+        self.assertEqual(state["draft"]["by"], "Drafted by AI · check before relying")
         edited = {**state["draft"], "title":"Validated planning example", "primary_outcome":"Recall score"}
         planning = {"mode":"manual", "means":[0,.5], "sds":[1,1], "source":"Test assumptions",
                     "target_power":.8, "attrition":0, "unpowered_n":8}
@@ -630,7 +631,7 @@ class LifecycleTests(unittest.TestCase):
         with patch.object(lifecycle, "ASK_SEND", return_value=answer({"wrong": 1})):
             self.assertTrue(self.request(base + "/ask/draft", {})[1]["reason"])
         with patch.object(lifecycle, "ASK_SEND", return_value=answer(self.fields)):
-            self.assertEqual(self.request(base + "/ask/draft", {})[1]["by"], openai_review.by("test-model"))
+            self.assertEqual(self.request(base + "/ask/draft", {})[1]["by"], "Drafted by AI · check before relying")
 
     def test_clinical_http_lock_and_amendment_recheck_know_rate_sources(self):
         from test_clinical_design import PROTOCOL

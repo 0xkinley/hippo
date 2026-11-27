@@ -33,7 +33,7 @@ _TEMPLATES += [_PROJECT] + [_PROJECT + "/" + action for action in (
     "analyse/confirm analyse/run analyse/calibrate/{id} analyse/orthology/refresh "
     "clinical clinical/rates clinical/rates/match clinical/template/{file} clinical/result/{id} clinical/results "
     "clinical/result/{id}/statistics clinical/figure/{id}/{plot}/{format} "
-    "write write/export/{format} write/figures/{id} write/generate write/save write/accept write/polish "
+    "write write/disclosure write/export/{format} write/figures/{id} write/generate write/save write/accept write/polish "
     "write/package write/zenodo").split()]
 
 

@@ -6,11 +6,36 @@ import os
 import time
 from pathlib import Path
 
+from . import ai_display
 from .evoscientist import DEFAULT_MODEL, DEFAULT_URL, local_connection
 from .execution import Runner, identical
 from .protocol import Config
 from .research import create_project, read_estimator, run_project
 from .storage import Store, read_json, research_package, sha256, write_bytes, write_json
+
+
+class CommandParser(argparse.ArgumentParser):
+    def error(self, message):
+        super().error(ai_display.text(message.replace("--ollama-url", "--ai-url")))
+
+
+def report_path(project, identities):
+    """Keep an older signed report intact when presenting its researcher-facing copy."""
+    path = project / "report.md"
+    if path.is_file():
+        from .export_files import read_regular
+
+        original = read_regular(path).decode()
+        # The title and objective preceding the protocol are the researcher's own words.
+        opening, marker, body = original.partition("\n## Research protocol\n")
+        if marker:
+            visible = opening + marker + ai_display.text(body, identities=identities)
+        else:
+            visible = ai_display.text(original, identities=identities)
+        if visible != original:
+            path = project / "report-for-researcher.md"
+            write_bytes(path, visible.encode())
+    return str(path)
 
 
 def audit(store, project_id, replay, inputs=None):
@@ -54,7 +79,7 @@ def audit(store, project_id, replay, inputs=None):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = CommandParser(description=__doc__)
     parser.add_argument("--root", type=Path,
                         default=Path(os.environ.get("EVOLAB_ROOT") or os.environ.get("EVOLAB_HOME", ".evolab")))
     commands = parser.add_subparsers(dest="command", required=True)
@@ -70,8 +95,7 @@ def main():
     proposals = run.add_mutually_exclusive_group()
     proposals.add_argument("--proposals", type=Path, help="JSON list of structured baseline interventions")
     proposals.add_argument("--evoscientist", nargs="?", const=DEFAULT_MODEL, metavar="MODEL",
-                           help="Generate live hypotheses using EvoScientist and a local Ollama model")
-    run.add_argument("--ollama-url", default=DEFAULT_URL, help="Loopback URL for the Ollama server")
+                           help="Generate live hypotheses with the configured AI service")
     resume = commands.add_parser("resume", help="Continue a checkpointed project")
     resume.add_argument("project")
     serve = commands.add_parser("serve", help="Open the local HTTP dashboard")
@@ -97,18 +121,20 @@ def main():
     compare.add_argument("--original", default="ordered-v1")
     compare.add_argument("--optimized", required=True)
     compare.add_argument("--model", default=DEFAULT_MODEL)
-    compare.add_argument("--ollama-url", default=DEFAULT_URL)
     comparison_audit = commands.add_parser("audit-comparison", help="Verify workflow comparison artifacts")
     comparison_audit.add_argument("output", type=Path)
     comparison_audit.add_argument("--replay", action="store_true")
     profile = commands.add_parser("profile-comparison", help="Measure Harness² costs for a completed comparison")
     profile.add_argument("output", type=Path)
-    profile.add_argument("--ollama-url", default=DEFAULT_URL)
+    for command in (run, compare, profile):
+        command.add_argument("--ai-url", default=DEFAULT_URL, help="Loopback URL for the developer AI service")
+        command.add_argument("--ollama-url", dest="ai_url", default=argparse.SUPPRESS, help=argparse.SUPPRESS)
     commands.add_parser("workflows", help="Show the active research workflow and its history")
     activate = commands.add_parser("activate", help="Select an existing workflow version")
     activate.add_argument("version")
     args = parser.parse_args()
     store = Store(args.root)
+    models = {model for field in ("model", "evoscientist") if (model := getattr(args, field, None))}
     try:
         if args.command == "run-icu":
             from .icu import run
@@ -123,23 +149,32 @@ def main():
                     "title": args.title, "objective": args.objective, "candidates": args.candidates,
                     "seconds": args.seconds, "executor": args.executor, "evolve": not args.skip_evolution,
                     "proposals": read_json(args.proposals) if args.proposals else [], "harness2": args.harness2,
-                    "evoscientist": {"model": args.evoscientist, "url": args.ollama_url} if args.evoscientist else None,
+                    "evoscientist": {"model": args.evoscientist, "url": args.ai_url} if args.evoscientist else None,
                     "generate_code": args.generate_code,
                 })
                 print(f"Project {state['id']}", flush=True)
                 project = state["id"]
             else:
                 project = args.project
-                if store.load(project).get("kind") in ("icu", "icu-memory"):
+                saved = store.load(project)
+                models.update(ai_display.identities(saved))
+                if saved.get("kind") in ("icu", "icu-memory"):
                     raise ValueError("Use run-icu to start a fresh ICU pilot.")
             state = run_project(store, project)
-            print(json.dumps({
-                "status": state["status"], "hypotheses": state.get("hypothesis_generation"),
+            models.update(ai_display.identities(state))
+            result = ai_display.project({
+                "status": state["status"], "hypothesis_generation": state.get("hypothesis_generation"),
                 "code_generation": state.get("code_generation"),
                 "verification": state["verification"], "workflow": state["workflow"],
-                "report": str(store.project_dir(project) / "report.md"),
                 "last_event": state["events"][-1]["message"],
-            }, indent=2))
+            }, identities=models)
+            result["hypotheses"] = result.pop("hypothesis_generation")
+            for field in ("hypotheses", "code_generation"):
+                if result[field] and result[field].get("source") == "EvoScientist":
+                    result[field]["source"] = "Evo"
+                    result[field].pop("version", None)
+            result["report"] = report_path(store.project_dir(project), models)
+            print(json.dumps(result, ensure_ascii=False, indent=2))
             return 0 if state["status"] == "completed" else 1
         if args.command == "serve":
             from .server import serve as dashboard
@@ -176,32 +211,35 @@ def main():
         elif args.command == "compare-workflows":
             from .comparison import benchmark
             result = benchmark(store, args.inputs, args.output, args.original, args.optimized,
-                               local_connection(args.model, args.ollama_url))
-            print(json.dumps({
+                               local_connection(args.model, args.ai_url))
+            summary = ai_display.project({
                 "tasks": result["tasks"], "mean_difference": result["mean_difference"],
                 "passed_workflow_gate": result["passed_workflow_gate"],
-                "report": str(args.output.resolve() / "report.md"),
-            }, indent=2))
+            }, identities=models)
+            summary["report"] = str(args.output.resolve() / "report.md")
+            print(json.dumps(summary, ensure_ascii=False, indent=2))
         elif args.command == "audit-comparison":
             from .comparison import audit_benchmark
             count = audit_benchmark(args.output, args.replay)
             print(f"Verified {count} artifact hashes" + (" and all comparison test predictions." if args.replay else "."))
         elif args.command == "profile-comparison":
             from .profiling import profile_comparison
-            cost = profile_comparison(args.output, args.ollama_url)
-            print(json.dumps({
+            cost = profile_comparison(args.output, args.ai_url)
+            summary = ai_display.project({
                 "optimization": cost["optimization"], "shared_generation": cost["shared_generation"],
-                "report": str(args.output.resolve() / "report.md"),
-            }, indent=2))
+            }, identities=ai_display.identities(cost))
+            summary["report"] = str(args.output.resolve() / "report.md")
+            print(json.dumps(summary, ensure_ascii=False, indent=2))
         else:
             registry = store.activate(args.version) if args.command == "activate" else store.registry()
-            print(json.dumps({key: registry[key] for key in ("active", "versions", "history")}, indent=2))
+            print(json.dumps(ai_display.project({key: registry[key] for key in ("active", "versions", "history")}),
+                             ensure_ascii=False, indent=2))
     except ModuleNotFoundError as error:
         if error.name == "harness2":
             parser.exit(1, "Install Harness² from requirements-harness2.txt first.\n")
         raise
     except (OSError, ValueError, RuntimeError) as error:
-        parser.exit(1, f"{error}\n")
+        parser.exit(1, f"{ai_display.text(str(error), identities=models)}\n")
     except KeyboardInterrupt:
         return 130
     return 0

@@ -263,17 +263,15 @@ function aiLogView(entries) {
     if (entry.rule) return '<li><strong>Request blocked</strong><p>' + escapeHTML(entry.rule) +
       (classes ? ' · ' + escapeHTML(classes) : '') + '</p></li>';
     const when = new Date(entry.time);
-    const facts = [Number.isNaN(when.getTime()) ? '' : when.toLocaleString(), entry.provider, entry.model, classes].filter(Boolean);
-    const status = {sent: 'Provider responded.', provider_error: 'The request did not produce a usable result.',
-      dispatch_unconfirmed: 'Delivery to the provider is unconfirmed.'}[entry.status] || '';
-    const usage = entry.usage_source === 'reserved_maximum' ? 'Reserved maximum' : 'Token usage';
-    return '<li><strong>' + escapeHTML(entry.purpose) + '</strong><p>' + escapeHTML(facts.join(" · ")) + '</p>' +
-      (status ? '<p>' + escapeHTML(status) + '</p>' : '') +
-      '<p>' + escapeHTML(entry.bytes) + ' bytes · ' + usage + ' · ' + escapeHTML(entry.input_tokens) + ' input tokens · ' +
-      escapeHTML(entry.output_tokens) + ' output tokens · ' + (Number.isFinite(entry.estimated_cost_usd) ?
-        'estimated $' + escapeHTML(entry.estimated_cost_usd.toFixed(6)) : 'Uses AI budget') + '</p>' +
-      (entry.preview ? '<p>' + escapeHTML(entry.preview) + '</p>' : '') +
-      '<details><summary>Request fingerprint</summary><code class="privacy-hash">' + escapeHTML(entry.sha256) + '</code></details></li>';
+    const cost = Number.isFinite(entry.estimated_cost_usd) ?
+      (entry.usage_source === 'reserved_maximum' ? 'Reserved maximum $' : 'Estimated cost $') +
+      entry.estimated_cost_usd.toFixed(6) : 'Cost unavailable';
+    const facts = [Number.isNaN(when.getTime()) ? '' : when.toLocaleString(), classes,
+      Number.isFinite(entry.bytes) ? entry.bytes + ' bytes' : '', cost];
+    const status = {provider_error: 'The request did not produce a usable result.',
+      dispatch_unconfirmed: 'Delivery is unconfirmed.'}[entry.status];
+    return '<li><strong>' + escapeHTML(entry.purpose) + '</strong><p>' + escapeHTML(facts.filter(Boolean).join(" · ")) +
+      '</p>' + (status ? '<p>' + status + '</p>' : '') + '</li>';
   }).join('') + '</ol>';
 }
 
