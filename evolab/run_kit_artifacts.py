@@ -209,7 +209,7 @@ def _calendar(kit_id, version, visits):
     calendar = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//hippo//Run kit//EN", "CALSCALE:GREGORIAN"]
     for index, (day, title, detail) in enumerate(visits, 1):
         uid = hashlib.sha256(f"{kit_id}\0{title}\0{day}\0{index}".encode()).hexdigest()
-        calendar.extend(["BEGIN:VEVENT", f"UID:{uid}@evolab.local", f"DTSTAMP:{stamp}",
+        calendar.extend(["BEGIN:VEVENT", f"UID:{uid}@hippo.local", f"DTSTAMP:{stamp}",
                          f"DTSTART;VALUE=DATE:{day.strftime('%Y%m%d')}",
                          f"DTEND;VALUE=DATE:{(day + timedelta(days=1)).strftime('%Y%m%d')}",
                          "SUMMARY:" + _ical_text(title), "DESCRIPTION:" + _ical_text(detail), "END:VEVENT"])

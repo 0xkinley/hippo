@@ -33,6 +33,39 @@ class EvoProjectTests(unittest.TestCase):
             time.sleep(.01)
         self.fail("The replayed background run did not finish.")
 
+    def test_researcher_can_start_and_stop_an_agent_while_the_utc_day_is_full(self):
+        path = ai_gateway._global_path(self.base.root)
+        initial = {"days": {"1970-01-01": {self.alice_id: {"calls": 1, "nano_usd": 10**9}}}, "recent": {}}
+        storage.write_json(path, initial)
+        entered, release = threading.Event(), threading.Event()
+        def sleep(_seconds):
+            entered.set()
+            if not release.wait(3):
+                raise AssertionError("Test timed out before the queued review stopped.")
+        with (patch.object(evo, "AGENT_SEND") as send, patch.object(ai_gateway, "time", return_value=1000.0),
+              patch.object(ai_gateway, "sleep", sleep)):
+            feed = self.request(ALICE, self.path)
+            self.assertTrue(feed["available"])
+            self.assertEqual(feed["reason"], ai_gateway.DAILY_MESSAGE)
+            try:
+                started = self.request(ALICE, self.path + "/start", {"page": "run-kit", "trigger": "ethics_review"}, status=202)
+                self.assertTrue(entered.wait(2))
+                run, = self.request(ALICE, self.path)["runs"]
+                self.assertEqual(run["status"], "running")
+                self.assertIn(ai_gateway.DAILY_MESSAGE, run["rate_limit_message"])
+                self.assertEqual([child["spec"] for child in run["children"]], ["ethics_officer"])
+                # The agent parents are awaiting futures and all children are parked.
+                with storage.file_lock(self.base.root / ".backup.lock", blocking=True):
+                    self.assertEqual(storage.read_json(path), initial)
+                self.request(ALICE, self.path + "/" + started["id"] + "/stop", {})
+            finally:
+                release.set()
+            finished, = self.finish()["runs"]
+            self.assertEqual(finished["status"], "stopped", finished)
+            self.assertNotIn("rate_limit_message", finished)
+            send.assert_not_called()
+        self.assertEqual(storage.read_json(path), initial)
+
     def test_signed_start_background_feed_and_native_gateway_replay(self):
         wire = []
         replay = Replay("cardio")
@@ -46,7 +79,7 @@ class EvoProjectTests(unittest.TestCase):
         self.enterContext(patch.object(evo, "AGENT_SEND", send))
         ready = self.request(ALICE, self.path)
         self.assertTrue(ready["available"])
-        self.assertGreater(ready["estimate_usd"], 0)
+        self.assertNotIn("estimate_usd", ready)
         self.assertEqual(wire, [])
         payload = {"page":"design", "trigger":"design"}
         try:
@@ -63,7 +96,7 @@ class EvoProjectTests(unittest.TestCase):
         child, = root["children"]
         self.assertEqual(child["spec"], "project_summariser")
         self.assertEqual(child["receipts"][0]["value"]["question"], self.project["question"])
-        self.assertGreater(root["cost_usd"], child["cost_usd"])
+        self.assertNotIn("cost_usd", json.dumps(root))
         self.assertEqual(self.request(ALICE, self.path + "/start", payload, status=202)["id"], started["id"])
         with patch.dict(os.environ, {"EVOLAB_OWNER_EMAILS":""}):
             public = self.request(ALICE, self.path)
@@ -72,9 +105,26 @@ class EvoProjectTests(unittest.TestCase):
         self.assertNotIn("cost_usd", json.dumps(public))
         self.assertEqual(audit, self.request(ALICE, self.path.removesuffix("/agents") + "/ai-log"))
         for entry in audit:
-            self.assertEqual(set(entry), {"time", "purpose", "classes", "bytes", "estimated_cost_usd", "status", "usage_source"})
-            self.assertGreater(entry["estimated_cost_usd"], 0)
-        account, = self.request(ALICE, "/api/owner/ai-usage")
+            self.assertEqual(set(entry), {"time", "purpose", "classes", "bytes"})
+            self.assertGreater(entry["bytes"], 0)
+        owner = self.request(ALICE, "/api/owner/ai-usage")
+        account, = owner["days"]
+        day, = owner["daily_totals"]
+        month, = owner["months"]
+        self.assertEqual({r["run_id"] for r in owner["runs"]}, {root["id"], child["id"]})
+        for run in owner["runs"]:
+            raw = evo.runtime.load_run(self.alice, self.project["id"], run["run_id"])
+            for key in ("input_tokens", "output_tokens", "cost_usd"):
+                self.assertGreater(run[key], 0)
+                self.assertEqual(run[key], raw[key])
+        for total in (account, day, month):
+            self.assertGreater(total["estimated_cost_usd"], 0)
+            self.assertEqual(total["calls"], 4)
+            self.assertGreater(total["input_tokens"], 0)
+            self.assertGreater(total["output_tokens"], 0)
+        caps = owner["caps"]
+        self.assertAlmostEqual(account["daily_remaining_usd"], caps["daily_cap_usd"] - day["estimated_cost_usd"])
+        self.assertAlmostEqual(caps["monthly_remaining_usd"], caps["monthly_cap_usd"] - month["estimated_cost_usd"])
         stored = ai_gateway.project_log(self.alice.root, self.project["id"])
         self.assertEqual({(tool["model"], tool["provider"]) for tool in account["tools"]},
                          {(row["model"], row["provider"]) for row in stored})
@@ -100,6 +150,8 @@ class EvoProjectTests(unittest.TestCase):
         child["steps"][0]["step_note"] = "Reviewing evidence with private-west-deployment."
         receipt = child["receipts"][0]
         receipt["value"]["model"] = "mouse disease model"
+        receipt["value"]["total_usd"] = 300
+        receipt["value"]["budget"] = 310
         receipt["value"]["by"] = "gpt-4.1-mini-2025-04-14 (AI, check before relying)"
         receipt["summary"] = '{"by":"claude-old-version'
         storage.write_json(child_path, child)
@@ -124,6 +176,10 @@ class EvoProjectTests(unittest.TestCase):
                 self.assertNotIn("model", run)
                 self.assertNotIn("model_version", run["steps"][0])
                 self.assertEqual(run["receipts"][0]["value"]["model"], "mouse disease model")
+                detail = run["receipts"][0]["detail_value"]
+                self.assertEqual(detail["total_us_dollars"], 300)
+                self.assertEqual(detail["available_funding"], 310)
+                self.assertNotIn("budget", detail)
                 self.assertIn("Approved note", json.dumps(notebook))
                 self.assertIn("Check the review", json.dumps(notebook))
                 self.assertEqual(activity[0], {"rule":"AI service configuration", "classes":["public"]})

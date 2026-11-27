@@ -16,8 +16,8 @@ function evoView(next, notes, stage) {
     '<li><strong>' + escapeHTML(item.label) + '</strong><p>' + escapeHTML(item.reason) + '</p></li>').join("") + '</ul>' : '';
   const action = next.stage ? '<button class="' + (stage ? 'quiet' : 'primary') +
     '" type="button" data-evo-approve>' + escapeHTML(next.label) + '</button>' : '';
-  return '<aside class="evo-card" aria-label="Evo’s next step"><span class="evo-avatar" aria-hidden="true"><i></i></span>' +
-    '<div class="evo-bubble"><div class="evo-intro"><b>Evo</b><span>Next step · rules</span></div><p>' + escapeHTML(next.reason) + '</p>' +
+  return '<aside class="evo-card" aria-label="Hippo’s next step"><span class="evo-avatar" aria-hidden="true"><i></i></span>' +
+    '<div class="evo-bubble"><div class="evo-intro"><b>Hippo</b><span>Next step · rules</span></div><p>' + escapeHTML(next.reason) + '</p>' +
     alternatives + '<div class="evo-actions">' + action +
     '<details><summary>Project notebook</summary><div data-evo-notebook>' + evoNotebook(notes) + '</div></details></div>' +
     '<p class="form-error" role="alert"></p><div class="evo-reply" role="status" hidden></div></div></aside>';
@@ -98,32 +98,107 @@ async function askEvoWhatIf(project, scenario, live) {
 }
 
 const agentLabel = "AI agent · check before relying";
-const agentNames = {evo:"Evo", project_summariser:"Project summariser", search_strategist:"Search strategist",
+const agentNames = {evo:"Hippo", project_summariser:"Project summariser", search_strategist:"Search strategist",
   novelty_checker:"Novelty checker", extractor:"Extractor", verifier:"Verifier", quality_appraiser:"Quality appraiser",
   feasibility_planner:"Feasibility planner", statistician:"Statistician", devils_advocate:"Devil’s advocate", ethics_officer:"Ethics officer",
   data_qa:"Data QA", analysis_auditor:"Analysis auditor", interpreter:"Interpreter", claim_checker:"Claim checker", journal_matcher:"Journal matcher",
   methods_reviewer:"Methods and statistics reviewer", domain_reviewer:"Domain expert",
   relevance_reviewer:"Clinical or translational relevance reviewer"};
-const agentStatuses = {running:"Running", queued:"Queued", done:"Done", incomplete:"Incomplete", failed:"Failed",
-  stopped:"Stopped", interrupted:"Interrupted", stopping:"Stopping"};
+const agentIcons = {
+  evo:uiIcon("sparkles", 20), novelty_checker:uiIcon("scan-search", 20), ethics_officer:uiIcon("shield-check", 20),
+  search_strategist:uiIcon("search", 20), interpreter:uiIcon("brain", 20), extractor:uiIcon("ruler", 20),
+};
 const agentInProgress = run => ["queued","running","stopping"].includes(run.status);
+
+function agentStatus(status) {
+  if (status === "done") return "Done";
+  return agentInProgress({status}) ? "Working…" : "Needs your input";
+}
 
 function agentName(key) {
   return Object.hasOwn(agentNames, key) ? agentNames[key] : String(key || "Agent").replaceAll("_", " ");
 }
 
-function agentCost(value) {
-  return "$" + value.toLocaleString("en-US", {minimumFractionDigits:2, maximumFractionDigits:4});
+// Receipts from old runs have the same tool identifiers as current ones. Give
+// them a reader-facing name without changing their stored evidence or IDs.
+const agentReceiptNames = {
+  count_records:"Record count", get_project:"Project record", propose:"Proposed note",
+  pubmed_search:"PubMed search", europepmc_search:"Europe PMC search", trials_search:"ClinicalTrials.gov search",
+  read_abstract:"Article abstract", read_full_text:"Article full text", extract_fields:"Extracted study details",
+  compare_design:"Design comparison", power:"Sample size calculation", verified_design_power:"Power calculation",
+  virtual_mouse_forecast:"Simulated outcome", run_locked_analysis:"Prespecified analysis", get_analysis:"Saved analysis",
+  appraisal_sources:"Studies for appraisal", assess_bias:"Risk of bias assessment", novelty_design:"Study design",
+  compare_novelty_methods:"Published methods comparison", index_novelty_methods:"Published methods",
+  select_novelty_fields:"Design differences", search_novelty_variation:"Alternative design search",
+  search_variant:"Literature search", search_yield:"Combined search results", extraction_targets:"Papers for extraction",
+  read_measurement_source:"Measurement source", feasibility_inputs:"Local planning assumptions", cost_lookup:"Study funding",
+  feasibility_calc:"Feasibility estimate", inspect_study_design:"Study design", ethics_checklist:"Ethics checklist",
+  assumption_checks:"Analysis assumptions", alternative_analysis:"Sensitivity analysis",
+  quality_summaries:"Data quality checks", quality_reference_ranges:"Published reference ranges",
+  read_result_context:"Interpretation of results", compare_result_literature:"Comparison with published results",
+  inspect_manuscript_claims:"Manuscript claims", open_claim_paper:"Cited paper", assess_manuscript_claims:"Claim assessment",
+  panel_read_draft:"Manuscript excerpts", panel_read_section:"Manuscript section",
+  journal_search_profile:"Journal search criteria", search_journal_studies:"Comparable publications"
+};
+
+function agentReceiptName(receipt) {
+  if (receipt.tool === "call_subagent") {
+    const name = receipt.value?.name || receipt.arguments?.name;
+    if (name === "feasibility_planner") return "Feasibility report";
+    return Object.hasOwn(agentNames, name) ? agentNames[name] + " report" : "Specialist report";
+  }
+  return Object.hasOwn(agentReceiptNames, receipt.tool) ? agentReceiptNames[receipt.tool] : "Evidence";
 }
 
-function agentDuration(seconds) {
-  if (!Number.isFinite(seconds) || seconds < 0) return "";
-  return seconds >= 60 ? Math.floor(seconds / 60) + "m " + Math.floor(seconds % 60) + "s" : Math.round(seconds) + "s";
+// Stored result_summary is usually a truncated JSON preview. Only prose belongs in a step or source excerpt.
+function agentProse(value) {
+  return typeof value === "string" && !/^\s*(?:[\[{]|```)|\{\s*"[^"]+"\s*:|\[\s*\{/.test(value) ? value.trim() : "";
 }
 
-function agentRunMeta(run) {
-  const values = [agentDuration(run.duration_s), Number.isFinite(run.cost_usd) ? agentCost(run.cost_usd) : "Uses AI budget"];
-  return '<small class="agent-meta">' + values.filter(Boolean).map(escapeHTML).join(" · ") + '</small>';
+function agentReceiptSummary(receipt) {
+  const value = receipt.value || {};
+  if (receipt.tool === "call_subagent") {
+    const name = value.name || receipt.arguments?.name;
+    const specialist = Object.hasOwn(agentNames, name) ? agentNames[name] : "The specialist";
+    const headline = agentProse(value.output?.headline) || agentProse(value.output?.summary);
+    if (value.status === "done") return specialist + " finished." + (headline ? " " + headline : "");
+    return specialist + " report · " + agentStatus(value.status);
+  }
+  const provenance = agentReceiptName(receipt);
+  const records = value.papers || value.trials || value.candidates;
+  if (Array.isArray(records)) {
+    const unit = value.trials ? "trial" : "paper";
+    return provenance + " returned " + records.length + " " + unit + (records.length === 1 ? "." : "s.");
+  }
+  if (receipt.tool === "search_yield" && Number.isInteger(value.unique))
+    return "After removing duplicates, the search returned " + value.unique + (value.unique === 1 ? " record." : " records.");
+  if (receipt.tool === "count_records" && Number.isInteger(value.total) && Number.isInteger(value.matched))
+    return value.matched + " of " + value.total + " records matched.";
+  if (receipt.tool === "power" && Number.isInteger(value.n_per_group))
+    return "The calculation calls for " + value.n_per_group + " per group.";
+  if (receipt.tool === "assess_bias" && agentProse(value.risk))
+    return "Risk of bias was rated " + value.risk + ".";
+  if (receipt.tool === "propose") return "A draft note is ready for a researcher to review.";
+  const statement = agentProse(value.headline) || agentProse(value.summary) || agentProse(value.reason) ||
+    agentProse(value.sentences?.effect) || agentProse(value.statements?.[0]);
+  if (statement) return statement;
+  if (typeof value.confirmed === "boolean")
+    return value.confirmed ? "The researcher confirmed the local planning assumptions." : "The local planning assumptions still need confirmation.";
+  if (Array.isArray(value.pubmed) && Array.isArray(value.europe_pmc))
+    return "The search returned " + value.pubmed.length + " PubMed and " + value.europe_pmc.length + " Europe PMC records.";
+  if (agentProse(value.title)) return "Read “" + value.title + "”.";
+  if (agentProse(value.question)) return "Read the saved research question.";
+  const collections = {checks:"check", claims:"claim", decisions:"claim decision", passages:"passage",
+    sections:"section", fields:"study detail", items:"checklist item", comparisons:"comparison", matches:"comparison",
+    outcomes:"outcome", analyses:"analysis record", options:"method detail", anchors:"source reference"};
+  for (const [field, label] of Object.entries(collections)) {
+    const entries = value[field];
+    if (entries && typeof entries === "object") {
+      const count = Object.keys(entries).length;
+      return "Reviewed " + count + " " + label + (count === 1 ? "." : "s.");
+    }
+  }
+  return agentProse(receipt.summary) || provenance + " reviewed.";
 }
 
 function agentReceiptButtons(run, ids) {
@@ -131,15 +206,20 @@ function agentReceiptButtons(run, ids) {
     const receipt = (run.receipts || []).find(item => item.id === id);
     if (!receipt) return "";
     return '<button type="button" class="agent-receipt" data-agent-receipt="' + escapeHTML(id) +
-      '" data-agent-run="' + escapeHTML(run.id) + '">Receipt · ' + escapeHTML(agentName(receipt.tool)) + '</button>';
+      '" data-agent-run="' + escapeHTML(run.id) + '">' + escapeHTML(agentReceiptName(receipt)) + '</button>';
   }).join("");
 }
 
 function agentSteps(run) {
   if (!run.steps?.length) return "";
-  return '<ol class="agent-steps">' + run.steps.map(step => '<li><p>' + escapeHTML(step.step_note || agentName(step.tool)) + '</p>' +
-    (step.result_summary ? '<p class="agent-detail">' + escapeHTML(step.result_summary) + '</p>' : '') +
-    (step.receipt_id ? agentReceiptButtons(run, [step.receipt_id]) : '') + '</li>').join("") + '</ol>';
+  return '<ol class="agent-steps">' + run.steps.map(step => {
+    const receipt = run.receipts?.find(item => item.id === step.receipt_id);
+    const status = agentStatus(step.status);
+    const result = receipt ? agentReceiptSummary(receipt) : agentProse(step.result_summary) || status;
+    return '<li><p>' + escapeHTML(agentProse(step.step_note) || agentReceiptName(receipt || step)) + '</p>' +
+      (result ? '<p class="agent-detail">' + escapeHTML(result) + '</p>' : '') +
+      (receipt ? agentReceiptButtons(run, [receipt.id]) : '') + '</li>';
+  }).join("") + '</ol>';
 }
 
 function agentEvidenceValue(value) {
@@ -150,6 +230,7 @@ function agentEvidenceValue(value) {
     return '<dl>' + Object.entries(value).map(([key, item]) => '<dt>' + escapeHTML(agentName(key)) +
       '</dt><dd>' + agentEvidenceValue(item) + '</dd>').join("") + '</dl>';
   }
+  if (typeof value === "string") return escapeHTML(agentProse(value) || "See the source receipt.");
   return escapeHTML(value ?? "Unreported");
 }
 
@@ -163,14 +244,15 @@ function agentFindings(run) {
     '</p>' + agentReceiptButtons(run, conflict.receipts) + '</section>').join("");
   const name = run.spec || run.name;
   const estimate = name === "feasibility_planner" && run.receipts?.findLast(r =>
-    r.tool === "feasibility_calc" && output.receipts.includes(r.id));
+    r.tool === "feasibility_calc" && output.receipts?.includes(r.id));
   const calculation = estimate ? '<p>Planning sheet revision ' + escapeHTML(estimate.value.sheet_revision) +
     ' · Design revision ' + escapeHTML(estimate.value.design_revision) + '</p>' + feasibilityResult(estimate.value) : "";
   const action = name === "search_strategist" && run.status === "done" ?
     '<button type="button" class="secondary" data-agent-action="screen-search" data-agent-run="' +
     escapeHTML(run.id) + '">Send records to Know screening</button>' : '';
   const evidence = (output.receipts || []).length ? agentReceiptButtons(run, output.receipts) : "";
-  const verdict = output.verdict ? '<p><strong>' + (name === "analysis_auditor" ? "Audit verdict" : "Novelty verdict") +
+  const verdictLabel = {analysis_auditor:"Audit verdict", novelty_checker:"Novelty verdict", feasibility_planner:"Feasibility verdict"};
+  const verdict = output.verdict ? '<p><strong>' + (verdictLabel[name] || "Verdict") +
     '</strong> · ' + escapeHTML(agentName(output.verdict)) + '</p>' :
     output.adequacy ? '<p><strong>Search adequacy</strong> · ' + escapeHTML(output.adequacy) + '</p>' : "";
   const details = Object.entries(output).filter(([key]) =>
@@ -190,17 +272,17 @@ function agentFindings(run) {
 }
 
 function agentRunCard(run, nested = false) {
-  const name = agentName(run.spec || run.name);
-  const status = agentStatuses[run.status] || run.status;
-  const waiting = agentInProgress(run) && run.rate_limit_message ? '<small>' + escapeHTML(run.rate_limit_message) + '</small>' : '';
-  const summary = '<span class="kit-step-title"><strong>' + escapeHTML(name) +
-    '</strong><small>' + agentLabel + '</small>' + waiting + '</span><span class="kit-status" data-status="' +
-    escapeHTML(run.status) + '">' + escapeHTML(status) + '</span>' + agentRunMeta(run);
+  const role = run.spec || run.name;
+  const name = agentName(role);
+  const icon = Object.hasOwn(agentIcons, role) ? agentIcons[role] : uiIcon("bot", 20);
+  const status = agentStatus(run.status);
+  const summary = '<span class="kit-step-title"><strong class="ui-icon-label">' + icon + escapeHTML(name) +
+    '</strong><small>' + agentLabel + '</small></span><span class="kit-status" data-status="' +
+    escapeHTML(run.status) + '">' + status + '</span>';
   const actions = !nested && (agentInProgress(run) ? ['stop','Stop'] :
     ["stopped","interrupted","incomplete","failed"].includes(run.status) ? ['retry','Retry'] : null);
   const controls = actions ? '<button type="button" class="secondary" data-agent-action="' + actions[0] +
     '" data-agent-run="' + escapeHTML(run.id) + '">' + actions[1] + '</button>' : '';
-  const reason = run.reason ? '<p class="agent-reason">' + escapeHTML(run.reason) + '</p>' : '';
   const kinds = {synthetic:"Synthetic practice", simulated:"Simulated data", real:"Observed data"};
   const study = kinds[run.analysis_kind] ? '<p class="chart-stamp" data-kind="' + escapeHTML(run.analysis_kind) + '">' +
     kinds[run.analysis_kind] + (run.analysis_id ? ' · Saved analysis ' + escapeHTML(run.analysis_id) : '') + '</p>' : '';
@@ -210,17 +292,27 @@ function agentRunCard(run, nested = false) {
      escapeHTML(name) + '’s steps</summary>' + steps + '</details>');
   const children = run.children?.length ? '<div class="agent-children">' +
     run.children.map(child => agentRunCard(child, true)).join("") + '</div>' : '';
-  const limited = run.limited_reviews?.length ? '<p>Budget limited this review to ' +
-    escapeHTML(run.limited_reviews.map(agentName).join(", ")) + '.</p>' : '';
-  const body = study + limited + reason + details + children + agentFindings(run) + controls;
+  const waiting = !nested && run.status === "running" && !run.stop_requested && run.rate_limit_message;
+  const pause = waiting && (waiting.startsWith("Waiting for AI rate limit") ?
+    "Hippo is busy with AI work. This task will continue automatically." : waiting);
+  const body = (pause ? '<p class="agent-pause">' + escapeHTML(pause) + '</p>' : '') +
+    study + details + children + agentFindings(run) + controls;
   if (nested) return '<details class="agent-child" data-agent-disclosure="' + escapeHTML(run.id) +
-    '"><summary class="kit-row">' + summary + '</summary><div class="agent-body">' + body + '</div></details>';
+    '"><summary class="kit-row">' + uiIcon("chevron-right") + summary + '</summary><div class="agent-body">' + body + '</div></details>';
   return '<article class="agent-run"><div class="kit-row">' + summary +
     '</div><div class="agent-body">' + body + '</div></article>';
 }
 
+function findAgentRun(runs, id) {
+  for (const run of runs || []) {
+    if (run.id === id) return run;
+    const child = findAgentRun(run.children, id);
+    if (child) return child;
+  }
+}
+
 function agentProposal(proposal, runs) {
-  const run = runs.flatMap(item => [item, ...(item.children || [])]).find(item => item.id === proposal.run_id);
+  const run = findAgentRun(runs, proposal.run_id);
   const choices = proposal.status === "pending" ? ["Apply","Dismiss"] : proposal.status === "applying" ? ["Apply"] : [];
   const controls = choices.length ? '<div class="agent-actions">' + choices.map(verb =>
     '<button type="button" class="secondary" data-agent-action="' + verb.toLowerCase() +
@@ -238,20 +330,37 @@ function agentFeed(state) {
   return visible && '<h3>Agent activity</h3>' + visible;
 }
 
-function agentBudget(state) {
-  if (!state.available) return state.reason || "AI agents are unavailable. The rule-based next step is available above.";
-  const amount = Number.isFinite(state.estimate_usd) ? " · Estimated " + agentCost(state.estimate_usd) +
-    " for a short summary" + (Number.isFinite(state.run_limit_usd) ? " · Run limit " + agentCost(state.run_limit_usd) : "") : "";
-  return "Uses AI budget · Evo can review the project, literature, study design, feasibility and ethics." + amount +
-    (state.budget_limited ? " Budget is low. Evo will prioritise one check." : "");
+function agentReceiptExcerpts(value = {}) {
+  if (!value || typeof value !== "object") return [];
+  if (Array.isArray(value.decisions)) {
+    return value.decisions.flatMap(decision => {
+      const evidence = Array.isArray(decision?.evidence) ? decision.evidence : [];
+      return [decision?.reason, ...evidence.map(item => item?.quote)].map(agentProse).filter(Boolean);
+    });
+  }
+  const rows = value.passages || value.sections || value.claims || value.papers || value.trials || [];
+  const excerpts = Array.isArray(rows) ? rows.map(item => item?.text || item?.title) : Object.values(rows);
+  return [value.question, value.text, ...excerpts].map(agentProse).filter(Boolean);
 }
 
 function agentReceiptDialog(dialog, receipt, name) {
-  const value = typeof receipt.value === "string" ? receipt.value : JSON.stringify(receipt.value, null, 2);
-  dialog.querySelector("h3").textContent = "Receipt · " + agentName(receipt.tool);
+  dialog.querySelector("h3").textContent = agentReceiptName(receipt);
   dialog.querySelector("small").textContent = name;
-  dialog.querySelector("p").textContent = receipt.summary || "";
-  dialog.querySelector("pre").textContent = value || "";
+  dialog.querySelector("p").textContent = agentReceiptSummary(receipt);
+  const excerpts = dialog.querySelector("[data-agent-excerpts]");
+  excerpts.replaceChildren(...agentReceiptExcerpts(receipt.value).map(text => {
+    const passage = dialog.ownerDocument.createElement("blockquote");
+    passage.textContent = text;
+    return passage;
+  }));
+  const nerd = dialog.querySelector("[data-agent-nerd]");
+  nerd.open = false;
+  const raw = nerd.querySelector("pre");
+  raw.textContent = "";
+  nerd.ontoggle = () => {
+    const value = receipt.detail_value ?? receipt.value;
+    raw.textContent = nerd.open ? (typeof value === "string" ? value : JSON.stringify(value, null, 2)) : "";
+  };
   dialog.showModal();
 }
 
@@ -281,21 +390,12 @@ async function evoStageTrigger(id, page, trigger, analysisId, writing = {}) {
   }
 }
 
-function showWritingEstimates(projectId) {
-  const panel = agentPanel;
-  if (!panel?.host.isConnected || panel.id !== projectId || panel.page !== "write") return;
-  for (const node of content.querySelectorAll("[data-writing-cost]")) {
-    const cost = panel.estimates?.[node.dataset.writingCost];
-    node.textContent = Number.isFinite(cost) ? "Estimated " + agentCost(cost) : "Uses AI budget";
-  }
-}
-
 async function openAgentReceipt(projectId, runId, receiptId) {
   const panel = agentPanel;
   if (!panel?.host.isConnected || panel.id !== projectId) return false;
   const feed = await api(lcPath(projectId, "/agents"));
   if (!panel.host.isConnected) return false;
-  const run = feed.runs.flatMap(r => [r, ...r.children]).find(r => r.id === runId);
+  const run = findAgentRun(feed.runs, runId);
   const receipt = run?.receipts.find(r => r.id === receiptId);
   if (!receipt) return false;
   agentReceiptDialog(panel.host.querySelector("dialog"), receipt, agentName(run.spec || run.name));
@@ -305,16 +405,17 @@ async function openAgentReceipt(projectId, runId, receiptId) {
 async function mountAgentFeed(project, page, live, anchor) {
   if (!anchor.isConnected || !live()) return;
   if (agentPanel?.host.isConnected && agentPanel.id === project.id && agentPanel.page === page) return;
-  anchor.insertAdjacentHTML("afterend", '<section class="agent-workspace panel" aria-label="Ask Evo" data-agent-panel>' +
-    '<form class="agent-question"><label><strong>Ask Evo</strong><textarea name="request" rows="2" maxlength="500" required ' +
+  anchor.insertAdjacentHTML("afterend", '<section class="agent-workspace panel" aria-label="Ask Hippo" data-agent-panel>' +
+    '<form class="agent-question"><label><strong class="ui-icon-label">' + agentIcons.evo + 'Ask Hippo</strong><textarea name="request" rows="2" maxlength="500" required ' +
     'placeholder="What should I check next?"></textarea></label><div class="agent-actions"><button type="submit" class="secondary" disabled>' +
-    'Ask Evo</button>' + (page === "analyse" ? '<button type="button" class="quiet" data-agent-qa disabled>Check saved data quality</button>' : '') +
-    '<small data-agent-budget>Checking AI availability…</small></div></form><p class="form-error" role="alert"></p>' +
+    'Ask Hippo</button>' + (page === "analyse" ? '<button type="button" class="quiet" data-agent-qa disabled>Check saved data quality</button>' : '') +
+    '<small data-agent-availability>Checking AI availability…</small></div></form><p class="form-error" role="alert"></p>' +
     '<span class="sr-only" role="status"></span><section data-agent-feed></section><dialog aria-label="Receipt" class="agent-receipt-drawer">' +
-    '<div class="dialog-head"><h3>Receipt</h3><form method="dialog"><button class="close" aria-label="Close receipt">×</button></form></div>' +
-    '<small></small><p></p><pre></pre></dialog></section>');
+    '<div class="dialog-head"><h3>Receipt</h3><form method="dialog"><button class="close" aria-label="Close receipt">' + uiIcon("x") + '</button></form></div>' +
+    '<small></small><p></p><div data-agent-excerpts></div>' +
+    '<details data-agent-nerd><summary>Nerd mode · raw result</summary><pre></pre></details></dialog></section>');
   const host = anchor.nextElementSibling, form = host.querySelector(".agent-question"), feed = host.querySelector("[data-agent-feed]");
-  const error = host.querySelector('[role="alert"]'), budget = host.querySelector("[data-agent-budget]");
+  const error = host.querySelector('[role="alert"]'), availability = host.querySelector("[data-agent-availability]");
   const status = host.querySelector('[role="status"]'), button = form.querySelector("button");
   const quality = form.querySelector("[data-agent-qa]");
   let state = {}, previous, timer, refreshId = 0, submitting = false;
@@ -339,16 +440,8 @@ async function mountAgentFeed(project, page, live, anchor) {
       state = next;
       if (finished) content.querySelector(".write-page")?.dispatchEvent(
         new CustomEvent("writing-review-finished", {detail:wasActive ? finished.status : null}));
-      panel.estimates = state.writing_estimates;
-      if (page === "write") showWritingEstimates(project.id);
       panel.available = state.available;
-      budget.textContent = agentBudget(state);
-      if (page === "write" && state.available && state.writing_estimates) {
-        const names = {check_claims:"Claim check", review_panel:"Three reviewers", match_journals:"Journal match", before_export:"Pre-export review"};
-        const estimates = Object.entries(state.writing_estimates).filter(([, cost]) => Number.isFinite(cost));
-        if (estimates.length) budget.textContent += " Estimated costs · " +
-          estimates.map(([key, cost]) => names[key] + " " + agentCost(cost)).join(" · ");
-      }
+      availability.textContent = state.reason || (state.available ? "" : "AI reviews are unavailable. The suggested next step is available above.");
       button.disabled = !state.available || submitting;
       if (quality) quality.disabled = !state.available || submitting;
       const snapshot = JSON.stringify([state.runs, state.proposals]);
@@ -362,13 +455,13 @@ async function mountAgentFeed(project, page, live, anchor) {
           [...feed.querySelectorAll("button, summary")].find(el => key !== "{}" && JSON.stringify(el.dataset) === key)?.focus({preventScroll:true});
         }
         const latest = state.runs?.[0];
-        if (latest) status.textContent = agentName(latest.spec || latest.name) + " · " + (agentStatuses[latest.status] || latest.status);
+        if (latest) status.textContent = agentName(latest.spec || latest.name) + " · " + agentStatus(latest.status);
         previous = snapshot;
       }
     } catch (problem) {
       if (viewing() && token === refreshId) {
         error.textContent = problem.message;
-        if (!previous) budget.textContent = "Evo’s activity could not be loaded.";
+        if (!previous) availability.textContent = "Hippo’s activity could not be loaded.";
       }
     } finally {
       if (viewing() && token === refreshId) schedule();
@@ -405,8 +498,7 @@ async function mountAgentFeed(project, page, live, anchor) {
     if (!control || !viewing()) return;
     const {agentRun, agentReceipt, agentAction, agentProposal} = control.dataset;
     if (agentReceipt) {
-      const runs = (state.runs || []).flatMap(item => [item, ...(item.children || [])]);
-      const run = runs.find(item => item.id === agentRun);
+      const run = findAgentRun(state.runs, agentRun);
       const receipt = run?.receipts.find(item => item.id === agentReceipt);
       if (receipt) agentReceiptDialog(host.querySelector("dialog"), receipt, agentName(run.spec || run.name));
       return;

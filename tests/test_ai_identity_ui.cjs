@@ -22,3 +22,13 @@ test("application UI strings, including tooltips and static pages, contain no AI
     assert.throws(() => assertNeutral('<button title="' + tool + '">Review</button>', "Tooltip"), /contains an AI identity/);
   }
 });
+
+test("researcher copy guard catches service metering and historical branding", () => {
+  const {metering, oldBrand} = require("./browser/ai_identity.cjs");
+  for (const word of ["$0.0404", "USD", "Tokens", "budget", "Cost", "run limit"]) assert.match(word, metering);
+  for (const word of ["EvoLab", "evolab-run.csv", "Evo's steps"]) assert.match(word, oldBrand);
+  for (const word of ["Hippo", "evolution", "Funding", "A clostridial infection"]) {
+    assert.doesNotMatch(word, oldBrand);
+    assert.doesNotMatch(word, metering);
+  }
+});

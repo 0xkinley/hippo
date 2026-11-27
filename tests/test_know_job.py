@@ -5,6 +5,7 @@ import threading
 import time
 import unittest
 from contextlib import ExitStack
+from datetime import datetime, timezone
 from unittest.mock import patch
 from urllib.request import Request
 
@@ -324,10 +325,10 @@ class KnowJobTests(unittest.TestCase):
                 self.assertEqual((state["status"], len(self.asked)), ("stopped", calls), state)
                 self.assertNotIn("rate_limit_message", state)
                 self.assertEqual(evidence.load_rows(self.folder), [])
-                for remaining, snapshot in zip((60, 59), observed[calls]):
+                for snapshot in observed[calls]:
                     self.assertEqual((snapshot["status"], snapshot["step"], snapshot["current_paper"]["pmid"]),
                                      ("running", step, "1"))
-                    message = f"Waiting for AI rate limit, continuing in {remaining} s"
+                    message = ai_gateway.RATE_MESSAGE + " This task will continue automatically."
                     self.assertEqual((snapshot["message"], snapshot["rate_limit_message"]), (message, message))
 
             know_job.start(self.store, self.id)
@@ -340,20 +341,45 @@ class KnowJobTests(unittest.TestCase):
         self.assertEqual([row["pmid"] for row in evidence.load_rows(self.folder)], ["1", "2"])
         self.assertEqual((self.pubmed.call_count, self.trials.call_count, self.geo.call_count), (1, 1, 1))
 
-    def test_dollar_caps_still_stop_know_without_waiting_or_dispatching(self):
+    def test_disabled_capacity_stops_know_without_waiting_or_dispatching(self):
         self.confirm()
-        for setting, reason in [("EVOLAB_AI_DAILY_USD_PER_USER", ai_gateway.DAILY_MESSAGE),
-                                ("EVOLAB_AI_MONTHLY_USD_TOTAL", ai_gateway.MONTHLY_MESSAGE)]:
+        for setting in ["EVOLAB_AI_DAILY_USD_PER_USER", "EVOLAB_AI_MONTHLY_USD_TOTAL"]:
             with (self.subTest(setting=setting), ai_gateway.scope(self.store.root, self.id, "reader"),
                   patch.dict(os.environ, {setting: "0", "EVOLAB_AI_CALLS_PER_MINUTE_PER_USER": "1"}),
                   patch.object(ai_gateway, "sleep") as sleep):
                 know_job.start(self.store, self.id)
                 state = self.wait()
                 self.assertEqual(state["status"], "needs attention", state)
-                self.assertEqual(state["errors"]["Screening"], reason)
+                self.assertEqual(state["errors"]["Screening"], ai_gateway.CAP_DISABLED_MESSAGE)
                 self.assertNotIn("rate_limit_message", state)
                 sleep.assert_not_called()
                 self.ask.assert_not_called()
+
+    def test_daily_pause_keeps_independent_screens_and_extractions(self):
+        self.confirm()
+        clock = [datetime(2028, 2, 28, 23, 59, 59, tzinfo=timezone.utc).timestamp()]
+        phases = []
+
+        def reach_tomorrow(_seconds):
+            state = know_job.status(self.store, self.id)
+            self.assertEqual(state["status"], "running")
+            self.assertIn(ai_gateway.DAILY_MESSAGE, state["rate_limit_message"])
+            self.assertNotIn("Screening", state["errors"])
+            phases.append(state["step"])
+            clock[0] = state["rate_limit_until"]
+
+        with (ai_gateway.scope(self.store.root, self.id, "reader"),
+              patch.object(ai_gateway, "_nano_cost", return_value=10**9),
+              patch.dict(os.environ, {"EVOLAB_AI_DAILY_USD_PER_USER": "1"}),
+              patch.object(ai_gateway, "time", lambda: clock[0]),
+              patch.object(ai_gateway, "sleep", reach_tomorrow)):
+            know_job.start(self.store, self.id)
+            result = self.wait()
+        self.assertEqual(result["status"], "done", result)
+        self.assertNotIn("rate_limit_message", result)
+        self.assertEqual(phases, ["Screening"] * 3 + ["Extraction"] * 2)
+        self.assertEqual((len(self.asked), len(set(self.asked))), (6, 6))
+        self.assertEqual([row["pmid"] for row in evidence.load_rows(self.folder)], ["1", "2"])
 
     def test_retry_failed_services_only_and_leave_bad_screen_decision_pending(self):
         self.confirm()

@@ -1,0 +1,2 @@
+# Vendored licences are hashed byte-for-byte against the official releases.
+evolab/ui/fonts/*-OFL.txt -text whitespace=-trailing-space

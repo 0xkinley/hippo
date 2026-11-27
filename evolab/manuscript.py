@@ -56,8 +56,9 @@ def _job(folder):
         try:
             with file_lock(folder / "worker.lock"):
                 latest = _work_record(folder)
-                return ({**latest, "status": "stopped", "message": "The wording edit stopped. The saved paragraph is unchanged."}
-                        if latest["status"] == "running" else latest)
+                if latest["status"] == "running":
+                    latest = {**latest, "status": "stopped", "message": "The wording edit stopped. The saved paragraph is unchanged."}
+                return request_jobs.with_rate_message(latest)
         except BlockingIOError:
             pass
     return request_jobs.with_rate_message(job)

@@ -7,7 +7,7 @@
 }
 .write-tabs button {
   min-height: 44px; padding: .35rem .65rem; border: 2px solid var(--ink); border-radius: 7px;
-  background: var(--card); color: var(--ink); font-weight: 750;
+  background: var(--card); color: var(--ink); font-weight: 700;
 }
 .write-tabs [aria-current] {
   color: #17131d; background: #d7c5fa; box-shadow: 2px 2px 0 var(--ink);
@@ -18,8 +18,8 @@
 .write-section :is(textarea, select), .write-publication :is(textarea, select), .privacy-controls input {
   display: block; min-width: 0; max-width: 100%; width: 100%;
 }
-.write-section textarea { font: 1rem/1.55 system-ui, sans-serif; resize: vertical; }
-.write-section .write-accepted { color: var(--ink); font-weight: 750; }
+.write-section textarea { font: var(--type-16)/var(--leading-text) var(--font-text); resize: vertical; }
+.write-section .write-accepted { color: var(--ink); font-weight: 700; }
 .write-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-block: .4rem; }
 .write-actions :is(button, a) { max-width: 100%; white-space: normal; text-align: left; }
 .write-check { display: flex; align-items: baseline; gap: .45rem; padding-block: .2rem; }
@@ -38,18 +38,18 @@
 .write-section :is(.write-methods, .write-polish) {
   margin: 0; border: 1px solid var(--line); border-radius: 7px; padding: .6rem;
 }
-.write-section :is(.write-methods, .write-polish) legend { padding-inline: .3rem; font-weight: 750; }
+.write-section :is(.write-methods, .write-polish) legend { padding-inline: .3rem; font-weight: 700; }
 .write-polish button { margin-top: .45rem; }
 .write-figures figure { margin: .55rem 0; }
 .write-figures img { max-width: 100%; height: auto; border-radius: 5px; }
-.write-figures figcaption { font-size: .9rem; overflow-wrap: anywhere; }
+.write-figures figcaption { font-size: var(--type-14); overflow-wrap: anywhere; }
 .tour-shortcut { display: inline-flex; margin-top: .35rem; }
 .tour-trail li {
   display: inline-flex; align-items: center; gap: .3rem; border: 2px solid var(--ink);
   border-radius: 7px; padding: .2rem .45rem; background: var(--card);
 }
 .tour-trail li[aria-current] { background: #d7c5fa; color:#17131d; box-shadow: 2px 2px 0 var(--ink); }
-.tour-trail .lc-sticker { width: 27px; height: 27px; color: #181418; background: #eaddff; font-size: .9rem; }
+.tour-trail .lc-sticker { width: 27px; height: 27px; color: #181418; background: #eaddff; font-size: var(--type-14); }
 .tour-page .panel-body > p { max-width: 62ch; }
 .site-footer {
   display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; column-gap: 1rem; row-gap: .3rem;

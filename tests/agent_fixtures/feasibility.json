@@ -85,7 +85,7 @@
       "open_questions": [
         "How many work units per scheduled day for Acclimatisation (zero if unused)?",
         "Which project days are scheduled for Echo assessments?",
-        "Project staff per hour (USD)?"
+        "Project staff per hour (US dollars)?"
       ],
       "findings": [
         "How many work units per scheduled day for Acclimatisation (zero if unused)?"

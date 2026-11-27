@@ -189,17 +189,88 @@ def worker_lease(store):
 
 
 _SNAPSHOT_LEASE = ContextVar("evolab_snapshot_lease", default=None)
+_SNAPSHOT_WAITING = ContextVar("evolab_snapshot_waiting", default=False)
+
+
+class _SnapshotLease:
+    """One shared flock for a request and its tree of independently running workers."""
+
+    def __init__(self, root):
+        self.path = root / ".backup.lock"
+        self.mutex = threading.Lock()
+        self.owner = ExitStack()
+        self.frames = self.waiting = self.capacity_waits = 0
+        self.held = False
+
+    def _refresh(self):
+        # An ordinary future completing is not a checkpoint. Release only if a
+        # capacity wait is live and every other frame has stopped doing work.
+        needed = self.frames > 0 and (self.waiting < self.frames or not self.capacity_waits)
+        if needed and not self.held:
+            self.owner.enter_context(storage.file_lock(self.path, blocking=True, shared=True))
+            self.held = True
+        elif self.held and not needed:
+            self.owner.close()
+            self.held = False
+
+    @contextmanager
+    def frame(self):
+        with self.mutex:
+            self.frames += 1
+            try:
+                self._refresh()
+            except BaseException:
+                self.frames -= 1
+                raise
+        try:
+            yield
+        finally:
+            with self.mutex:
+                self.frames -= 1
+                self._refresh()
+
+    @contextmanager
+    def pause(self, capacity):
+        with self.mutex:
+            self.waiting += 1
+            self.capacity_waits += capacity
+            self._refresh()
+        try:
+            yield
+        finally:
+            with self.mutex:
+                self.waiting -= 1
+                self.capacity_waits -= capacity
+                self._refresh()
 
 
 @contextmanager
 def snapshot_activity(root):
     """A backup takes the exclusive side of this lock before reading the workspace."""
-    with storage.file_lock(root / ".backup.lock", blocking=True, shared=True) as lease:
+    lease = _SnapshotLease(root)
+    with lease.frame():
         token = _SNAPSHOT_LEASE.set(lease)
+        prior_wait = _SNAPSHOT_WAITING.set(False)
         try:
             yield
         finally:
+            _SNAPSHOT_WAITING.reset(prior_wait)
             _SNAPSHOT_LEASE.reset(token)
+
+
+@contextmanager
+def snapshot_wait(*, capacity=False):
+    """The caller performs only reads until the snapshot lease has been reacquired."""
+    lease = _SNAPSHOT_LEASE.get()
+    if lease is None or _SNAPSHOT_WAITING.get():
+        yield
+        return
+    with lease.pause(capacity):
+        token = _SNAPSHOT_WAITING.set(True)
+        try:
+            yield
+        finally:
+            _SNAPSHOT_WAITING.reset(token)
 
 
 def start_worker(store, target, *args, name=None):
@@ -212,12 +283,11 @@ def start_worker(store, target, *args, name=None):
             target(*args)
 
     try:
-        # dup shares the parent's flock until the last descriptor closes. A
-        # queued exclusive backup cannot deadlock a request launching a child.
+        # Register the new writer before its caller can finish or enter a wait.
         parent = _SNAPSHOT_LEASE.get()
         if parent is not None:
-            child = owner.enter_context(os.fdopen(os.dup(parent.fileno()), "a"))
-            context.run(_SNAPSHOT_LEASE.set, child)
+            owner.enter_context(parent.frame())
+            context.run(_SNAPSHOT_WAITING.set, False)
         owner.enter_context(worker_lease(store))
         thread = threading.Thread(target=context.run, args=(run,), name=name, daemon=True)
         thread.start()

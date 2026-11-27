@@ -1,6 +1,6 @@
 // Drive the real feed and receipt drawer over Chrome's DevTools pipe.
 const assert = require("node:assert/strict");
-const {assertNeutral, assertNeutralPage} = require("./ai_identity.cjs");
+const {assertNeutral, assertPublicPage} = require("./ai_identity.cjs");
 const {spawn} = require("node:child_process");
 const {writeFileSync} = require("node:fs");
 const {join} = require("node:path");
@@ -67,7 +67,7 @@ async function waitFor(expression) {
   const deadline = Date.now() + 40000;
   while (Date.now() < deadline) {
     if (await evaluate(expression)) {
-      await assertNeutralPage(evaluate);
+      await assertPublicPage(evaluate);
       return;
     }
     await delay(75);
@@ -80,7 +80,7 @@ async function checkLayout(theme, width, height) {
   await send("Emulation.setDeviceMetricsOverride", {width, height, deviceScaleFactor: 1, mobile: false});
   await evaluate(`applyTheme(${JSON.stringify(theme)}); document.querySelector('[data-agent-feed]').scrollIntoView({block:'start'})`);
   assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth"), "Feed overflows the viewport.");
-  await assertNeutralPage(evaluate);
+  await assertPublicPage(evaluate);
   if (evidence) {
     const clip = await evaluate(`(() => {
       const bounds = document.querySelector('[data-agent-panel]').getBoundingClientRect();
@@ -91,6 +91,19 @@ async function checkLayout(theme, width, height) {
     const filename = analysis || panel || claims ? `${mode}-${width}.png` : design ? `design-${mode}-${width}.png` : `agents-${theme}-${width}.png`;
     writeFileSync(join(evidence, filename), Buffer.from(data, "base64"));
   }
+}
+
+async function checkReceipt(expectedRaw, expectedExcerpt) {
+  const drawer = "document.querySelector('.agent-receipt-drawer[open]')";
+  await waitFor(drawer + "?.querySelector('p')?.textContent.length > 0");
+  const description = await evaluate(drawer + ".querySelector('p').textContent");
+  assert.doesNotMatch(description, /\{\s*"|^\s*\[/);
+  assert.equal(await evaluate(drawer + ".querySelector('[data-agent-nerd]').open"), false);
+  assert.equal(await evaluate(drawer + ".querySelector('pre').textContent"), "");
+  if (expectedExcerpt) assert.ok((await evaluate(drawer + ".innerText")).includes(expectedExcerpt));
+  await evaluate(drawer + ".querySelector('[data-agent-nerd] summary').click()");
+  await waitFor(drawer + ".querySelector('pre').textContent.includes(" + JSON.stringify(expectedRaw) + ")");
+  await evaluate(drawer + ".close()");
 }
 
 async function main() {
@@ -131,8 +144,7 @@ async function main() {
     await waitFor("document.querySelector('[data-agent-feed]').innerText.includes('Manuscript review')");
     for (let i = 0; i < 3; i++) {
       await evaluate(`document.querySelectorAll('.agent-child')[${i}].querySelector('[data-agent-receipt]').click()`);
-      await waitFor("document.querySelector('.agent-receipt-drawer[open] pre')?.textContent.includes('passages')");
-      await evaluate("document.querySelector('.agent-receipt-drawer').close()");
+      await checkReceipt("passages");
     }
   }
   if (analysis) {
@@ -150,21 +162,18 @@ async function main() {
     await waitFor("document.querySelector('.write-page [role=alert]')?.textContent.includes('Edit or dismiss each flagged claim')");
     assert.equal(await evaluate("!!document.querySelector('.write-accepted')"), false);
     await evaluate("document.querySelector('[data-write-receipt=r1]').click()");
-    await waitFor("document.querySelector('.agent-receipt-drawer[open] pre')?.textContent.includes('Recovery was universal at discharge.')");
-    await evaluate("document.querySelector('.agent-receipt-drawer').close()");
+    await checkReceipt("Recovery was universal at discharge.", "Recovery was universal at discharge.");
     await evaluate("document.querySelector('[data-write-receipt=r2]').click()");
-    await waitFor("document.querySelector('.agent-receipt-drawer[open] pre')?.textContent.includes('No source documents universal recovery at discharge.')");
-    await evaluate("document.querySelector('.agent-receipt-drawer').close()");
+    await checkReceipt("No source documents universal recovery at discharge.", "No source documents universal recovery at discharge.");
   } else if (mode === "search") {
-    await evaluate("[...document.querySelectorAll('.agent-child [data-agent-receipt]')].findLast(button => button.textContent.includes('search yield')).click()");
+    await evaluate("[...document.querySelectorAll('.agent-child [data-agent-receipt]')].findLast(button => button.textContent === 'Combined search results').click()");
   } else if (!panel) {
-    await evaluate(analysis ? "[...document.querySelectorAll('.agent-child [data-agent-receipt]')].find(b => b.textContent.includes('read result context')).click()" :
+    await evaluate(analysis ? "[...document.querySelectorAll('.agent-child [data-agent-receipt]')].find(b => b.textContent === 'Interpretation of results').click()" :
       "document.querySelector('.agent-child [data-agent-receipt]').click()");
   }
   if (!panel && !claims) {
-    await waitFor("document.querySelector('.agent-receipt-drawer[open] pre')?.textContent.includes(" +
-      JSON.stringify(analysis ? "sentences" : design ? (mode === "cardio" ? "animal_total" : "outcome_window") : mode === "search" ? "pubmed" : "study_type") + ")");
-    await evaluate("document.querySelector('.agent-receipt-drawer').close()");
+    await checkReceipt(analysis ? "sentences" : design ? (mode === "cardio" ? "animal_total" : "outcome_window") :
+      mode === "search" ? "pubmed" : "study_type");
   }
   await checkLayout("light", 1060, 900);
   await checkLayout("dark", 375, 820);
@@ -180,7 +189,7 @@ async function main() {
       button.closest('li').querySelector('textarea').value = ${JSON.stringify(reason)}; button.click(); })()`);
     await waitFor(`document.querySelector('[data-writing-reviews]')?.textContent.includes(${JSON.stringify("Dismissed · " + reason)})`);
     await evaluate("document.querySelector('[data-write-action=accept]').click()");
-    await waitFor("!!document.querySelector('[data-write-section=discussion] [aria-label=accepted]') && document.querySelector('.write-accepted')?.textContent === 'Accepted'");
+    await waitFor("document.querySelector('[data-write-section=discussion] [data-write-accepted]')?.textContent.trim() === 'Accepted' && document.querySelector('.write-accepted')?.textContent === 'Accepted'");
   }
   if (panel) {
     const reason = "The study protocol documents our rationale for this choice.";
@@ -199,7 +208,7 @@ async function main() {
   }
   assert.deepEqual(pageErrors, []);
   assert.ok(requests.every(url => url.startsWith(origin + "/") || url.startsWith("data:") || url.startsWith("about:")));
-  console.log("Nested Evo feed, receipt, reload and both screen sizes passed. Captured requests:", requests.length);
+  console.log("Nested Hippo feed, receipt, reload and both screen sizes passed. Captured requests:", requests.length);
 }
 
 main().catch(error => {

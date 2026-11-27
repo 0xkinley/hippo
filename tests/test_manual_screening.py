@@ -144,7 +144,7 @@ class ManualScreeningTests(unittest.TestCase):
                                      "EVOLAB_AI_DAILY_USD_PER_USER": "0.0000001"}):
             screening.run(self.store, rid)
         view = pubmed_review.view(self.store, rid)
-        self.assertIn("budget", view["screening_notice"])
+        self.assertEqual(view["screening_notice"], ai_gateway.TASK_CAP_MESSAGE)
         self.assertEqual(view["summary"], [])
         self.assertEqual(view["counts"]["pending"], 2)
         for pmid, action in (("1", "included"), ("2", "uncertain")):

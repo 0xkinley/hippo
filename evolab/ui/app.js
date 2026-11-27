@@ -88,12 +88,9 @@ function backgroundStatus() {
   const status = document.querySelector("#background-status");
   if (!status) return;
   const jobs = [...backgroundJobs.values()];
-  const messages = jobs.length > 1 ? [jobs.length + " tasks running…"] : [];
-  for (const job of jobs) {
-    if (job.rate_limit_message) messages.push(job.label + " · " + job.rate_limit_message);
-    else if (jobs.length === 1) messages.push(job.label);
-  }
-  const text = messages.join(" · ");
+  const paused = jobs.find(job => job.notice);
+  const label = jobs.length > 1 ? jobs.length + " tasks running…" : jobs[0]?.label || "";
+  const text = paused ? [label, jobs.length > 1 && paused.label, paused.notice].filter(Boolean).join(" · ") : label;
   if (status.textContent !== text) status.textContent = text;
 }
 
@@ -103,7 +100,8 @@ async function pollBackgroundJob(job) {
   const label = job.label || "Working…";
   try {
     while (job.status !== "done" && job.status !== "failed") {
-      backgroundJobs.set(id, {label, rate_limit_message: job.rate_limit_message});
+      const notice = job.rate_limit_message;
+      backgroundJobs.set(id, {label, notice: notice?.startsWith("Waiting for AI rate limit") ? "" : notice});
       backgroundStatus();
       await new Promise(resolve => setTimeout(resolve, 450));
       const response = await fetch(path);
@@ -180,7 +178,7 @@ function heartStudyBrief(original, comparison) {
     </div>
     <details><summary>How hippo chose the model and scored it</summary>
       <p>hippo used practice scores to choose the model before opening the test results.${logNote}</p>
-      <p><strong>AUROC</strong> stands for <strong>area under the receiver operating characteristic curve</strong>. It measures ranking across possible cutoffs. The percentage of patients correctly diagnosed depends on the cutoff you choose. <a href="#methods/prediction">Explore prediction methods and papers →</a></p>
+      <p><strong>AUROC</strong> stands for <strong>area under the receiver operating characteristic curve</strong>. It measures ranking across possible cutoffs. The percentage of patients correctly diagnosed depends on the cutoff you choose. <a href="#methods/prediction">Explore prediction methods and papers ${uiIcon("arrow-right")}</a></p>
     </details></section>`;
 }
 
@@ -230,12 +228,12 @@ function heroCopy() {
 function stickers() {
   const verification = project.verification;
   if (verification?.status === "verified") {
-    return '<div class="stickers" aria-hidden="true"><span class="sticker">✓ verified' + (project.review ? " · reviewer: " + escapeHTML(project.review.verdict) : ", no cap") + '</span><span class="sticker">' +
+    return '<div class="stickers" aria-hidden="true"><span class="sticker">' + uiIcon("check") + ' verified' + (project.review ? " · reviewer: " + escapeHTML(project.review.verdict) : ", no cap") + '</span><span class="sticker">' +
       escapeHTML(fmtGain(verification.gain)) + ' glow up</span><span class="sticker">replayed 2/2 · exact match</span></div>';
   }
-  if (project.review?.verdict === "reject") return '<div class="stickers" aria-hidden="true"><span class="sticker bad">⛔ rejected by reviewer 2</span></div>';
+  if (project.review?.verdict === "reject") return '<div class="stickers" aria-hidden="true"><span class="sticker bad">' + uiIcon("ban") + ' rejected by reviewer 2</span></div>';
   if (project.status === "failed" || verification?.status === "replay-failed") {
-    return '<div class="stickers" aria-hidden="true"><span class="sticker bad">✗ not verified</span></div>';
+    return '<div class="stickers" aria-hidden="true"><span class="sticker bad">' + uiIcon("x") + ' not verified</span></div>';
   }
   return "";
 }
@@ -250,10 +248,10 @@ function overview(guide) {
   const candidates = Math.max(0, project.trials.length - 1);
   const followup = projects.find(s => s.kind === "multisite" && s.plan.parent === project.id && s.status === "completed");
   const brief = isResearch() ? heartStudyBrief(project, followup) : "";
-  const actions = '<button class="primary" type="button" data-action="replay-tree"' + (candidates ? "" : " disabled") + '>▶ replay the evolution</button>' +
-    (shipped ? '<a class="secondary" href="' + artifact("report.md") + '" target="_blank" rel="noopener">read the report ↗</a>' : "") +
-    (verification?.status === "verified" ? '<a class="secondary" href="#publish">publish it →</a>' : "") +
-    (followup ? '<a class="secondary" href="/?project=' + escapeHTML(followup.id) + '#overview">Open hospital comparison →</a>' : '') +
+  const actions = '<button class="primary" type="button" data-action="replay-tree"' + (candidates ? "" : " disabled") + '>' + uiIcon("play") + ' replay the evolution</button>' +
+    (shipped ? '<a class="secondary" href="' + artifact("report.md") + '" target="_blank" rel="noopener">read the report ' + uiIcon("arrow-up-right") + '</a>' : "") +
+    (verification?.status === "verified" ? '<a class="secondary" href="#publish">publish it ' + uiIcon("arrow-right") + '</a>' : "") +
+    (followup ? '<a class="secondary" href="/?project=' + escapeHTML(followup.id) + '#overview">Open hospital comparison ' + uiIcon("arrow-right") + '</a>' : '') +
     (isResearch() && verification?.replayed && verification?.winner && project.plan.metric === "auroc" ? '<button class="primary" data-action="replicate">Test across hospitals</button>' : "") +
     (canResume ? '<button class="secondary" type="button" data-action="resume">resume study</button>' : "");
   const header = brief ? '<header class="rep-intro"><h1>The original heart study</h1></header>' :
@@ -268,7 +266,7 @@ function overview(guide) {
     metric(isResearch() ? "final score (sealed rows)" : "final score (unseen images)", fmtScore(verification?.candidate ?? null),
       verification?.baseline != null ? "baseline was " + fmtScore(verification.baseline) : "appears after verification") +
     metric(brief ? "AUROC gain over baseline" : "the glow up", fmtGain(verification?.gain ?? null),
-      verification?.interval ? "95% CI " + fmtGain(verification.interval[0]) + " → " + fmtGain(verification.interval[1]) : label(verification?.status)) +
+      verification?.interval ? "95% CI " + fmtGain(verification.interval[0]) + " to " + fmtGain(verification.interval[1]) : label(verification?.status)) +
     metric("tries", candidates + " / " + project.budget.candidates,
       baseline ? flops + " flopped below baseline. that's research." : project.budget.seconds + " s time limit") +
     metric("receipts", verification ? ((verification.validation_reproduced ? 1 : 0) + (verification.test_reproduced ? 1 : 0)) + "/2" : "—",
@@ -277,10 +275,10 @@ function overview(guide) {
     '<section class="block"><div class="block-head"><div><h2 class="section-title">the <em>lore</em></h2>' +
     '<p class="section-sub">Every experiment changes one thing about its parent. The pink line is the winner\'s origin story. Click a node for details.</p></div></div>' +
     '<div class="panel tree-box"><svg id="tree" role="img" aria-label="Experiment family tree. The same values are listed in the experiments table."></svg>' +
-    '<div class="keys"><span class="key p">path to the winner</span><span class="key m">✦ the winner</span><span class="key f">flop = below baseline</span></div></div></section>' +
+    '<div class="keys"><span class="key p">path to the winner</span><span class="key m">' + uiIcon("sparkles") + ' the winner</span><span class="key f">flop = below baseline</span></div></div></section>' +
     (isResearch() ? reviewerPanel() + agentNotebook() + researchPlanPanel() : "") + recallPanel() +
     '<div class="grid block"><section class="panel"><div class="panel-head"><h2>recent experiments</h2>' +
-    '<a class="secondary" href="#experiments">all of them →</a></div>' + trialTable(project.trials.slice(-5).reverse()) + "</section>" +
+    '<a class="secondary" href="#experiments">all of them ' + uiIcon("arrow-right") + '</a></div>' + trialTable(project.trials.slice(-5).reverse()) + "</section>" +
     '<section class="panel"><div class="panel-head"><div><h2>activity</h2><p>' + escapeHTML(label(project.stage)) +
     '</p></div></div><div class="panel-body"><ol class="recent">' +
     project.events.slice(-5).reverse().map(event =>
@@ -302,7 +300,7 @@ function timeline() {
   }[project.stage] ?? 0;
   const stages = [
     ["Plan the experiments",
-      project.hypothesis_generation ? project.hypothesis_generation.count + " live hypotheses from EvoScientist." :
+      project.hypothesis_generation ? project.hypothesis_generation.count + " live hypotheses from Hippo." :
         "Prepare the candidate ideas and fix the evaluation rules.",
       project.hypothesis_generation ? '<a href="#evidence">Hypothesis evidence</a>' : ""],
     ["Measure the baseline and prepare code",
@@ -381,7 +379,7 @@ function workflow() {
     (result?.mean_gain != null ? "<p><strong>" + formatPoints(result.mean_gain) +
       "</strong> mean held-out gain. Exact replay " + (result.reproduced ? "passed." : "failed.") + "</p>" : "") +
     (result?.gate ? "<p>Promotion requires at least 1 pp mean gain, at most 1 pp regression per task, and exact prediction replay.</p>" : "") +
-    (result ? '<div class="split-line"><a class="secondary" href="' + artifact("workflow.json") + '" target="_blank" rel="noopener">Open evaluation ↗</a></div>' : "") +
+    (result ? '<div class="split-line"><a class="secondary" href="' + artifact("workflow.json") + '" target="_blank" rel="noopener">Open evaluation ' + uiIcon("arrow-up-right") + '</a></div>' : "") +
     "</div>" + (Object.keys(deltas).length ? '<div class="scroll"><table class="ledger condensed"><thead><tr><th>Task</th>' +
       "<th>Accuracy difference</th></tr></thead><tbody>" + Object.entries(deltas).map(([task, gain]) =>
         "<tr><td>" + escapeHTML(label(task)) + '</td><td class="' + (gain < 0 ? "negative" : "positive") + '">' +
@@ -405,7 +403,7 @@ function evidence() {
   if (project.hypothesis_generation) {
     const generation = project.hypothesis_generation;
     files.push([generation.artifact, "Live hypotheses",
-      generation.count + " proposals by Evo, with validated interventions."]);
+      generation.count + " proposals by Hippo, with validated interventions."]);
   }
   if (project.code_generation) {
     const generation = project.code_generation;
@@ -416,17 +414,17 @@ function evidence() {
   return '<header class="intro"><h1>Evidence</h1><p>Inspect the results and download the files needed to reproduce them.</p></header>' +
     '<div class="grid">' + verificationPanel(result, true) +
     '<section class="panel"><div class="panel-head"><h2>Research artifacts</h2>' +
-    (available && project.provenance ? '<a class="secondary" href="' + artifact("package.zip") + '">Download ZIP ↓</a>' : "") +
+    (available && project.provenance ? '<a class="secondary" href="' + artifact("package.zip") + '">Download ZIP ' + uiIcon("download") + '</a>' : "") +
     '</div><div class="panel-body"><ul class="evidence-list">' +
     files.map(([path, title, description]) =>
-      '<li><a href="' + artifact(path) + '" target="_blank" rel="noopener">' + escapeHTML(title) + " ↗</a><p>" +
+      '<li><a href="' + artifact(path) + '" target="_blank" rel="noopener">' + escapeHTML(title) + " " + uiIcon("arrow-up-right") + "</a><p>" +
       escapeHTML(description) + "</p></li>").join("") +
     (files.length ? "" : "<li><p>Artifacts appear as the project advances.</p></li>") +
     '</ul></div></section></div><section class="panel"><div class="panel-head"><h2>Research sources</h2></div>' +
     '<div class="panel-body"><ul class="evidence-list">' +
     Object.values(project.research_protocol?.evidence || {}).map(source =>
       '<li><p>' + escapeHTML(source.note) + '</p><a href="' + escapeHTML(source.url) +
-      '" target="_blank" rel="noopener">' + escapeHTML(source.title) + " ↗</a></li>").join("") +
+      '" target="_blank" rel="noopener">' + escapeHTML(source.title) + " " + uiIcon("arrow-up-right") + "</a></li>").join("") +
     "</ul></div></section>";
 }
 
@@ -434,7 +432,7 @@ function verificationPanel(result, linkToTrial = false) {
   const hasTest = result?.gain != null;
   const winnerLink = linkToTrial && result?.winner ?
     '<div class="split-line"><a class="secondary" href="' + trialEvidenceLink(result.winner) +
-    '">Read experiment evidence →</a></div>' : "";
+    '">Read experiment evidence ' + uiIcon("arrow-right") + '</a></div>' : "";
   const message = result?.reason || ({
     "no-improvement": "The baseline had the highest validation score.",
     "replay-failed": "The validation replay produced different predictions. The test was skipped.",
@@ -456,7 +454,7 @@ function verificationPanel(result, linkToTrial = false) {
 
 function trialEvidence(id) {
   const trial = project.trials.find(row => row.id === id);
-  const back = '<a class="evidence-back" href="#experiments">← All experiments</a>';
+  const back = '<a class="evidence-back" href="#experiments">' + uiIcon("arrow-left") + ' All experiments</a>';
   if (!trial) {
     return '<section class="panel empty"><h1>Experiment unavailable</h1><p>Select a trial from this project’s ledger.</p>' +
       back + "</section>";
@@ -510,10 +508,10 @@ function trialEvidence(id) {
     (trial.error && trial.error !== reason ? '<pre class="evidence-error">' + escapeHTML(trial.error) + "</pre>" : "") +
     '<div class="split-line">' +
     (trial.artifact ? '<a class="secondary" href="' + artifact(trial.artifact) +
-      '" target="_blank" rel="noopener">Raw trial data (JSON) ↗</a>' : "") +
+      '" target="_blank" rel="noopener">Raw trial data (JSON) ' + uiIcon("arrow-up-right") + '</a>' : "") +
     (isWinner ? '<a class="secondary" href="' + artifact("verification.json") +
-      '" target="_blank" rel="noopener">Raw verification data (JSON) ↗</a>' : "") +
-    (source ? '<a class="secondary" href="' + escapeHTML(source.url) + '" target="_blank" rel="noopener">Cited source ↗</a>' : "") +
+      '" target="_blank" rel="noopener">Raw verification data (JSON) ' + uiIcon("arrow-up-right") + '</a>' : "") +
+    (source ? '<a class="secondary" href="' + escapeHTML(source.url) + '" target="_blank" rel="noopener">Cited source ' + uiIcon("arrow-up-right") + '</a>' : "") +
     "</div></div></details>";
 }
 
@@ -579,7 +577,7 @@ function icuWalkthrough(study) {
     ["Research question", "Define the 12-hour study",
       "<p>At six hours after ICU admission, can measurements available by then help predict invasive ventilation starting in the next 12 hours?</p>" +
       '<p>hippo checked the open eICU demo files against PhysioNet’s checksums and looked for usable invasive-airway start records.</p>' +
-      '<div class="split-line"><a class="secondary" href="' + escapeHTML(study.source) + '" target="_blank" rel="noopener">Open data source ↗</a></div>'],
+      '<div class="split-line"><a class="secondary" href="' + escapeHTML(study.source) + '" target="_blank" rel="noopener">Open data source ' + uiIcon("arrow-up-right") + '</a></div>'],
     ["Failed check", "The original outcome was too sparse",
       failure ? '<div class="icu-comparison">' +
         metric("Usable starts", String(failure.observed), "12-hour onset endpoint", "negative") +
@@ -607,8 +605,8 @@ function icuWalkthrough(study) {
     '</nav><section class="panel icu-step-detail"><div class="panel-head"><h2>' + title + "</h2>" +
     (active === 1 && failure ? badge("failed") : "") + '</div><div class="panel-body">' + detail +
     '<div class="icu-step-actions">' + (active > 0 ? '<button type="button" class="secondary" data-icu-step="' + (active - 1) +
-      '">← Previous step</button>' : "") + (active < steps.length - 1 ? '<button type="button" class="primary" data-icu-step="' +
-      (active + 1) + '">Next step →</button>' : '<a class="primary" href="#evidence">Study evidence →</a>') +
+      '">' + uiIcon("arrow-left") + ' Previous step</button>' : "") + (active < steps.length - 1 ? '<button type="button" class="primary" data-icu-step="' +
+      (active + 1) + '">Next step ' + uiIcon("arrow-right") + '</button>' : '<a class="primary" href="#evidence">Study evidence ' + uiIcon("arrow-right") + '</a>') +
     "</div></div></section></div>" +
     icuSection("Recorded activity", '<ol class="recent">' + project.events.map(entry =>
       '<li><time datetime="' + escapeHTML(entry.at) + '">' + formatTime(entry.at) + '</time><span' +
@@ -632,12 +630,12 @@ function icuView(page, trial) {
   if (trial) {
     const row = project.trials.find(item => item.id === trial);
     if (!row) return icuSection("Experiment unavailable", '<p><a href="#experiments">Open the experiment list</a></p>');
-    return '<a class="evidence-back" href="#experiments">← All experiments</a>' +
+    return '<a class="evidence-back" href="#experiments">' + uiIcon("arrow-left") + ' All experiments</a>' +
       icuSection(row.name, "<p>" + escapeHTML(row.hypothesis) + "</p>" +
         '<div class="icu-comparison">' + metric("Average precision", score(row.average_precision), "Validation · higher is better") +
         metric("Brier score", score(row.brier), "Validation · lower is better") +
         metric("Docker wall time", row.seconds == null ? "—" : row.seconds.toFixed(2) + " s", "Time for this experiment") +
-        "</div>" + (row.artifact ? '<a class="secondary" href="' + artifact(row.artifact) + '" target="_blank" rel="noopener">Raw trial record ↗</a>' : ""));
+        "</div>" + (row.artifact ? '<a class="secondary" href="' + artifact(row.artifact) + '" target="_blank" rel="noopener">Raw trial record ' + uiIcon("arrow-up-right") + '</a>' : ""));
   }
   return icuSection("Verification evidence", icuVerification(project.verification)) +
     (project.status === "completed" ? icuSection("Study files",
@@ -645,7 +643,7 @@ function icuView(page, trial) {
         ["report.md", "Research report"], ["package.zip", "Research package with protocol"],
         ["verification.json", "Exact replay record"], ["generated/estimator.py", "Python estimator"],
         ["manifest.json", "Artifact checksums"],
-      ].map(([path, name]) => '<li><a href="' + artifact(path) + '" target="_blank" rel="noopener">' + name + " ↗</a></li>").join("") +
+      ].map(([path, name]) => '<li><a href="' + artifact(path) + '" target="_blank" rel="noopener">' + name + " " + uiIcon("arrow-up-right") + "</a></li>").join("") +
       "</ul>") : "");
 }
 
@@ -669,13 +667,13 @@ function memoryView(page, id) {
   const memory = icuSection("What hippo carried forward",
     "<p>The comparison starts with measured validation results from the ventilation pilot. " + sourceLink + ".</p>" +
     '<div class="icu-comparison">' + Object.values(study.memory.evidence).map(row =>
-      metric(row.name, formatPoints(row.gain), score(row.reference_score) + " → " + score(row.score) + " prior validation AP",
+      metric(row.name, formatPoints(row.gain), score(row.reference_score) + " to " + score(row.score) + " prior validation AP",
         row.gain < 0 ? "negative" : "positive")).join("") +
     "</div><p>These results move feature sets up or down the order for the memory arm. Both arms tune against the new data after the initial trials.</p>");
   const locked = result ? icuSection("Held-out hospital-system B",
     '<div class="icu-comparison">' + Object.entries(armNames).map(([key, name]) =>
       metric(name, result.arms[key].average_precision.toFixed(4), result.arms[key].candidates + " trials · " +
-        result.arms[key].wall_seconds.toFixed(2) + " s · " + result.arms[key].tokens + " tokens")).join("") +
+        result.arms[key].wall_seconds.toFixed(2) + " s")).join("") +
     metric("Memory effect", formatPoints(result.gain), "Average precision points", result.gain < 0 ? "negative" : "positive") +
     "</div><p>" + result.test_examples.toLocaleString() + " held-out stays with " + result.test_events +
     " events. " + (result.replayed ? "All test scores reproduced exactly." : "At least one test replay differed.") + "</p>" +
@@ -701,9 +699,10 @@ function memoryView(page, id) {
   if (page === "experiments") return table;
   if (page === "evidence" && id) return icuView(page, id);
   const files = project.status === "completed" ? icuSection("Study evidence",
-    '<div class="split-line"><a class="secondary" href="' + artifact("report.md") + '" target="_blank" rel="noopener">Read report ↗</a>' +
+    '<div class="split-line"><a class="secondary" href="' + artifact("report.md") + '" target="_blank" rel="noopener">Read report ' + uiIcon("arrow-up-right") + '</a>' +
     '<a class="secondary" href="' + artifact("package.zip") + '">Download evidence package</a></div>') : "";
-  if (page === "evidence") return locked + files;
+  if (page === "evidence") return locked + files || icuSection("Comparison evidence",
+    '<p>No verified comparison is available for this study.</p><a href="#timeline">View the study timeline</a>');
   const timeline = '<ol class="recent">' + project.events.map(entry =>
     '<li><time datetime="' + escapeHTML(entry.at) + '">' + formatTime(entry.at) + '</time><span' +
     (entry.level === "error" ? ' class="negative"' : "") + ">" + escapeHTML(entry.message) + "</span>" +
@@ -717,7 +716,7 @@ function memoryView(page, id) {
     icuSection("Study data", '<p>PhysioNet sepsis records. Hospital-system A supplies training and validation patients. ' +
       'Hospital-system B opens after both choices are locked.</p><p>Predict the first released positive label in the 48 hours following the six-hour landmark. ' +
       'The publisher shifts that label six hours before its onset definition.</p><div class="split-line"><a class="secondary" href="' +
-      escapeHTML(study.source) + '" target="_blank" rel="noopener">Open data source ↗</a></div>') +
+      escapeHTML(study.source) + '" target="_blank" rel="noopener">Open data source ' + uiIcon("arrow-up-right") + '</a></div>') +
     icuSection("Recorded activity", timeline) + files;
 }
 
@@ -757,7 +756,7 @@ function folderCard(item, index) {
     escapeHTML(date) + " · " + (item.kind === "multisite" ? item.plan.basket.sources.length + " sources" : facts.tries + " experiment" + (facts.tries === 1 ? "" : "s")) + (facts.data ? " · " + escapeHTML(facts.data) : "") +
     "</small>" + (facts.headline ? '<em>' + escapeHTML(facts.headline) + "</em>" : "") + "</span>" +
     '<span class="folder-stamp">' + escapeHTML(stampText) + "</span>" +
-    (facts.running ? '<span class="folder-live">● live</span>' : "") +
+    (facts.running ? '<span class="folder-live">' + uiIcon("circle") + ' live</span>' : "") +
     '<span class="folder-pocket" aria-hidden="true"></span></span></button></li>';
 }
 
@@ -898,8 +897,8 @@ function guideCopy() {
       why: "A rejected study's results stay out of memory and can't be published. Fix the problem and run a new study.",
       next: '<button class="secondary" type="button" data-action="new">start a new study</button>'};
   }
-  const publishLink = '<a class="secondary" href="#publish">publish it →</a>';
-  const memoryLink = '<a class="secondary" href="#memory">see memory →</a>';
+  const publishLink = '<a class="secondary" href="#publish">publish it ' + uiIcon("arrow-right") + '</a>';
+  const memoryLink = '<a class="secondary" href="#memory">see memory ' + uiIcon("arrow-right") + '</a>';
   if (status === "verified" || status === "improved") {
     return {tone: "good", now: "Done. The winning idea beat the starting model on data it had never seen, and the re-run matched exactly.",
       why: "Because every check passed, this result was added to memory and can be published with a citation.", next: publishLink + memoryLink};
@@ -935,7 +934,7 @@ function studyGuide() {
   const steps = GUIDE_STEPS.map(([name, text], index) => {
     const state = done || index < current ? "done" : index === current ? (project.status === "failed" ? "stopped" : running ? "now" : "next") : "todo";
     return '<li class="g-' + state + '"' + (state === "now" ? ' aria-current="step"' : "") + '><span class="g-dot">' +
-      (state === "done" ? "✓" : state === "stopped" ? "✕" : index + 1) + "</span><b>" + name + "</b><small>" + text + "</small></li>";
+      (state === "done" ? uiIcon("check") : state === "stopped" ? uiIcon("x") : index + 1) + "</span><b>" + name + "</b><small>" + text + "</small></li>";
   }).join("");
   return '<section class="guide' + (copy.tone ? " tone-" + copy.tone : "") + '" aria-label="What is happening in this study">' +
     '<ol class="guide-steps">' + steps + '</ol><div class="guide-text"><p><span class="guide-label">' +
@@ -944,7 +943,7 @@ function studyGuide() {
     (project.plan?.basket ? '<p><span class="guide-label">outside test</span>' +
       (project.verification?.external ? 'The locked winner took a surprise exam on ' : 'After selection, the winner takes a surprise exam on ') +
       project.plan.basket.sources.slice(1).map(s => escapeHTML(s.name)).join(' and ') +
-      '. <a href="#overview/external">Compare the outside results →</a></p>' : '') +
+      '. <a href="#overview/external">Compare the outside results ' + uiIcon("arrow-right") + '</a></p>' : '') +
     (copy.next ? '<div class="split-line">' + copy.next + "</div>" : "") + "</div></section>";
 }
 
@@ -964,7 +963,8 @@ const TIPS = {
 };
 
 function tip(text) {
-  return '<span class="tip" tabindex="0" role="note" aria-label="' + escapeHTML(text) + '">?<span class="tip-body" aria-hidden="true">' + escapeHTML(text) + "</span></span>";
+  return '<span class="tip" tabindex="0" role="note" aria-label="' + escapeHTML(text) + '">' + uiIcon("info") +
+    '<span class="tip-body" aria-hidden="true">' + escapeHTML(text) + "</span></span>";
 }
 
 function introCard() {
@@ -977,7 +977,7 @@ function introCard() {
     "<li><b>An AI scientist tries ideas.</b> Each idea changes one thing and is scored on practice data. Real exam data stays sealed.</li>" +
     "<li><b>The best idea takes a final exam,</b> once, on data it never saw. Then it's re-run to prove the answer is identical.</li>" +
     "<li><b>What holds up is remembered.</b> Failures are remembered too. Over time the scientist also upgrades its own strategy, but only when the upgrade proves itself.</li>" +
-    "</ol><p class=\"section-sub\">Every claim links to its evidence. Hover any <span class=\"tip-demo\">?</span> for a plain-English explanation.</p></section>";
+    '</ol><p class="section-sub">Every claim links to its evidence. Hover or focus the information icon for an explanation.</p></section>';
 }
 
 /* ---------- the scientist, memory and publishing ---------- */
@@ -997,7 +997,7 @@ function findingCard(entry) {
     '</p><footer><span class="rep" title="Seen in ' + reps + ' verified studies">' + "<i></i>".repeat(Math.min(reps, 8)) +
     " " + (reps > 1 ? "replicated in " + reps + " studies" : "1 study") + "</span>" +
     (proof ? '<a href="/api/projects/' + escapeHTML(proof.project) + "/artifacts/" + escapeHTML(proof.artifact) +
-      '" target="_blank" rel="noopener">' + (proof.intact ? "✓ hash ok" : "⚠ hash mismatch") + " · evidence ↗</a>" : "") +
+      '" target="_blank" rel="noopener">' + (proof.intact ? uiIcon("check") + " hash ok" : uiIcon("triangle-alert") + " hash mismatch") + " · evidence " + uiIcon("arrow-up-right") + "</a>" : "") +
     '<button type="button" class="trial-button" data-project="' + escapeHTML(entry.study) + '">open study</button></footer></article>';
 }
 
@@ -1009,7 +1009,7 @@ function recallPanel() {
       '<div class="memory-grid">' + entries.slice(0, 3).map(findingCard).join("") + "</div>";
   return '<section class="block"><div class="block-head"><div><h2 class="section-title">what it <em>already knew</em></h2>' +
     '<p class="section-sub">Verified findings from earlier studies in the same domain. Memory only stores results that replayed exactly.</p></div>' +
-    '<a class="secondary" href="#memory">all memory →</a></div>' + body + "</section>";
+    '<a class="secondary" href="#memory">all memory ' + uiIcon("arrow-right") + '</a></div>' + body + "</section>";
 }
 
 async function loadRecall(id) {
@@ -1039,7 +1039,7 @@ function learningCurve(studies) {
     if (previous && study.workflow && study.workflow !== previous) {
       svg += '<line x1="' + (x(index) - 8) + '" x2="' + (x(index) - 8) + '" y1="' + top + '" y2="' + (H - bottom) +
         '" stroke="var(--pink)" stroke-width="2.5" stroke-dasharray="5 4"/><text x="' + (x(index) - 4) + '" y="' + (top + 10) +
-        '" fill="var(--pink)">workflow upgrade → ' + escapeHTML(study.workflow) + "</text>";
+        '" fill="var(--pink)">workflow upgraded to ' + escapeHTML(study.workflow) + "</text>";
     }
     previous = study.workflow || previous;
   });
@@ -1077,7 +1077,7 @@ function scientistView() {
     const promotion = promotions.find(item => item.candidate === name || (item.project && item.project === data.project && item.status === "promoted"));
     return '<div class="version' + (name === active ? " active" : "") + '"><span class="dot">v' + (index + 1) + "</span><div><h3>" +
       escapeHTML(name) + "</h3><p>" + escapeHTML(registry?.policies?.[data.policy] || data.policy) +
-      (promotion ? " Promoted after " + escapeHTML(promotion.original) + " → " + formatPoints(promotion.mean_gain) +
+      (promotion ? " Promoted after " + escapeHTML(promotion.original) + " to " + formatPoints(promotion.mean_gain) +
         " mean gain on " + Object.keys(promotion.deltas).length + " unseen tasks, replay " + (promotion.reproduced ? "matched" : "failed") + "." : " The starting workflow.") +
       "</p></div>" + (name === active ? badge("active") : '<button class="secondary" type="button" data-activate="' + escapeHTML(name) + '">use this version</button>') + "</div>";
   }).join("");
@@ -1087,8 +1087,8 @@ function scientistView() {
     (Object.keys(versions).indexOf(active) + 1) + " · " + escapeHTML(active) + '</span></div><div class="eyebrow">the scientist · verified research</div>' +
     '<h1>a scientist that <span class="hl">levels up.</span></h1><p>' + counts.studies + " studies so far. It remembers what replayed, " +
     "forgets nothing it got wrong, and only upgrades its own workflow when the upgrade wins on tasks it has never seen.</p>" +
-    '<div class="hero-actions"><button class="primary" type="button" data-action="new">＋ start a study</button>' +
-    '<a class="secondary" href="#memory">browse memory →</a></div></section>' +
+    '<div class="hero-actions"><button class="primary" type="button" data-action="new">' + uiIcon("plus") + ' start a study</button>' +
+    '<a class="secondary" href="#memory">browse memory ' + uiIcon("arrow-right") + '</a></div></section>' +
     '<section class="metrics" aria-label="Scientist record">' +
     metric("studies", String(counts.studies), counts.completed + " completed · " + counts.failed + " failed") +
     metric("memory", String(counts.findings), counts.verified_findings + " verified on held-out data") +
@@ -1100,7 +1100,7 @@ function scientistView() {
     '<div class="panel panel-body">' + learningCurve(studies) + "</div></section>" +
     '<section class="block"><div class="block-head"><div><h2 class="section-title">how it <em>evolved</em></h2><p class="section-sub">Workflow versions. A challenger is promoted only with at least 1 pp mean gain, no task worse by more than 1 pp, and exact replay.</p></div></div>' +
     '<div class="versions">' + versionCards + "</div>" + (rejected.length ? '<p class="section-sub">' + rejected.length + " challenger(s) were rejected by the gate.</p>" : "") + "</section>" +
-    '<section class="block"><div class="block-head"><div><h2 class="section-title">fresh in <em>memory</em></h2></div><a class="secondary" href="#memory">all memory →</a></div>' +
+    '<section class="block"><div class="block-head"><div><h2 class="section-title">fresh in <em>memory</em></h2></div><a class="secondary" href="#memory">all memory ' + uiIcon("arrow-right") + '</a></div>' +
     (latest.length ? '<div class="memory-grid">' + latest.slice(0, 6).map(findingCard).join("") + "</div>" :
       '<div class="panel panel-body"><p>Nothing yet. Memory fills up as studies verify.</p></div>') + "</section>";
 }
@@ -1143,10 +1143,10 @@ function publishView() {
     '<label>name<input data-author="' + index + '" data-field="name" value="' + escapeHTML(author.name) + '" maxlength="120" placeholder="Full name"></label>' +
     '<label>affiliation<input data-author="' + index + '" data-field="affiliation" value="' + escapeHTML(author.affiliation) + '" maxlength="200" placeholder="Optional"></label>' +
     '<label>ORCID<input data-author="' + index + '" data-field="orcid" value="' + escapeHTML(author.orcid) + '" placeholder="0000-0000-0000-0000"></label>' +
-    '<button class="secondary" type="button" data-remove-author="' + index + '"' + (authorsDraft.length === 1 ? " disabled" : "") + ' aria-label="Remove author">×</button></div>').join("");
+    '<button class="secondary" type="button" data-remove-author="' + index + '"' + (authorsDraft.length === 1 ? " disabled" : "") + ' aria-label="Remove author">' + uiIcon("x") + '</button></div>').join("");
   const form = '<section class="panel"><div class="panel-head"><div><h2>1 · who\'s responsible</h2><p>Authors must be people. hippo is credited in the methods, not as an author.</p></div></div>' +
     '<form class="panel-body" id="publish-form">' + authorRows +
-    '<button class="secondary" type="button" data-add-author>＋ add author</button>' +
+    '<button class="secondary" type="button" data-add-author>' + uiIcon("plus") + ' add author</button>' +
     '<label class="field" style="margin-top:14px">license<select id="publish-license">' +
     [["cc-by-4.0", "CC BY 4.0 · reuse with credit"], ["cc0-1.0", "CC0 · public domain"], ["mit", "MIT · for code-heavy packages"]].map(([value, name]) =>
       '<option value="' + value + '"' + (licenseDraft === value ? " selected" : "") + ">" + name + "</option>").join("") + "</select></label>" +
@@ -1160,27 +1160,27 @@ function publishView() {
       ["publication/CITATION.cff", "CITATION.cff", "Machine-readable citation (GitHub, Zenodo and Zotero read it)"],
       ["publication/zenodo.json", "zenodo.json", "Deposit metadata"],
       ["publication.zip", "publication.zip", "Everything above plus the full evidence bundle"]].map(([path, name, text]) =>
-      '<li><a href="' + artifact(path) + '" target="_blank" rel="noopener">' + name + " ↗</a><p>" + text + "</p></li>").join("") +
+      '<li><a href="' + artifact(path) + '" target="_blank" rel="noopener">' + name + " " + uiIcon("arrow-up-right") + "</a><p>" + text + "</p></li>").join("") +
     '</ul><p style="margin-top:14px"><strong>cite as</strong></p><div class="cite-box">' + escapeHTML(citationText(record)) + "</div></div></section>" : "";
   const draft = record?.zenodo;
   const zenodoPanel = record ? '<section class="panel"><div class="panel-head"><div><h2>3 · get a DOI</h2><p>Zenodo (run by CERN) gives research a permanent DOI that others can cite.</p></div>' +
     (draft ? badge("draft") : "") + '</div><div class="panel-body">' +
     (draft ? "<p>Draft deposit created on <strong>" + escapeHTML(draft.server.replace("https://", "")) + "</strong> with reserved DOI <span class=\"doi\">" +
       escapeHTML(draft.doi || "pending") + '</span>.</p><p>Nothing is public yet. Open the draft, check the files and metadata, and press <strong>Publish</strong> on Zenodo. That is when the DOI goes live.</p>' +
-      '<div class="split-line"><a class="primary" href="' + escapeHTML(draft.draft_url) + '" target="_blank" rel="noopener">review on Zenodo ↗</a></div>' :
+      '<div class="split-line"><a class="primary" href="' + escapeHTML(draft.draft_url) + '" target="_blank" rel="noopener">review on Zenodo ' + uiIcon("arrow-up-right") + '</a></div>' :
       (info.patient_data || (project.kind || "digits") !== "digits") ? "<p>Download this evidence package for author review. It can contain individual predictions.</p>" :
       zenodo.configured ? "<p>hippo will create an <strong>unpublished draft</strong> on <strong>" + escapeHTML(zenodo.server.replace("https://", "")) +
         "</strong>" + (zenodo.server.includes("sandbox") ? " (the test server; DOIs there are not real)" : "") + ", reserve a DOI, write it into CITATION.cff and upload the package. You publish it yourself on Zenodo.</p>" +
         '<div class="split-line"><button class="primary" type="button" data-action="zenodo"' + (publishBusy ? " disabled" : "") + ">create Zenodo draft</button></div>" :
-        "<p>To connect Zenodo, create a personal access token on Zenodo with the <code>deposit:write</code> scope, then restart hippo with it:</p>" +
-        '<div class="cite-box">ZENODO_TOKEN=your-token python -m evolab serve</div><p>Drafts go to the Zenodo sandbox by default. Add <code>ZENODO_URL=https://zenodo.org</code> for real DOIs.</p>') +
+        "<p>To connect Zenodo, configure a Zenodo credential with the <code>deposit:write</code> scope on the server and restart hippo.</p>" +
+        '<p>Drafts go to the Zenodo sandbox by default. Add <code>ZENODO_URL=https://zenodo.org</code> for real DOIs.</p>') +
     "</div></section>" : "";
   const platforms = '<section class="panel"><div class="panel-head"><div><h2>where else it can go</h2><p>The package works on each of these. Uploads there are done by you.</p></div></div><div class="panel-body platforms">' +
-    [["🔖", "Zenodo", "Permanent DOI, versioning, citation counts. Connected above."],
-      ["🧪", "OSF", "Upload publication.zip to an OSF project. Good for preregistration and lab-wide sharing."],
-      ["📄", "arXiv", "Turn paper.md into a PDF or LaTeX and submit. First-time authors need an endorsement."],
-      ["🤗", "Hugging Face Hub", "Share the evidence bundle as a dataset with a card, so others can load and rerun it."],
-      ["🏥", "PhysioNet", "For derived clinical data. Must follow the original dataset's data use agreement."]].map(([icon, name, text]) =>
+    [[uiIcon("bookmark"), "Zenodo", "Permanent DOI, versioning, citation counts. Connected above."],
+      [uiIcon("flask-conical"), "OSF", "Upload publication.zip to an OSF project. Good for preregistration and lab-wide sharing."],
+      [uiIcon("file-text"), "arXiv", "Turn paper.md into a PDF or LaTeX and submit. First-time authors need an endorsement."],
+      [uiIcon("database"), "Hugging Face Hub", "Share the evidence bundle as a dataset with a card, so others can load and rerun it."],
+      [uiIcon("hospital"), "PhysioNet", "For derived clinical data. Must follow the original dataset's data use agreement."]].map(([icon, name, text]) =>
       '<div class="platform"><span class="ic" aria-hidden="true">' + icon + "</span><b>" + name + "</b><span>" + text + "</span></div>").join("") + "</div></section>";
   return intro + '<div class="publish-grid"><div>' + form + files + zenodoPanel + "</div><div>" + platforms + "</div></div>";
 }
@@ -1250,10 +1250,10 @@ function setupTree(animate = false) {
       el("polygon", {points: star, fill, stroke: "#141414", "stroke-width": 2}, group);
     } else el("circle", {cx: x, cy: y, r: 8, fill, stroke: "#141414", "stroke-width": 2}, group);
     const aiName = String(node.intervention || "").startsWith("feature:") ?
-      "✍️ + " + ((project.ai_features || []).find(item => "feature:" + item.id === node.intervention)?.name || "AI feature") : null;
+      "+ " + ((project.ai_features || []).find(item => "feature:" + item.id === node.intervention)?.name || "AI feature") : null;
     const shortName = aiName || (isResearch() ? ({flags: "+ missing flags", log: "+ log transform", drop_sparse: "− sparse columns", "l2:0.1": "weaker λ 0.1",
-      "l2:10": "stronger λ 10", "model:knn15": "→ kNN k=15", "model:knn5": "→ kNN k=5", "model:ridge": "→ ridge", "model:centroid": "→ centroid"})[node.intervention] : null);
-    el("text", {x: x + 18, y: y - 1}, group, (node === root ? "baseline" : shortName || node.name.replace("Nearest centroid", "centroid")) + (node.id === winnerId ? " ✦" : ""));
+      "l2:10": "stronger λ 10", "model:knn15": "kNN k=15", "model:knn5": "kNN k=5", "model:ridge": "ridge", "model:centroid": "centroid"})[node.intervention] : null);
+    el("text", {x: x + 18, y: y - 1}, group, (node === root ? "baseline" : shortName || node.name.replace("Nearest centroid", "centroid")) + (node.id === winnerId ? " (winner)" : ""));
     const delta = (node.accuracy - base) * 100;
     el("text", {x: x + 18, y: y + 12, class: "acc"}, group, fmtScore(node.accuracy) + (node === root ? "" : "  " +
       (isResearch() ? fmtGain(node.accuracy - base) : (delta >= 0 ? "+" : "−") + Math.abs(delta).toFixed(1))));
@@ -1318,7 +1318,7 @@ function render(force = false) {
   if (!project) {
     content.innerHTML = '<section class="panel empty"><h1>Research workspace</h1>' +
       '<p>Start a handwritten-digit experiment to track validation, verify a candidate, and compare research workflows.</p>' +
-      '<button type="button" class="primary" data-action="new">Start a project ↗</button></section>';
+      '<button type="button" class="primary" data-action="new">Start a project ' + uiIcon("arrow-up-right") + '</button></section>';
     return;
   }
   if (currentPage === "publish") { content.innerHTML = publishView(); return; }
@@ -1358,15 +1358,15 @@ function showTrial(id) {
   };
   document.querySelector("#detail-content").innerHTML =
     '<div class="dialog-head"><h2 id="detail-heading">' + escapeHTML(row.name) +
-    '</h2><button class="close" type="button" data-close="detail-dialog" aria-label="Close">×</button></div>' +
+    '</h2><button class="close" type="button" data-close="detail-dialog" aria-label="Close">' + uiIcon("x") + '</button></div>' +
     '<p class="detail-copy">' + escapeHTML(row.hypothesis) + "</p>" +
     (row.rationale && row.rationale !== row.hypothesis ? '<p class="detail-copy">' + escapeHTML(row.rationale) + "</p>" : "") +
     (row.error ? '<p class="detail-copy negative">' + escapeHTML(row.error) + "</p>" : "") +
     '<dl class="detail-data">' + Object.entries(facts).map(([key, value]) =>
       "<dt>" + escapeHTML(key) + "</dt><dd>" + escapeHTML(value) + "</dd>").join("") + "</dl>" +
     '<div class="split-line">' +
-    (row.artifact ? '<a class="primary" data-trial-evidence href="' + trialEvidenceLink(row.id) + '">Read evidence →</a>' : "") +
-    (source ? '<a class="secondary" href="' + escapeHTML(source.url) + '" target="_blank" rel="noopener">Open cited source ↗</a>' : "") +
+    (row.artifact ? '<a class="primary" data-trial-evidence href="' + trialEvidenceLink(row.id) + '">Read evidence ' + uiIcon("arrow-right") + '</a>' : "") +
+    (source ? '<a class="secondary" href="' + escapeHTML(source.url) + '" target="_blank" rel="noopener">Open cited source ' + uiIcon("arrow-up-right") + '</a>' : "") +
     "</div>";
   detailDialog.showModal();
 }
@@ -1777,7 +1777,7 @@ function renderMapping() {
     }
     const opts = (key, name) => '<option value="' + escapeHTML(key) + '"' + (m.columns[name] === key ? ' selected' : '') + '>' + escapeHTML(key) + '</option>';
     return '<details><summary>' + escapeHTML(spec.sources[i].name) + ' · ' +
-      (labels.length ? escapeHTML(m.columns[spec.target]) + ' → ' + [...new Set(labels.map(v => m.labels[v]))].map(escapeHTML).join(', ') :
+      (labels.length ? escapeHTML(m.columns[spec.target]) + ' to ' + [...new Set(labels.map(v => m.labels[v]))].map(escapeHTML).join(', ') :
         'choose the same outcome or remove this source') + '</summary>' +
       (i ? '<div class="match-grid">' + primary.map(name =>
         '<label>' + escapeHTML(name) + (name === spec.target ? ' (outcome)' : '') +
@@ -1816,8 +1816,8 @@ function basketPlanHTML(basket) {
     '<p>Develop on ' + escapeHTML(basket.sources[0].name) + '. Shared predictors before exclusions: ' +
     basket.common.map(escapeHTML).join(', ') + '.</p>' + basket.mapping.map((m,i) =>
     '<h4>' + escapeHTML(basket.sources[i].name) + '</h4><p>' +
-    Object.entries(m.columns).map(([a,b]) => escapeHTML(a) + ' ← ' + escapeHTML(b)).join(' · ') +
-    '</p><p>Outcome: ' + Object.entries(m.labels).map(([a,b]) => escapeHTML(a) + ' → ' + escapeHTML(b)).join(' · ') +
+    Object.entries(m.columns).map(([a,b]) => escapeHTML(a) + ' from ' + escapeHTML(b)).join(' · ') +
+    '</p><p>Outcome: ' + Object.entries(m.labels).map(([a,b]) => escapeHTML(a) + ' to ' + escapeHTML(b)).join(' · ') +
     '</p><p>Unused source columns: ' + (m.unused.map(escapeHTML).join(', ') || 'none') + '.</p>' +
     m.warnings.map(w => '<p class="form-hint">' + escapeHTML(w) + '</p>').join('')).join('') + '</details>';
 }
@@ -1830,7 +1830,7 @@ function externalPanel() {
     const e = results.find(item => item.dataset === s.dataset);
     return '<tr><th scope="row">' + escapeHTML(s.name) + '</th><td data-label="Rows">' + (e?.rows ?? s.rows) + '</td>' +
       (e ? '<td data-label="Winner">' + fmtScore(e.candidate) + '</td><td data-label="Baseline">' + fmtScore(e.baseline) + '</td><td data-label="Gain">' + fmtGain(e.gain) +
-        '</td><td data-label="Paired 95% interval">' + (e.interval?.map(fmtGain).join(' to ') || 'unavailable') + '</td><td data-label="Replay">' + (e.replayed ? '✓ matched' : 'failed') +
+        '</td><td data-label="Paired 95% interval">' + (e.interval?.map(fmtGain).join(' to ') || 'unavailable') + '</td><td data-label="Replay">' + (e.replayed ? uiIcon("check") + ' matched' : 'failed') +
         '</td>' : '<td colspan="5">sealed until the winner is locked</td>') + '</tr>';
   }).join('');
   return '<section class="panel block" id="external-validation"><div class="panel-head"><div><h2>external validation</h2><p>' +
@@ -1880,7 +1880,7 @@ async function openResearch(owner = null) {
     const planner = await api("/api/research/planner");
     toggle.disabled = !planner.available;
     if (!planner.available) toggle.checked = false;
-    line.textContent = planner.available ? "AI planning is available. Evo suggests columns to drop, " +
+    line.textContent = planner.available ? "AI planning is available. Hippo suggests columns to drop, " +
       "orders the ideas, lists caveats, and then acts as the agent that picks each experiment. hippo's rules check everything it does." :
       "hippo will use the rule-based plan. " + planner.reason;
   } catch (error) { line.textContent = error.message; }
@@ -1984,27 +1984,27 @@ function planHTML(plan, compact = false) {
   const tone = {ok: "good", warning: "warn", blocked: "bad"}[plan.feasibility.level];
   const counts = Object.entries(plan.counts).map(([name, count]) => escapeHTML(name) + ": " + count).join(" · ");
   const ai = plan.ai || {};
-  const status = column => plan.excluded.includes(column) ? " Excluded. ✓" : " <strong>Still included.</strong>";
+  const status = column => plan.excluded.includes(column) ? " Excluded. " + uiIcon("check") : " <strong>Still included.</strong>";
   const leaks = plan.leakage.map(item => "<li><b>" + escapeHTML(item.column) + "</b> alone predicts the outcome almost perfectly (AUROC " +
     item.auroc.toFixed(2) + ")." + status(item.column) + "</li>").join("") +
     flaggedColumns(plan).filter(item => !plan.leakage.some(leak => leak.column === item.column)).map(item => "<li><b>" +
       escapeHTML(item.column) + "</b>: " + escapeHTML(item.source) + " " + escapeHTML(item.reason) + status(item.column) + "</li>").join("");
-  const memoryNotes = plan.memory?.notes?.length ? '<div class="plan-memory"><h4>🧠 what earlier studies on this file found</h4><ul>' +
+  const memoryNotes = plan.memory?.notes?.length ? '<div class="plan-memory"><h4>' + uiIcon("brain") + ' what earlier studies on this file found</h4><ul>' +
     plan.memory.notes.map(note => "<li>" + escapeHTML(note) + "</li>").join("") + "</ul><p class=\"form-hint\">These set the order of ideas below.</p></div>" : "";
   return '<div class="plan-view">' +
-    (ai.used ? '<div class="plan-ai"><span class="badge good">Drafted by AI · check before relying</span><p><span class="guide-label">How Evo read your question</span>' +
+    (ai.used ? '<div class="plan-ai"><span class="badge good">Drafted by AI · check before relying</span><p><span class="guide-label">How Hippo read your question</span>' +
       escapeHTML(ai.summary) + "</p></div>" :
       ai.reason && !ai.reason.includes("turned off") ? '<p class="form-hint">' + escapeHTML(ai.reason) + "</p>" : "") +
     '<p class="plan-feasibility"><span class="badge ' + tone + '">' + {ok: "data can answer this", warning: "risky: small numbers", blocked: "can't answer this"}[plan.feasibility.level] +
     "</span> " + escapeHTML(plan.feasibility.message) + "</p>" +
-    (leaks ? '<div class="plan-leak"><h4>⚠ possible leakage</h4><ul>' + leaks + "</ul><p class=\"form-hint\">Columns recorded after the outcome make a model look far better than it is.</p></div>" : "") +
+    (leaks ? '<div class="plan-leak"><h4>' + uiIcon("triangle-alert") + ' possible leakage</h4><ul>' + leaks + "</ul><p class=\"form-hint\">Columns recorded after the outcome make a model look far better than it is.</p></div>" : "") +
     memoryNotes + basketPlanHTML(plan.basket) +
     '<dl class="plan-list">' +
     "<dt>question</dt><dd>" + escapeHTML(plan.question) + "</dd>" +
     "<dt>data</dt><dd>" + (plan.source ? escapeHTML(plan.source.name) + " from " + escapeHTML(plan.source.provider) + ' (<a href="' +
-      escapeHTML(plan.source.url) + '" target="_blank" rel="noopener">#' + plan.source.id + " ↗</a>) · licence: " + escapeHTML(plan.source.licence) :
+      escapeHTML(plan.source.url) + '" target="_blank" rel="noopener">#' + plan.source.id + " " + uiIcon("arrow-up-right") + "</a>) · licence: " + escapeHTML(plan.source.licence) :
       escapeHTML(plan.filename) + " (your workspace upload)") + " · " + plan.rows.toLocaleString() + " rows</dd>" +
-    (plan.label_cleaning?.length ? "<dt>cleaned labels</dt><dd>" + plan.label_cleaning.map(item => "<code>" + escapeHTML(item.raw) + "</code> → <code>" +
+    (plan.label_cleaning?.length ? "<dt>cleaned labels</dt><dd>" + plan.label_cleaning.map(item => "<code>" + escapeHTML(item.raw) + "</code> to <code>" +
       escapeHTML(item.now) + "</code> (" + item.rows + " rows)").join(", ") + "</dd>" : "") +
     "<dt>predicting</dt><dd><b>" + escapeHTML(plan.target) + "</b>" + (plan.positive ? " = " + escapeHTML(plan.positive) : "") + " (" + counts + ")</dd>" +
     "<dt>learning from</dt><dd>" + plan.features.columns.map(escapeHTML).join(", ") + "</dd>" +
@@ -2014,9 +2014,9 @@ function planHTML(plan, compact = false) {
     plan.splits.test + " sealed final-exam rows</b>, opened once</dd>" +
     "<dt>scored by</dt><dd>" + escapeHTML(plan.metric_name) + " " + tip(plan.metric_help) + "</dd>" +
     "<dt>starting point</dt><dd>" + escapeHTML(plan.baseline) + "</dd>" +
-    "<dt>who picks experiments</dt><dd>" + (plan.search === "agent" ? "🤖 The AI agent, one at a time after reading each result. Guardrails check every move; " +
+    "<dt>who picks experiments</dt><dd>" + (plan.search === "agent" ? uiIcon("bot") + " The AI agent, one at a time after reading each result. Guardrails check every move; " +
       "it can't open the final exam." + (plan.ai_code ? " It may also invent up to 3 new features by writing code; each one must pass the sandbox checks before it runs." : "") :
-      "📏 hippo's rules, in the order below.") + "</dd>" +
+      uiIcon("ruler") + " hippo's rules, in the order below.") + "</dd>" +
     (compact ? "" : "<dt>ideas to try</dt><dd><ol class=\"plan-ideas\">" + plan.ideas.slice(0, plan.candidates).map(idea => "<li><b>" + escapeHTML(idea.name) +
       "</b> " + escapeHTML(idea.note || idea.why) + "</li>").join("") + "</ol></dd>") +
     (ai.caveats?.length ? "<dt>caveats</dt><dd><ul class=\"plan-ideas\">" + ai.caveats.map(item => "<li>" + escapeHTML(item) + "</li>").join("") + "</ul></dd>" : "") +
@@ -2031,35 +2031,35 @@ function agentNotebook() {
   const running = project.status === "running" || project.job_active;
   const verified = project.verification?.candidate != null;
   const names = {flags: "+ missing flags", log: "+ log transform", drop_sparse: "− sparse columns", "l2:0.1": "weaker λ 0.1",
-    "l2:10": "stronger λ 10", "model:knn15": "→ kNN k=15", "model:knn5": "→ kNN k=5", "model:ridge": "→ ridge", "model:centroid": "→ centroid"};
+    "l2:10": "stronger λ 10", "model:knn15": "kNN k=15", "model:knn5": "kNN k=5", "model:ridge": "ridge", "model:centroid": "centroid"};
   const steps = trace.steps.map(step => {
-    const by = step.source === "agent" ? '<span class="badge good">🤖 agent</span>' :
-      step.rejected ? '<span class="badge warn">🛡 guardrail → rules</span>' : '<span class="badge">📏 rules</span>';
-    const thought = step.thought ? '<p class="nb-thought">💭 ' + escapeHTML(step.thought) + "</p>" : "";
-    const rejected = step.rejected ? '<p class="nb-reject">🛡 Rejected the agent\'s move: ' + escapeHTML(step.rejected) + "</p>" : "";
-    const feature = step.feature ? '<details class="nb-code"' + (step.feature.accepted ? "" : " open") + '><summary>✍️ wrote a feature: <b>' +
+    const by = step.source === "agent" ? '<span class="badge good">' + uiIcon("bot") + ' agent</span>' :
+      step.rejected ? '<span class="badge warn">' + uiIcon("shield-check") + ' rule check</span>' : '<span class="badge">' + uiIcon("ruler") + ' rules</span>';
+    const thought = step.thought ? '<p class="nb-thought">' + uiIcon("message-square") + ' ' + escapeHTML(step.thought) + "</p>" : "";
+    const rejected = step.rejected ? '<p class="nb-reject">' + uiIcon("shield-check") + ' Rejected the agent\'s move: ' + escapeHTML(step.rejected) + "</p>" : "";
+    const feature = step.feature ? '<details class="nb-code"' + (step.feature.accepted ? "" : " open") + '><summary>' + uiIcon("pen-line") + ' wrote a feature: <b>' +
       escapeHTML(step.feature.name) + "</b> — " + escapeHTML(step.feature.idea) + "</summary><pre><code>" + escapeHTML(step.feature.code) + "</code></pre>" +
-      '<p class="nb-checks">' + (step.feature.checks || []).map(item => "✓ " + escapeHTML(item)).join(" · ") +
-      (step.feature.error ? ' · <span class="negative">✗ ' + escapeHTML(step.feature.error) + "</span>" : "") + "</p></details>" : "";
+      '<p class="nb-checks">' + (step.feature.checks || []).map(item => uiIcon("check") + " " + escapeHTML(item)).join(" · ") +
+      (step.feature.error ? ' · <span class="negative">' + uiIcon("x") + ' ' + escapeHTML(step.feature.error) + "</span>" : "") + "</p></details>" : "";
     if (step.finished) {
       return '<li class="nb-step nb-finish"><div class="nb-head"><b>step ' + step.n + "</b>" + by + "</div>" + thought +
-        '<p class="nb-action">🏁 ' + escapeHTML(step.source === "agent" ? "Stopped searching: " + (step.why || "") : step.why || "Stopped.") + "</p></li>";
+        '<p class="nb-action">' + uiIcon("flag") + ' ' + escapeHTML(step.source === "agent" ? "Stopped searching: " + (step.why || "") : step.why || "Stopped.") + "</p></li>";
     }
     const delta = step.delta == null ? "" : ' <span class="' + (step.delta > 0 ? "positive" : step.delta < 0 ? "negative" : "") + '">(' + fmtGain(step.delta) + ")</span>";
     return '<li class="nb-step"><div class="nb-head"><b>step ' + step.n + "</b>" + by + "</div>" + thought + feature + rejected +
-      '<p class="nb-action">🔧 run_experiment(<code>' + escapeHTML(step.parent) + "</code>, <code>" + escapeHTML(names[step.change] ||
+      '<p class="nb-action">' + uiIcon("wrench") + ' run_experiment(<code>' + escapeHTML(step.parent) + "</code>, <code>" + escapeHTML(names[step.change] ||
         (String(step.change).startsWith("feature:") ? "+ AI: " + (step.feature?.name || step.change) : step.change)) + "</code>)" +
       (step.why ? " — " + escapeHTML(step.why) : "") + "</p>" +
-      (step.experiment ? '<p class="nb-result">→ <button type="button" class="trial-button" data-trial="' + escapeHTML(step.experiment) + '">' +
+      (step.experiment ? '<p class="nb-result">' + uiIcon("arrow-right") + ' <button type="button" class="trial-button" data-trial="' + escapeHTML(step.experiment) + '">' +
         escapeHTML(step.experiment.toUpperCase()) + "</button> · " + escapeHTML(project.plan.metric_name) + " " + fmtScore(step.score) + delta + "</p>" : "") + "</li>";
   }).join("");
   const thinking = running && trace.status === "thinking" ? '<li class="nb-step nb-live"><b>step ' + (trace.steps.length + 1) +
-    '</b> 💭 the agent is reading the results and choosing the next experiment<span class="dots">…</span></li>' : "";
+    '</b> ' + uiIcon("message-square") + ' the agent is reading the results and choosing the next experiment<span class="dots">…</span></li>' : "";
   return '<section class="block"><div class="block-head"><div><h2 class="section-title">the agent\'s <em>notebook</em></h2>' +
     '<p class="section-sub">' + (trace.mode === "agent" ?
-      "After every result, Evo decides what to try next. hippo's rules check each move and take over if a move is invalid." :
+      "After every result, Hippo decides what to try next. hippo's rules check each move and take over if a move is invalid." :
       "hippo's rules chose each experiment in this study.") + "</p></div>" +
-    '<div class="nb-lock"><span>' + (verified ? "🔓" : "🔒") + "</span><div><b>final exam: " + (verified ? "opened once, by the verifier" : "sealed") +
+    '<div class="nb-lock"><span>' + (verified ? uiIcon("lock-open") : uiIcon("lock")) + "</span><div><b>final exam: " + (verified ? "opened once, by the verifier" : "sealed") +
     "</b><small>The agent has no tool to open it. It only ever sees practice scores.</small></div></div></div>" +
     '<ol class="nb">' + steps + thinking + "</ol></section>";
 }
@@ -2067,22 +2067,22 @@ function agentNotebook() {
 function reviewerPanel() {
   const review = project.review;
   if (!review) {
-    return project.status === "running" || project.job_active ? '<section class="block"><div class="panel panel-body"><p>🧐 Reviewer 2 will check this study once the final exam is done.</p></div></section>' : "";
+    return project.status === "running" || project.job_active ? '<section class="block"><div class="panel panel-body"><p>' + uiIcon("scan-search") + ' Reviewer 2 will check this study once the final exam is done.</p></div></section>' : "";
   }
   const tone = {accept: "good", "accept with caveats": "warn", reject: "bad"}[review.verdict];
-  const icons = {blocker: "⛔", major: "⚠️", minor: "ℹ️"};
+  const icons = {blocker: uiIcon("ban"), major: uiIcon("triangle-alert"), minor: uiIcon("info")};
   const rules = review.rules.map(item => '<li class="rv-' + item.severity + '"><span class="badge ' +
     ({blocker: "bad", major: "warn", minor: ""})[item.severity] + '">' + icons[item.severity] + " " + item.severity + "</span> " + escapeHTML(item.message) + "</li>").join("");
   const ai = review.ai || {};
   return '<section class="block"><div class="block-head"><div><h2 class="section-title">reviewer <em>2</em></h2>' +
     '<p class="section-sub">' + (project.plan?.basket ? 'The verifier scored each external source. The AI reviewer can only comment on study design and practice results. ' : '') +
-    (ai.used ? "Evo adds a written critique to the rule checks and can make their verdict stricter." : "This review used the rule checks.") +
+    (ai.used ? "Hippo adds a written critique to the rule checks and can make their verdict stricter." : "This review used the rule checks.") +
     '</p></div><div class="rv-verdict tone-' + tone + '"><small>verdict</small><b>' + escapeHTML(review.verdict) + "</b></div></div>" +
     '<div class="grid"><section class="panel"><div class="panel-head"><h2>what the checks found</h2></div><div class="panel-body">' +
     (rules ? '<ul class="rv-list">' + rules + "</ul>" : "<p>No problems found by the rule checks.</p>") +
     (review.verdict === "reject" ? "<p><strong>Because of this, nothing from this study entered memory as a result, and it can't be published.</strong></p>" :
       review.verdict === "accept with caveats" ? "<p>The results entered memory with these caveats attached.</p>" : "") + "</div></section>" +
-    '<section class="panel"><div class="panel-head"><h2>🧐 the critique</h2></div><div class="panel-body">' +
+    '<section class="panel"><div class="panel-head"><h2>' + uiIcon("scan-search") + ' the critique</h2></div><div class="panel-body">' +
     (ai.used ? "<p>" + escapeHTML(ai.summary) + "</p>" + (ai.concerns.length ? "<ul class=\"rv-concerns\">" + ai.concerns.map(item => "<li>" + escapeHTML(item) + "</li>").join("") + "</ul>" : "") +
       (ai.next_study ? '<p class="rv-next"><b>next study it suggests</b>' + escapeHTML(ai.next_study) + "</p>" : "") :
       "<p>" + escapeHTML(ai.reason || "Rule checks only.") + "</p>") + "</div></section></div></section>";
@@ -2099,17 +2099,17 @@ function suggestionCards(result) {
   const cards = result.matches.map(match => '<li class="data-card"><div><b>' + escapeHTML(match.name) + "</b> <small>" +
     match.rows.toLocaleString() + " rows · OpenML #" + match.id + " · predicts <code>" + escapeHTML(match.outcome) + "</code></small><p>" +
     escapeHTML(match.about) + "</p>" +
-    '</div><div class="data-actions"><a href="https://www.openml.org/d/' + match.id + '" target="_blank" rel="noopener">source ↗</a>' +
+    '</div><div class="data-actions"><a href="https://www.openml.org/d/' + match.id + '" target="_blank" rel="noopener">source ' + uiIcon("arrow-up-right") + '</a>' +
     '<button class="primary" type="button" data-fetch="' + match.id + '" data-outcome="' + escapeHTML(match.outcome) + '">download</button></div></li>').join("");
   const related = (result.related || []).map(s => '<li class="data-card related-source"><div><small>' + escapeHTML(s.type) + '</small><b>' + escapeHTML(s.name) +
     '</b><p>' + escapeHTML(s.about) + '</p></div><div class="data-actions">' +
     (s.trial_id ? '<button type="button" class="primary" data-import-trial="' + escapeHTML(s.trial_id) + '">Use this data</button>' : '') +
-    '<a target="_blank" rel="noopener noreferrer" href="' + escapeHTML(s.url) + '">Inspect source ↗</a></div>' +
+    '<a target="_blank" rel="noopener noreferrer" href="' + escapeHTML(s.url) + '">Inspect source ' + uiIcon("arrow-up-right") + '</a></div>' +
     (s.trial_id ? '<div class="trial-result-slot" aria-live="polite"></div>' : '') + '</li>').join('');
   return '<div class="data-results">' +
     (result.note ? '<p class="form-hint">' + escapeHTML(result.note) + "</p>" : "") + (cards ? '<ul class="data-list">' + cards + "</ul>" : "") +
     (related ? '<ul class="data-list">' + related + '</ul>' : '') +
-    '<div class="hero-actions"><a href="https://commons.datacite.org/doi.org?resourceType=Dataset" target="_blank" rel="noopener noreferrer">Search DataCite for more datasets ↗</a>' +
+    '<div class="hero-actions"><a href="https://commons.datacite.org/doi.org?resourceType=Dataset" target="_blank" rel="noopener noreferrer">Search DataCite for more datasets ' + uiIcon("arrow-up-right") + '</a>' +
     '<button type="button" class="secondary" data-action="question-review">Find published evidence in hippo</button></div></div>';
 }
 
@@ -2161,7 +2161,7 @@ async function draftPlan() {
       document.querySelector("#research-plan").innerHTML = '<section class="plan-view"><h4>Your PubMed review plan</h4><p>' +
         escapeHTML(plan.question) + '</p><ol>' + plan.steps.map(([title, detail]) =>
           '<li><b>' + escapeHTML(title) + '</b> ' + escapeHTML(detail) + '</li>').join('') +
-        '</ol><a class="secondary" data-open-review href="#review/' + encodeURIComponent(plan.id) + '">Open review in hippo →</a></section>';
+        '</ol><a class="secondary" data-open-review href="#review/' + encodeURIComponent(plan.id) + '">Open review in hippo ' + uiIcon("arrow-right") + '</a></section>';
       return;
     }
     const plan = await api("/api/research/plan", {

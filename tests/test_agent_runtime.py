@@ -1,5 +1,6 @@
 from copy import deepcopy
 from dataclasses import replace
+from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
@@ -149,6 +150,31 @@ class AgentRuntimeTests(unittest.TestCase):
         step, = run["steps"]
         self.assertEqual((run["status"], step["status"], step["provider_http_status"]), ("failed", "error", 503))
         self.assertIsNone(run.get("final_draft"))
+        self.assertEqual(run["usage_source"], "reserved_maximum")
+
+    def test_uncertain_run_tokens_are_unavailable_to_the_owner(self):
+        from evolab import owner_metering
+        account = ai_gateway._identity("researcher")
+        # Use the signed hosting layout so the owner report reads both ledger and run files.
+        root = self.store.root
+        self.store = storage.Store(root / "users" / account)
+        self.project = lifecycle.create(self.store, "Does light affect sleep in two groups?")["id"]
+        uncertain = deepcopy(SAMPLE)
+        uncertain[0].pop("usage")
+        owner = "owner@example.org"
+        with ai_gateway.scope(self.store.root, self.project, account, root), patch.dict(os.environ, {"EVOLAB_OWNER_EMAILS": owner}):
+            run = self.execute(uncertain)
+            self.assertEqual((run["status"], run["usage_source"]), ("done", "reserved_maximum"))
+            usage = owner_metering.report(root, owner)
+            saved, = usage["runs"]
+            for row in (saved, usage["days"][0]):
+                self.assertIsNone(row["input_tokens"])
+                self.assertIsNone(row["output_tokens"])
+            self.assertGreater(saved["cost_usd"], 0)
+            # An older run has no source marker. Its day's incomplete receipts cannot establish its counts.
+            run.pop("usage_source")
+            storage.write_json(runtime.run_path(self.store, self.project, run["id"]), run)
+            self.assertIsNone(owner_metering.report(root, owner)["runs"][0]["input_tokens"])
 
     def test_protected_drafts_are_never_sent_back_or_persisted(self):
         for key, value in (("headline","sk-proj-" + "x"*24), ("patient_rows",[{"arm":"canary-row"}])):
@@ -209,6 +235,10 @@ class AgentRuntimeTests(unittest.TestCase):
                 self.assertLessEqual(captured["timeout"], 0.25)
                 release.set()
                 self.assertTrue(finished.wait(3))
+                saved = runtime.load_run(self.store, self.project, result["id"])
+                self.assertEqual(saved["usage_source"], "provider")
+                for key in ("input_tokens", "output_tokens"):
+                    self.assertEqual(saved[key], SAMPLE[0]["usage"][key])
         finally:
             release.set()
 
@@ -223,7 +253,7 @@ class AgentRuntimeTests(unittest.TestCase):
                 def advance(seconds):
                     saved = runtime.load_run(self.store, self.project, run["id"])
                     self.assertEqual(saved["status"], "running")
-                    observed.append(ai_gateway.rate_wait_message(saved["rate_limit_until"]))
+                    observed.append(saved["rate_limit_message"])
                     if stop:
                         runtime.stop_run(self.store, self.project, run["id"])
                     clock[0] += seconds
@@ -232,7 +262,7 @@ class AgentRuntimeTests(unittest.TestCase):
                      patch.object(runtime, "monotonic", side_effect=lambda:clock[0]), \
                      patch.object(ai_gateway, "sleep", side_effect=advance):
                     result = self.execute(run_id=run["id"], spec=replace(evo.SUMMARISER, timeout_s=5))
-                self.assertEqual(observed[0], "Waiting for AI rate limit, continuing in 60 s")
+                self.assertIn(ai_gateway.RATE_MESSAGE, observed[0])
                 self.assertEqual(result["status"], "stopped" if stop else "done", result["reason"])
                 self.assertNotIn("rate_limit_until", result)
                 self.assertEqual(len(result["receipts"]), 1)
@@ -249,15 +279,37 @@ class AgentRuntimeTests(unittest.TestCase):
             parent = new_run("parent")
             first, second = new_run("first", parent), new_run("second", parent)
             clock[0] = 2
-            with first.waiting(60):
+            with first.waiting(ai_gateway._CapacityWindow(60, ai_gateway.RATE_MESSAGE)):
                 clock[0] = 5
-                with second.waiting(65):
+                with second.waiting(ai_gateway._CapacityWindow(65, ai_gateway.DAILY_MESSAGE)):
                     self.assertEqual(storage.read_json(parent.path)["rate_limit_until"], 60)
                     clock[0] = 12
                 self.assertEqual(parent.record["rate_limit_until"], 60)
                 clock[0] = 15
             self.assertEqual((parent.deadline, first.deadline, second.deadline), (33, 33, 27))
             self.assertTrue(all("rate_limit_until" not in storage.read_json(r.path) for r in (parent, first, second)))
+
+    def test_monthly_wait_preserves_remaining_steps_spend_and_deadline(self):
+        clock = [datetime(2028, 12, 31, 18, tzinfo=timezone.utc).timestamp()]
+        spec = replace(evo.SUMMARISER, max_steps=2, max_usd=.03, timeout_s=5)
+        run = runtime.initialise_run(spec, "Summarise the record.", {}, store=self.store,
+                                     project=self.project, user="researcher")
+        waits = []
+        def new_month(_seconds):
+            saved = runtime.load_run(self.store, self.project, run["id"])
+            waits.append(saved["rate_limit_message"])
+            self.assertEqual(len(saved["receipts"]), 1)
+            self.assertEqual(saved["tree_cost_usd"], .01)
+            clock[0] = saved["rate_limit_until"]
+        with (patch.dict(os.environ, {"EVOLAB_AI_MONTHLY_USD_TOTAL": ".01"}),
+              patch.object(ai_gateway, "_nano_cost", return_value=10_000_000),
+              patch.object(ai_gateway, "time", lambda: clock[0]),
+              patch.object(runtime, "monotonic", lambda: clock[0]),
+              patch.object(ai_gateway, "sleep", new_month)):
+            result = self.execute(run_id=run["id"], spec=spec)
+        self.assertEqual((result["status"], len(self.send.requests), result["tree_cost_usd"]), ("done", 2, .02))
+        self.assertEqual(waits, [ai_gateway.MONTHLY_MESSAGE + " This task will continue automatically."])
+        self.assertNotIn("rate_limit_message", result)
 
     def test_parallel_tools_observe_parallel_limit_and_count_each_receipt(self):
         tool = REGISTRY["get_project"]
@@ -342,7 +394,7 @@ class AgentRuntimeTests(unittest.TestCase):
         result = runtime.run_agent(evo.EVO, "Review this project.", {"budget":"Limited"}, store=self.store,
                                    project=self.project, user="researcher", transport=send, subagents=evo.SPECIALISTS)
         self.assertEqual(len(result["children"]), 1)
-        self.assertIn("Limited AI budget", result["warnings"][0])
+        self.assertIn("most relevant specialist", result["warnings"][0])
         self.assertEqual(result["status"], "done", result)
 
     def test_registered_canary_in_tool_output_or_step_note_never_reaches_transcript(self):

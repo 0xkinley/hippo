@@ -93,8 +93,8 @@ def workspace_member(member):
 
 
 def snapshot(root, recipient, encrypted):
-    # The web process and each background writer hold the shared side of this
-    # lease throughout a logical operation, including its final metadata write.
+    # Writers hold the shared side for each logical operation. A fully parked
+    # AI workflow has saved its wait status and reacquires the lease before writing.
     with exclusive(root / ".backup.lock"):
         with subprocess.Popen(["age", "--encrypt", "--recipient", recipient, "--output", str(encrypted)],
                               stdin=subprocess.PIPE) as encrypt:

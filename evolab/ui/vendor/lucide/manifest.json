@@ -1,0 +1,9 @@
+{
+  "source": "https://registry.npmjs.org/lucide-static/-/lucide-static-0.468.0.tgz",
+  "version": "0.468.0",
+  "archive_sha256": "d87c47325f0b2ac3ad2d6f056889da32b8f1216eafe4ed6534bc02786effe8cc",
+  "files": {
+    "lucide.svg": "f7eb9a8351abd250c6621fe90a2d61ee5842ad2b68d32183f9313b3ef66e8ed2",
+    "LICENSE": "1e7290b35280a048667bbf0ebabac1c7fd52a75300e8b2946ac165715997f2bc"
+  }
+}

@@ -395,7 +395,7 @@ function labCompare(result, projectId) {
 
 function labLink(url, title) {
   return typeof url === "string" && url.startsWith("https://") ?
-    '<a href="' + escapeHTML(url) + '" target="_blank" rel="noopener noreferrer">' + escapeHTML(title) + ' ↗</a>' :
+    '<a href="' + escapeHTML(url) + '" target="_blank" rel="noopener noreferrer">' + escapeHTML(title) + uiIcon("arrow-up-right") + '</a>' :
     escapeHTML(title);
 }
 

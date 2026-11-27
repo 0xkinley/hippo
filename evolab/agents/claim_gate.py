@@ -42,7 +42,10 @@ def _review_state(parent, checks, available):
     source = checks[0] if checks else parent
     if source["reason"] == "The AI provider is unavailable. Retry when it is available.":
         return "unavailable"
-    limits = {ai_gateway.DAILY_MESSAGE, ai_gateway.MONTHLY_MESSAGE,
+    limits = {ai_gateway.DAILY_MESSAGE, ai_gateway.MONTHLY_MESSAGE, ai_gateway.TASK_CAP_MESSAGE,
+              ai_gateway.CAP_DISABLED_MESSAGE, ai_gateway.RUN_CAP_MESSAGE,
+              "Evo has used today's AI budget. Everything else still works. The budget resets at midnight UTC.",
+              "Evo has used this month's AI budget. Everything else still works. It resets on the first of the month at midnight UTC.",
               "Time limit reached.", "Run budget reached.", "Step limit reached.", "Tool-call limit reached.",
               "AI budget or call limit reached.", "AI is unavailable or the run reached its budget. The free next step is available."}
     if source["status"] == "incomplete" and source["reason"] in limits:

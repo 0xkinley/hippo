@@ -5,3 +5,4 @@ __pycache__/
 .env*
 design/backup*
 /evolab/ui/vendor/pyodide/
+/tests/browser/node_modules/

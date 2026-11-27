@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+import sys
 import time
 from pathlib import Path
 
@@ -23,15 +24,10 @@ def report_path(project, identities):
     """Keep an older signed report intact when presenting its researcher-facing copy."""
     path = project / "report.md"
     if path.is_file():
-        from .export_files import read_regular
+        from .export_files import document_text, read_regular
 
         original = read_regular(path).decode()
-        # The title and objective preceding the protocol are the researcher's own words.
-        opening, marker, body = original.partition("\n## Research protocol\n")
-        if marker:
-            visible = opening + marker + ai_display.text(body, identities=identities)
-        else:
-            visible = ai_display.text(original, identities=identities)
+        visible = document_text(original, identities)
         if visible != original:
             path = project / "report-for-researcher.md"
             write_bytes(path, visible.encode())
@@ -79,7 +75,7 @@ def audit(store, project_id, replay, inputs=None):
 
 
 def main():
-    parser = CommandParser(description=__doc__)
+    parser = CommandParser(prog="hippo", description=__doc__)
     parser.add_argument("--root", type=Path,
                         default=Path(os.environ.get("EVOLAB_ROOT") or os.environ.get("EVOLAB_HOME", ".evolab")))
     commands = parser.add_subparsers(dest="command", required=True)
@@ -91,11 +87,12 @@ def main():
     run.add_argument("--executor", choices=("local", "docker"), default="local")
     run.add_argument("--skip-evolution", action="store_true")
     run.add_argument("--harness2", action="store_true", help="Use upstream Harness² for the development probes")
-    run.add_argument("--generate-code", action="store_true", help="Generate Python with EvoScientist for Docker experiments")
+    run.add_argument("--generate-code", action="store_true", help="Generate Python with AI for Docker experiments")
     proposals = run.add_mutually_exclusive_group()
     proposals.add_argument("--proposals", type=Path, help="JSON list of structured baseline interventions")
-    proposals.add_argument("--evoscientist", nargs="?", const=DEFAULT_MODEL, metavar="MODEL",
+    proposals.add_argument("--ai-hypotheses", dest="evoscientist", nargs="?", const=DEFAULT_MODEL, metavar="MODEL",
                            help="Generate live hypotheses with the configured AI service")
+    proposals.add_argument("--evoscientist", nargs="?", const=DEFAULT_MODEL, help=argparse.SUPPRESS)
     resume = commands.add_parser("resume", help="Continue a checkpointed project")
     resume.add_argument("project")
     serve = commands.add_parser("serve", help="Open the local HTTP dashboard")
@@ -111,7 +108,7 @@ def main():
     bundle = commands.add_parser("package", help="Export a complete research package")
     bundle.add_argument("project")
     bundle.add_argument("output", type=Path)
-    commands.add_parser("evoscientist-prompt", help="Print a structured proposal prompt for EvoScientist")
+    commands.add_parser("hypothesis-prompt", help="Print a structured research proposal prompt")
     harness = commands.add_parser("harness2-development", help="Replay upstream Harness² development probes")
     harness.add_argument("project")
     harness.add_argument("--output", type=Path, required=True)
@@ -124,7 +121,7 @@ def main():
     comparison_audit = commands.add_parser("audit-comparison", help="Verify workflow comparison artifacts")
     comparison_audit.add_argument("output", type=Path)
     comparison_audit.add_argument("--replay", action="store_true")
-    profile = commands.add_parser("profile-comparison", help="Measure Harness² costs for a completed comparison")
+    profile = commands.add_parser("profile-comparison", help="Profile a completed Harness² comparison")
     profile.add_argument("output", type=Path)
     for command in (run, compare, profile):
         command.add_argument("--ai-url", default=DEFAULT_URL, help="Loopback URL for the developer AI service")
@@ -132,7 +129,11 @@ def main():
     commands.add_parser("workflows", help="Show the active research workflow and its history")
     activate = commands.add_parser("activate", help="Select an existing workflow version")
     activate.add_argument("version")
-    args = parser.parse_args()
+    argv = sys.argv[1:]
+    index = 2 if argv[:1] == ["--root"] else int(bool(argv and argv[0].startswith("--root=")))
+    if argv[index:index + 1] == ["evoscientist-prompt"]:
+        argv[index] = "hypothesis-prompt"
+    args = parser.parse_args(argv)
     store = Store(args.root)
     models = {model for field in ("model", "evoscientist") if (model := getattr(args, field, None))}
     try:
@@ -170,8 +171,8 @@ def main():
             }, identities=models)
             result["hypotheses"] = result.pop("hypothesis_generation")
             for field in ("hypotheses", "code_generation"):
-                if result[field] and result[field].get("source") == "EvoScientist":
-                    result[field]["source"] = "Evo"
+                if result[field] and state.get("hypothesis_generation" if field == "hypotheses" else field, {}).get("source") == "EvoScientist":
+                    result[field]["source"] = "Hippo"
                     result[field].pop("version", None)
             result["report"] = report_path(store.project_dir(project), models)
             print(json.dumps(result, ensure_ascii=False, indent=2))
@@ -193,7 +194,7 @@ def main():
                 raise ValueError("Choose an output path that does not already exist.")
             write_bytes(args.output, research_package(store.project_dir(args.project)))
             print(args.output.resolve())
-        elif args.command == "evoscientist-prompt":
+        elif args.command == "hypothesis-prompt":
             from .evoscientist import proposal_prompt
             print(proposal_prompt(), end="")
         elif args.command == "harness2-development":
@@ -224,11 +225,9 @@ def main():
             print(f"Verified {count} artifact hashes" + (" and all comparison test predictions." if args.replay else "."))
         elif args.command == "profile-comparison":
             from .profiling import profile_comparison
-            cost = profile_comparison(args.output, args.ai_url)
-            summary = ai_display.project({
-                "optimization": cost["optimization"], "shared_generation": cost["shared_generation"],
-            }, identities=ai_display.identities(cost))
-            summary["report"] = str(args.output.resolve() / "report.md")
+            profile = profile_comparison(args.output, args.ai_url)
+            summary = {"same_estimator": profile["shared_generation"]["same_code_sha256"],
+                       "report": str(args.output.resolve() / "report.md")}
             print(json.dumps(summary, ensure_ascii=False, indent=2))
         else:
             registry = store.activate(args.version) if args.command == "activate" else store.registry()

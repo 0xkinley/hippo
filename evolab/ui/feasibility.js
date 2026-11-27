@@ -8,10 +8,10 @@ function feasibilityResult(result) {
   const rows = pairs => '<dl>' + pairs.map(([k, v]) => '<dt>' + esc(k) + '</dt><dd>' + esc(String(v)) + '</dd>').join('') + '</dl>';
   let details = '';
   if (result.costs_usd) {
-    const dollar = n => n.toLocaleString('en-US', {style: 'currency', currency: 'USD'});
+    const dollar = n => n.toLocaleString('en-US', {style: 'currency', currency: 'USD', currencyDisplay: 'name'});
     const moneyLabels = { purchase: 'Animal purchase', housing: 'Housing', drug: 'Drug purchase', echo: 'Echo',
       qpcr: 'qPCR', western: 'Western blot', staff: 'Project staff' };
-    details += rows([['Total direct cost', dollar(result.total_usd)], ['Mice', result.animals],
+    details += rows([['Total funding needed', dollar(result.total_usd)], ['Mice', result.animals],
       ...Object.entries(result.costs_usd).map(([k, v]) => [moneyLabels[k], dollar(v)])]);
     details += '<h4>Project calendar</h4><ol>' + result.timeline.map(t => {
       const dayRange = t.start_day === t.end_day ? 'Day ' + t.start_day : 'Days ' + t.start_day + '–' + t.end_day;
@@ -57,9 +57,9 @@ function feasibilityForm(sheet) {
       + '" value="' + esc(item.days.join(', ')) + '"></label></fieldset>';
   }).join('');
   const clinical = sheet.basis.kind === 'clinical';
-  return '<details><summary>' + (clinical ? 'Hospital planning facts' : 'Project cost sheet and schedule') + '</summary>'
+  return '<details><summary>' + (clinical ? 'Hospital planning facts' : 'Project resources and schedule') + '</summary>'
     + '<form><p>' + (clinical ? 'Enter site-level planning estimates for the saved protocol.'
-      : 'Confirm local USD rates, equipment access and staffing. Reference prices and time allowances are editable estimates.') + '</p>'
+      : 'Confirm rates in US dollars, equipment access and staffing. Reference prices and time allowances are editable estimates.') + '</p>'
     + fields + (schedule ? '<h4>Schedule</h4><p>Enter project days separated by commas. Enter zero units for an unused activity. Leave unknown values blank.</p>' + schedule : '')
     + '<label><input type="checkbox" name="confirmed"' + (sheet.confirmed ? ' checked' : '')
     + '> I confirm the entered planning assumptions for this design revision.</label><button type="submit">Save planning sheet</button>'

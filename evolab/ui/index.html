@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>hippo</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" as="font" type="font/woff2" href="/fonts/bricolage-grotesque.woff2" crossorigin>
+  <link rel="preload" as="font" type="font/woff2" href="/fonts/figtree.woff2" crossorigin>
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/lifecycle.css">
   <link rel="stylesheet" href="/dox-ef.css">
@@ -13,6 +16,7 @@
   <link rel="stylesheet" href="/clinical-design.css">
   <link rel="stylesheet" href="/clinical.css">
   <link rel="stylesheet" href="/write.css">
+  <script src="/icons.js" defer></script>
   <script src="/methods.js" defer></script>
   <script src="/review.js" defer></script>
   <script src="/evo.js" defer></script>
@@ -38,7 +42,7 @@
 </head>
 <body>
   <header class="topnav">
-    <a class="brand" href="#home"><span class="brand-icon" aria-hidden="true">✺</span>hippo</a>
+    <a class="brand" href="#home"><img class="brand-icon" src="/favicon.svg" alt="" width="24" height="24">hippo</a>
     <nav class="global-nav" aria-label="Main navigation">
       <a href="#home" data-page="home">My projects</a>
       <a href="#library" data-page="library">Library</a>
@@ -52,7 +56,7 @@
         <option value="dark">Dark</option>
       </select>
     </label>
-    <button id="new-research" class="primary new-study" type="button"><span aria-hidden="true">＋</span> New project</button>
+    <button id="new-research" class="primary new-study" type="button"><span data-ui-icon="plus"></span> New project</button>
   </header>
   <div class="studybar">
     <div class="project-section">
@@ -90,7 +94,7 @@
   <dialog id="feedback-dialog" aria-labelledby="feedback-heading">
     <form>
       <div class="dialog-head"><h2 id="feedback-heading">What could hippo do better?</h2><button class="close" type="button"
-        data-close="feedback-dialog" aria-label="Close">×</button></div>
+        data-close="feedback-dialog" aria-label="Close"><span data-ui-icon="x"></span></button></div>
       <label>Your feedback<textarea name="comment" rows="4" maxlength="2000" required></textarea></label>
       <p class="form-hint">Your comment and the current page are saved in the workspace.</p>
       <p class="form-error" role="alert"></p>
@@ -101,7 +105,7 @@
 
   <dialog id="question-dialog" aria-labelledby="question-heading">
     <form id="question-form">
-      <div class="dialog-head"><h2 id="question-heading" tabindex="-1">What kind of study is this?</h2><button class="close" type="button" data-close="question-dialog" aria-label="Close">×</button></div>
+      <div class="dialog-head"><h2 id="question-heading" tabindex="-1">What kind of study is this?</h2><button class="close" type="button" data-close="question-dialog" aria-label="Close"><span data-ui-icon="x"></span></button></div>
       <div id="study-type-step">
         <div class="lc-study-cards"></div>
       </div>
@@ -119,20 +123,20 @@
   </dialog>
   <dialog id="research-dialog" aria-labelledby="research-heading">
     <form id="research-form">
-      <div class="dialog-head"><h2 id="research-heading">Analyse a dataset</h2><button class="close" type="button" data-close="research-dialog" aria-label="Close">×</button></div>
+      <div class="dialog-head"><h2 id="research-heading">Analyse a dataset</h2><button class="close" type="button" data-close="research-dialog" aria-label="Close"><span data-ui-icon="x"></span></button></div>
       <p class="form-hint">Ask a question and add your datasets. hippo checks which measurements and outcomes they can use together.</p>
       <section class="wiz">
         <h3><span>1</span> your question</h3>
         <textarea name="question" aria-label="Research question" rows="2" maxlength="500" placeholder="What would you like to find out?"></textarea>
-        <p class="form-hint"><a href="/#methods" target="_blank" rel="noopener">Find a method for your research question ↗</a></p>
+        <p class="form-hint"><a href="/#methods" target="_blank" rel="noopener">Find a method for your research question <span data-ui-icon="arrow-up-right"></span></a></p>
       </section>
       <section class="wiz" id="prediction-data">
         <h3><span>2</span> your data</h3>
         <p class="form-hint">Choose datasets to check which measurements they share and whether they can answer your question.</p>
         <p class="form-hint" data-hosted-pilot>Use demo or public data in this pilot. Personal file uploads are closed.</p>
         <div class="data-options">
-          <label class="secondary study-file-picker" data-upload-control for="research-file">📄 upload CSV files</label>
-          <button class="secondary" type="button" data-action="find-data">🔎 ask the scientist to find open data</button>
+          <label class="secondary study-file-picker" data-upload-control for="research-file"><span data-ui-icon="file-text"></span> upload CSV files</label>
+          <button class="secondary" type="button" data-action="find-data"><span data-ui-icon="search"></span> ask the scientist to find open data</button>
         </div>
         <input id="research-file" data-upload-control type="file" multiple accept=".csv,.tsv,.txt" disabled>
         <details class="plan-options"><summary>Use a saved workspace dataset</summary>
@@ -153,7 +157,7 @@
       <section id="basket-mapping" class="wiz" hidden></section>
       <section class="wiz" id="research-plan-step" hidden>
         <h3><span>3</span> the plan</h3>
-        <details class="plan-options" id="budget-options"><summary>Experiment budget and AI settings</summary><div class="form-grid">
+        <details class="plan-options" id="budget-options"><summary>Experiment and AI settings</summary><div class="form-grid">
           <label>ideas to try<input name="candidates" type="number" min="1" max="20" value="12"></label>
           <label>time limit (seconds)<input name="seconds" type="number" min="20" max="900" value="300"></label>
         </div>
@@ -177,7 +181,7 @@
   </dialog>
   <dialog id="replication-dialog" aria-labelledby="replication-title">
     <form id="replication-form">
-      <div class="dialog-head"><h2 id="replication-title">Test across hospitals</h2><button class="close" type="button" data-close="replication-dialog" aria-label="Close">×</button></div>
+      <div class="dialog-head"><h2 id="replication-title">Test across hospitals</h2><button class="close" type="button" data-close="replication-dialog" aria-label="Close"><span data-ui-icon="x"></span></button></div>
       <p id="rep-parent"></p>
       <label>Study design<select id="rep-mode"><option value="both">Compare both designs</option><option value="repeat">Repeat and combine</option><option value="pool">Pool and hold out each hospital</option></select></label>
       <fieldset class="wiz"><legend>Attached sources</legend><div id="rep-sources"></div><p class="form-hint">You can attach another CSV or OpenML dataset through New research.</p></fieldset>
@@ -190,7 +194,7 @@
   </dialog>
   <dialog id="study-dialog" aria-labelledby="study-heading">
     <form id="study-form">
-      <div class="dialog-head"><h2 id="study-heading">New study</h2><button class="close" type="button" data-close="study-dialog" aria-label="Close">×</button></div>
+      <div class="dialog-head"><h2 id="study-heading">New study</h2><button class="close" type="button" data-close="study-dialog" aria-label="Close"><span data-ui-icon="x"></span></button></div>
       <p class="form-hint">Pick a study with an example dataset, or bring your own.</p>
       <button class="secondary" type="button" data-lc="example-dataset">Analyse a dataset</button>
       <fieldset class="study-cards">
@@ -212,7 +216,7 @@
           <span class="sc-last" data-last="icu-memory"></span></label>
       </fieldset>
       <section id="dataset-intake" class="study-intake">
-        <header><h3>Attach dataset</h3><a id="dataset-source" target="_blank" rel="noopener">Open data source ↗</a></header>
+        <header><h3>Attach dataset</h3><a id="dataset-source" target="_blank" rel="noopener">Open data source <span data-ui-icon="arrow-up-right"></span></a></header>
         <p id="study-question"></p>
         <label class="secondary study-file-picker" data-upload-control for="dataset-files">Choose dataset files</label>
         <input id="dataset-files" data-upload-control type="file" multiple accept=".zip,.gz,.txt" disabled>
@@ -230,19 +234,19 @@
   </dialog>
   <dialog id="project-dialog" aria-labelledby="project-heading">
     <form id="project-form">
-      <div class="dialog-head"><h2 id="project-heading">New research project</h2><button class="close" type="button" data-close="project-dialog" aria-label="Close">×</button></div>
+      <div class="dialog-head"><h2 id="project-heading">New research project</h2><button class="close" type="button" data-close="project-dialog" aria-label="Close"><span data-ui-icon="x"></span></button></div>
       <label>Project title<input name="title" value="Handwritten digit classification" maxlength="100" required></label>
       <label>Research objective<textarea name="objective" rows="3" maxlength="1000" required>Improve classifier accuracy on the held-out handwritten digits.</textarea></label>
       <p class="form-hint">Experiments use the bundled 8 × 8 digit images and rank candidates by validation accuracy.</p>
       <div class="form-grid">
-        <label>Candidate budget<input name="candidates" type="number" min="1" max="20" value="16" required></label>
+        <label>Number of candidates<input name="candidates" type="number" min="1" max="20" value="16" required></label>
         <label>Time limit (seconds)<input name="seconds" type="number" min="10" max="600" value="120" required></label>
       </div>
       <label>Executor<select name="executor"><option value="local">Local process</option><option value="docker">Docker worker</option></select></label>
-      <label class="checkbox"><input name="generate_code" type="checkbox" disabled> Generate experiment code with EvoScientist</label>
+      <label class="checkbox"><input name="generate_code" type="checkbox" disabled> Generate experiment code with Hippo</label>
       <label class="checkbox"><input name="evolve" type="checkbox" checked> Evaluate workflow improvements</label>
       <p id="form-error" role="alert" hidden></p>
-      <footer class="dialog-actions"><button class="secondary" type="button" data-close="project-dialog">Cancel</button><button class="primary" type="submit">Run project <span aria-hidden="true">↗</span></button></footer>
+      <footer class="dialog-actions"><button class="secondary" type="button" data-close="project-dialog">Cancel</button><button class="primary" type="submit">Run project <span data-ui-icon="arrow-right"></span></button></footer>
     </form>
   </dialog>
   <dialog id="detail-dialog" aria-labelledby="detail-heading"><div id="detail-content"></div></dialog>

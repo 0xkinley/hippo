@@ -3,10 +3,11 @@ const fs = require("node:fs");
 const path = require("node:path");
 const test = require("node:test");
 const vm = require("node:vm");
+const {createUiContext} = require("./ui-context.cjs");
 
 const app = fs.readFileSync(path.join(__dirname, "../evolab/ui/app.js"), "utf8");
 const index = fs.readFileSync(path.join(__dirname, "../evolab/ui/index.html"), "utf8");
-const ctx = vm.createContext({
+const ctx = createUiContext({
   URL,
   escapeHTML: value => String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;"),
   lcHref: (id, stage = "") => "#research/" + id + (stage ? "/" + stage : ""),
@@ -105,25 +106,27 @@ test("the project AI drawer shows request metadata and omits raw provenance and 
       preview:"<script>unsafe</script>", sha256:"1234", bytes:211, input_tokens:18, output_tokens:6,
       estimated_cost_usd:0.0001, status:"sent"}]);
   assert.ok(html.indexOf("Request blocked") < html.indexOf("Review"));
-  assert.match(html, /email · user_text/);
+  assert.match(html, /user_text/);
   assert.match(html, /Review &lt;paper&gt;/);
-  assert.match(html, /public · 211 bytes · Estimated cost \$0\.000100/);
-  assert.doesNotMatch(html, /script|unsafe|fingerprint|tokens|openai|gpt-/i);
+  assert.match(html, /public · 211 bytes/);
+  assert.doesNotMatch(html, /script|unsafe|fingerprint|tokens|openai|gpt-|estimated cost|reserved maximum|\$/i);
   const pending = ctx.aiLogView([{purpose:"Screen paper", status:"dispatch_unconfirmed", usage_source:"reserved_maximum",
     input_tokens:400, output_tokens:200, bytes:150, estimated_cost_usd:0.01}]);
-  assert.match(pending, /Delivery is unconfirmed/);
-  assert.match(pending, /Reserved maximum \$0\.010000/);
+  assert.match(pending, /Screen paper.*150 bytes/);
+  assert.doesNotMatch(pending, /Delivery is unconfirmed|reserved|\$/i);
 });
 
-test("background polling shows the wait, restores the job label and clears the status on completion", async () => {
+test("background polling keeps the job label and clears the status on completion", async () => {
   const status = {textContent:""};
   const displayed = [];
+  const pause = "Hippo has done a lot of AI work today. The rest of hippo still works. AI features return tomorrow.";
   const responses = [
     {status:"running", rate_limit_message:"Waiting for AI rate limit, continuing in 2 s"},
     {status:"running", rate_limit_message:"Waiting for AI rate limit, continuing in 1 s"},
+    {status:"running", rate_limit_message:pause},
     {status:"running"}, {status:"done", result:"Saved"},
   ];
-  const ui = vm.createContext({
+  const ui = createUiContext({
     document:{querySelector:() => status},
     setTimeout:resolve => resolve(),
     fetch:async () => {
@@ -133,13 +136,15 @@ test("background polling shows the wait, restores the job label and clears the s
   });
   vm.runInContext(app.slice(app.indexOf("const backgroundJobs"), app.indexOf("function artifact(")), ui);
   assert.equal(await ui.pollBackgroundJob({id:"a", label:"Screening", status:"running"}), "Saved");
-  assert.deepEqual(displayed, ["Screening", "Screening · Waiting for AI rate limit, continuing in 2 s",
-    "Screening · Waiting for AI rate limit, continuing in 1 s", "Screening"]);
+  assert.deepEqual(displayed, ["Screening", "Screening", "Screening", "Screening · " + pause, "Screening"]);
   assert.equal(status.textContent, "");
 
   const jobs = vm.runInContext("backgroundJobs", ui);
-  jobs.set("a", {label:"Screening", rate_limit_message:"Waiting for AI rate limit, continuing in 8 s"});
+  jobs.set("a", {label:"Screening"});
   jobs.set("b", {label:"Extraction"});
   ui.backgroundStatus();
-  assert.equal(status.textContent, "2 tasks running… · Screening · Waiting for AI rate limit, continuing in 8 s");
+  assert.equal(status.textContent, "2 tasks running…");
+  jobs.set("b", {label:"Extraction", notice:pause});
+  ui.backgroundStatus();
+  assert.equal(status.textContent, "2 tasks running… · Extraction · " + pause);
 });

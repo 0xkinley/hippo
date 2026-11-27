@@ -3,9 +3,10 @@ const {readFileSync} = require("node:fs");
 const path = require("node:path");
 const test = require("node:test");
 const vm = require("node:vm");
+const {createUiContext} = require("./ui-context.cjs");
 
 function renderer(extra = {}) {
-  const ui = vm.createContext({
+  const ui = createUiContext({
     escapeHTML:value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]),
     ...extra,
   });
@@ -24,18 +25,18 @@ const proposal = {id:"note",run_id:"child",kind:"review_note",payload:{text:"Che
 test("nested agent activity keeps tool receipts with their originating run and escapes all model text", () => {
   const ui = renderer();
   const html = ui.agentFeed({runs:[parent],proposals:[proposal]});
-  assert.match(html,/Evo<\/strong>/);
+  assert.match(html,/Hippo<\/strong>/);
   assert.match(html,/data-agent-disclosure="child"/);
   assert.match(html,/Project summariser/);
-  assert.match(html,/1m 6s/);
+  assert.doesNotMatch(html,/1m 6s/);
   assert.match(html,/Read the saved question/);
   assert.match(html,/data-agent-receipt="r1" data-agent-run="child"/);
   assert.match(html,/&lt;script&gt;untrusted/);
   assert.doesNotMatch(html,/<script>/);
   assert.equal(html.match(/AI agent · check before relying/g).length, 3);
-  assert.match(html,/Uses AI budget/);
+  assert.doesNotMatch(html,/budget|tokens|cost|run limit/i);
   assert.doesNotMatch(html,/\$/);
-  assert.match(ui.agentRunCard({...parent,cost_usd:.0123}),/\$0\.0123/);
+  assert.doesNotMatch(ui.agentRunCard({...parent,cost_usd:.0123}),/\$/);
   assert.equal(ui.agentReceiptButtons(parent, ["r1"]), "");
 });
 
@@ -44,8 +45,8 @@ test("pending decisions require an explicit click, conflicts stay visible and pa
   const conflict = {text:"The study plan needs a researcher decision.",agents:["evo","project_summariser"],receipts:["r1"]};
   const html = ui.agentFeed({runs:[{...parent,status:"incomplete",reason:"Tool limit reached.",
     output:{...child.output,conflicts:[conflict]}}],proposals:[proposal]});
-  assert.match(html,/Incomplete/);
-  assert.match(html,/Tool limit reached/);
+  assert.match(html,/Needs your input/);
+  assert.doesNotMatch(html,/Tool limit reached/);
   assert.match(html,/data-agent-action="retry"/);
   assert.match(html,/Researcher decision/);
   assert.match(html,/data-agent-action="apply" data-agent-proposal="note"/);
@@ -55,36 +56,80 @@ test("pending decisions require an explicit click, conflicts stay visible and pa
   assert.match(ui.agentRunCard({...parent,status:"interrupted"}),/data-agent-action="retry"/);
 });
 
-test("a rate-limited specialist and its parent show the countdown and keep the active run controls", () => {
+test("a rate-limited specialist and its parent show work in progress and keep the active run controls", () => {
   const ui = renderer();
   const waiting = "Waiting for AI rate limit, continuing in 16 s";
   const specialist = {...child, status:"running", rate_limit_message:waiting};
   const run = {...parent, status:"running", rate_limit_message:waiting, children:[specialist]};
   const html = ui.agentRunCard(run);
-  assert.equal(html.split(waiting).length - 1, 2);
-  assert.match(html, /<summary class="kit-row">[^]*Waiting for AI rate limit[^]*?<\/summary>/);
+  assert.equal(html.split("Working…").length - 1, 2);
+  assert.ok(!html.includes(waiting));
+  assert.match(html, /<summary class="kit-row">[^]*Working…[^]*?<\/summary>/);
   assert.match(html, /data-agent-action="stop"/);
   assert.doesNotMatch(html, /data-agent-action="retry"/);
   assert.doesNotMatch(ui.agentRunCard({...parent, status:"done", rate_limit_message:waiting}), /Waiting for AI rate limit/);
+  const tomorrow = "Hippo has done a lot of AI work today. The rest of hippo still works. AI features return tomorrow. This task will continue automatically.";
+  const paused = {...run, rate_limit_message:tomorrow, children:[{...specialist, rate_limit_message:tomorrow}]};
+  assert.equal(ui.agentRunCard(paused).split(tomorrow).length - 1, 1);
+  assert.ok(!ui.agentRunCard({...paused, stop_requested:true}).includes(tomorrow));
+  assert.ok(!ui.agentRunCard({...paused, status:"stopped"}).includes(tomorrow));
 });
 
-test("AI-off keeps free guidance and manual review discloses the budget before starting", () => {
+test("manual guidance and all run states use researcher-facing labels", () => {
   const ui = renderer();
-  assert.match(ui.agentBudget({available:false}), /rule-based next step/);
   assert.match(ui.evoView({reason:"Confirm the research question."}, [], "ask"), /Next step · rules/);
-  assert.match(ui.agentBudget({available:true,budget_limited:true}), /prioritise one check/);
-  assert.doesNotMatch(ui.agentBudget({available:true}), /\$/);
-  assert.match(ui.agentBudget({available:true,estimate_usd:.05}), /Estimated \$0.05/);
+  for (const state of ["running","queued","stopping"]) assert.equal(ui.agentStatus(state), "Working…");
+  for (const state of ["stopped","interrupted","incomplete","failed"]) assert.equal(ui.agentStatus(state), "Needs your input");
+  assert.equal(ui.agentStatus("done"), "Done");
 });
 
 test("receipts use text nodes for source quotes and tool output", () => {
   const ui = renderer(), elements = {};
-  const dialog = {querySelector:key => elements[key] ||= {}, showModal() { this.open = true; }};
+  const excerpt = {replaceChildren(...children) { this.children = children; }};
+  const raw = {}, nerd = {open:true, querySelector:() => raw};
+  const dialog = {ownerDocument:{createElement:() => ({})}, querySelector:key =>
+    key === "[data-agent-nerd]" ? nerd : key === "[data-agent-excerpts]" ? excerpt : elements[key] ||= {},
+    showModal() { this.open = true; }};
   ui.agentReceiptDialog(dialog, child.receipts[0], "Project summariser");
   assert.equal(dialog.open, true);
-  assert.equal(elements.p.textContent, "Saved question");
-  assert.match(elements.pre.textContent, /<Cardio question>/);
-  assert.equal(elements.pre.innerHTML, undefined);
+  assert.equal(elements.h3.textContent, "Project record");
+  assert.equal(elements.p.textContent, "Read the saved research question.");
+  assert.equal(excerpt.children[0].textContent, "<Cardio question>");
+  assert.equal(nerd.open, false);
+  assert.equal(raw.textContent, "");
+  nerd.open = true;
+  nerd.ontoggle();
+  assert.deepEqual(JSON.parse(raw.textContent), {question:"<Cardio question>"});
+  assert.equal(raw.innerHTML, undefined);
+  ui.agentReceiptDialog(dialog, {tool:"novelty_design", value:{status:"draft"}}, "Novelty checker");
+  assert.equal(nerd.open, false);
+  assert.equal(raw.textContent, "");
+  const decisions = [{reason:"The study did not assess recovery.", evidence:[]},
+    {reason:"The abstract supports the claim.", evidence:[{quote:"<The endpoint was prespecified.>"}]}];
+  ui.agentReceiptDialog(dialog, {tool:"assess_manuscript_claims", value:{decisions}}, "Claim checker");
+  assert.deepEqual(excerpt.children.map(p => p.textContent), [
+    decisions[0].reason, decisions[1].reason, decisions[1].evidence[0].quote,
+  ]);
+  assert.equal(raw.textContent, "");
+});
+
+test("steps use outcomes and receipt labels even for older runs with truncated JSON previews", () => {
+  const ui = renderer();
+  const preview = '{"name":"feasibility_planner","output":{"verdict":"needs_inputs"…';
+  const value = {name:"feasibility_planner", status:"done", output:{headline:"The plan needs local information."}};
+  const receipts = [{id:"r1", tool:"call_subagent", value, summary:preview},
+    {id:"r2", tool:"novelty_design", value:{fields:{strain:"mouse"}}},
+    {id:"r3", tool:"pubmed_search", value:{papers:[{title:"First"}, {title:"Second"}]}}];
+  const run = {id:"parent", receipts, steps:receipts.map(r =>
+    ({tool:r.tool, receipt_id:r.id, result_summary:preview, step_note:preview, status:"done"}))};
+  const html = ui.agentSteps(run);
+  for (const expected of ["Feasibility planner finished. The plan needs local information.", "Feasibility report",
+    "Study design", "PubMed search returned 2 papers.", "Reviewed 1 study detail."]) assert.ok(html.includes(expected));
+  assert.doesNotMatch(html,/call[_ ]subagent|novelty[_ ]design|needs_inputs|\{|&quot;/);
+  const orphan = ui.agentSteps({steps:[{tool:"unrecognised_tool", status:"interrupted", result_summary:preview}]});
+  assert.match(orphan, /Needs your input/);
+  assert.doesNotMatch(orphan, /unrecognised|\{|&quot;/);
+  assert.equal(ui.findAgentRun([{id:"a",children:[{id:"b",children:[child]}]}], "child"), child);
 });
 
 test("an automatic post-save trigger references only the saved analysis ID", async () => {

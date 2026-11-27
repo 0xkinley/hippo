@@ -182,6 +182,7 @@ def merge(draft, children):
         # it. The source quote and the researcher's separately stored response
         # still refer to the exact version of the manuscript they reviewed.
         report = ai_display.project(run["output"], identities=runtime.model_identities(run))
+        receipt_tools = {receipt["id"]: receipt["tool"] for receipt in run.get("receipts", [])}
         reviews.append({k:report[k] for k in ("summary","headline","recommendation","receipts")} |
                        {"agent":name,"run_id":run["id"]})
         for severity, key in (("major","major_issues"), ("minor","minor_issues")):
@@ -200,7 +201,8 @@ def merge(draft, children):
                 row = grouped[group]
                 if severity == "major" and row["severity"] != "major":
                     row.update({k:issue[k] for k in ("quote","comment","action")}, severity="major")
-                row["sources"].append({"agent":name,"run_id":run["id"],"severity":severity,**issue})
+                row["sources"].append({"agent":name,"run_id":run["id"],"severity":severity,**issue,
+                                       "receipt_tools":{key:receipt_tools[key] for key in issue["receipts"] if key in receipt_tools}})
     return reviews, sorted(grouped.values(),key=lambda i:i["severity"] != "major")
 
 

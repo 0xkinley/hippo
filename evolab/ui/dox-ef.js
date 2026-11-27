@@ -21,7 +21,7 @@ function simBenchmarkCard(check, detailHref) {
     '<div><dt>Assuming no effect</dt><dd>' + efFmt(check.null_mae) + ' <small>EF points</small></dd></div></dl>' +
     '<p>Mean absolute error on held-out measurements. This dose-response model covers the drug alone.</p>' +
     '<details class="lc-disclosure"><summary>Show the validation receipts</summary><p>' + efSource(check.source) +
-    '</p><a href="' + escapeHTML(detailHref) + '">Inspect the dose-response model and held-out visits ↗</a></details></section>';
+    '</p><a href="' + escapeHTML(detailHref) + '">Inspect the dose-response model and held-out visits' + uiIcon("arrow-up-right") + '</a></details></section>';
 }
 
 function efValidation(check, stamp = "SIMULATED – virtual mouse") {
@@ -105,7 +105,7 @@ async function openDoxEF(project,live) {
   if (!live()) return;
   content.innerHTML = lcHeader(project,"See how the drug dose might change heart function.","simulate") + '<div id="m2-sim-stage"><div class="ef-lab">' +
     '<section aria-labelledby="ef-title" class="ef-section"><a class="ef-back" href="' + lcHref(project.id,"simulate") +
-    '">← Locked study and measurements</a><h2 id="ef-title">Ejection fraction over time</h2><p>The line estimates the average ejection fraction in mice receiving doxorubicin alone. Changing the dose recalculates the line using an equation fitted to published mouse studies. Circles mark doses and visits with actual study measurements.</p>' +
+    '">' + uiIcon("arrow-left") + 'Locked study and measurements</a><h2 id="ef-title">Ejection fraction over time</h2><p>The line estimates the average ejection fraction in mice receiving doxorubicin alone. Changing the dose recalculates the line using an equation fitted to published mouse studies. Circles mark doses and visits with actual study measurements.</p>' +
     '<div class="ef-controls"><label>Administration schedule<select data-ef-schedule>' + data.schedules.map((s,i)=>'<option value="'+i+'">'+
     escapeHTML(efScheduleLabel(s))+'</option>').join("")+'</select></label><label>Planned total dose (mg/kg)<input type="number" data-ef-total min="0" step="any"></label>' +
     '<label class="ef-slider-label">Adjust total dose<input data-ef-dose type="range" min="0" step="0.1"></label></div>' +

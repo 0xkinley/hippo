@@ -53,10 +53,12 @@ class RequestJobTests(unittest.TestCase):
         self.assertEqual(failed["status"], "failed")
         self.assertEqual(failed["error"], "Change the input and retry.")
         identifier = "f" * 24
-        write_json(request_jobs._path(self.store, identifier), {"id": identifier, "status": "running"})
+        write_json(request_jobs._path(self.store, identifier), {"id": identifier, "status": "running",
+                   "rate_limit_until": 1000, "rate_limit_message": ai_gateway.MONTHLY_MESSAGE})
         recovered = request_jobs.status(self.store, identifier)
         self.assertEqual(recovered["status"], "failed")
         self.assertIn("retry", recovered["error"])
+        self.assertNotIn("rate_limit_message", recovered)
 
     def test_polling_a_queued_request_preserves_its_label_and_completion(self):
         entered, release = threading.Event(), threading.Event()
@@ -66,7 +68,7 @@ class RequestJobTests(unittest.TestCase):
         def work():
             attempts.append(True)
             if len(attempts) == 1:
-                raise ai_gateway._MinuteWindow(1060)
+                raise ai_gateway._CapacityWindow(1060, ai_gateway.RATE_MESSAGE)
             return {"saved": True}
 
         clock = [1000.0]
@@ -82,7 +84,7 @@ class RequestJobTests(unittest.TestCase):
                 self.assertTrue(entered.wait(4))
                 view = request_jobs.status(self.store, task["id"])
                 self.assertEqual((view["status"], view["label"]), ("running", "Checking papers"))
-                self.assertEqual(view["rate_limit_message"], "Waiting for AI rate limit, continuing in 60 s")
+                self.assertEqual(view["rate_limit_message"], ai_gateway.RATE_MESSAGE + " This task will continue automatically.")
             finally:
                 release.set()
             done = self.finished(task["id"])

@@ -226,7 +226,7 @@ def write_report(project, state):
         "The publisher shifts the label six hours before its onset definition. This is a retrospective comparison of experiment selection.", "",
         f"Prior study `{study['memory']['project']}` supplied only validation comparisons. Its original clinical endpoint and test scores were excluded from ranking.",
         "Both arms used the same six-feature-set menu, initial baseline, five candidate slots, 120 active seconds, holdout rules and pinned Docker worker.",
-        "The control starts in the predefined order; the memory arm changes that order by prior AP differences. Both use the fifth trial to tune their own validation leader. No model tokens were used.", "",
+        "The control starts in the predefined order; the memory arm changes that order by prior AP differences. Both use the fifth trial to tune their own validation leader.", "",
         "| Arm | Selected configuration | Validation AP | Hospital B test AP | Test Brier score | Active seconds | Exact replay |",
         "| --- | --- | ---: | ---: | ---: | ---: | --- |",
     ]

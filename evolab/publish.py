@@ -122,7 +122,7 @@ def manuscript(store, state, authors, manifest_hash, doi=None):
         "ranked them by validation performance. The highest-scoring configuration was locked before a single held-out "
         "evaluation. Every trial, including unsuccessful ones, is recorded in the attached evidence package.", "",
         f"- Workflow version: `{workflow}`",
-        f"- Candidate budget: {state['budget']['candidates']} experiments, {state['budget']['seconds']} s",
+        f"- Experiment settings: {state['budget']['candidates']} candidates, {state['budget']['seconds']} s",
         f"- Executor: {state.get('executor', 'local')}", "",
         "## Results", "", study_summary(state), "", trial_table(state), "",
         *harmonize.report_section(state),
@@ -143,7 +143,7 @@ def manuscript(store, state, authors, manifest_hash, doi=None):
         f"The evidence package lists every artifact with its SHA-256 hash. Manifest hash: `{manifest_hash}`. "
         + ("The study plan, including its fingerprint, was fixed before any results; the raw dataset is identified by its "
            "SHA-256 hash and is not included." if state.get("kind") == "research" else
-           f"Replay with `python -m evolab audit {state['id']} --replay`."), "",
+           f"Replay with `python -m hippo audit {state['id']} --replay`."), "",
         *(["## Review", "", f"An automated reviewer (rule checks" + (" and an AI wording review" if state["review"]["ai"].get("used") else "")
            + f") assessed this study as: {state['review']['verdict']}.", "",
            *[f"- {item['message']}" for item in state["review"]["rules"]], ""] if state.get("review") else []),
@@ -253,7 +253,7 @@ def zenodo_draft(store, project_id, payload, environ=os.environ, send=zenodo_req
     """Create an unpublished Zenodo deposit with a reserved DOI. Never calls Zenodo's publish action."""
     token = environ.get("ZENODO_TOKEN")
     if not token:
-        raise ValueError("Set ZENODO_TOKEN before starting hippo to create a Zenodo draft.")
+        raise ValueError("Configure a Zenodo credential and restart hippo to create a draft.")
     base = environ.get("ZENODO_URL", SANDBOX).rstrip("/")
     if base not in (SANDBOX, "https://zenodo.org"):
         raise ValueError("ZENODO_URL must be https://sandbox.zenodo.org or https://zenodo.org.")
@@ -266,14 +266,14 @@ def zenodo_draft(store, project_id, payload, environ=os.environ, send=zenodo_req
     if not (folder / "publication.json").exists():
         raise ValueError("Prepare the publication package first.")
     record = read_json(folder / "publication.json")
-    metadata = read_json(folder / "zenodo.json")
+    from .export_files import StudyExport
+    metadata = json.loads(StudyExport(store.project_dir(project_id)).read("publication/zenodo.json"))
     with egress.confirmed_publication(base):
         deposit = send("POST", f"{base}/api/deposit/depositions", token, json.dumps({"metadata": metadata}).encode())
         doi = (deposit.get("metadata", {}).get("prereserve_doi") or {}).get("doi")
         record = build(store, project_id, {"authors": record["authors"], "license": record["license"]}, doi=doi)
         bucket = deposit["links"]["bucket"]
         project = store.project_dir(project_id)
-        from .export_files import StudyExport
         files = StudyExport(project)
         uploads = {f"hippo-{project_id}-evidence.zip": research_package(project, files=files)}
         uploads.update({name: files.read("publication/" + name) for name in ("paper.md", "CITATION.cff")})

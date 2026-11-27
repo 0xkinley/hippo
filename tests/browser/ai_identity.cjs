@@ -35,3 +35,45 @@ async function assertNeutralPage(evaluate) {
 }
 
 module.exports = {assertNeutral, assertNeutralPage};
+
+// Inspect labels and current values, including closed disclosures. DOM plumbing
+// and submitted option IDs are private implementation details.
+const metering = /\$|(?<![a-z0-9])(?:USD|tokens?|budgets?|costs?|run[ _-]limits?)(?![a-z0-9])/i;
+const oldBrand = /evolab|\bEvo\b/i;
+
+function researcherStrings({brand, usage}) {
+  const root = document.documentElement.cloneNode(true);
+  root.querySelectorAll('script,style,noscript').forEach(el => el.remove());
+  const strings = () => {
+    const values = [];
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) values.push(walker.currentNode.data);
+    for (const el of root.querySelectorAll('*')) {
+      for (const attr of ['aria-label','aria-description','title','alt','placeholder','download']) {
+        if (el.hasAttribute(attr)) values.push(el.getAttribute(attr));
+      }
+      if (el.matches('input:not([type]),input:is([type=text],[type=search],[type=email],[type=url],[type=button],[type=submit]),textarea')) values.push(el.value);
+    }
+    return values;
+  };
+  const errors = [];
+  function check(pattern) {
+    const expression = new RegExp(pattern, 'i');
+    for (const value of strings()) if (expression.test(value)) errors.push(value.trim().slice(0, 130));
+  }
+  check(brand);
+  if (location.hash === '#privacy') root.querySelectorAll('[data-owner-ai-usage]').forEach(el => el.remove());
+  check(usage);
+  return errors;
+}
+
+async function assertPublicPage(evaluate) {
+  await assertNeutralPage(evaluate);
+  const args = {brand:oldBrand.source, usage:metering.source};
+  const found = await evaluate('(' + researcherStrings.toString() + ')(' + JSON.stringify(args) + ')');
+  assert.deepEqual(found, [], 'Researcher-visible wording: ' + found.join(' | '));
+}
+
+module.exports.assertPublicPage = assertPublicPage;
+module.exports.metering = metering;
+module.exports.oldBrand = oldBrand;

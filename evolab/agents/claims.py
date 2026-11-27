@@ -578,6 +578,7 @@ def decisions(run, draft, section_ids=None, *, include_known=False):
         item = originals[decision["anchor"]]
         evidence = decision["evidence"]
         result.append({**decision, **{k:item[k] for k in ("text","section_id","paragraph_id")}, "analysis_id":draft["run_id"],
+                       "receipt_tools":{key:receipts[key]["tool"] for key in decision["receipts"]},
                        "source":" · ".join(e["source"] for e in evidence),
                        "quote":" ".join(e["quote"] for e in evidence)})
     return result

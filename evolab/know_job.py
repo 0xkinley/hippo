@@ -38,6 +38,9 @@ def _update(folder, **updates):
     with file_lock(folder / "know-status.lock", blocking=True):
         state = _read_job(folder)
         state.update(updates, updated=utc_now())
+        if state["status"] not in ACTIVE or not state.get("rate_limit_until"):
+            state.pop("rate_limit_message", None)
+            state.pop("rate_limit_until", None)
         write_json(folder / "know-job.json", state)
         return state
 
@@ -45,7 +48,7 @@ def _update(folder, **updates):
 def _details(store, project, folder, state):
     review = store.root / "review-plans" / (project.get("review_id") or "unconfirmed")
     if state["status"] == "running" and state.get("rate_limit_until"):
-        message = ai_gateway.rate_wait_message(state["rate_limit_until"])
+        message = state.get("rate_limit_message") or ai_gateway.RATE_MESSAGE
         state = {**state, "message": message, "rate_limit_message": message, "eta_minutes": None}
     return know_progress.describe(folder, review, state)
 
@@ -123,6 +126,7 @@ def stop(store, identifier):
         state = _read_job(folder)
         if state["status"] == "running":
             state.update(status="stopping", message="Stopping after the current paper or source.", updated=utc_now())
+            state.pop("rate_limit_message", None)
             write_json(folder / "know-job.json", state)
         return _details(store, project, folder, state)
 
@@ -169,8 +173,8 @@ def _worker(store, project, folder, owner):
             raise _StopRequested
 
     @contextmanager
-    def waiting(until):
-        _update(folder, rate_limit_until=until)
+    def waiting(window):
+        _update(folder, **window.status())
         try:
             yield check_stop
         finally:

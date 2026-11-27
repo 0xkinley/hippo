@@ -64,7 +64,7 @@ function clinicalChecklist(rows) {
   return '<details class="lc-disclosure cd-checklist"><summary>STROBE planning checklist</summary><ul class="lc-list">' +
     rows.map(row => '<li><strong>' + escapeHTML(row.item) + '</strong> <span class="lc-tag">' +
       escapeHTML(labels[row.status] || row.status) + '</span><p>' + escapeHTML(row.detail) + '</p></li>').join("") + '</ul>' +
-    '<a href="https://www.strobe-statement.org/checklists/" target="_blank" rel="noopener noreferrer">STROBE checklists ↗</a></details>';
+    '<a href="https://www.strobe-statement.org/checklists/" target="_blank" rel="noopener noreferrer">STROBE checklists' + uiIcon("arrow-up-right") + '</a></details>';
 }
 
 function clinicalPercent(value) {
@@ -103,7 +103,7 @@ function clinicalPowerReceipt(estimate) {
     (refs ? '<ul class="lc-list">' + refs + '</ul>' : '') +
     (estimate.warnings || []).map(text => '<p>' + escapeHTML(text) + '</p>').join("") +
     (reference?.url?.startsWith("https://") ? '<a href="' + escapeHTML(reference.url) +
-      '" target="_blank" rel="noopener noreferrer">' + escapeHTML(reference.title) + ' ↗</a>' : '') + '</details></div>';
+      '" target="_blank" rel="noopener noreferrer">' + escapeHTML(reference.title) + uiIcon("arrow-up-right") + '</a>' : '') + '</details></div>';
 }
 
 function clinicalPowerNumber(name, label, value) {

@@ -72,7 +72,7 @@ class ClaimGateTests(unittest.TestCase):
             issue = self.check(expected="incomplete")
             child = runtime.load_run(self.store,self.project["id"],issue["run_id"])
             self.assertEqual(child["status"],"incomplete")
-            self.assertEqual(child["reason"], ai_gateway.DAILY_MESSAGE)
+            self.assertEqual(child["reason"], ai_gateway.CAP_DISABLED_MESSAGE)
             self.assertIsNone(child["output"])
             with self.assertRaisesRegex(ValueError,"Edit each flagged"):
                 self.accept(self.draft["revision"])

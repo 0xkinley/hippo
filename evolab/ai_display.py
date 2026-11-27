@@ -22,6 +22,19 @@ _NAMES = re.compile(
     r"(?:Microsoft )?Azure(?:[ _-]OpenAI)?|OpenAI(?: API)?|(?:Amazon |AWS )?Bedrock|Ollama)(?!\w)", re.I)
 _META = {"ai_provider", "outline_provider", "outline_model_version", "model_tier", "model_version", "provider_version",
          "requested_model", "model_id", "ai_model"}
+_METER_FIELDS = {"usage_source", "usage", "writing_estimates", "budget_limited", "model_calls",
+                 "model_eval_seconds", "cost_profile", "daily_cap", "monthly_cap", "estimated_cost_usd",
+                 "cost_usd", "tree_cost_usd", "estimate_usd", "run_limit_usd", "nano_usd", "token_calls",
+                 "max_usd", "reserved_usd", "attributed_calls", "input_tokens", "output_tokens",
+                 "max_output_tokens", "cached_input_tokens", "total_tokens", "completion_tokens", "prompt_tokens"}
+# Historical machine-generated status lines survive in notebooks and run files.
+_OLD_SERVICE_NOTE = re.compile(
+    r"\b(?:AI|model|pilot|provider|run|review|monthly|daily) (?:budget|cost|spend|limit)"
+    r"|\b(?:limited|its|parent) budget\b|\brequires budget for\b|\b(?:AI (?:call|rate)|tool-call|step|time) limit"
+    r"|\b(?:input|output|cached|[0-9,]+) tokens?\b|(?:estimated|reserved|spent|cost) \$"
+    r"|\$[0-9]+\.[0-9]{3,}\b|AI calls require a positive whole-number limit", re.I)
+_SERVICE_RULES = {"daily_cap", "monthly_cap", "rate_cap", "agent_budget", "pricing", "cap"}
+
 _AI_PARENTS = {"ai", "evoscientist", "planner_status", "hypothesis_generation", "code_generation", "model_usage", "shared_generation"}
 
 # User-entered science and source quotations can legitimately discuss a provider
@@ -47,6 +60,11 @@ def text(value, *, identities=()):
     value = _FEATURE.sub(DRAFT, value)
     value = _GENERATOR.sub("with AI assistance", value)
     value = _METER.sub("AI assistance", value)
+    value = re.sub(r"\bevolab\b", "hippo", value, flags=re.I)
+    value = re.sub(r"\b(?:EvoScientist|Evo)\b", "Hippo", value, flags=re.I)
+    if _OLD_SERVICE_NOTE.search(value):
+        return "AI assistance is temporarily unavailable." if re.search(
+            r"reached|unavailable|exceeded|limited|exhausted|stopped", value, re.I) else "AI assistance"
     # Match a snapshot suffix with its model, keeping punctuation at sentence boundaries.
     value = _NAMES.sub(lambda m: "AI" + m[0][len(m[0].rstrip(".")):], value)
     names = tuple(sorted({n for n in identities if isinstance(n, str) and n}, key=lambda n: (-len(n), n)))
@@ -96,6 +114,19 @@ def project(value, *, identities=()):
                 names = (*names, model)
             result = {}
             for key, child in item.items():
+                if key in {"spec", "name", "agent", "mode"} and child == "evo":
+                    # Live clients use the registered ID to select the Hippo card.
+                    result[key] = child
+                    continue
+                if key == "rule" and isinstance(child, str) and child in _SERVICE_RULES:
+                    result[key] = "AI availability"
+                    continue
+                if key in _METER_FIELDS:
+                    continue
+                if key == "tokens" and (ai_record or {"winner", "candidates", "replayed"} <= item.keys()):
+                    continue
+                if key == "budget" and field == "context":
+                    continue
                 if key in _META or (ai_record and key in {"provider", "model"}) or (field == "evoscientist" and key == "url"):
                     continue
                 if isinstance(child, str) and (key in _VERBATIM or key == "model" and not ai_record or

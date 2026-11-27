@@ -12,13 +12,13 @@ from .storage import file_lock, read_json, write_json
 # Rates are editable USD examples. Site capacity, bookings and workloads need local confirmation.
 # The accompanying source notes specify the units and which numbers are illustrative allowances.
 LAB_FIELDS = {
-    "mouse_usd": ("Purchase per mouse (USD)", 45.62),
-    "housing_usd": ("Housing per mouse-day (USD)", 1.19),
-    "drug_usd": ("Drug per mg (USD)", 1.015),
-    "echo_usd": ("Echo fee per mouse session (USD)", 71.97),
-    "qpcr_usd": ("qPCR fee per plate (USD)", 99.84),
-    "western_usd": ("Western blot fee per blot (USD)", 550),
-    "staff_usd": ("Project staff per hour (USD)", 60),
+    "mouse_usd": ("Purchase per mouse (US dollars)", 45.62),
+    "housing_usd": ("Housing per mouse-day (US dollars)", 1.19),
+    "drug_usd": ("Drug per mg (US dollars)", 1.015),
+    "echo_usd": ("Echo fee per mouse session (US dollars)", 71.97),
+    "qpcr_usd": ("qPCR fee per plate (US dollars)", 99.84),
+    "western_usd": ("Western blot fee per blot (US dollars)", 550),
+    "staff_usd": ("Project staff per hour (US dollars)", 60),
     "acclim_hours": ("Acclimatisation staff hours per work unit", 0.25),
     "dosing_hours": ("Dosing staff hours per work unit", 0.1),
     "stress_hours": ("Stress protocol staff hours per work unit", 0.25),
@@ -33,7 +33,7 @@ LAB_FIELDS = {
     "echo_available": ("Echo equipment available", None),
     "qpcr_available": ("qPCR equipment available", None),
     "western_available": ("Western blot equipment available", None),
-    "budget": ("Available direct-cost budget (USD)", None),
+    "budget": ("Available research funding (US dollars)", None),
     "staff_capacity": ("Project staff hours available each week", None),
 }
 CLINICAL_FIELDS = {
@@ -297,8 +297,8 @@ def _lab(basis, values):
     rounded_costs = {k: _rounded(v) for k, v in costs.items()}
     total = sum((_d(v) for v in rounded_costs.values()), Decimal(0))
     if total > _d(values["budget"]):
-        risks.append("Estimated direct cost exceeds the confirmed budget.")
-        changes.append("Increase the budget or revise the resource plan.")
+        risks.append("Estimated expenses exceed the confirmed funding.")
+        changes.append("Increase funding or revise the resource plan.")
     if any(v > _d(values["staff_capacity"]) for v in hours.values()):
         risks.append("The planned workload exceeds weekly staff availability.")
         changes.append("Reserve more staff time or redistribute activities.")

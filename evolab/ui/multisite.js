@@ -158,8 +158,8 @@ function replicationMethods() {
     sources.map((s,i) => {
       const m = p.basket.mapping[i];
       return '<details class="basket-plan"><summary>' + escapeHTML(siteName(s.name)) + ' mapping and source</summary><p>' +
-        [...p.features,p.target].map(k => escapeHTML(k)+' ← '+escapeHTML(m.columns[k])).join(' · ') +
-        '</p><p>Outcome coding · ' + Object.entries(m.labels).map(([k,v]) => escapeHTML(k)+' → '+escapeHTML(v)).join(', ') +
+        [...p.features,p.target].map(k => escapeHTML(k)+' from '+escapeHTML(m.columns[k])).join(' · ') +
+        '</p><p>Outcome coding · ' + Object.entries(m.labels).map(([k,v]) => escapeHTML(k)+' to '+escapeHTML(v)).join(', ') +
         '</p><p>' + escapeHTML(s.source?.citation || s.filename) + ' · ' + escapeHTML(s.source?.licence || 'Workspace upload') + '</p></details>';
     }).join('') + '</div></section>';
 }
@@ -249,8 +249,8 @@ function delongView() {
     '<p>Both methods compare the same two scores for each patient. DeLong estimates uncertainty from the paired rankings. The original bootstrap resampled patients within each outcome group ' +
     data.bootstrap_draws + ' times. An interval that includes zero leaves the winner uncertain. The intervals and initial verdicts are per hospital. A smaller p-value gives stronger evidence against equal ranking performance under the test assumptions. The Holm p-values account for testing several hospitals.</p>' +
     '<p>This follow-up uses the verified predictions with both models held fixed. The original study’s success rule still applies.</p>' +
-    '<div class="hero-actions"><a href="' + artifact("delong.json") + '" target="_blank" rel="noopener">Analysis and input hashes ↗</a> ' +
-    '<a href="https://pubmed.ncbi.nlm.nih.gov/3203132/" target="_blank" rel="noopener">DeLong et al. (1988) ↗</a></div></section></article>';
+    '<div class="hero-actions"><a href="' + artifact("delong.json") + '" target="_blank" rel="noopener">Analysis and input hashes' + uiIcon("arrow-up-right") + '</a> ' +
+    '<a href="https://pubmed.ncbi.nlm.nih.gov/3203132/" target="_blank" rel="noopener">DeLong et al. (1988)' + uiIcon("arrow-up-right") + '</a></div></section></article>';
 }
 
 document.addEventListener("click", async e => {
@@ -275,10 +275,10 @@ function replicationView(page, detail) {
   if (page === "timeline" || !r) return '<h1>' + escapeHTML(project.title) + '</h1>' + replicationActivity();
   if (page === "experiments" && detail === "delong") return delongView();
   const comparisonLink = '<a class="secondary" href="#experiments/delong">' +
-    (project.delong ? 'See DeLong and bootstrap results' : 'Compare DeLong and bootstrap') + ' →</a>';
+    (project.delong ? 'See DeLong and bootstrap results' : 'Compare DeLong and bootstrap') + uiIcon("arrow-right") + '</a>';
   const evidence = '<section class="panel"><div class="panel-head"><h2>Study evidence</h2></div><div class="panel-body hero-actions">' +
     comparisonLink + [["report.md","Read the report"],["plan.json","Locked plan"],["verification.json","Verification"],["predictions.json","Paired predictions"],["package.zip","Download evidence"]].map(([f,t]) =>
-      '<a class="secondary" href="' + artifact(f) + '" target="_blank" rel="noopener">' + t + ' ↗</a>').join('') + '</div></section>';
+      '<a class="secondary" href="' + artifact(f) + '" target="_blank" rel="noopener">' + t + uiIcon("arrow-up-right") + '</a>').join('') + '</div></section>';
   if (page === "evidence") return evidence + replicationMethods();
   const modes = Object.keys(repArm).filter(k => r[k]);
   const details = '<section class="panel"><div class="panel-head"><h2>Model scores and original split</h2></div><div class="panel-body">' +

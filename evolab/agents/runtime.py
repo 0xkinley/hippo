@@ -101,6 +101,8 @@ def recover_run(store, project, identifier):
             if record["status"] == ACTIVE:
                 record.update(status="interrupted", finished=storage.utc_now(),
                               reason="The server stopped during this run. Retry to start a fresh check.")
+                record.pop("rate_limit_message", None)
+                record.pop("rate_limit_until", None)
                 storage.write_json(path, record)
     except BlockingIOError:
         pass
@@ -138,7 +140,7 @@ def initialise_run(spec, goal, context, *, store, project, user, run_id=None, pa
               "model": None, "goal": goal, "context": context, "status": ACTIVE, "reason": "", "started": storage.utc_now(),
               "finished": None, "duration_s": 0, "parent_run": parent_run, "children": [], "steps": [], "receipts": [],
               "warnings": [], "output": None, "final_draft": None, "validation_errors": [],
-              "cost_usd": 0, "tree_cost_usd": 0, "input_tokens": 0, "output_tokens": 0}
+              "cost_usd": 0, "tree_cost_usd": 0, "input_tokens": 0, "output_tokens": 0, "usage_source": "provider"}
     if launch is not None:
         record["launch"] = launch
     if spec.name in ("quality_appraiser", "search_strategist"):
@@ -170,6 +172,8 @@ class _Run:
         self.wait_started = None
         self.limit = int(Decimal(str(spec.max_usd)) * 10**9)
         self.spent = self.reserved = self.local_spend = self.steps = self.calls = 0
+        self.pending_calls = 0
+        self.confirmed_tokens = record.get("usage_source", "provider" if not record.get("steps") else None) == "provider"
         self.tainted = False
         self.delegations = 0
 
@@ -181,8 +185,8 @@ class _Run:
                        for r in self.ancestors)
 
     @contextmanager
-    def waiting(self, until):
-        # Siblings can share one minute window. Exclude its elapsed time only once
+    def waiting(self, window):
+        # Siblings can share an admission window. Exclude its elapsed time only once
         # from each affected active-time budget. Wall duration still includes the wait.
         token = object()
         registered = []
@@ -192,9 +196,9 @@ class _Run:
                 for r in self.ancestors:
                     if not r.waiters:
                         r.wait_started = monotonic()
-                    r.waiters[token] = until
+                    r.waiters[token] = window
                     registered.append(r)
-                    r.record["rate_limit_until"] = min(r.waiters.values())
+                    r.record.update(min(r.waiters.values(), key=lambda w: w.until).status())
                     r.save()
             yield self.boundary
         finally:
@@ -202,11 +206,12 @@ class _Run:
                 for r in registered:
                     del r.waiters[token]
                     if r.waiters:
-                        r.record["rate_limit_until"] = min(r.waiters.values())
+                        r.record.update(min(r.waiters.values(), key=lambda w: w.until).status())
                     else:
                         r.active_deadline += monotonic() - r.wait_started
                         r.wait_started = None
                         r.record.pop("rate_limit_until", None)
+                        r.record.pop("rate_limit_message", None)
                 for r in registered:
                     r.save()
 
@@ -215,6 +220,8 @@ class _Run:
             if self.record["status"] == ACTIVE or not self.record["finished"]:
                 self.record["duration_s"] = round(monotonic() - self.started, 3)
             self.record.update(cost_usd=self.local_spend / 10**9, tree_cost_usd=(self.spent + self.reserved) / 10**9)
+            self.record["usage_source"] = ("reserved_maximum" if not self.confirmed_tokens else
+                                           "pending" if self.pending_calls else "provider")
             storage.write_json(self.path, self.record)
 
     def boundary(self, operation=None):
@@ -225,11 +232,11 @@ class _Run:
                 if run.record["status"] != ACTIVE or monotonic() >= run.deadline:
                     raise _Halt("incomplete", "Time limit reached.")
                 if run.spent >= run.limit:
-                    raise _Halt("incomplete", "Run budget reached.")
+                    raise _Halt("incomplete", ai_gateway.RUN_CAP_MESSAGE)
                 if operation == "model" and run.steps >= run.spec.max_steps:
-                    raise _Halt("incomplete", "Step limit reached.")
+                    raise _Halt("incomplete", ai_gateway.RUN_CAP_MESSAGE)
                 if operation in ("model", "tool") and run.calls >= run.spec.max_tool_calls:
-                    raise _Halt("incomplete", "Tool-call limit reached.")
+                    raise _Halt("incomplete", ai_gateway.RUN_CAP_MESSAGE)
             for run in self.ancestors:
                 run.steps += operation == "model"
                 run.calls += operation == "tool"
@@ -238,13 +245,19 @@ class _Run:
         with self.lock:
             self.boundary()
             if any(r.spent + r.reserved + amount > r.limit for r in self.ancestors):
-                raise ai_gateway.GatewayRefused("agent_budget")
+                raise ai_gateway.GatewayRefused("agent_budget", ai_gateway.RUN_CAP_MESSAGE)
+            self.pending_calls += 1
             for run in self.ancestors:
                 run.reserved += amount
 
-    def settle(self, reserved, actual):
+    def settle(self, reserved, actual, *, usage_source=None, inputs=0, outputs=0):
         with self.lock:
+            self.pending_calls -= 1
             self.local_spend += actual
+            if usage_source:
+                self.confirmed_tokens &= usage_source == "provider"
+                self.record["input_tokens"] += inputs
+                self.record["output_tokens"] += outputs
             for run in self.ancestors:
                 run.reserved -= reserved
                 run.spent += actual
@@ -292,7 +305,8 @@ def _submit(store, work):
 def _await(future, run):
     while True:
         try:
-            return future.result(timeout=max(0, run.deadline - monotonic()))
+            with hosting.snapshot_wait():
+                return future.result(timeout=max(0, run.deadline - monotonic()))
         except FutureTimeout:
             # A descendant may have queued for a rate slot after result() began.
             run.boundary()
@@ -369,14 +383,15 @@ class _Loop:
             if name == "verifier":
                 raise ValueError("Verification requires an independent paired extraction.")
             if name == "extractor" and isinstance(context, dict) and context.get("budget"):
-                raise ValueError("A verified extraction requires budget for two specialists.")
+                raise ValueError("A verified extraction needs an independent specialist to check the result.")
             if isinstance(context, dict) and context.get("budget") and run.delegations:
-                raise ValueError("Limited budget. Only one specialist can run.")
+                raise ValueError("Hippo is focusing on the specialist already selected for this review.")
             run.delegations += 1
         def delegate(agent, task, context):
             child = run_agent(self.subagents[agent], task, context, project=self.project_id, user=self.user,
                               store=self.store, transport=self.transport, parent_run=run.record["id"], _parent=run)
             if child["status"] != "done":
+                run.boundary()
                 raise _Halt("incomplete", "The specialist did not finish. Its activity is available.")
             return child
 
@@ -519,10 +534,8 @@ class _Loop:
         except _Halt:
             raise
         except data_policy.PolicyViolation as error:
-            if error.rule in {"daily_cap", "monthly_cap"}:
+            if error.rule in {"daily_cap", "monthly_cap", "rate_cap", "agent_budget"}:
                 raise _Halt("incomplete", str(error)) from None
-            if error.rule in {"rate_cap", "agent_budget"}:
-                raise _Halt("incomplete", "AI budget or call limit reached.") from None
             return fail("The tool result was withheld by the data policy.",
                         {"kind": "policy", "rule": error.rule, "data_class": category})
         except validation.ReportProblems as error:
@@ -535,12 +548,6 @@ class _Loop:
             return fail(message, {"kind": "validation"})
         except (ValueError, TypeError, KeyError, FileNotFoundError, OSError):
             return fail("The tool could not provide verified evidence.")
-        finally:
-            if usage:
-                with run.lock:
-                    run.record["input_tokens"] += usage.get("input_tokens", 0)
-                    run.record["output_tokens"] += usage.get("output_tokens", 0)
-                    run.save()
 
     def dispatch(self, calls):
         # Read results first, including all source screening, before a batch may
@@ -719,8 +726,6 @@ class _Loop:
                 row.update(status="done" if "reply" in locals() else "error",
                            duration_s=round(monotonic()-started, 3), cost_usd=usage.get("cost_usd", 0),
                            input_tokens=usage.get("input_tokens", 0), output_tokens=usage.get("output_tokens", 0))
-                run.record["input_tokens"] += row["input_tokens"]
-                run.record["output_tokens"] += row["output_tokens"]
                 run.save()
         run.boundary()
         if reply.get("calls"):
@@ -792,10 +797,10 @@ class _Loop:
                     run.record["output"] = final
                     return "done", ""
             except ai_gateway.GatewayRefused as error:
-                if error.rule in {"daily_cap","monthly_cap"}:
+                if error.rule in {"daily_cap","monthly_cap","rate_cap","agent_budget"}:
                     return "incomplete", str(error)
-                if error.rule in {"agent_budget","rate_cap","agent_model","off","provider","credentials","pricing"}:
-                    return "incomplete", "AI is unavailable or the run reached its budget. The free next step is available."
+                if error.rule in {"agent_model","off","provider","credentials","pricing"}:
+                    return "incomplete", ai_gateway.CAP_DISABLED_MESSAGE
                 return "failed", "The data policy withheld this request."
             except _Halt as stop:
                 return stop.status, stop.reason
@@ -841,7 +846,7 @@ def run_agent(spec, goal, context, *, project, user, store=None, parent_run=None
             try:
                 with ai_gateway.agent_budget(run), ai_gateway.background_rate_wait(run.waiting):
                     if not _parent and isinstance(context, dict) and context.get("budget"):
-                        run.warn("Limited AI budget. Evo can run one specialist for this review.")
+                        run.warn("Hippo is focusing on the most relevant specialist for this review.")
                     loop = _Loop(run, store, project, user, transport, subagents or {})
                     status, reason = loop.execute_loop()
             except Exception:

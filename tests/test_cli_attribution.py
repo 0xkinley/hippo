@@ -56,7 +56,7 @@ class CliAttributionTests(unittest.TestCase):
             visible = Path(result["report"])
             scan(self, "report.md", visible.read_bytes())
             self.assertIn("Generated with AI assistance", visible.read_text())
-            self.assertEqual({"count": 3, "source": "Evo"}, result["hypotheses"])
+            self.assertEqual({"count": 3, "source": "Hippo"}, result["hypotheses"])
             self.assertEqual({"attempts": 2}, result["code_generation"])
             self.assertEqual(digest, sha256(original))
             self.assertEqual(state, store.load(state["id"]))
@@ -78,7 +78,7 @@ class CliAttributionTests(unittest.TestCase):
             self.assertIn("3 baseline interventions", report.read_text())
             self.assertEqual(sha256(report), json.loads((project / "manifest.json").read_text())["artifacts"]["report.md"])
 
-    def test_profile_prints_cost_measurements_and_omits_service_details(self):
+    def test_profile_prints_replay_result_and_omits_service_details(self):
         with TemporaryDirectory() as folder:
             totals = {"wall_seconds": 2, "worker_cpu_seconds": 1, "container_attempts": 3}
             cost = {"evaluation": {}, "optimization": {
@@ -93,8 +93,7 @@ class CliAttributionTests(unittest.TestCase):
             with patch("evolab.profiling.profile_comparison", return_value=cost):
                 output, _ = self.command("profile-comparison", folder)
             result = json.loads(output)
-            self.assertEqual(42, result["shared_generation"]["input_tokens"])
-            self.assertNotIn("model", result["shared_generation"])
+            self.assertTrue(result["same_estimator"])
             report = Path(result["report"])
-            self.assertIn("42 input tokens", report.read_text())
+            self.assertNotIn("42 input tokens", report.read_text())
             scan(self, report.name, report.read_bytes())

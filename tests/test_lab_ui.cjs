@@ -3,11 +3,12 @@ const fs = require("node:fs");
 const path = require("node:path");
 const test = require("node:test");
 const vm = require("node:vm");
+const {createUiContext} = require("./ui-context.cjs");
 
 const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, character => ({
   "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;",
 })[character]);
-const ctx = vm.createContext({escapeHTML, URLSearchParams, lcPanel:(name, html) => `<h2>${name}</h2>${html}`});
+const ctx = createUiContext({escapeHTML, URLSearchParams, lcPanel:(name, html) => `<h2>${name}</h2>${html}`});
 vm.runInContext(fs.readFileSync(path.join(__dirname, "../evolab/ui/lab.js"), "utf8"), ctx);
 
 test("newly saved lab items stay newest-first and reopening an item keeps its metadata", () => {
@@ -211,7 +212,7 @@ test("Continue records consent before enabling file selection; practice opens th
       querySelector:key => key === "[data-lab-workspace]" ? workspace : {focus:() => {}},
       setAttribute:() => {}, removeAttribute:() => {}};
     let accepted = false;
-    const mounted = vm.createContext({escapeHTML, content:{}, document:{querySelector:() => host}, location,
+    const mounted = createUiContext({escapeHTML, content:{}, document:{querySelector:() => host}, location,
       lcHeader:() => "", lcPanel:ctx.lcPanel, lcPath:id => "/api/" + id, lcHref:(id, stage) => "#research/" + id + "/" + stage,
       api:async (path, payload) => {
         calls.push({path, payload});

@@ -16,8 +16,8 @@ function privacyView(state, project) {
       "Projects, drafts, and feedback are stored in the hippo workspace on this computer.") + '</p>' +
     '<p>Clinical records and the exact estimates for protected counts stay in the open browser tab. Saving sends only a disclosure-controlled result package. Keep your own file to re-run the analysis.</p>' +
     '<p>Literature reviews send search terms to PubMed, Europe PMC and ClinicalTrials.gov. ' +
-    'When you request AI help, Evo can share relevant research text, public sources and eligible summary results. ' +
-    'Lab and patient rows are excluded. Open “What Evo shared with AI” in a project to review its requests.</p>' +
+    'When you request AI help, Hippo can share relevant research text, public sources and eligible summary results. ' +
+    'Lab and patient rows are excluded. Open “What Hippo shared with AI” in a project to review its requests.</p>' +
     usage + '<p><a href="/privacy">Privacy notice</a> · <a href="/terms">Pilot terms</a> · <a href="#data-flow' +
     (project ? "/" + encodeURIComponent(project.id) : "") + '">Where your data goes</a></p>');
   const controls = [];
@@ -37,26 +37,40 @@ function privacyView(state, project) {
       '<button class="secondary" type="submit">Delete my account</button></form>');
   }
   const deletion = controls.length ? lcPanel("Data controls", '<div class="privacy-controls">' + controls.join("") + '</div>') : "";
-  const owner = state.ai_usage_available ? '<details class="lc-disclosure" data-owner-usage><summary>AI usage by day and account</summary>' +
+  const owner = state.ai_usage_available ? '<details class="lc-disclosure" data-owner-usage><summary>Owner AI usage</summary>' +
     '<div aria-live="polite"></div></details>' : '';
   return information + owner + deletion;
 }
 
-function ownerUsageView(rows) {
-  if (!rows.length) return '<p>No AI usage has been recorded.</p>';
-  return '<ul class="lc-list" data-owner-ai-usage>' + rows.map(row => {
-    const tools = (row.tools || []).map(tool => {
-      const parts = [tool.provider, tool.model];
-      if (tool.model_version) parts.push("version " + tool.model_version);
-      if (tool.requested_model && tool.requested_model !== tool.model) parts.push("requested " + tool.requested_model);
-      return '<li>' + escapeHTML(parts.join(" · ")) + '</li>';
-    });
-    return '<li><strong>' + escapeHTML(row.day) + ' UTC</strong><p>Account hash ' +
-      '<code class="privacy-hash">' + escapeHTML(row.user_hash) + '</code></p><p>' + escapeHTML(row.calls) +
-      ' calls · estimated $' + escapeHTML(Number(row.estimated_cost_usd).toFixed(6)) + '</p>' +
-      (tools.length ? '<ul aria-label="Recorded AI tools">' + tools.join("") + '</ul>' : '<p>Tool details unavailable.</p>') +
-      '</li>';
-  }).join('') + '</ul>';
+function ownerUsageView({days, daily_totals, months, runs, caps}) {
+  const money = value => Number.isFinite(value) ? "$" + value.toFixed(6) : "Unavailable";
+  const count = value => Number.isSafeInteger(value) ? value.toLocaleString() : "Unavailable";
+  const tokens = item => count(item.input_tokens) + " input tokens · " + count(item.output_tokens) + " output tokens";
+  const totals = item => count(item.calls) + " calls · estimated " + money(item.estimated_cost_usd) + " · " + tokens(item);
+  const group = (title, rows, render, empty) => '<section><h3>' + title + '</h3>' +
+    (rows.length ? '<ul class="lc-list">' + rows.map(row => '<li>' + render(row) + '</li>').join("") + '</ul>' : '<p>' + empty + '</p>') + '</section>';
+  const tools = row => (row.tools || []).map(tool => {
+    const parts = [tool.provider, tool.model];
+    if (tool.model_version) parts.push("version " + tool.model_version);
+    if (tool.requested_model && tool.requested_model !== tool.model) parts.push("requested " + tool.requested_model);
+    return '<li>' + escapeHTML(parts.join(" · ")) + '</li>';
+  }).join("");
+  const capSummary = '<section><h3>Current spending caps</h3><p>' + escapeHTML(caps.month) + ' UTC · Monthly cap ' +
+    money(caps.monthly_cap_usd) + ' · Remaining ' + money(caps.monthly_remaining_usd) + '</p><p>' +
+    escapeHTML(caps.day) + ' UTC · Daily cap per account ' + money(caps.daily_cap_usd) + '</p></section>';
+  return '<div data-owner-ai-usage>' + capSummary +
+    group("Monthly totals", months, row => '<strong>' + escapeHTML(row.month) + ' UTC</strong><p>' + totals(row) + '</p>', "No monthly usage recorded.") +
+    group("Daily totals", daily_totals, row => '<strong>' + escapeHTML(row.day) + ' UTC</strong><p>' + totals(row) + '</p>', "No daily usage recorded.") +
+    group("Daily account totals", days, row => {
+      const recorded = tools(row);
+      return '<strong>' + escapeHTML(row.day) + ' UTC</strong><p>Account hash <code class="privacy-hash">' +
+        escapeHTML(row.user_hash) + '</code></p><p>' + totals(row) + ' · Daily cap remaining ' + money(row.daily_remaining_usd) + '</p>' +
+        (recorded ? '<ul aria-label="Recorded AI tools">' + recorded + '</ul>' : '');
+    }, "No daily usage recorded.") +
+    group("Agent runs", runs, row => '<strong>' + escapeHTML(agentName(row.agent)) + '</strong><p>' + escapeHTML(row.started) +
+      ' · ' + escapeHTML(row.status) + '</p><p>Project ' + escapeHTML(row.project_id) + ' · Run ' + escapeHTML(row.run_id) +
+      '</p><p>Account hash <code class="privacy-hash">' + escapeHTML(row.user_hash) + '</code></p><p>' +
+      tokens(row) + ' · Estimated run cost ' + money(row.cost_usd) + '</p>', "No agent runs recorded.") + '</div>';
 }
 
 async function openPrivacy(id) {
@@ -78,8 +92,8 @@ async function openPrivacy(id) {
       const details = usage.querySelector("div");
       details.textContent = "Loading usage…";
       try {
-        const rows = await api("/api/owner/ai-usage");
-        if (host.isConnected) details.innerHTML = ownerUsageView(rows);
+        const report = await api("/api/owner/ai-usage");
+        if (host.isConnected) details.innerHTML = ownerUsageView(report);
       } catch (problem) { if (host.isConnected) details.textContent = problem.message; }
     });
     host.querySelector("[data-account-export]")?.addEventListener("click", async event => {
@@ -148,14 +162,14 @@ async function downloadConfirmedFile(url, filename) {
 function dataFlowView(policy) {
   const classes = policy.classes.map(row => {
     const steps = [
-      ["Browser", row.browser, row.server_origin ? "×" : ""],
+      ["Browser", row.browser, row.server_origin ? "x" : ""],
       [row.server_origin ? "hippo server (origin)" : "hippo server", row.server,
-        row.server_origin ? "" : (row.to_server ? "→" : "×")],
-      ["AI provider", row.ai, row.to_ai ? "→" : "×"],
+        row.server_origin ? "" : (row.to_server ? "arrow-right" : "x")],
+      ["AI provider", row.ai, row.to_ai ? "arrow-right" : "x"],
     ];
     return '<li><h3>' + escapeHTML(row.name) + '</h3><p>' + escapeHTML(row.description) + '</p>' +
       '<ol class="data-steps" aria-label="Data flow">' + steps.map(([place, rule, symbol]) => '<li>' +
-        (symbol ? '<span aria-hidden="true">' + symbol + '</span> ' : '') +
+        (symbol ? '<span aria-hidden="true">' + uiIcon(symbol) + '</span> ' : '') +
         '<strong>' + place + '</strong>' + escapeHTML(rule) + '</li>').join("") + '</ol></li>';
   });
   return '<p>' + escapeHTML(policy.installation) + '</p><ol class="data-flows">' + classes.join("") + '</ol>';
@@ -169,13 +183,12 @@ async function openDataFlow(id) {
     const [policy, projects] = await Promise.all([api("/api/data-policy"), api("/api/research-projects")]);
     if (!host.isConnected) return;
     const project = projects.find(p => p.id === id);
-    const choose = projects.length ? '<label class="data-flow-project">Project<select data-flow-project><option value="">Choose a project</option>' +
-      projects.map(p => '<option value="' + escapeHTML(p.id) + '"' + (project?.id === p.id ? ' selected' : '') + '>' +
-        escapeHTML(p.question) + '</option>').join("") + '</select></label>' : '<p>Create a project to see its AI activity here.</p>';
+    const choose = projects.length ? '<details class="lc-disclosure data-flow-project"><summary>' +
+      (project ? 'Project · ' + escapeHTML(project.question) : 'Choose a project') + '</summary><ul class="lc-list">' +
+      projects.map(p => '<li><a href="#data-flow/' + encodeURIComponent(p.id) + '"' +
+        (p.id === project?.id ? ' aria-current="page"' : '') + '>' + escapeHTML(p.question) + '</a></li>').join("") +
+      '</ul></details>' : '<p>Create a project to see its AI activity here.</p>';
     host.innerHTML = lcPanel("Data policy", dataFlowView(policy)) + lcPanel("Project AI activity", choose + (project ? aiLogDrawer() : ""));
-    host.querySelector("[data-flow-project]")?.addEventListener("change", event => {
-      location.hash = "data-flow/" + encodeURIComponent(event.target.value);
-    });
     if (project) mountAiLog(host.querySelector("[data-ai-log]"), lcPath(project.id));
   } catch (error) { if (host.isConnected) host.textContent = error.message; }
 }

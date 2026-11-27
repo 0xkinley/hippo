@@ -234,7 +234,7 @@ def write_report(output, summary, results):
         f"Mean held-out accuracy difference **{mean:+.2f} percentage points** across three tasks.",
         "",
         f"Original workflow `{original}`. Harness²-optimized workflow `{optimized}`. Both used the same "
-        "[generated estimator](generated/estimator.py), pinned Docker image, candidate budget of 16, "
+        "[generated estimator](generated/estimator.py), pinned Docker image, 16 candidate experiments, "
         "120-second active time limit per task, and seeds 17, 43 and 79. Shared code generation and synthetic checks "
         f"took {summary['shared_setup_seconds']:.1f} seconds and were charged to each arm. "
         "All six validation winners were frozen before opening the test results.",
@@ -267,8 +267,6 @@ def write_report(output, summary, results):
         "Per-task intervals resample test images and average predictions across seeds before comparing methods. "
         "The mean gives the three tasks equal weight.",
     ]
-    if cost := summary.get("cost_profile"):
-        lines.extend(cost_lines(summary, cost))
     lines += [
         "", "## Data", "",
         "- UCI train-cohort images came from a separate writer group from the original hippo data. "
@@ -283,67 +281,6 @@ def write_report(output, summary, results):
         "[Code generation evidence](code-generation.json) · [Artifact manifest](manifest.json)",
     ]
     write_bytes(output / "report.md", ("\n".join(lines) + "\n").encode())
-
-
-def cost_lines(summary, cost):
-    original, optimized = (summary["protocol"][name] for name in ("original", "optimized"))
-    development = cost["optimization"]
-    full, base, extra = (development[key] for key in ("full", "original_development", "extra"))
-    shared = cost["shared_generation"]
-    calls = shared["model_calls"]
-    call_label = "call" if calls == 1 else "calls"
-    lines = [
-        "", "## Cost of Harness² optimization", "",
-        f"One Docker-matched replay of Propose–Probe–Compose on the original development tasks took "
-        f"**{full['wall_seconds']:.2f} wall seconds** and **{full['worker_cpu_seconds']:.3f} estimator CPU seconds**. "
-        f"The original-only development rollout took {base['wall_seconds']:.2f} wall seconds and "
-        f"{base['worker_cpu_seconds']:.3f} estimator CPU seconds. "
-        f"The additional work was **{extra['wall_seconds']:.2f} wall seconds**, "
-        f"**{extra['worker_cpu_seconds']:.3f} estimator CPU seconds**, and "
-        f"**{extra['container_attempts']} container starts**.",
-        "",
-        f"The optimizer used **{development['input_tokens']} input tokens and {development['output_tokens']} output tokens** "
-        f"across {development['model_calls']} model calls. The three Harness² proposal and composition stages used "
-        f"the deterministic adapter. Host Python used {development['host_python_cpu_seconds']:.3f} CPU seconds during "
-        "the full optimization. Estimator CPU time sums container fit and prediction time. Wall time includes "
-        "the Docker and adapter overhead.",
-        "",
-        "A separate replay measured shared estimator generation. "
-        f"The AI service reported **{shared['input_tokens']} input tokens and {shared['output_tokens']} output tokens** "
-        f"across {calls} model {call_label} and {shared['model_eval_seconds']:.3f} seconds of model evaluation. "
-        f"Generation and synthetic checks took {shared['wall_seconds']:.2f} wall seconds in that replay. "
-        + ("Its generated code matched the comparison artifact. " if shared["same_code_sha256"] else
-           "The replay emitted a different valid estimator with the same prompt. ")
-        + "The original comparison recorded shared setup wall time and omitted token counters. Both arms share this model cost.",
-        "",
-        "| Unseen task | Accuracy gain | Original wall s | Optimized wall s | Extra wall s | Extra estimator CPU s |",
-        "| --- | ---: | ---: | ---: | ---: | ---: |",
-    ]
-    total = {version: {"wall_seconds": 0.0, "worker_cpu_seconds": 0.0} for version in (original, optimized)}
-    for task, arms in cost["evaluation"].items():
-        old, new = arms[original], arms[optimized]
-        wall_delta = new["wall_seconds"] - old["wall_seconds"]
-        cpu_delta = new["worker_cpu_seconds"] - old["worker_cpu_seconds"]
-        gain = summary["tasks"][task]["difference"] * 100
-        lines.append(
-            f"| {COMPARISON_TASKS[task]} | {gain:+.2f} pp | {old['wall_seconds']:.2f} | "
-            f"{new['wall_seconds']:.2f} | {wall_delta:+.2f} | {cpu_delta:+.3f} |"
-        )
-        for version, aggregate in total.items():
-            for metric in aggregate:
-                aggregate[metric] += arms[version][metric]
-    old, new = total[original], total[optimized]
-    lines += [
-        f"| **All three tasks** | **{summary['mean_difference'] * 100:+.2f} pp mean** | "
-        f"{old['wall_seconds']:.2f} | {new['wall_seconds']:.2f} | "
-        f"{new['wall_seconds'] - old['wall_seconds']:+.2f} | "
-        f"{new['worker_cpu_seconds'] - old['worker_cpu_seconds']:+.3f} |",
-        "",
-        "Unseen-task costs come from the saved search and verification runs, with the identical shared setup "
-        "removed from each arm. Both workflows used the shared saved estimator for candidate search and verification. "
-        "The runtime differences are single-run measurements. [Cost measurements and trace](optimization-cost.json).",
-    ]
-    return lines
 
 
 def audit_benchmark(output, replay=False):

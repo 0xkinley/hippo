@@ -41,7 +41,7 @@ def may_store(data_class):
 
 
 class PolicyViolation(ValueError):
-    def __init__(self, rule, message="Evo protected this information. You can continue without AI."):
+    def __init__(self, rule, message="Hippo protected this information. You can continue without AI."):
         self.rule = rule
         super().__init__(message)
 

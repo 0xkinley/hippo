@@ -2,9 +2,9 @@
 
 const runKitGroups = {prepare:"Prepare the study", documents:"Build the kit", helpers:"Parallel checks", clinical:"Chart-review preparation"};
 const runKitHelpers = {
-  stats:{name:"Stats checker", icon:"▥"},
-  "ethics-check":{name:"Ethics checker", icon:"✓"},
-  "virtual-mouse":{name:"Virtual mouse", icon:"◉"},
+  stats:{name:"Stats checker", icon:uiIcon("chart-column", 20)},
+  "ethics-check":{name:"Ethics checker", icon:uiIcon("shield-check", 20)},
+  "virtual-mouse":{name:"Virtual mouse", icon:uiIcon("rat", 20)},
 };
 const runKitStatuses = {
   queued:"Queued", running:"Running", stopping:"Stopping", done:"Done",
@@ -20,7 +20,7 @@ function runKitActive(run) {
 function runKitEthicsReviewButton(projectId) {
   if (!projectId) return "";
   return '<div><button type="button" class="secondary" data-ethics-review="' + escapeHTML(projectId) +
-    '">Ask the Ethics officer</button> <small role="status"></small></div>';
+    '">' + uiIcon("shield-check") + 'Ask the Ethics officer</button> <small role="status"></small></div>';
 }
 
 globalThis.document?.addEventListener?.("click", async event => {
@@ -30,7 +30,7 @@ globalThis.document?.addEventListener?.("click", async event => {
   button.disabled = true;
   try {
     const started = await evoStageTrigger(button.dataset.ethicsReview, "run-kit", "ethics_review");
-    status.textContent = started?.id ? "Open Ask Evo to see the ethics review and its status." :
+    status.textContent = started?.id ? "Open Ask Hippo to see the ethics review and its status." :
       "The AI review is unavailable. The planning checklist is available.";
   } finally {
     button.disabled = false;
@@ -80,7 +80,7 @@ function runKitDownloadCards(steps, base, analyseHref) {
     ["ethics", "For ethics", "", ethics?.status === "needs approval" ?
       "Open the ethics step to review the draft." : "The ethics draft is unavailable."],
   ];
-  return lcPanel("Run kit", '<div class="kit-download-grid">' + groups.map(([key, title, notes, empty]) =>
+  return lcPanel(uiIcon("package", 20) + 'Run kit', '<div class="kit-download-grid">' + groups.map(([key, title, notes, empty]) =>
     '<section class="kit-download-card" data-kit-download-group="' + key + '"><h3>' + title + '</h3>' +
     (buckets[key].length ? runKitDownloads(buckets[key], base) + notes : '<p>' + empty + '</p>') +
     '</section>').join("") + '</div>');
@@ -123,7 +123,7 @@ function runKitStep(step, base, {stepOpen, mutable, startDate, projectId}) {
     escapeHTML(step.status) + '">' + escapeHTML(status) + '</span>';
   if (["queued", "running", "planned"].includes(step.status)) return '<div class="kit-row">' + row + '</div>';
   return '<details data-kit-step="' + escapeHTML(step.id) + '"' + (stepOpen.has(step.id) ? " open" : "") +
-    '><summary class="kit-row">' + row + '</summary><div class="kit-step-output">' +
+    '><summary class="kit-row">' + uiIcon("chevron-right") + row + '</summary><div class="kit-step-output">' +
     stamp + verdict + summary + findings + error + (step.id === "ethics-check" ? runKitEthicsReviewButton(projectId) : "") +
     (receipts ? '<div class="kit-receipts">' + receipts + '</div>' : "") +
     preview + (step.id === "templates" && files ? runKitTemplateNote : "") + files + retry + approval + '</div></details>';
@@ -151,7 +151,7 @@ function runKitStartedSteps(steps) {
 function runKitStartForm() {
   return '<form class="kit-start" data-kit-start><label>Start date <small>Required for the calendar</small>' +
     '<input name="start_date" type="date"></label><details class="lc-disclosure"><summary>Randomisation seed</summary>' +
-    '<label>Seed <small>Leave blank for Evo to choose and save one.</small>' +
+    '<label>Seed <small>Leave blank for Hippo to choose and save one.</small>' +
     '<input name="seed" type="number" min="0" max="4294967295" step="1" inputmode="numeric"></label></details>' +
     '<button type="submit" class="secondary" data-kit-action="start">Get my experiment ready</button></form>';
 }
@@ -164,13 +164,13 @@ function runKitStartPayload(form) {
 function runKitView(state, base, {open = false, stepOpen = new Set(), analyseHref = "", revealed = null, projectId = ""} = {}) {
   const run = state.run;
   if (state.study_type === "clinical_retrospective") {
-    return lcPanel("Prepare your chart review",
+    return lcPanel(uiIcon("package", 20) + "Prepare your chart review",
       '<p>Chart-review preparation is coming soon.</p><details class="kit-activity"' +
       (open ? ' open' : '') + '><summary>See the planned steps</summary>' +
       runKitActivity(state.steps || [], base, {stepOpen, mutable:false}) + '</details>');
   }
   if (!state.available) return "";
-  if (!run) return lcPanel("Prepare your experiment", runKitStartForm() + runKitEthicsReviewButton(projectId),
+  if (!run) return lcPanel(uiIcon("package", 20) + "Prepare your experiment", runKitStartForm() + runKitEthicsReviewButton(projectId),
     "The rule-based run kit turns your locked design into a calendar, data sheets and a protocol draft.");
   const active = runKitActive(run), stale = run.current === false;
   const steps = run.steps || [];
@@ -203,11 +203,11 @@ function runKitView(state, base, {open = false, stepOpen = new Set(), analyseHre
     (run.status === "stopped" && run.message ? '<p>' + escapeHTML(run.message) + '</p>' : "") +
     (metadata.length ? '<p class="kit-metadata">' + escapeHTML(metadata.join(" · ")) + '</p>' : "");
   const card = active ? "" : runKitDownloadCards(steps, downloads, stale ? "" : analyseHref);
-  const rerun = stale && !active ? lcPanel("Prepare your current design", runKitStartForm()) :
+  const rerun = stale && !active ? lcPanel(uiIcon("package", 20) + "Prepare your current design", runKitStartForm()) :
     run.status === "done" ? '<details class="lc-disclosure" data-kit-rerun><summary>Prepare another kit</summary>' +
       '<p>Starting again makes a separate kit. The allocation holder can reuse the seed from the unblinding key.</p>' +
       runKitStartForm() + '</details>' : "";
-  return lcPanel("Evo’s experiment run", header + details, "Rule-based run kit") + (stale ? rerun + card : card + rerun);
+  return lcPanel(uiIcon("package", 20) + "Hippo’s experiment run", header + details, "Rule-based run kit") + (stale ? rerun + card : card + rerun);
 }
 
 function mountRunKit(project, live) {

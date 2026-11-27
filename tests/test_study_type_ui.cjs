@@ -3,9 +3,10 @@ const { readFileSync } = require("node:fs");
 const path = require("node:path");
 const test = require("node:test");
 const vm = require("node:vm");
+const {createUiContext} = require("./ui-context.cjs");
 
 const document = { addEventListener() {}, querySelector() { return document; } };
-const ui = vm.createContext({
+const ui = createUiContext({
   document,
   location: {hash:"#research/test/ask"},
   escapeHTML: value => String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll('"', "&quot;"),

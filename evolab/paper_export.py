@@ -156,7 +156,7 @@ def zenodo_draft(store, project, payload, *, env=None, send=None):
     token = env.get("ZENODO_TOKEN")
     base = env.get("ZENODO_URL", publish.SANDBOX).rstrip("/")
     if not token or base not in (publish.SANDBOX, "https://zenodo.org"):
-        raise ValueError("Configure a Zenodo token and an allowed Zenodo server before creating a draft.")
+        raise ValueError("Configure a Zenodo credential and an allowed Zenodo server before creating a draft.")
     draft, analysis, authors, license_id, abstract = _publication_inputs(store, project, payload)
     folder = lifecycle.project_dir(store, project["id"]) / "write"
     path = folder / f"zenodo-{draft['id']}-{draft['revision']}.json"

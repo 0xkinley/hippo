@@ -52,7 +52,7 @@ _LITERATURE_SEARCH_ACTIONS = {
     ("POST", "/api/research/review-plans/{id}/pubmed"),
     ("GET", "/api/research/review-plans/{id}/trials"),
 }
-STATIC = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
+STATIC = {"/favicon.svg": ("favicon.svg", "image/svg+xml"), "/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
           "/styles.css": ("styles.css", "text/css"), "/multisite.js": ("multisite.js", "text/javascript"),
           "/methods.js": ("methods.js", "text/javascript"), "/review.js": ("review.js", "text/javascript"),
           "/design.js": ("design.js", "text/javascript"),
@@ -73,10 +73,25 @@ STATIC = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascri
 
 
 STATIC.update({
+    "/icons.js": ("icons.js", "text/javascript"),
+    "/icons/lucide.svg": ("vendor/lucide/lucide.svg", "image/svg+xml"),
+    "/icons/LICENSE": ("vendor/lucide/LICENSE", "text/plain"),
+    "/icons/manifest.json": ("vendor/lucide/manifest.json", "application/json"),
     "/clinical-worker.js": ("clinical-worker.js", "text/javascript"),
     "/py/evolab_clinical.zip": ("py/evolab_clinical.zip", "application/zip"),
     "/py/manifest.json": ("py/manifest.json", "application/json"),
 })
+for filename, mime in (
+    ("bricolage-grotesque.woff2", "font/woff2"),
+    ("figtree.woff2", "font/woff2"),
+    ("dm-mono-400.woff2", "font/woff2"),
+    ("dm-mono-500.woff2", "font/woff2"),
+    ("bricolagegrotesque-OFL.txt", "text/plain"),
+    ("figtree-OFL.txt", "text/plain"),
+    ("dmmono-OFL.txt", "text/plain"),
+    ("manifest.json", "application/json"),
+):
+    STATIC[f"/fonts/{filename}"] = (f"fonts/{filename}", mime)
 
 
 class ThreadingHTTPServer(http.server.ThreadingHTTPServer):
@@ -235,7 +250,8 @@ def serve(store, port, *, hosting_options=None):
             if method == "GET" and path == "/api/owner/ai-usage":
                 if not self.is_owner():
                     raise hosting.RequestError(HTTPStatus.FORBIDDEN, "This view is available to the workspace owner.")
-                self.audit_response(ai_gateway.owner_usage(host.base_store.root, self.request_context.account))
+                from . import owner_metering
+                self.audit_response(owner_metering.report(host.base_store.root, self.request_context.account))
                 return
             if method == "POST" and path in {"/api/feedback", "/api/privacy/delete-project", "/api/privacy/delete-all",
                                              "/api/privacy/lab-consent"}:
@@ -478,7 +494,7 @@ def serve(store, port, *, hosting_options=None):
                 account = self.request_context.account
                 status = HTTPStatus.OK
                 if method == "GET" and not action:
-                    result = evo.feed(self.store, project, owner=self.is_owner())
+                    result = evo.feed(self.store, project)
                 elif method == "POST":
                     payload = self.read_payload(max_bytes=8192, strict=True)
                     if action == ["start"]:

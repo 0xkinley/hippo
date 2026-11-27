@@ -19,7 +19,7 @@ def proposal_prompt():
     choices = [asdict(config) for config, _ in neighboring_configs(BASELINE)]
     evidence = "\n".join(f"- {source['title']} ({source['url']})" for source in SOURCES.values())
     return f"""Propose three controlled interventions to improve validation accuracy on UCI
-8 × 8 handwritten digits under a fixed CPU budget. The baseline is nearest
+8 × 8 handwritten digits with a fixed amount of CPU time. The baseline is nearest
 centroid on raw pixels. hippo supplies the data, partitions, seeds, and scorer.
 
 Return only a JSON array of exactly three objects. Each object must have

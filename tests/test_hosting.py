@@ -290,7 +290,10 @@ class HostingTests(unittest.TestCase):
         with patch.dict(os.environ, {"EVOLAB_OWNER_EMAILS": ALICE}):
             self.assertTrue(request("/api/privacy", token=first)[1]["ai_usage_available"])
             self.assertFalse(request("/api/privacy", token=second)[1]["ai_usage_available"])
-            self.assertEqual(request("/api/owner/ai-usage", token=first), (200, []))
+            status, usage = request("/api/owner/ai-usage", token=first)
+            self.assertEqual(status, 200)
+            self.assertEqual([usage[key] for key in ("days", "daily_totals", "months", "runs")], [[], [], [], []])
+            self.assertEqual(usage["caps"]["monthly_remaining_usd"], usage["caps"]["monthly_cap_usd"])
             self.assertEqual(request("/api/owner/ai-usage", token=second,
                                      headers=(("Cf-Access-Authenticated-User-Email", ALICE),))[0], 403)
         self.assertEqual(request(project_path + "/write", token=second)[0], 404)

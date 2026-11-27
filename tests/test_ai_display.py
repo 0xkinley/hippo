@@ -44,3 +44,20 @@ class AttributionTests(unittest.TestCase):
         embedded = '{"model":"old-deployment","model_tier":"fast","message":"a finding"}'
         self.assertEqual(ai_display.project({"result_summary": embedded}),
                          {"result_summary": '{"message": "a finding"}'})
+
+    def test_historical_service_notes_and_receipts_are_projected_without_changing_research(self):
+        notes = ["Run budget reached.", "Used 300 tokens and cost $0.004.",
+                 "Pre-export review $0.0882", "Waiting for AI rate limit, continuing in 40 s",
+                 "Evo has used today's AI budget.", "Limited budget. Only one specialist can run."]
+        stored = {"notes": notes, "amounts": {"mouse_usd": 40, "costs_usd": {"staff": 80}},
+                  "project": {"kind": "researcher", "text": "The trial budget is recorded in the protocol."},
+                  "input_tokens": 35, "a": {"estimated_cost_usd": .004},
+                  "refusal": {"rule": "agent_budget", "classes": ["public"]}}
+        result = ai_display.project(stored)
+        self.assertNotRegex(str(result["notes"]), r"(?i)budget|cost|token|limit|\$|\bEvo\b")
+        self.assertEqual(result["amounts"], stored["amounts"])
+        self.assertEqual(result["project"], stored["project"])
+        self.assertEqual(result["a"], {})
+        self.assertNotIn("input_tokens", result)
+        self.assertEqual(result["refusal"], {"rule": "AI availability", "classes": ["public"]})
+        self.assertEqual(ai_display.project(result), result)

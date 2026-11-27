@@ -3,6 +3,7 @@ const {readFileSync} = require("node:fs");
 const path = require("node:path");
 const test = require("node:test");
 const vm = require("node:vm");
+const {createUiContext} = require("./ui-context.cjs");
 
 function escapeHTML(value) {
   const entities = {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"};
@@ -14,7 +15,7 @@ const headline = {closest() { return {querySelector() { return caption; }}; }};
 const document = {addEventListener() {}, querySelector(selector) {
   return selector === "[data-know-headline]" ? headline : document;
 }};
-const ui = vm.createContext({
+const ui = createUiContext({
   document, URL, escapeHTML,
   tip: escapeHTML,
   label: value => String(value),

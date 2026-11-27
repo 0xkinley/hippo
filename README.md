@@ -10,20 +10,20 @@ Use Python 3.12 or 3.13 on macOS or Linux.
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
-python -m evolab run
-python -m evolab serve
+python -m hippo run
+python -m hippo serve
 ```
 
 Open [the local dashboard](http://127.0.0.1:8765/). The home page is a shelf of folders, one per study, stamped with its outcome (verified, inconclusive, no gain, rejected, stopped or in progress); opening a folder shows that study's dashboard. From there you can create projects, inspect experiment branches, activate a saved workflow, or download the evidence package. The local planner uses a fixed classifier objective and a library of typed interventions. The title and objective fields document the experiment. The default run uses 16 candidate trials, one baseline, three recorded seeds, and a 120-second wall-clock budget shared by research and workflow evaluation.
 
 ```bash
-python -m evolab list
-python -m evolab audit PROJECT_ID --replay
-python -m evolab workflows
-python -m evolab activate ordered-v1
+python -m hippo list
+python -m hippo audit PROJECT_ID --replay
+python -m hippo workflows
+python -m hippo activate ordered-v1
 ```
 
-Projects and the workflow registry are stored under `.evolab/`. Use `--root PATH` before the subcommand to change that location. An interrupted run can continue with `python -m evolab resume PROJECT_ID` while its original deadline is active.
+Projects and the workflow registry are stored under `.evolab/`. Use `--root PATH` before the subcommand to change that location. An interrupted run can continue with `python -m hippo resume PROJECT_ID` while its original deadline is active.
 
 ## Hosted pilot
 
@@ -37,6 +37,15 @@ python -m unittest discover -s tests
 node --test tests/test_*.cjs
 ```
 
+The Playwright layout suite opens synthetic clinical and lab projects at 375, 768 and 1280 CSS pixels in Paper and Dark. Install the pinned test dependency with Node.js 20 or later. Set `CHROME_BIN` to an installed Chrome or Chromium executable, or install Playwright’s Chromium as shown below.
+
+```sh
+npm ci --prefix tests/browser
+tests/browser/node_modules/.bin/playwright-core install chromium
+python tests/browser/layout.py
+python tests/browser/layout.py --public-routes
+```
+
 ## Reference run
 
 Project `50cb36a64a4b` completed 16 candidate experiments. A 1-nearest-neighbor classifier with normalized ink intensity achieved **97.66%** held-out accuracy. The nearest-centroid baseline achieved **88.15%** on the same 242 test images. The paired 95% bootstrap interval for the gain was **+6.06 to +13.22 percentage points**. Validation and test predictions replayed exactly.
@@ -47,7 +56,7 @@ The [research report](.evolab/projects/50cb36a64a4b/report.md), [manifest](.evol
 
 ## Start a research project
 
-**Next step** gives an immediate rule-based suggestion. **Ask Evo** starts a background AI review when the provider and budget are available. In this release Evo can ask the **Project summariser** to read the project and recommend a next action. Expand the nested activity feed to inspect steps and receipts. A proposed review note enters the notebook when the researcher clicks **Apply**. The existing single-call features, such as abstract screening, keep their own controls. [Agent configuration and replay checks](docs/ai-provider.md)
+**Next step** gives an immediate rule-based suggestion. **Ask Hippo** starts a background AI review when AI is enabled. In this release Hippo can ask the **Project summariser** to read the project and recommend a next action. Expand the nested activity feed to inspect steps and receipts. A proposed review note enters the notebook when the researcher clicks **Apply**. The existing single-call features, such as abstract screening, keep their own controls. [Agent configuration and replay checks](docs/ai-provider.md)
 
 For clinical Analyse on a fresh checkout, first install its pinned browser runtime with `python3 scripts/fetch_pyodide.py` from the repository root. The analysis then runs in a dedicated worker in the browser. You can practise with synthetic chart records on the hosted pilot. Observed records require a locked approval or waiver, its date and the researcher’s attestation. Keep the original or downloaded de-identified CSV on your hospital computer. hippo saves only the result package after small-cell and complementary suppression. The default threshold is 5 and is configured with `EVOLAB_MIN_CELL`. Lab practice and public-source imports remain available on the pilot.
 
@@ -65,7 +74,7 @@ An evidence row keeps its validated findings when the abstract omits a sample si
 
 **Simulate** compares the locked study with eligible mouse publications. Open **Publication measurements** to enter an exact figure or table, observation day, group means, animal-level standard deviations and counts, or a reported contrast. Each supported comparison shows its source and a 95% prediction interval. The app explains which settings or measurements prevent a forecast. When every group has enough evidence about both the effect and animal variability, a seeded run can export a CSV labelled **SIMULATED – virtual mouse**. Simulations and frozen forecasts are stored separately from real observations.
 
-AI proposals for Ask, Know and Design use the configured provider. The gateway checks the question, relevant researcher text, public sources and eligible aggregate results for the requested feature. Raw lab and chart rows are excluded. Open **What Evo shared with AI** on a project's overview to see its activity. Each research project lives under `.evolab/research/`. [Configure the AI provider](docs/ai-provider.md)
+AI proposals for Ask, Know and Design use the configured provider. The gateway checks the question, relevant researcher text, public sources and eligible aggregate results for the requested feature. Raw lab and chart rows are excluded. Open **What Hippo shared with AI** on a project's overview to see its activity. Each research project lives under `.evolab/research/`. [Configure the AI provider](docs/ai-provider.md)
 
 ## Research your own data
 
@@ -115,7 +124,7 @@ The **Publish** page turns a verified study into a citable package: `paper.md` (
 To get a DOI, create a Zenodo personal access token with the `deposit:write` scope and start the dashboard with it:
 
 ```bash
-ZENODO_TOKEN=your-token python -m evolab serve
+ZENODO_TOKEN=your-token python -m hippo serve
 ```
 
 For the built-in digits benchmark, hippo can reserve a DOI and send the confirmed evidence package to an **unpublished draft** on the Zenodo sandbox. Other study bundles can contain individual predictions and are available as private downloads. Manuscript deposits include approved text and attribution. Per-animal plots remain in the author's own exports. Set `ZENODO_URL=https://zenodo.org` to use production Zenodo. Review the draft on Zenodo before publishing it.
@@ -124,27 +133,27 @@ For the built-in digits benchmark, hippo can reserve a DOI and send the confirme
 
 ```bash
 python -m pip install -r requirements-harness2.txt
-python -m evolab run --harness2
+python -m hippo run --harness2
 ```
 
 The pinned upstream core runs Propose–Probe–Compose using a deterministic policy proposer and actual classifier probes on the development partition. The adapter passes the resulting policy to hippo’s held-out promotion gate. Each workspace records one holdout decision for the suite. The adapter can also repeat development selection for a saved project without accessing the holdout.
 
 ```bash
-python -m evolab harness2-development 50cb36a64a4b --output .evolab/harness2-replay
+python -m hippo harness2-development 50cb36a64a4b --output .evolab/harness2-replay
 ```
 
 The upstream development replay for the reference run also composed the adaptive policy. Its [recorded comparison](.evolab/harness2-development/comparison.json) includes the proposal and composition trace. [Harness² upstream](https://github.com/google-research/harness2/tree/6868817518876de8fd170c6a8354daca273b6191).
 
 ## Developer experiments with EvoScientist
 
-On a developer machine, set `EVOLAB_DEV=1` before running EvoScientist. Its model calls go through the same AI gateway as dashboard calls. The model may propose up to three single-change hypotheses. hippo validates those proposals before it runs experiments. See the command's options with `python -m evolab run --help`. Use only public or synthetic data in developer experiments.
+On a developer machine, set `EVOLAB_DEV=1` before running EvoScientist. Its model calls go through the same AI gateway as dashboard calls. The model may propose up to three single-change hypotheses. hippo validates those proposals before it runs experiments. See the command's options with `python -m hippo run --help`. Use only public or synthetic data in developer experiments.
 
 ### Import previously generated proposals
 
 The proposal handoff also accepts checked baseline interventions as JSON. To use a previously generated proposal set, save its JSON array as `proposals.json`.
 
 ```bash
-python -m evolab run --proposals proposals.json
+python -m hippo run --proposals proposals.json
 ```
 
 Each imported entry contains a `config` object and optional `rationale`. For example, `{"config":{"classifier":"knn"},"rationale":"Local examples will preserve handwriting variation."}`. hippo checks the configuration and executes its trusted implementation. The reference run generated its own proposals with the local search policy. [EvoScientist upstream](https://github.com/EvoScientist/EvoScientist).
@@ -155,7 +164,7 @@ The default worker is a fresh subprocess for bundled experiment code. It receive
 
 ```bash
 docker build -f Dockerfile.worker -t evolab-worker:local .
-python -m evolab run --executor docker
+python -m hippo run --executor docker
 ```
 
 ### Generate experiment code
@@ -163,8 +172,8 @@ python -m evolab run --executor docker
 In an enabled developer workspace with Docker available, build the image above, then run:
 
 ```bash
-python -m evolab run --executor docker --generate-code --evoscientist qwen3:4b
-python -m evolab audit PROJECT_ID --replay
+python -m hippo run --executor docker --generate-code --evoscientist qwen3:4b
+python -m hippo audit PROJECT_ID --replay
 ```
 
 EvoScientist selects from supported NumPy implementations for pairwise distance, ridge coefficients, and neighbor voting. hippo generates one Python estimator module from those choices. Synthetic cases check it against the reference algorithms before hippo spends any candidate slots. The model can revise its choices using the synthetic check output within the same project deadline. Each candidate runs its own configuration with the accepted module, while the baseline uses the reference estimator. Feature preparation, split selection, and scoring run on the host. Every seed gets a fresh container with training labels and shuffled evaluation features streamed on stdin. Evaluation labels, dataset files, and the Docker socket stay outside it.
@@ -183,9 +192,9 @@ Place the original UCI `optdigits.tra` file and the Fashion-MNIST
 the task subsets before either workflow searches them:
 
 ```bash
-python -m evolab compare-workflows --inputs PATH_TO_INPUTS \
+python -m hippo compare-workflows --inputs PATH_TO_INPUTS \
   --output .evolab/benchmarks/new-comparison --optimized adaptive-ef60da7a
-python -m evolab audit-comparison .evolab/benchmarks/new-comparison --replay
+python -m hippo audit-comparison .evolab/benchmarks/new-comparison --replay
 ```
 
 The original workflow defaults to `ordered-v1`. Both arms use one shared

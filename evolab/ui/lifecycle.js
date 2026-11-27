@@ -62,10 +62,13 @@ function lifecycleFolder(p) {
 }
 
 function studyTypeCards(types) {
-  const pictures = {lab_animal:"⚗", clinical_retrospective:"▤", survey_population:"☷", prospective_clinical:"✚"};
+  const pictures = {
+    lab_animal:uiIcon("flask-conical", 24), clinical_retrospective:uiIcon("file-text", 24),
+    survey_population:uiIcon("clipboard-list", 24), prospective_clinical:uiIcon("hospital", 24),
+  };
   return types.map(type => {
     const id = escapeHTML(type.id), name = escapeHTML(type.name);
-    const card = '<span class="lc-intake-picture" aria-hidden="true">' + (pictures[type.id] || "✦") + '</span>' +
+    const card = '<span class="lc-intake-picture" aria-hidden="true">' + (pictures[type.id] || uiIcon("folder", 24)) + '</span>' +
       '<span class="lc-intake-label"><strong>' + name + '</strong><span>' + escapeHTML(type.description) + '</span>' +
       (type.available ? '' : '<small>Coming soon</small>') + '</span>';
     return type.available ?
@@ -147,7 +150,7 @@ function lcHeader(p, title, route = "project", caption = p.question) {
   return '<header class="lc-header lc-stage-hero" data-stage="' + (name ? stage : "project") + '">' +
     '<div class="lc-crumb"><a href="#home">My projects</a>' +
     (name ? ' <span aria-hidden="true">/</span> ' + projectLink : '') + '</div>' +
-    '<div class="lc-hero-text"><div class="lc-stage-mark">' + stageSticker(name ? stage : "project") +
+    '<div class="lc-hero-text"><div class="lc-stage-mark">' + stageSticker(name ? stage : "project", p.study_type) +
     '<span>' + escapeHTML(name || p.study_flow.name) + '</span>' +
     (name ? '<span data-stage-stamp>' + lcStageStamp(stage, p.stages[stage].status) + '</span>' : '') +
     '</div><h1' + (stage === "know" && route !== "screening" ? ' data-know-headline' : '') + '>' +
@@ -155,10 +158,14 @@ function lcHeader(p, title, route = "project", caption = p.question) {
       '<p class="lc-stage-question" data-lc-caption>' + escapeHTML(caption) + '</p>' : '') + '</div></header>';
 }
 
-const stageStickers = {project:"✦", ask:"•••", know:"✎", design:"▦", simulate:"⚗︎", analyse:"▥", write:"▤"};
+const stageStickers = {
+  project:uiIcon("folder", 24), ask:uiIcon("message-circle-question", 24), know:uiIcon("book-open", 24),
+  design:uiIcon("pencil-ruler", 24), simulate:uiIcon("rat", 24), analyse:uiIcon("chart-column", 24), write:uiIcon("pen-line", 24),
+};
 
-function stageSticker(stage) {
-  return '<span class="lc-sticker" aria-hidden="true">' + stageStickers[stage] + '</span>';
+function stageSticker(stage, studyType) {
+  const icon = stage === "simulate" && studyType === "clinical_retrospective" ? uiIcon("target", 24) : stageStickers[stage];
+  return '<span class="lc-sticker" aria-hidden="true">' + icon + '</span>';
 }
 
 function lcStageStamp(stage, status, animate = false) {
@@ -211,7 +218,7 @@ function journeyView(p, summary = {}) {
     const current = key === next && !coming;
     const status = coming ? "Coming soon" : p.stages[key].status === "done" ? "Done" :
       current ? "Current step" : accessible ? "Ready" : "Up next";
-    const text = stageSticker(key) + '<span>' + escapeHTML(name) + '</span><small>' + status + '</small>';
+    const text = stageSticker(key, p.study_type) + '<span>' + escapeHTML(name) + '</span><small>' + status + '</small>';
     const node = accessible ? '<a href="' + lcHref(p.id, key) + '"' + (current ? ' aria-current="step"' : '') +
       ' title="' + escapeHTML(help) + '">' + text + '</a>' : '<span class="lc-locked-node">' + text + '</span>';
     return '<li data-stage="' + key + '"' + (current ? ' class="lc-map-current"' : '') + '>' + node + '</li>';
@@ -241,7 +248,7 @@ function journeyView(p, summary = {}) {
 }
 
 function aiLogDrawer() {
-  return '<details class="lc-disclosure" data-ai-log><summary>What Evo shared with AI</summary><div aria-live="polite"></div></details>';
+  return '<details class="lc-disclosure" data-ai-log><summary>What Hippo shared with AI</summary><div aria-live="polite"></div></details>';
 }
 
 function mountAiLog(drawer, path) {
@@ -260,18 +267,11 @@ function aiLogView(entries) {
   if (!entries.length) return '<p>This project has no recorded AI requests.</p>';
   return '<ol class="lc-list">' + entries.map(entry => {
     const classes = (entry.classes || []).join(", ");
-    if (entry.rule) return '<li><strong>Request blocked</strong><p>' + escapeHTML(entry.rule) +
-      (classes ? ' · ' + escapeHTML(classes) : '') + '</p></li>';
     const when = new Date(entry.time);
-    const cost = Number.isFinite(entry.estimated_cost_usd) ?
-      (entry.usage_source === 'reserved_maximum' ? 'Reserved maximum $' : 'Estimated cost $') +
-      entry.estimated_cost_usd.toFixed(6) : 'Cost unavailable';
     const facts = [Number.isNaN(when.getTime()) ? '' : when.toLocaleString(), classes,
-      Number.isFinite(entry.bytes) ? entry.bytes + ' bytes' : '', cost];
-    const status = {provider_error: 'The request did not produce a usable result.',
-      dispatch_unconfirmed: 'Delivery is unconfirmed.'}[entry.status];
-    return '<li><strong>' + escapeHTML(entry.purpose) + '</strong><p>' + escapeHTML(facts.filter(Boolean).join(" · ")) +
-      '</p>' + (status ? '<p>' + status + '</p>' : '') + '</li>';
+      Number.isFinite(entry.bytes) ? entry.bytes + ' bytes' : ''];
+    const purpose = entry.purpose || (entry.rule ? "Request blocked" : "AI request");
+    return '<li><strong>' + escapeHTML(purpose) + '</strong><p>' + escapeHTML(facts.filter(Boolean).join(" · ")) + '</p></li>';
   }).join('') + '</ol>';
 }
 
@@ -298,7 +298,7 @@ function askView(p, job) {
       'A new search version keeps the previous search and its evidence in this project.' :
       'Fill in what you know. Leave unknown details blank.') + '</p>' +
     (p.confirmed_at ? '<p>Search version ' + (p.search_version || 1) + '</p>' : '') +
-    (correction ? '<p>Evo separated the stated exposures from the outcome. Check the suggestion before searching again.</p>' : '') +
+    (correction ? '<p>Hippo separated the stated exposures from the outcome. Check the suggestion before searching again.</p>' : '') +
     (by ? '<p class="lc-by">' + escapeHTML(by) + '</p>' : '') +
     (draft.reason ? '<p>' + escapeHTML(draft.reason) + '</p>' : '') +
     (!p.confirmed_at ? '<div class="split-line"><button type="button" class="secondary" data-lc="draft">Suggest fields with AI</button></div>' : '') +
@@ -346,6 +346,10 @@ function phaseRow(phase) {
     issuesHTML + '</li>';
 }
 
+function knowJobMessage(job) {
+  return job.message?.startsWith("Waiting for AI rate limit") ? "Working…" : job.message || "";
+}
+
 function knowProgress(job) {
   if (job.status === "idle") return "";
   const phases = job.phases || [];
@@ -374,7 +378,7 @@ function knowProgress(job) {
     '</time>' : '';
   const needsRetry = job.status === "needs attention" && phases.find(phase => phase.name === "Extraction")?.issues?.length;
   const message = needsRetry ? needsRetry + (needsRetry === 1 ? ' paper needs' : ' papers need') +
-    ' another extraction attempt. Open the paper details below to see what failed.' : job.message;
+    ' another extraction attempt. Open the paper details below to see what failed.' : knowJobMessage(job);
   return '<div class="lc-progress">' + (job.status === "done" ? '' : '<h3>' + escapeHTML(heading) + '</h3>') +
     '<p>' + escapeHTML(message) + '</p>' +
     (paper ? '<p class="lc-active-paper"><b>Current paper</b> ' + paperReference(paper) + '</p>' : '') + meter +
@@ -432,7 +436,7 @@ function updateJobPanel(p, job) {
     const hadFocus = host.contains(document.activeElement);
     host.innerHTML = jobPanel(p, job);
     if (hadFocus) host.querySelector("summary, button, a")?.focus({preventScroll:true});
-    host.querySelector("#lc-job-announcement").textContent = job.message;
+    host.querySelector("#lc-job-announcement").textContent = knowJobMessage(job);
     return;
   }
   const activity = document.querySelector("#lc-job-activity");
@@ -449,7 +453,7 @@ function updateJobPanel(p, job) {
   const actions = document.querySelector("#lc-job-actions");
   const markup = jobActions(p, job);
   if (actions.innerHTML !== markup) actions.innerHTML = markup;
-  const summary = [job.message,job.current_paper?.title].filter(Boolean).join(" ");
+  const summary = [knowJobMessage(job),job.current_paper?.title].filter(Boolean).join(" ");
   const announcement = document.querySelector("#lc-job-announcement");
   if (announcement.textContent !== summary) announcement.textContent = summary;
 }
@@ -665,7 +669,7 @@ async function showPiecePicker(p) {
     ...datasets.map(d => ({kind:"dataset",id:d.dataset,title:d.name}))].filter(piece =>
       !p.pieces.some(old => old.id === piece.id && old.kind === piece.kind));
   document.querySelector("#detail-content").innerHTML = '<div class="dialog-head"><h2 id="detail-heading">Link existing work</h2>' +
-    '<button class="close" data-close="detail-dialog" aria-label="Close">×</button></div>' + (pieces.length ?
+    '<button class="close" data-close="detail-dialog" aria-label="Close">' + uiIcon("x") + '</button></div>' + (pieces.length ?
     '<form id="lc-piece"><label>Study, review or dataset<select name="piece">' + pieces.map(piece => '<option value="' +
       escapeHTML(piece.kind + "/" + piece.id) + '">' + escapeHTML(label(piece.kind) + " · " + piece.title) + '</option>').join("") +
       '</select></label><p class="form-error" role="alert"></p><button class="primary" type="submit">Link to project</button></form>' :
@@ -717,7 +721,7 @@ function opportunityCards(matrix, leads, technical = false) {
       escapeHTML(matrix.columns[j]) + '</span>' +
       (technical ? '<span class="lc-tier tier-' + tier + '">' + (review.visit_alias ? 'Check visit labels' : reviewTiers[tier]) + '</span>' : '') +
       '<span class="lc-lead-context">' + escapeHTML([row.species, contextLine(row)].filter(Boolean).join(" · ")) +
-      '</span><span class="lc-lead-cta">' + (review.visit_alias ? 'Review timing' : 'View plan') + ' <span aria-hidden="true">→</span></span>' +
+      '</span><span class="lc-lead-cta ui-icon-label">' + (review.visit_alias ? 'Review timing' : 'View plan') + uiIcon("arrow-right") + '</span>' +
       '<span class="lc-lead-reason">' + escapeHTML(technical ? review.reason : review.opportunity) + '</span>' +
       '</button></li>';
   }).join("") + '</ul>';
@@ -827,7 +831,7 @@ function sourceCard(item, kind) {
       "Platform · " + (item.platform || "unreported"));
   }
   return '<h3>' + (url ? '<a href="' + escapeHTML(url) + '" target="_blank" rel="noopener noreferrer">' +
-    escapeHTML(title) + ' ↗</a>' : escapeHTML(title)) + '</h3><p>' + escapeHTML(info.join(" · ")) + '</p>' +
+    escapeHTML(title) + uiIcon("arrow-up-right") + '</a>' : escapeHTML(title)) + '</h3><p>' + escapeHTML(info.join(" · ")) + '</p>' +
     (item.about ? '<p>' + escapeHTML(item.about) + '</p>' : '') + (item.by ? '<small>' + escapeHTML(item.by) + '</small>' : '');
 }
 
@@ -1164,7 +1168,7 @@ function cellDetail(map, rows, i, j, partial = false) {
       '<form action="https://pubmed.ncbi.nlm.nih.gov/" method="get" target="_blank" rel="noopener noreferrer">' +
       '<label>Search terms<input name="term" required value="' +
       escapeHTML([row.intervention, endpoint].filter(Boolean).join(" AND ")) +
-      '"></label><button class="secondary" type="submit">Search PubMed ↗</button></form></details>';
+      '"></label><button class="secondary" type="submit">Search PubMed' + uiIcon("arrow-up-right") + '</button></form></details>';
   }
   const index = ranked && !review.visit_alias ? (map.untested || []).findIndex(gap => gap.endpoint === endpoint &&
     Boolean(gap.derived) === Boolean(row.derived) &&
@@ -1316,7 +1320,7 @@ function findingForm(f = {}) {
 
 function openCorrection(row) {
   document.querySelector("#detail-content").innerHTML = '<div class="dialog-head"><h2 id="detail-heading">Check extracted evidence</h2>' +
-    '<button class="close" data-close="detail-dialog" aria-label="Close">×</button></div>' +
+    '<button class="close" data-close="detail-dialog" aria-label="Close">' + uiIcon("x") + '</button></div>' +
     '<h3>' + escapeHTML(row.title) + '</h3><p class="lc-by">' + escapeHTML(row.by || "unverified") + '</p>' +
     '<details class="lc-disclosure" open><summary>Title and abstract · PMID ' + escapeHTML(row.pmid) + '</summary><p>' +
     escapeHTML(row.abstract || "No abstract supplied.") + '</p></details><form id="lc-correction" data-digest="' + escapeHTML(row.digest) +

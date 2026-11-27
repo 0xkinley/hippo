@@ -44,12 +44,13 @@ function chartInterval(bounds, show = chartNumber, open = {}) {
   return bounds?.length ? bounds.map((value, index) => open[index === 0 ? "lower" : "upper"] ? "∞" : show(value)).join(" to ") : "—";
 }
 
-function chartTable(headers, rows) {
+function chartTable(headers, rows, numericColumns = []) {
   if (!rows.length) return "";
   return '<div class="chart-table"><table role="table"><thead role="rowgroup"><tr role="row">' +
     headers.map(text => '<th role="columnheader" scope="col">' + escapeHTML(text) + '</th>').join("") + '</tr></thead><tbody role="rowgroup">' +
     rows.map(([label, ...cells]) => '<tr role="row"><th role="rowheader" scope="row">' + label + '</th>' +
-      cells.map((cell, index) => '<td role="cell"><span class="chart-cell-label" aria-hidden="true">' + escapeHTML(headers[index + 1]) +
+      cells.map((cell, index) => '<td role="cell"' + (numericColumns.includes(index + 1) ? ' class="mono"' : '') +
+        '><span class="chart-cell-label" aria-hidden="true">' + escapeHTML(headers[index + 1]) +
         '</span><span>' + cell + '</span></td>').join("") + '</tr>').join("") + '</tbody></table></div>';
 }
 
@@ -85,13 +86,13 @@ function chartRatesView(state) {
   const rows = state.rates.map(row => {
     const match = state.matches.find(item => item.id === row.id);
     const source = '<a href="' + escapeHTML(row.url) + '" target="_blank" rel="noopener noreferrer">' + escapeHTML(row.title) + '</a>' +
-      '<small>' + escapeHTML(row.pmid ? 'PMID ' + row.pmid : row.nct_id) + ' · ' + escapeHTML(row.by) + '</small>' +
+      '<small><span class="mono">' + escapeHTML(row.pmid ? 'PMID ' + row.pmid : row.nct_id) + '</span> · ' + escapeHTML(row.by) + '</small>' +
       '<details class="lc-disclosure"><summary>Reported count</summary><p>' + escapeHTML(row.passage) + '</p></details>';
     const label = match?.verified_match ? 'Checked for ' + chartProtocolGroup(state.protocol, match.group) :
       match ? "Used for sample-size planning" : "Group and outcome need checking";
     return [source, row.events + ' of ' + row.total + '<br><strong>' + escapeHTML(chartRate(row.rate)) + '</strong>', escapeHTML(label)];
   });
-  return rows.length ? chartTable(["Publication", "Count and group size", "How it fits"], rows) :
+  return rows.length ? chartTable(["Publication", "Count and group size", "How it fits"], rows, [1]) :
     '<p>The current review has no eligible human outcome with a published event count and a group size. ' +
     'Check included abstracts or import posted trial results in Know.</p>';
 }
@@ -218,7 +219,7 @@ function chartPreview(review) {
 function chartResults(p, result, saved = true) {
   const groups = chartGroups.map(key => escapeHTML(result.group_labels[key]));
   const comparison = result.comparison;
-  const effect = (label, value) => value?.estimate != null || value?.unbounded?.estimate ? '<li><strong>' + label + '</strong> ' +
+  const effect = (label, value) => value?.estimate != null || value?.unbounded?.estimate ? '<li class="mono"><strong>' + label + '</strong> ' +
     escapeHTML(value.unbounded?.estimate ? '∞' : chartRatio(value.estimate)) + ' (95% CI ' +
     escapeHTML(chartInterval(value.interval, chartRatio, value.unbounded)) + ')</li>' : '';
   const rates = chartGroups.map((key, i) => {
@@ -234,7 +235,7 @@ function chartResults(p, result, saved = true) {
       escapeHTML(summary.length ? summary.join(" · ") : "Effect details withheld for small numbers") + '</p>';
   }
   const stats = (comparison.test.protected ? protectedEffect("Outcome in " + result.group_labels.exposed + " relative to " +
-    result.group_labels.comparison, comparison.test) : comparison.test.method ? '<p>' + escapeHTML(comparison.test.method) + ' · ' + escapeHTML(chartP(comparison.test.p)) + '</p>' :
+    result.group_labels.comparison, comparison.test) : comparison.test.method ? '<p>' + escapeHTML(comparison.test.method) + ' · <span class="mono">' + escapeHTML(chartP(comparison.test.p)) + '</span></p>' :
     '<p>' + escapeHTML(comparison.test.reason || comparison.reason) + '</p>') + '<ul class="lc-list">' +
     effect("Risk ratio", comparison.risk_ratio) + effect("Odds ratio", comparison.odds_ratio) + effect("Adjusted odds ratio", comparison.adjusted) + '</ul>' +
     (comparison.adjusted.protected ? protectedEffect("Adjusted odds", comparison.adjusted) :
@@ -260,7 +261,7 @@ function chartResults(p, result, saved = true) {
     chartTable(["Field", ...chartGroups.map(key => result.group_labels[key])],
       result.missingness.map(item => [escapeHTML(item.label), ...chartGroups.map(key => {
         const value = item.groups[key]; return escapeHTML(value.missing) + ' of ' + escapeHTML(value.total);
-      })])) + '<p>' + escapeHTML(result.flow.reason) + '</p>' : '<p>No missing values in any field</p>';
+      })]), [1, 2]) + '<p>' + escapeHTML(result.flow.reason) + '</p>' : '<p>No missing values in any field</p>';
   const pairs = result.paired.map(item => [escapeHTML(item.followup_label + ' vs ' + item.baseline_label), escapeHTML(result.group_labels[item.group]),
     escapeHTML(item.n), escapeHTML(item.protected ? item.direction || "Withheld" : chartNumber(item.estimate)),
     escapeHTML(item.protected ? item.p_band || "Withheld" : chartP(item.p_adjusted) || item.reason)]);
@@ -291,21 +292,21 @@ function chartResults(p, result, saved = true) {
     (saved && result.flow.submitted === 'not reported' ?
       '<p>All estimates in this package are withheld. Reopen the original file in Analyse to calculate a new protected summary.</p>' : '') +
     (result.incidence_notice ? '<p>' + escapeHTML(result.incidence_notice) + '</p>' : '') +
-    chartTable(["Group", "Event count", "Observed event proportion", "95% Wilson CI"], rates) +
+    chartTable(["Group", "Event count", "Observed event proportion", "95% Wilson CI"], rates, [1, 2, 3]) +
     '<p>Interpret group proportions in light of follow-up. Use the event-free curve when follow-up varies and time-to-event was planned.</p>' + stats +
     (saved ? '<p><a class="primary" href="' + lcHref(p.id, "write/" + result.id) + '"' +
       (privateEffects && result.data_kind === "real" ? ' target="_blank" rel="noopener noreferrer">Open Write in a new tab' :
         '>' + (result.data_kind === "synthetic" ? 'Open practice manuscript' : 'Open Write')) + '</a></p>' : '')) +
-    lcPanel("Table 1 · Patient characteristics", chartTable(["Characteristic", ...chartGroups.map(key => result.group_labels[key])], t1)) +
+    lcPanel("Table 1 · Patient characteristics", chartTable(["Characteristic", ...chartGroups.map(key => result.group_labels[key])], t1, [1, 2])) +
     lcPanel("Compare with published rates", '<p>' + escapeHTML(result.literature.sentence) + '</p>' +
-      chartTable(["Publication", "Matched group", "Count", "Published rate", "Agreement"], sources) +
+      chartTable(["Publication", "Matched group", "Count", "Published rate", "Agreement"], sources, [2, 3]) +
       '<ul class="lc-list">' + result.literature.caveats.map(line => '<li>' + escapeHTML(line) + '</li>').join("") + '</ul>' +
       '<a href="' + lcHref(p.id, "simulate") + '">Check or link published rates</a>') +
-    (pairs.length ? lcPanel("Paired measurements", chartTable(["Measure", "Group", "Pairs", "Change", "Holm-adjusted p"], pairs)) : '') +
+    (pairs.length ? lcPanel("Paired measurements", chartTable(["Measure", "Group", "Pairs", "Change", "Holm-adjusted p"], pairs, [2, 3, 4])) : '') +
     (result.survival ? lcPanel("Time to event", '<p>' + escapeHTML(result.survival.caveat) + '</p>' +
       (protectedCurves.length ? '<p>Event-free probability is withheld for ' +
         protectedCurves.map(group => escapeHTML(result.group_labels[group])).join(" and ") + '.</p>' : '') +
-      chartTable(["Group", "From day", "At risk", "Later events", "Later censoring"], later)) : '') +
+      chartTable(["Group", "From day", "At risk", "Later events", "Later censoring"], later, [1, 2, 3, 4])) : '') +
     lcPanel("Missing data", missing) +
     (figures ? lcPanel("Figures", '<div class="chart-figures">' + figures + '</div>') : '') +
     '<details class="panel lc-panel chart-exact"><summary>Show statistics</summary><p>' + result.caveats.map(escapeHTML).join(' ') +

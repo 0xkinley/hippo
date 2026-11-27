@@ -160,15 +160,15 @@ const researchMethods = [
 function methodCard(method, studies) {
   const example = method.recorded && studies.find(s => s.status === "completed" && method.recorded(s));
   const references = method.papers.map(([title, url]) =>
-    '<a href="' + escapeHTML(url) + '" target="_blank" rel="noopener noreferrer">' + escapeHTML(title) + ' ↗</a>').join(' · ');
+    '<a href="' + escapeHTML(url) + '" target="_blank" rel="noopener noreferrer">' + escapeHTML(title) + uiIcon("arrow-up-right") + '</a>').join(' · ');
   return '<details class="method-card" data-topic="' + method.topic + '" data-supported="' + Boolean(method.workflow) + '">' +
-    '<summary><span><strong>' + escapeHTML(method.question) + '</strong><small>' + escapeHTML(method.name) + ' · ' +
+    '<summary>' + uiIcon("chevron-right") + '<span><strong>' + escapeHTML(method.question) + '</strong><small>' + escapeHTML(method.name) + ' · ' +
     escapeHTML(method.kind) + '</small></span><span class="method-support' + (method.workflow ? ' supported">In hippo' : '">Guide only') +
     '</span></summary><div class="method-body"><dl><dt>Data you need</dt><dd>' + escapeHTML(method.data) +
     '</dd><dt>What the result tells you</dt><dd>' + escapeHTML(method.read) +
     '</dd><dt>What the researchers did</dt><dd>' + escapeHTML(method.example) + ' ' + references + '</dd>' +
     (method.workflow ? '<dt>Where hippo uses it</dt><dd>' + escapeHTML(method.workflow) +
-      (example ? ' <a href="/?project=' + encodeURIComponent(example.id) + '#' + (method.resultPage || 'overview') + '">Open study results ↗</a>' : '') + '</dd>' : '') +
+      (example ? ' <a href="/?project=' + encodeURIComponent(example.id) + '#' + (method.resultPage || 'overview') + '">Open study results' + uiIcon("arrow-up-right") + '</a>' : '') + '</dd>' : '') +
     '</dl></div></details>';
 }
 

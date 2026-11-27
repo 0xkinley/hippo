@@ -3,8 +3,9 @@ const fs = require("node:fs");
 const path = require("node:path");
 const test = require("node:test");
 const vm = require("node:vm");
+const {createUiContext} = require("./ui-context.cjs");
 
-const ctx = vm.createContext({
+const ctx = createUiContext({
   escapeHTML: value => String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll('"', "&quot;"),
   lcPanel: (title, body) => "<section><h2>" + title + "</h2>" + body + "</section>",
   lcHref: (id, route) => "#research/" + id + "/" + route,
@@ -145,7 +146,7 @@ test("editing pending settings and a failed preview clear the previous result an
   const content = element();
   content.querySelector = selector => ({"#m2-sim-stage":host, ".lc-header h1":heading}[selector]);
   let previewCount = 0;
-  const integration = vm.createContext({...ctx, content, lcHeader:() => "", renderMeasurementPanel:() => "",
+  const integration = createUiContext({...ctx, content, lcHeader:() => "", renderMeasurementPanel:() => "",
     simBenchmarkCard:() => "", mountVirtualMouse: slot => { slot.innerHTML = "Replay illustration"; },
     api: async route => {
       if (route.endsWith("/what-if")) {

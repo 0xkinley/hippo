@@ -190,14 +190,15 @@ function writeReviewAnchor(section, target, label) {
 
 function writeReviewReceipts(item) {
   return (item.receipts || []).map(id => '<button type="button" class="agent-receipt" data-write-receipt="' +
-    escapeHTML(id) + '" data-run="' + escapeHTML(item.run_id) + '">Receipt ' + escapeHTML(id) + '</button>').join("");
+    escapeHTML(id) + '" data-run="' + escapeHTML(item.run_id) + '">' +
+    escapeHTML(agentReceiptName({tool:item.receipt_tools?.[id]})) + '</button>').join("");
 }
 
 function writeReviews(base, draft, section, reviews = {}) {
   const claims = reviews.claims?.[section], panel = reviews.panel || {};
   const blocked = ["unsupported","contradicted","citation_mismatch"];
   const start = (trigger, title) => '<div class="write-actions"><button type="button" class="secondary" data-write-review="' +
-    trigger + '">' + title + '</button><small data-writing-cost="' + trigger + '">Uses AI budget</small></div>';
+    trigger + '">' + title + '</button></div>';
   const entries = (claims?.claims || []).map(item => '<li><strong>' + escapeHTML(item.label.replaceAll("_", " ")) +
     '</strong> · ' + writeReviewAnchor(section, "paragraph-" + item.paragraph_id, item.anchor) +
     '<p>' + escapeHTML(item.text) + '</p><p>' + escapeHTML(item.reason) + '</p>' +
@@ -255,9 +256,10 @@ function writeView(project, state, base, selected, edits, requestedRun) {
   }
   const active = draft.sections.find(section => section.id === selected) || draft.sections[0];
   const sectionNav = '<nav class="write-tabs" aria-label="Manuscript sections"><ol>' + draft.sections.map(section =>
-    '<li><button type="button" data-write-section="' + escapeHTML(section.id) + '"' +
+    '<li><button type="button" class="ui-icon-label" data-write-section="' + escapeHTML(section.id) + '"' +
     (active.id === section.id ? ' aria-current="step"' : "") + '>' +
-    escapeHTML(section.title || writeLabels[section.id]) + (section.status === "accepted" ? ' <span aria-label="accepted">✓</span>' : "") +
+    escapeHTML(section.title || writeLabels[section.id]) + (section.status === "accepted" ?
+      '<span data-write-accepted>' + uiIcon("check") + '<span class="sr-only"> Accepted</span></span>' : "") +
     '</button></li>').join("") + '</ol></nav>';
   const practice = draft.data_kind !== "real" ?
     '<p class="lab-stamp" data-source="synthetic">SYNTHETIC · practice manuscript</p>' : "";
@@ -363,7 +365,6 @@ async function openWriteStage(project, live, requestedRun) {
     }
     host.querySelector('[data-write-form] [data-write-action="accept"]')?.toggleAttribute("disabled", edits.has(selected));
     if (focus) host.querySelector("#write-section-title")?.focus();
-    showWritingEstimates(project.id);
     watchJob();
   }
 
@@ -379,10 +380,9 @@ async function openWriteStage(project, live, requestedRun) {
     const box = view.querySelector("[data-writing-reviews]");
     if (changed && box) {
       box.outerHTML = writeReviews(base, state.draft, selected, state.writing_reviews);
-      showWritingEstimates(project.id);
     }
     for (const item of reopened) {
-      view.querySelector('[data-write-section="' + item.id + '"] [aria-label="accepted"]')?.remove();
+      view.querySelector('[data-write-section="' + item.id + '"] [data-write-accepted]')?.remove();
       if (item.id === selected) {
         view.querySelector(".write-accepted")?.remove();
         view.querySelector("[data-write-form] .write-actions")?.insertAdjacentHTML("beforeend",
@@ -411,13 +411,12 @@ async function openWriteStage(project, live, requestedRun) {
     if (!viewing() || state.draft.id !== current.id || state.draft.revision !== current.revision) return;
     if (!result) { error.textContent = "Could not start the manuscript review. Try again."; return; }
     if (result.status === "unavailable") {
-      status.textContent = result.reason;
+      status.textContent = "AI reviews are unavailable.";
       const next = await api(base);
       if (viewing()) refreshReviews(next);
       return result;
     }
-    status.textContent = agentInProgress(result) ? "Review in progress. See Agent activity for steps and receipts." :
-      result.status === "done" ? "Review complete. Inspect the findings and receipts." : "Review incomplete. See Agent activity for details and retry.";
+    status.textContent = agentStatus(result.status);
     if (!agentInProgress(result)) {
       const next = await api(base);
       if (viewing()) refreshReviews(next);
@@ -441,9 +440,7 @@ async function openWriteStage(project, live, requestedRun) {
       const next = await api(base);
       if (viewing()) {
         refreshReviews(next);
-        if (event.detail) status.textContent = event.detail === "done"
-          ? "Manuscript review complete. Review the findings before accepting or downloading."
-          : "The review ended before completion. Inspect Agent activity for details.";
+        if (event.detail) status.textContent = agentStatus(event.detail);
       }
     } catch (problem) { if (viewing()) error.textContent = problem.message; }
   });
@@ -604,7 +601,7 @@ async function openWriteStage(project, live, requestedRun) {
       field.focus();
       updateEditing(field.form);
     } else if (control.dataset.writeAction === "polish") {
-      if (edits.has(selected)) { error.textContent = "Save your changes before asking Evo to polish."; return; }
+      if (edits.has(selected)) { error.textContent = "Save your changes before asking Hippo to polish."; return; }
       action("polish", {revision: state.draft.revision, section: selected,
         paragraph_id: control.closest("fieldset").querySelector("select").value}, {success: "Checking the wording…"});
     } else if (control.dataset.writeAction === "outline") {

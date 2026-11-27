@@ -50,10 +50,10 @@ function paperLink(pmid, title, source) {
       [source || (/^PPR\d+$/.test(pmid) ? "PPR" : /^PMC\d+$/.test(pmid) ? "PMC" : ""), pmid];
     return /^[A-Z]{2,8}$/.test(prefix) && /^[a-zA-Z0-9._-]{1,40}$/.test(ref) ?
       '<a href="https://europepmc.org/article/' + prefix + '/' + encodeURIComponent(ref) +
-      '" target="_blank" rel="noopener noreferrer">' + escapeHTML(title) + ' ↗</a>' : escapeHTML(title);
+      '" target="_blank" rel="noopener noreferrer">' + escapeHTML(title) + uiIcon("arrow-up-right") + '</a>' : escapeHTML(title);
   }
   return '<a href="https://pubmed.ncbi.nlm.nih.gov/' + encodeURIComponent(pmid) + '/" target="_blank" rel="noopener noreferrer">' +
-    escapeHTML(title) + ' ↗</a>';
+    escapeHTML(title) + uiIcon("arrow-up-right") + '</a>';
 }
 
 function publicationURL(value) {
@@ -86,7 +86,7 @@ function trialResultsHTML(trial) {
     trial.arms.map(name => '<th scope="col">' + escapeHTML(name) + '</th>').join('') + '</tr></thead><tbody>' + rows +
     '</tbody></table></div></details><p class="form-hint">Group results posted ' + escapeHTML(trial.posted) +
     ' · Saved ' + escapeHTML(trial.imported.slice(0,10)) + ' · <a target="_blank" rel="noopener noreferrer" href="' +
-    escapeHTML(trial.url) + '">ClinicalTrials.gov ' + escapeHTML(trial.id) + ' ↗</a></p></section>';
+    escapeHTML(trial.url) + '">ClinicalTrials.gov ' + escapeHTML(trial.id) + uiIcon("arrow-up-right") + '</a></p></section>';
 }
 
 async function useTrialResults(button) {
@@ -97,7 +97,7 @@ async function useTrialResults(button) {
     const plan = await requestReviewPlan();
     const trial = await api('/api/research/review-plans/' + plan.id + '/trial-results/' + encodeURIComponent(button.dataset.importTrial), {});
     reviewCache.delete(plan.id);
-    slot.innerHTML = trialResultsHTML(trial) + '<a data-open-review href="#review/' + encodeURIComponent(plan.id) + '">Open saved comparison in this review →</a>';
+    slot.innerHTML = trialResultsHTML(trial) + '<a data-open-review href="#review/' + encodeURIComponent(plan.id) + '">Open saved comparison in this review' + uiIcon("arrow-right") + '</a>';
     button.textContent = 'Added to this question';
   } catch (error) {
     slot.textContent = error.message;
@@ -148,7 +148,7 @@ function screenGroup(result, key, label, controls) {
         '</p><small>' + escapeHTML(screeningAttribution(original)) + '</small></div>' : '') +
       (automated.ai_by ? '<details><summary>Original AI decision</summary><p>' + escapeHTML(automated.ai_status) + ' · ' +
         escapeHTML(automated.ai_reason) + '</p><small>' + escapeHTML(automated.ai_by) + '</small></details>' : '') +
-      (publicationURL(r.source) ? '<a href="' + escapeHTML(publicationURL(r.source)) + '" target="_blank" rel="noopener noreferrer">Source ↗</a>' : '') +
+      (publicationURL(r.source) ? '<a href="' + escapeHTML(publicationURL(r.source)) + '" target="_blank" rel="noopener noreferrer">Source' + uiIcon("arrow-up-right") + '</a>' : '') +
       (controls ? controls(r) : manualScreenButtons(r, 'data-standalone-screen="' + escapeHTML(result.id) + '"', false)) + '</li>';
     }).join('') + '</ol></details>';
 }
@@ -167,7 +167,7 @@ function studyComparisonHTML(rows) {
           escapeHTML(c.population) + '. ' + escapeHTML(c.comparator) + '</p><p><b>Finding</b> · ' +
           escapeHTML(c.result) + '</p><p><b>Comparison with the trial</b> · ' + escapeHTML(c.fit) +
           '</p><p>' + paperLink(r.pmid, r.title) + (publicationURL(c.source) ? ' · <a target="_blank" rel="noopener noreferrer" href="' +
-          escapeHTML(publicationURL(c.source)) + '">Publisher’s report ↗</a>' : '') + '</p></li>';
+          escapeHTML(publicationURL(c.source)) + '">Publisher’s report' + uiIcon("arrow-up-right") + '</a>' : '') + '</p></li>';
       }).join('') + '</ol></details>';
   }).join('');
   const anchor = reference.comparison;
@@ -189,7 +189,7 @@ function reviewHTML(result, busy) {
   const intro = '<article class="pubmed-results"><header class="rep-intro"><div class="eyebrow">Research results</div><h1>' +
     escapeHTML(result.question) + '</h1></header>';
   const trial = (result.trial_results || []).map(trialResultsHTML).join('') +
-    '<div class="trial-finder"><button type="button" class="secondary" data-find-trials="' + escapeHTML(result.id) + '">🔎 find registered trials with results</button>' +
+    '<div class="trial-finder"><button type="button" class="secondary" data-find-trials="' + escapeHTML(result.id) + '">' + uiIcon("search") + 'Find registered trials with results</button>' +
     '<span class="data-id"><input data-trial-id placeholder="NCT01234567" aria-label="ClinicalTrials.gov ID"><button type="button" class="secondary" data-add-trial="' +
     escapeHTML(result.id) + '">add trial</button></span><div class="trial-found" aria-live="polite"></div></div>';
   const needsSummary = result.searched_at && !result.counts.pending && result.counts.included > 0 && !result.summary?.length;
@@ -278,7 +278,7 @@ document.addEventListener("click", async e => {
       const found = await api('/api/research/review-plans/' + find.dataset.findTrials + '/trials');
       slot.innerHTML = found.trials.length ? '<ul class="data-list">' + found.trials.map(t => '<li class="data-card"><div><b>' + escapeHTML(t.title) +
         '</b><small>' + escapeHTML([t.id, t.phase, t.status, t.enrolled ? t.enrolled + ' enrolled' : ''].filter(Boolean).join(' · ')) +
-        '</small></div><div class="data-actions"><a href="' + escapeHTML(t.url) + '" target="_blank" rel="noopener noreferrer">registry ↗</a>' +
+        '</small></div><div class="data-actions"><a href="' + escapeHTML(t.url) + '" target="_blank" rel="noopener noreferrer">registry' + uiIcon("arrow-up-right") + '</a>' +
         '<button type="button" class="primary" data-add-trial="' + escapeHTML(find.dataset.findTrials) + '" data-nct="' + escapeHTML(t.id) + '">add results</button></div></li>').join('') + '</ul>' :
         '<p>No registered trials with posted results matched "' + escapeHTML(found.terms) + '".</p>';
     } catch (error) { slot.textContent = error.message; }

@@ -35,18 +35,20 @@ def _prune(folder):
 
 
 def with_rate_message(task):
-    if task and task["status"] == "running" and task.get("rate_limit_until"):
-        message = ai_gateway.rate_wait_message(task["rate_limit_until"])
-        return {**task, "message": message, "rate_limit_message": message}
+    if task and task.get("rate_limit_until"):
+        if task["status"] == "running":
+            message = task.get("rate_limit_message") or ai_gateway.RATE_MESSAGE
+            return {**task, "message": message, "rate_limit_message": message}
+        return {k: v for k, v in task.items() if k not in {"rate_limit_until", "rate_limit_message"}}
     return task
 
 
 def queue_ai_calls(path):
     """The worker owns this status file for the duration of each queued call."""
     @contextmanager
-    def waiting(until):
+    def waiting(window):
         running = read_json(path)
-        write_json(path, {**running, "rate_limit_until": until})
+        write_json(path, {**running, **window.status()})
         try:
             yield
         finally:

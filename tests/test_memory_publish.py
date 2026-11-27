@@ -96,7 +96,7 @@ class PublishTests(unittest.TestCase):
                             "links": {"bucket": "https://sandbox.zenodo.org/api/files/b", "html": "https://sandbox.zenodo.org/deposit/7"}}
                 return {}
 
-            with self.assertRaisesRegex(ValueError, "ZENODO_TOKEN"):
+            with self.assertRaisesRegex(ValueError, "Zenodo credential"):
                 publish.zenodo_draft(store, "aaaaaaaaaaaa", {}, environ={}, send=fake)
             with self.assertRaisesRegex(ValueError, "Confirm"):
                 publish.zenodo_draft(store, "aaaaaaaaaaaa", {}, environ={"ZENODO_TOKEN": "t"}, send=fake)

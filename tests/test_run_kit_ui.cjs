@@ -3,8 +3,9 @@ const { readFileSync } = require("node:fs");
 const path = require("node:path");
 const test = require("node:test");
 const vm = require("node:vm");
+const {createUiContext} = require("./ui-context.cjs");
 
-const context = vm.createContext({
+const context = createUiContext({
   escapeHTML: value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[ch]),
   lcPanel: (title, body, sub = "") => '<section><h2>' + title + '</h2><p>' + sub + '</p>' + body + '</section>',
 });
@@ -19,7 +20,7 @@ function step(id, title, status, extras = {}) {
 test("the lab and clinical preparation actions request the locked ethics review without sending form fields", async () => {
   const calls = [];
   let click, next = {id:"run", status:"running"};
-  const ui = vm.createContext({escapeHTML:String, lcPanel:(_title, body) => body, lcHref:() => "#",
+  const ui = createUiContext({escapeHTML:String, lcPanel:(_title, body) => body, lcHref:() => "#",
     lcPath:() => "/protocol", document:{addEventListener:(_event, fn) => {click = fn;}},
     evoStageTrigger:async (...args) => {calls.push(args); return next;}});
   for (const file of ["run-kit.js", "clinical.js"]) {
@@ -34,7 +35,7 @@ test("the lab and clinical preparation actions request the locked ethics review 
   const event = {target:{closest:() => button}};
   await click(event);
   assert.deepEqual(calls, [["study","run-kit","ethics_review"]]);
-  assert.match(button.nextElementSibling.textContent, /Open Ask Evo/);
+  assert.match(button.nextElementSibling.textContent, /Open Ask Hippo/);
   next = {status:"unavailable"};
   await click(event);
   assert.match(button.nextElementSibling.textContent, /AI review is unavailable/);
@@ -60,13 +61,13 @@ test("a running feed groups the helpers and exposes Stop without a final kit car
   assert.match(html, /kit-progress-spinner/);
   assert.match(html, /kit-activity" open/);
   assert.match(html, /Parallel checks/);
-  assert.match(html, /data-helper="stats"[^>]*>▥/);
+  assert.match(html, /data-helper="stats"[^>]*><svg[^>]*><use href="[^"]*#chart-column"/);
   assert.match(html, /Stats checker/);
   assert.match(html, /Ethics checker/);
   assert.match(html, /Virtual mouse/);
   assert.match(html, /data-status="running">Running/);
   assert.doesNotMatch(html, /Seed 0/);
-  assert.doesNotMatch(html, /<h2>Run kit/);
+  assert.doesNotMatch(html, /Run kit<\/h2>/);
 });
 
 test("finished outputs open securely and ethics approval releases only the draft's own downloads", () => {
@@ -85,7 +86,7 @@ test("finished outputs open securely and ethics approval releases only the draft
   });
   assert.match(html, /data-kit-step="protocol" open/);
   assert.match(html, /data-kit-step="ethics" open/);
-  assert.match(html, /<h2>Run kit/);
+  assert.match(html, /#package"><\/use><\/svg>Run kit<\/h2>/);
   assert.match(html, /\/download\/run\/Kit%20notes%20%231\.pdf/);
   assert.match(html, /Keep the downloaded filename and group codes/);
   assert.match(html, /Template notes about the plan/);
@@ -177,7 +178,7 @@ test("polling reveals newly reported steps one at a time without replaying earli
     isConnected:true, addEventListener:() => {},
     querySelector:selector => selector === "[data-kit-view]" ? view : {},
   };
-  const mounted = vm.createContext({
+  const mounted = createUiContext({
     escapeHTML:context.escapeHTML, lcPanel:context.lcPanel,
     content:{querySelector:() => host}, document:{activeElement:null}, window:{matchMedia:() => ({matches:false})},
     lcPath:() => base, lcHref:() => "/#analyse", api:async () => response, refreshEvoNotebook:() => {},

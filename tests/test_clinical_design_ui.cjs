@@ -3,11 +3,12 @@ const fs = require("node:fs");
 const path = require("node:path");
 const test = require("node:test");
 const vm = require("node:vm");
+const {createUiContext} = require("./ui-context.cjs");
 
 const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, character => ({
   "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;",
 })[character]);
-const ctx = vm.createContext({escapeHTML, citationChips: ids => ids.map(id => `PMID ${id}`).join(", "),
+const ctx = createUiContext({escapeHTML, citationChips: ids => ids.map(id => `PMID ${id}`).join(", "),
   lcPanel:(title, body) => '<section><h2>' + title + '</h2>' + body + '</section>',
   lcHref:(id, stage) => '#' + id + '/' + stage, lcPath:(id, part) => '/project/' + id + part});
 vm.runInContext(fs.readFileSync(path.join(__dirname, "../evolab/ui/clinical-design.js"), "utf8"), ctx);

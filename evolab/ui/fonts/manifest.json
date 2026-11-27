@@ -1,0 +1,56 @@
+{
+  "upstream": "https://raw.githubusercontent.com/google/fonts/5026800714d07231937d92eb4cceabf06e05d74e/ofl/",
+  "build_tools": {
+    "fonttools": "4.62.1",
+    "Brotli": "1.2.0"
+  },
+  "subset": "U+0000-024F,U+0250-02FF,U+0300-036F,U+0370-03FF,U+1D00-1D7F,U+1D80-1DBF,U+1DC0-1DFF,U+1E00-1EFF,U+2000-206F,U+2070-209F,U+20A0-20CF,U+20D0-20FF,U+2100-214F,U+2150-218F,U+2190-21FF,U+2200-22FF,U+2C60-2C7F,U+A720-A7FF,U+AB30-AB6F,U+FB00-FB06,U+FEFF,U+FFFD,U+10780-107BF,U+1DF00-1DFFF",
+  "files": {
+    "bricolage-grotesque.woff2": {
+      "source": "bricolagegrotesque/BricolageGrotesque[opsz,wdth,wght].ttf",
+      "source_sha256": "413e7357809ddd12fd80a96a8a396de0e401638d4acd3cb3e37532f0472ac682",
+      "version": "Version 1.001;gftools[0.9.33.dev8+g029e19f]",
+      "bytes": 112148,
+      "sha256": "106923d97c385ec486547c6ac6b89371d86ae58b5812ab198df135560d22db63"
+    },
+    "bricolagegrotesque-OFL.txt": {
+      "source": "bricolagegrotesque/OFL.txt",
+      "source_sha256": "4b5a7d8f37f5602621c8a8d7358a6a2e71317e6c231c661e15aef0275d3e07ba",
+      "bytes": 4403,
+      "sha256": "4b5a7d8f37f5602621c8a8d7358a6a2e71317e6c231c661e15aef0275d3e07ba"
+    },
+    "figtree.woff2": {
+      "source": "figtree/Figtree[wght].ttf",
+      "source_sha256": "26ad3db9b31ff7dde67a91ff515d022d2f495cd506590699cf264f0bfe6fb714",
+      "version": "Version 2.002",
+      "bytes": 24672,
+      "sha256": "12fe1ce68feaeb43791a5ce37ddc0a01407116c174092b8ef31ac5dec71b8e7d"
+    },
+    "figtree-OFL.txt": {
+      "source": "figtree/OFL.txt",
+      "source_sha256": "140d37233e7f3ce7313798befa9600893bcceaf41a55fa0fa5ad52f7f657a268",
+      "bytes": 4388,
+      "sha256": "140d37233e7f3ce7313798befa9600893bcceaf41a55fa0fa5ad52f7f657a268"
+    },
+    "dm-mono-400.woff2": {
+      "source": "dmmono/DMMono-Regular.ttf",
+      "source_sha256": "55b4c98f123daebb3ed27947ba47b2af00554fc6284d639a540bcef5e6258ad2",
+      "version": "Version 1.000; ttfautohint (v1.8.2.53-6de2)",
+      "bytes": 12004,
+      "sha256": "8c3db4c956eb2d3d50cda43ce35ab20b830c1ece6fe48fd64f82aebc268ec416"
+    },
+    "dm-mono-500.woff2": {
+      "source": "dmmono/DMMono-Medium.ttf",
+      "source_sha256": "fd327daf461db87b44a87def475d251bf03b997f7c07d9680592d75dbbfaad0b",
+      "version": "Version 1.000; ttfautohint (v1.8.2.53-6de2)",
+      "bytes": 12100,
+      "sha256": "ba3801ea7976d56265dda047d6d57712b61fb8d2eac5d9734999e147df7d8ed0"
+    },
+    "dmmono-OFL.txt": {
+      "source": "dmmono/OFL.txt",
+      "source_sha256": "2bada5ea45c3c63b7f1ea1f88ce9672c9e4f0c42b2c3b7378949084fe55a3066",
+      "bytes": 4484,
+      "sha256": "2bada5ea45c3c63b7f1ea1f88ce9672c9e4f0c42b2c3b7378949084fe55a3066"
+    }
+  }
+}

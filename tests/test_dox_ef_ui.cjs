@@ -3,8 +3,9 @@ const fs = require("node:fs");
 const path = require("node:path");
 const test = require("node:test");
 const vm = require("node:vm");
+const {createUiContext} = require("./ui-context.cjs");
 
-const ctx = vm.createContext({escapeHTML:s=>String(s).replaceAll("<","&lt;").replaceAll(">","&gt;")});
+const ctx = createUiContext({escapeHTML:s=>String(s).replaceAll("<","&lt;").replaceAll(">","&gt;")});
 vm.runInContext(fs.readFileSync(path.join(__dirname,"../evolab/ui/dox-ef.js"),"utf8"),ctx);
 
 test("the independent check tells the user when no effect beats the model",()=>{

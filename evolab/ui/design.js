@@ -48,7 +48,7 @@ function designLimits(d, showProgress = false) {
     (rows ? '<ul class="lc-list">' + rows + '</ul>' : '') +
     (d.arrive.some(item => item.status === "pending") ? '<p>Results are due after data collection and analysis.</p>' : '') +
     (showProgress ? '<small class="m2-checklist-note">Save your edits to update these checks.</small>' : '') +
-    '<a href="https://arriveguidelines.org/arrive-guidelines" target="_blank" rel="noopener noreferrer">ARRIVE reporting guidelines ↗</a></details>';
+    '<a href="https://arriveguidelines.org/arrive-guidelines" target="_blank" rel="noopener noreferrer">ARRIVE reporting guidelines' + uiIcon("arrow-up-right") + '</a></details>';
 }
 
 function designAnalysis(d) {
@@ -75,7 +75,7 @@ function designBasis(d) {
 function designPriorEvidence(match) {
   if (!match) return "";
   const source = '<a href="https://pubmed.ncbi.nlm.nih.gov/' + encodeURIComponent(match.pmid) +
-    '/" target="_blank" rel="noopener noreferrer">' + escapeHTML(match.label) + ' ↗</a>';
+    '/" target="_blank" rel="noopener noreferrer">' + escapeHTML(match.label) + uiIcon("arrow-up-right") + '</a>';
   const day = 'day ' + escapeHTML(match.day), planned = 'day ' + escapeHTML(match.planned_day);
   return '<aside class="m2-replication"><strong>' +
     (match.day === match.planned_day ? 'Repeats published comparisons' : 'Near-replication of published comparisons') +
@@ -210,7 +210,7 @@ function designEditor(p, d, state, gapPapers) {
   return '<section class="panel m2-builder" aria-labelledby="m2-title"><form id="m2-design-form" data-active-page="question">' +
     '<header class="m2-builder-head" tabindex="-1"><div class="m2-builder-intro"><span class="m2-editor-state">' + origin +
     '</span><h2 id="m2-title">Design editor</h2><a class="m2-gap-link" href="' + lcHref(p.id,"know/" + encodeURIComponent(d.plan_id)) +
-    '">Evidence comparison · ' + escapeHTML(d.gap.endpoint) + ' ↗</a></div><button type="button" class="m2-arm-map" data-design-go="groups" aria-controls="m2-page-groups" title="Edit study groups">' +
+    '">Evidence comparison · ' + escapeHTML(d.gap.endpoint) + uiIcon("arrow-right") + '</a></div><button type="button" class="m2-arm-map" data-design-go="groups" aria-controls="m2-page-groups" title="Edit study groups">' +
     designGroupMap(d.arms.length,d.layout) + '</button></header><nav class="m2-checkpoints" aria-label="Design checkpoints">' +
     designPages.map(({key,name},i) => '<button type="button" class="m2-checkpoint" data-design-go="' + key +
       '" aria-controls="m2-page-' + key + '"' + (i === 0 ? ' aria-current="step"' : '') + '><span class="m2-node" aria-hidden="true">' +
@@ -220,7 +220,7 @@ function designEditor(p, d, state, gapPapers) {
       (i+1) + ' of ' + designPages.length + '</span><h3 id="m2-heading-' + key + '" tabindex="-1">' + title + '</h3></div>' + fields[i] + '</section>').join("") +
     '<footer class="m2-builder-footer"><p role="status" data-design-edit-note></p><p class="form-error" data-design-error role="alert"></p>' +
     '<div class="m2-save-row"><button type="submit" class="secondary" value="save">Save draft</button>' +
-    '<button type="button" class="primary m2-next" data-design-next data-design-go="groups">Next · Groups →</button>' +
+    '<button type="button" class="primary m2-next" data-design-next data-design-go="groups"><span>Next · Groups</span>' + uiIcon("arrow-right") + '</button>' +
     '<button type="submit" class="primary m2-next" value="lock" hidden>Lock design</button></div></footer></form></section>';
 }
 
@@ -237,7 +237,7 @@ function showDesignPage(form, key, focus = false) {
   forward.hidden = !next;
   if (next) {
     forward.dataset.designGo = next.key;
-    forward.textContent = "Next · " + next.name + " →";
+    forward.querySelector("span").textContent = "Next · " + next.name;
   }
   form.querySelector('[value="lock"]').hidden = Boolean(next);
   if (focus) form.querySelector("#m2-heading-" + key).focus();
@@ -421,7 +421,7 @@ async function openDesignStage(p, live, requestedPlan) {
     form.querySelector("[data-design-add-arm]").disabled = names.length >= 24;
     form.querySelector("[data-design-arm-count]").textContent = "Groups and interventions (" + names.length + ")";
     const order = form.querySelector("[data-design-group-order]");
-    if (order) order.textContent = "Group order · " + names.join(" → ");
+    if (order) order.textContent = "Group order · " + names.join(", ");
     const mode = form.elements.namedItem("power_mode");
     if (mode?.value) {
       mode.value = "";

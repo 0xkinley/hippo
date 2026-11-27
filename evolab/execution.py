@@ -158,11 +158,12 @@ def snapshot(project_dir):
 class Runner:
     def __init__(self, source, executor, deadline, image=None, evaluation_order=None, dataset=None):
         self.source = source
+        self.snapshot_package = "hippo" if (source / "hippo").is_dir() else "evolab"
         self.executor = executor
         self.deadline = deadline
         if dataset is not None and image is None:
             raise ExperimentError("Comparison datasets require the isolated Docker worker.")
-        path = dataset if dataset is not None else source / "evolab/data/digits.csv.gz"
+        path = dataset if dataset is not None else source / self.snapshot_package / "data/digits.csv.gz"
         with gzip.open(path, "rt") as dataset:
             self.labels = [int(row[-1]) for row in csv.reader(dataset)]
         self.image = image
@@ -282,7 +283,7 @@ class Runner:
         }
 
     def measure_fixed(self, request, remaining):
-        command = [sys.executable, "-B", "-s", "-m", "evolab.worker"]
+        command = [sys.executable, "-B", "-s", "-m", self.snapshot_package + ".worker"]
         environment = RUNTIME_ENV
         container = None
         if self.executor == "docker":
@@ -292,7 +293,7 @@ class Runner:
                 "--network=none", "--read-only", "--cap-drop=ALL", "--security-opt=no-new-privileges",
                 "--memory=512m", "--pids-limit=32", "--cpus=1", "--user=65534:65534",
                 "--mount", f"type=bind,source={self.source},target=/work,readonly",
-                "--workdir=/work", "evolab-worker:local",
+                "--workdir=/work", "--entrypoint=python", WORKER_IMAGE, "-B", "-s", "-m", self.snapshot_package + ".worker",
             ]
             environment = None
         try:

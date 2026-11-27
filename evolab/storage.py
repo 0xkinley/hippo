@@ -110,10 +110,10 @@ def sha256(path):
 
 
 def research_package(project, *, files=None):
-    from .export_files import StudyExport
+    from .export_files import ADAPTER, StudyExport, public_name
 
     files = files or StudyExport(project)
-    manifest = json.loads(files.manifest())
+    manifest = json.loads(files.original("manifest.json"))
     names = [
         "manifest.json", "state.json", *manifest["artifacts"],
         *(f"snapshot/{name}" for name in manifest["provenance"]["files"]),
@@ -121,7 +121,8 @@ def research_package(project, *, files=None):
     with io.BytesIO() as buffer:
         with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
             for name in names:
-                archive.writestr(name, files.read(name))
+                if name != ADAPTER:
+                    archive.writestr(public_name(name), files.read(name))
         return buffer.getvalue()
 
 

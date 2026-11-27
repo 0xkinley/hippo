@@ -3,10 +3,11 @@ const {readFileSync} = require("node:fs");
 const path = require("node:path");
 const test = require("node:test");
 const vm = require("node:vm");
+const {createUiContext} = require("./ui-context.cjs");
 
 const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, character =>
   ({"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"})[character]);
-const ui = vm.createContext({
+const ui = createUiContext({
   escapeHTML,
   lcPath: (id, suffix) => "/project/" + id + suffix,
   lcHref: (id, stage = "") => "#research/" + id + (stage ? "/" + stage : ""),
@@ -139,12 +140,12 @@ test("Write waits for the revision-bound review before downloading the acknowled
   };
   let finishRegistration;
   const registration = new Promise(resolve => { finishRegistration = resolve; });
-  const scope = vm.createContext({
+  const scope = createUiContext({
     URL, clearTimeout, lcPath:ui.lcPath, lcHeader:() => "",
     api:async () => ({draft, runs}),
     content:{querySelector: selector => selector === ".write-page" ? host : {}},
     document:{createElement:() => ({click() { downloads.push([this.href, this.download]); }})},
-    showWritingEstimates() {}, agentInProgress:run => run.status === "running",
+    agentStatus:ui.agentStatus, agentInProgress:run => run.status === "running",
     evoStageTrigger:(...args) => { triggers.push(args); return triggers.length === 1 ? registration : {status:"done"}; },
   });
   vm.runInContext(readFileSync(path.join(__dirname, "../evolab/ui/write.js"), "utf8"), scope);
@@ -254,16 +255,28 @@ test("feedback records the page and stage and account-wide deletion is a separat
 test("the credential diagram marks the service environment as origin and excludes browser and AI prompts", () => {
   const html = ui.dataFlowView({classes:[{server_origin:true, to_server:false, to_ai:false,
     browser:"Never sent to the browser", server:"Service environment only", ai:"Never included in AI prompts"}]});
-  assert.match(html, /×<\/span> <strong>Browser<\/strong>Never sent to the browser/);
+  assert.match(html, /#x"[^<]*><\/use><\/svg><\/span> <strong>Browser<\/strong>Never sent to the browser/);
   assert.match(html, /<li><strong>hippo server \(origin\)<\/strong>Service environment only/);
-  assert.match(html, /×<\/span> <strong>AI provider<\/strong>Never included in AI prompts/);
+  assert.match(html, /#x"[^<]*><\/use><\/svg><\/span> <strong>AI provider<\/strong>Never included in AI prompts/);
 });
 
 test("AI usage is shown to owners and renders hash and daily cost as text", () => {
   assert.doesNotMatch(ui.privacyView({hosted:true}, null), /data-owner-usage/);
   assert.match(ui.privacyView({hosted:true, ai_usage_available:true}, null), /data-owner-usage/);
-  const html = ui.ownerUsageView([{day:"2026-11-25", user_hash:"<hash>", calls:2, estimated_cost_usd:0.003,
-    tools:[{provider:"azure_openai", requested_model:"pilot", model:"gpt-4.1-mini-2025-04-14", model_version:"build-42"}]}]);
+  const row = {day:"2026-11-25", user_hash:"<hash>", calls:2, estimated_cost_usd:0.003,
+    input_tokens:10, output_tokens:4, daily_remaining_usd:0.997,
+    tools:[{provider:"azure_openai", requested_model:"pilot", model:"gpt-4.1-mini-2025-04-14", model_version:"build-42"}]};
+  const html = ui.ownerUsageView({days:[row], daily_totals:[row], months:[{...row, month:"2026-11"}],
+    runs:[{run_id:"r3", project_id:"p1", agent:"evo", user_hash:"<hash>", started:row.day, status:"done",
+      input_tokens:null, output_tokens:null, cost_usd:0.003}], caps:{month:"2026-11", day:row.day,
+      monthly_cap_usd:1, monthly_remaining_usd:0.997, daily_cap_usd:1}});
+  assert.match(html, /Monthly totals/);
+  assert.match(html, /Daily totals/);
+  assert.match(html, /Daily account totals/);
+  assert.match(html, /Daily cap remaining \$0\.997000/);
+  assert.match(html, /10 input tokens · 4 output tokens/);
+  assert.match(html, /Project p1 · Run r3/);
+  assert.match(html, /Unavailable input tokens · Unavailable output tokens/);
   assert.match(html, /2026-11-25 UTC/);
   assert.match(html, /&lt;hash&gt;/);
   assert.match(html, /2 calls · estimated \$0\.003000/);
@@ -271,13 +284,16 @@ test("AI usage is shown to owners and renders hash and daily cost as text", () =
 });
 
 test("Write anchors claim decisions, quotes each reviewer and labels earlier wording after an edit", () => {
-  const claim = {id:"i",label:"unsupported", paragraph_id:"p",anchor:"results.1.1",text:"<claim>",reason:"No evidence.",evidence:[]};
+  const claim = {id:"i",label:"unsupported", paragraph_id:"p",anchor:"results.1.1",text:"<claim>",reason:"No evidence.",evidence:[],
+    run_id:"claims", receipts:["r1","r3"], receipt_tools:{r1:"inspect_manuscript_claims",r3:"open_claim_paper"}};
   const earlier = {id:"issue",severity:"major",section:"results",anchor:"results-p1",sources:[
     {agent:"domain_reviewer",severity:"major",quote:"<quoted>",comment:"One view",action:"Check the source."},
     {agent:"methods_reviewer",severity:"minor",quote:"<quoted>",comment:"Another view",action:"Check the model."}]};
   const html = ui.writeReviews("/write", draft, "results", {claims:{results:{status:"needs_decision",claims:[claim]}},
     panel:{state:"outdated",issues:[earlier]}});
   assert.match(html, /paragraph-p/);
+  assert.match(html, /data-write-receipt="r3" data-run="claims">Cited paper/);
+  assert.doesNotMatch(html, /Receipt r1|open.claim.paper/);
   assert.match(html, /&lt;claim&gt;/);
   assert.match(html, /data-write-dismiss="i"/);
   assert.match(html, /Draft changed since this review/);

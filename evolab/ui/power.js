@@ -14,7 +14,7 @@ function designPowerFields(design) {
       [["", "Leave sample size pending"],["manual","Published study or researcher assumption"],["forecast","Virtual mouse · central estimate"],
        ["conservative","Virtual mouse · conservative interval estimate"]].map(([v,l]) =>
         '<option value="' + v + '"' + ((inputs.mode || "") === v ? ' selected' : '') + '>' + l + '</option>').join("") +
-    '</select></label><p data-design-group-order>Group order · ' + escapeHTML(design.arms.map(a => a.name).join(" → ")) + '</p>' +
+    '</select></label><p data-design-group-order>Group order · ' + escapeHTML(design.arms.map(a => a.name).join(", ")) + '</p>' +
     '<div class="lc-fields">' + list("means","Expected means in group order",inputs.means) +
     list("sds","Within-group animal SDs in group order",inputs.sds) + '</div>' +
     field("source","Citation, table or rationale for the assumptions",inputs.source,'maxlength="1000"') +

@@ -3,11 +3,12 @@ const { readFileSync } = require("node:fs");
 const path = require("node:path");
 const test = require("node:test");
 const vm = require("node:vm");
+const {createUiContext} = require("./ui-context.cjs");
 
 // The dashboard loads its scripts directly in a browser. Render the real panel without
 // running the dashboard, starting a worker, or contacting an evidence source.
 const document = { addEventListener() {}, querySelector() { return document; } };
-const context = vm.createContext({
+const context = createUiContext({
   document,
   escapeHTML: value => String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;"),
   label: value => value ? value.replace(/^\w/, first => first.toUpperCase()) : "Pending",
@@ -68,7 +69,8 @@ test("Know keeps the saved screening and extraction progress visible while the A
     for (const seconds of [19, 7]) {
       const message = "Waiting for AI rate limit, continuing in " + seconds + " s";
       const html = panel("running", step, phases, {message});
-      assert.ok(html.includes(message));
+      assert.ok(!html.includes(message));
+      assert.match(html, /Working…/);
       assert.match(html, /value="2" max="7"/);
       assert.match(html, /data-lc="stop"/);
       assert.doesNotMatch(html, /Resume search|needs attention/i);

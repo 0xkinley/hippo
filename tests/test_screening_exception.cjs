@@ -3,6 +3,7 @@ const {readFileSync} = require("node:fs");
 const path = require("node:path");
 const test = require("node:test");
 const vm = require("node:vm");
+const {createUiContext} = require("./ui-context.cjs");
 
 function dashboard() {
   const clicks = [];
@@ -10,7 +11,7 @@ function dashboard() {
     addEventListener(type, fn) { if (type === "click") clicks.push(fn); },
     querySelector() { return {addEventListener() {}}; },
   };
-  const ui = vm.createContext({
+  const ui = createUiContext({
     document, URL, location: {hash: "#research/local/screening"},
     noticeText(message) { throw new Error(message); },
     label: value => value.charAt(0).toUpperCase() + value.slice(1),

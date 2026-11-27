@@ -2,9 +2,10 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
+const {createUiContext} = require("./ui-context.cjs");
 const test = require("node:test");
 
-const ctx = vm.createContext({
+const ctx = createUiContext({
   escapeHTML: value => String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll('"', "&quot;"),
   lcHref: (id, route) => "#research/" + id + "/" + route,
   lcPanel: (title, body) => '<section><h2>' + title + '</h2>' + body + '</section>',
@@ -163,7 +164,8 @@ test("jumping between checkpoints updates focus, next step and lock availability
     setAttribute(name, value) { this[name] = value; },
     removeAttribute(name) { delete this[name]; },
   }));
-  const next = {dataset:{}}, lock = {};
+  const nextLabel = {};
+  const next = {dataset:{}, querySelector:() => nextLabel}, lock = {};
   const controls = {
     "[data-design-next]": next,
     '[value="lock"]': lock,
@@ -192,5 +194,6 @@ test("jumping between checkpoints updates focus, next step and lock availability
   assert.equal(focused, "review");
   assert.equal(next.hidden, false);
   assert.equal(next.dataset.designGo, "outcomes");
+  assert.match(nextLabel.textContent, /Next · Outcomes/i);
   assert.equal(lock.hidden, true);
 });

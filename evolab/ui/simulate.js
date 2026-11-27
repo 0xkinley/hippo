@@ -187,7 +187,7 @@ function mouseControls(version) {
       (settings.include_coexposure ? ' checked' : ' disabled') + '><span>Include ' +
       escapeHTML(arm.coexposure) + '</span></label>' +
     '<button type="submit" class="secondary">Check these settings</button></details>' +
-    '<div class="sim-tool-row"><button type="button" class="quiet" data-sim-evo>Ask Evo to check</button></div>' +
+    '<div class="sim-tool-row"><button type="button" class="quiet" data-sim-evo>Ask Hippo to check</button></div>' +
     '<p class="form-error" role="alert"></p>' +
     '<details class="sim-cohort" hidden><summary>Generate a simulated cohort</summary><div class="sim-control-row">' +
     '<label>Virtual animals per group<input name="n" type="number" min="2" max="500" required value="' +
@@ -379,13 +379,13 @@ async function openSimulationStage(p, live, showReceipts = false) {
   content.innerHTML = lcHeader(p, title, "simulate") + '<div id="m2-sim-stage"></div>';
   const host = content.querySelector("#m2-sim-stage");
   if (!version) {
-    host.innerHTML = lcPanel("Virtual mouse", '<p>A locked design gives Evo the group, outcome and visits to check.</p>' +
+    host.innerHTML = lcPanel("Virtual mouse", '<p>A locked design gives Hippo the group, outcome and visits to check.</p>' +
       '<a class="primary" href="' + designHref + '">Open Design</a>');
     return;
   }
   host.innerHTML = '<section class="panel sim-lab" aria-labelledby="sim-lab-title">' +
     '<header class="sim-banner"><h2 id="sim-lab-title">Virtual mouse</h2><a href="' + designHref +
-    '">Locked design v' + escapeHTML(version.version) + ' ↗</a></header>' +
+    '">Locked design v' + escapeHTML(version.version) + uiIcon("arrow-up-right") + '</a></header>' +
     '<div class="sim-workbench"><div class="sim-result" data-sim-preview aria-live="polite"></div>' +
     '<div class="sim-visual" data-sim-visual></div></div>' + mouseControls(version) +
     '<section aria-label="Workspace forecast accuracy"><h3>Workspace forecast accuracy</h3>' + forecastAccuracy(state.calibration) + '</section>' +

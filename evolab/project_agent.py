@@ -1,4 +1,4 @@
-"""Evo's project suggestions and researcher-approved tool receipts."""
+"""Hippo's project suggestions and researcher-approved tool receipts."""
 
 from . import design_workflow, evidence, lifecycle, study_types, virtual_mouse
 from .storage import ALLOCATION_RECEIPTS, file_lock, read_json, utc_now, write_json
@@ -205,7 +205,7 @@ def _write_step(store, project):
 
 def suggest(store, project, page="project"):
     if page not in ("project", *lifecycle.STAGES, "screening"):
-        raise ValueError("Choose a valid Evo page.")
+        raise ValueError("Choose a valid Hippo page.")
     if page == "screening":
         page = "know"
     if page == "write":
@@ -289,7 +289,7 @@ def _record(store, project, action, tool, result, *, data_kind=None, entry_id=No
 def approve(store, project, payload):
     step = suggest(store, project, payload.get("page", "project"))
     if not step["stage"] or payload.get("key") != step["key"]:
-        raise ValueError("Evo has a different next step now. Reload the project for the latest suggestion.")
+        raise ValueError("Hippo has a different next step now. Reload the project for the latest suggestion.")
     _record(store, project, step["label"], "Project navigation", f"Researcher approved opening {step['stage'].title()}.")
     return step
 

@@ -1,4 +1,4 @@
-"""Evo's bounded research team and project-scoped background reviews."""
+"""Hippo's bounded research team and project-scoped background reviews."""
 import hashlib
 from dataclasses import replace
 import re
@@ -7,7 +7,7 @@ import time
 
 from . import analysis_target, appraisal, audit, data_qa, design_gate, design_review, ethics, extraction, feasibility, interpreter, novelty, proposals, runtime, search_strategy, writing_target
 from . import claims, journals, panel
-from .. import ai_display, ai_gateway, lifecycle, manuscript, request_jobs
+from .. import ai_display, ai_gateway, export_files, lifecycle, manuscript, request_jobs
 from ..storage import file_lock, read_json
 
 # The HTTP handlers never accept a model, tool list, specialist, limits or transport.
@@ -134,7 +134,7 @@ def _selection(store, project, payload, draft=None):
                 raise ValueError("Select saved results on the Analyse page.")
             analysis_target.choose(project, payload["analysis_id"])
         if not isinstance(text, str) or len(text) > 1000:
-            raise ValueError("Enter a short request for Evo.")
+            raise ValueError("Enter a short request for Hippo.")
         return text.strip() or "Summarise this project and suggest a next action.", None
     if TRIGGERS.get(trigger) != page or "request" in payload or ("analysis_id" in payload and trigger not in {"analysis_saved", "data_qa"}):
         raise ValueError("Choose a supported review on its project page.")
@@ -250,12 +250,12 @@ def _start(store, project, user, payload, previous=None, previous_analysis=None,
                 if run["status"] == "running":
                     return {"id": run_id, "status": "running"}
                 break
-        ready = ai_gateway.agent_readiness(AGENT_SEND)
+        ready = ai_gateway.agent_readiness(AGENT_SEND, allow_wait=True)
         if not ready["available"]:
             return {**ready, "status": "unavailable"}
         context = {"page": payload["page"], "trigger": payload["trigger"]}
         if ready["budget_limited"]:
-            context["budget"] = "Limited budget. Choose the single most relevant specialist and report this limit."
+            context["budget"] = "Focus on the most relevant specialist for this review."
         # One atomic run file owns the launch intent, so a crash on either side of
         # scheduling leaves a discoverable job that the usual recovery can inspect.
         launch = {"stamp": stamp, "manual_key": manual_key, "job": secrets.token_hex(12), "order": time.time_ns(),
@@ -277,7 +277,7 @@ def _start(store, project, user, payload, previous=None, previous_analysis=None,
             # Job files are short-lived and must not duplicate private transcripts or owner costs.
             return {"id": run_id, "status": result["status"]}
 
-        request_jobs.start(store, "Reviewing the project with Evo", execute, research_project=identifier, identifier=launch["job"])
+        request_jobs.start(store, "Reviewing the project with Hippo", execute, research_project=identifier, identifier=launch["job"])
         return {"id": run_id, "status": "running"}
 
 
@@ -311,17 +311,17 @@ def retry(store, project, user, run_id):
                   previous_draft=entry.get("draft_signature"))
 
 
-def _public_run(store, project_id, run, owner, run_models):
+def _public_run(store, project_id, run, run_models):
     # Explicit presentation fields keep cost, raw user context and internal job
     # linkage out of unrelated views. Children are loaded from this project only.
-    fields = ("id", "name", "status", "started", "finished", "duration_s", "parent_run", "stop_requested")
+    fields = ("id", "name", "status", "started", "finished", "parent_run", "stop_requested")
     record = {key: run[key] for key in fields if key in run}
     identities = run_models[run["id"]] = runtime.model_identities(run)
     for key in ("reason", "warnings", "output"):
         if key in run:
             record[key] = ai_display.project(run[key], identities=identities)
     if run["status"] == "running" and run.get("rate_limit_until") and not run.get("stop_requested"):
-        record["rate_limit_message"] = ai_gateway.rate_wait_message(run["rate_limit_until"])
+        record["rate_limit_message"] = run.get("rate_limit_message") or ai_gateway.RATE_MESSAGE
     if (run.get("launch") or {}).get("analysis_id"):
         record["analysis_id"] = run["launch"]["analysis_id"]
     launch = run.get("launch", {})
@@ -338,28 +338,28 @@ def _public_run(store, project_id, run, owner, run_models):
         # shared with a custom deployment. Only proposals and delegated reports are AI prose.
         generated = receipt["tool"] in {"propose", "call_subagent"}
         value = ai_display.project(receipt["value"], identities=identities if generated else ())
-        summary = runtime._summary(value)
+        detailed = export_files.export_keys(value)
+        summary = runtime._summary(detailed)
         summaries[receipt["id"]] = summary
         visible = {k: receipt[k] for k in ("id", "tool", "arguments", "data_class") if k in receipt}
+        if detailed != value:
+            # Render the same public field names in Nerd mode and downloads.
+            # The normal result components consume the typed scientific fields.
+            visible["detail_value"] = detailed
         record["receipts"].append({**ai_display.project(visible), "value": value, "summary": summary})
-    step_fields = ("tool", "step_note", "arguments", "status", "started", "duration_s", "receipt_id",
-                   "result_digest", "result_summary", "tool_error", "input_tokens", "output_tokens")
-    if owner:
-        step_fields += ("cost_usd",)
+    step_fields = ("tool", "step_note", "arguments", "status", "receipt_id", "result_digest", "result_summary", "tool_error")
     record["steps"] = []
     for step in run["steps"]:
         visible = ai_display.project({k: step[k] for k in step_fields if k in step}, identities=identities)
         if step.get("receipt_id") in summaries:
             visible["result_summary"] = summaries[step["receipt_id"]]
         record["steps"].append(visible)
-    if owner:
-        record["cost_usd"] = run.get("tree_cost_usd", run["cost_usd"])
     children = []
     for child in run["children"]:
         item = runtime.load_run(store, project_id, child)
         if run["status"] != "running" and item["status"] == "running":
             item = runtime.recover_run(store, project_id, child)
-        children.append(_public_run(store, project_id, item, owner, run_models))
+        children.append(_public_run(store, project_id, item, run_models))
     for item in [record, *children]:
         if item["spec"] in analysis_target.SPECIALISTS:
             kind = next((r["value"]["data_kind"] for r in item["receipts"] if "data_kind" in r["value"]), None)
@@ -369,25 +369,14 @@ def _public_run(store, project_id, run, owner, run_models):
     return {**record, "children": children}
 
 
-def feed(store, project, *, owner=False):
+def feed(store, project):
     folder = lifecycle.project_dir(store, project["id"]) / "agents"
     run_models = {}
     with file_lock(folder / "launch.lock", blocking=True):
-        runs = [_public_run(store, project["id"], _recover(store, project["id"], run), owner, run_models)
+        runs = [_public_run(store, project["id"], _recover(store, project["id"], run), run_models)
                 for run in _runs(folder)]
     cards = [ai_display.project(card, identities=run_models.get(card["run_id"], ()))
              for card in proposals.list_proposals(store, project["id"])]
-    result = {**ai_gateway.agent_readiness(AGENT_SEND), "runs": runs, "proposals": cards}
-    if owner:
-        # A short summary is the lower-cost reference; evidence reviews share the root ceiling.
-        result["estimate_usd"] = ai_gateway.agent_estimate(AGENT_SEND)
-        result["run_limit_usd"] = EVO.max_usd
-        result["writing_estimates"] = {}
-        for trigger, names in writing_target.TRIGGERS.items():
-            tiers = []
-            for name in names:
-                spec = SPECIALISTS[name]
-                tiers.extend(("fast", spec.synthesis_tier) if spec.synthesis_tier else (spec.model_tier,))
-            tiers.append("strong" if "strong" in tiers else "fast")
-            result["writing_estimates"][trigger] = ai_gateway.agent_estimate(AGENT_SEND, tiers=tiers)
-    return result
+    readiness = ai_gateway.agent_readiness(AGENT_SEND, allow_wait=True)
+    return {"runs": runs, "proposals": cards,
+            **{k:readiness[k] for k in ("available", "reason") if k in readiness}}

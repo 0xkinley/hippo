@@ -408,7 +408,7 @@ def report(project, state):
         "## Research protocol", "",
         f"Project `{state['id']}` · {state['status']} · {state['created']}",
         "",
-        f"Budget of {state['budget']['candidates']} candidate experiments and {state['budget']['seconds']} wall-clock seconds. "
+        f"The study allowed {state['budget']['candidates']} candidate experiments and {state['budget']['seconds']} wall-clock seconds. "
         f"Executor {state['executor']}. Accuracy was averaged across seeds {', '.join(map(str, SEEDS))}. "
         "All candidates used the same training and validation rows for each seed. Selection used only validation accuracy.",
         "", "## Verification", "",
@@ -494,7 +494,7 @@ def report(project, state):
     lines.extend(f"- {source['note']} [{source['title']}]({source['url']})." for source in SOURCES.values())
     lines += [
         "", "## Reproducibility", "",
-        "See the [SHA-256 manifest](manifest.json), [source snapshot](snapshot/evolab/worker.py) "
+        "See the source paths in the [SHA-256 manifest](manifest.json) "
         "and per-run prediction files. The research, development, and workflow holdout cohorts use disjoint "
         "source images. Workflow tasks reuse some images within the holdout cohort under different transformations. "
         "This study measures performance on one handwritten-digit dataset.",

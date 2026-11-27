@@ -1,6 +1,6 @@
 // Chrome DevTools pipe, including a paused-on-start network recorder for every dedicated worker.
 const assert = require("node:assert/strict");
-const {assertNeutral, assertNeutralPage} = require("./ai_identity.cjs");
+const {assertNeutral, assertPublicPage} = require("./ai_identity.cjs");
 const {spawn} = require("node:child_process");
 const fs = require("node:fs");
 const debug = process.env.CLINICAL_CDP_DEBUG === "1";
@@ -70,7 +70,7 @@ async function wait(expression, ms=30000) {
     if (/could not start|could not be processed|could not prepare|does not match the locked aggregate schema/.test(failure)) throw Error(failure+" "+errors.slice(-2));
     const found = await evaluate(expression);
     if (found) {
-      await assertNeutralPage(evaluate);
+      await assertPublicPage(evaluate);
       return found;
     }
     await delay(70);

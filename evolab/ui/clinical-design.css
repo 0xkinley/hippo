@@ -12,8 +12,8 @@
 }
 .cd-section > legend {
   color: var(--ink);
-  font-size: 1.05rem;
-  font-weight: 750;
+  font-size: var(--type-16);
+  font-weight: 700;
   padding-right: .65rem;
 }
 .cd-fields-wide { grid-column: 1 / -1; }
@@ -48,7 +48,7 @@
   min-width: 0;
   padding: .6rem .7rem .05rem;
 }
-.cd-rate > legend { font-size: .92rem; font-weight: 700; padding: 0 .3rem; }
+.cd-rate > legend { font-size: var(--type-14); font-weight: 700; padding: 0 .3rem; }
 .cd-source-quote {
   border-left: 2px solid var(--muted);
   color: var(--ink);

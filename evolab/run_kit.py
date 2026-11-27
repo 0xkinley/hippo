@@ -307,7 +307,8 @@ def download(store, project, identifier, filename, *, confirmed=False):
             raw = path.read_bytes()
             if filename in UNBLINDING_FILES:
                 project_agent.record_allocation_download(store, project["id"], identifier)
-            return raw, TYPES[filename.rsplit(".", 1)[-1]]
+            from .export_files import kit_download
+            return kit_download(filename, raw), TYPES[filename.rsplit(".", 1)[-1]]
     raise FileNotFoundError("Run kit output")
 
 

@@ -81,8 +81,9 @@ def _review_state(launches, critics):
     if "provider is unavailable" in latest["reason"]:
         return "unavailable"
     if latest["status"] == "incomplete":
-        limits = ("AI ", "Time limit", "Run budget", "Step limit", "Tool-call limit",
-                  ai_gateway.DAILY_MESSAGE, ai_gateway.MONTHLY_MESSAGE)
+        limits = ("AI ", "Time limit", "Run budget", "Step limit", "Tool-call limit", "Evo has used",
+                  ai_gateway.DAILY_MESSAGE, ai_gateway.MONTHLY_MESSAGE, ai_gateway.TASK_CAP_MESSAGE,
+                  ai_gateway.CAP_DISABLED_MESSAGE, ai_gateway.RUN_CAP_MESSAGE)
         if latest["reason"].startswith(limits) or any(
                 run["parent_run"] == latest["id"] and
                 (run["status"] == "incomplete" or "provider is unavailable" in run["reason"]) for run in critics):

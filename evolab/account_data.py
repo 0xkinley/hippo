@@ -1,12 +1,13 @@
 """Verified account metadata and portable exports for a single signed workspace."""
 
+import io
 import json
 import os
 import re
 import shutil
 import stat
 from pathlib import Path
-from zipfile import ZIP_DEFLATED, ZipFile
+from zipfile import ZIP_DEFLATED, BadZipFile, ZipFile
 
 from . import export_files, storage
 
@@ -29,7 +30,7 @@ def _files(root):
     """Account files only. Do not cross directory/file links or open devices or sockets."""
     for directory, folders, names in os.walk(root, followlinks=False):
         parent = Path(directory)
-        folders[:] = sorted(d for d in folders if d not in {".hosting", ".git", "clinical-data", "clinical-analysis"}
+        folders[:] = sorted(d for d in folders if d not in {".hosting", ".git", ".ai-usage", "clinical-data", "clinical-analysis"}
                             and not (parent / d).is_symlink() and "\\" not in d and all(ord(ch) >= 32 for ch in d))
         for name in sorted(names):
             path = parent / name
@@ -85,6 +86,15 @@ def export(store, profile, destination):
     with ZipFile(destination, "w", ZIP_DEFLATED, compresslevel=3) as archive:
         archive.writestr("README.txt", _README)
         archive.write(profile, "account.json")
+        # Unscoped requests have their own researcher activity log alongside the private ledger.
+        activity = store.root / ".ai-usage"
+        if activity.is_dir() and not activity.is_symlink():
+            for path in _files(activity):
+                relative = path.relative_to(activity)
+                if relative.parts == ("ai-log.jsonl",) or (
+                        relative.parent == Path(".ai-pending") and path.suffix == ".json"):
+                    archive.writestr("workspace/ai-activity/" + relative.as_posix(),
+                                     export_files.visible_file(relative.as_posix(), export_files.read_regular(path)))
         studies = {}
         # A download can create a new notebook. Include its receipt in this snapshot.
         for path in _files(store.root):
@@ -96,6 +106,25 @@ def export(store, profile, destination):
             member = Path(*parts[2:]).as_posix() if study_file else None
             if member == export_files.ADAPTER:
                 continue
+            if study_file:
+                name = "/".join(("workspace", *parts[:2], export_files.public_name(member)))
+            elif len(parts) == 3 and parts[0] == "research" and path.name == "evo-notebook.json":
+                name = "/".join(("workspace", *parts[:2], "hippo-notebook.json"))
+            elif len(parts) == 1 and (saved := re.fullmatch(r"(?:evolab|hippo)-([0-9a-f]{12})\.zip", path.name)):
+                # The saved download can predate the current project or outlive its deletion.
+                filename = f"hippo-{saved[1]}.zip"
+                prefix = "workspace/"
+                if path.name != filename and path.with_name(filename).is_file():
+                    prefix += "previous-downloads/"
+                try:
+                    with io.BytesIO(export_files.read_regular(path)) as data, ZipFile(data) as previous:
+                        package = storage.research_package(previous)
+                except (BadZipFile, FileNotFoundError, KeyError, ValueError, TypeError, AttributeError, RuntimeError):
+                    archive.writestr(prefix + filename + ".unavailable.txt",
+                                     "This saved study package was incomplete or unreadable and could not be exported.\n")
+                else:
+                    archive.writestr(prefix + filename, package)
+                continue
             with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as source:
                 info = os.fstat(source.fileno())
                 if stat.S_ISREG(info.st_mode) and info.st_nlink == 1:
@@ -103,7 +132,10 @@ def export(store, profile, destination):
                         # Preserve investigator-supplied attachments and measurements exactly.
                         original_data = ("attachments" in parts or parts[0] == "research-data" or
                                          len(parts) > 4 and parts[2] == "lab" and parts[4] == "datasets")
-                        if original_data or path.suffix not in {".json", ".jsonl", ".md", ".txt", ".cff", ".py"}:
+                        kit_file = len(parts) == 6 and parts[0] == "research" and parts[2] == "run-kit" and parts[4] == "files"
+                        if kit_file:
+                            output.write(export_files.kit_download(path.name, source.read()))
+                        elif original_data or path.suffix not in {".json", ".jsonl", ".md", ".txt", ".cff", ".py"}:
                             shutil.copyfileobj(source, output, 1024 * 1024)
                         elif study_file:
                             if parts[1] not in studies:

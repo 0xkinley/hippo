@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-from evolab import ai_gateway as gateway, data_policy, egress
+from evolab import ai_gateway as gateway, data_policy, egress, hosting
 
 
 PROJECT = "abcdef012345"
@@ -200,6 +200,36 @@ class GatewayTests(unittest.TestCase):
         self.assertEqual((row["tools"][0]["provider"], row["tools"][0]["model"]), ("openai", "test-model"))
         self.assertNotIn("Review this abstract", str(row))
 
+    def test_owner_totals_include_erased_spend_without_guessing_historical_tokens(self):
+        from evolab.owner_metering import report
+        from evolab.storage import write_json
+        day = "2026-02-04"
+        owner = "owner@example.org"
+        alice, bob = map(gateway._identity, ("alice@example.org", "bob@example.org"))
+        latest = {"calls": 2, "nano_usd": 600_000_000, "input_tokens": 50, "output_tokens": 17, "token_calls": 2}
+        legacy = {"calls": 1, "nano_usd": 100_000_000}
+        write_json(gateway._global_path(self.root), {"days": {day: {alice: latest, bob: legacy}},
+                                                    "recent": {}, "deleted_account_spend": {"2026-02": 200_000_000}})
+        with patch.dict(os.environ, {"EVOLAB_OWNER_EMAILS": owner}), patch.object(
+                gateway, "time", return_value=datetime.fromisoformat(day).replace(tzinfo=timezone.utc).timestamp()):
+            usage = report(self.root, owner)
+            by_account = {row["user_hash"]: row for row in usage["days"]}
+            self.assertEqual(by_account[alice]["input_tokens"], 50)
+            self.assertEqual(by_account[alice]["output_tokens"], 17)
+            self.assertAlmostEqual(by_account[alice]["daily_remaining_usd"], .4)
+            self.assertIsNone(by_account[bob]["input_tokens"])
+            daily, = usage["daily_totals"]
+            self.assertAlmostEqual(daily["estimated_cost_usd"], .7)
+            self.assertIsNone(daily["output_tokens"])
+            month, = usage["months"]
+            self.assertAlmostEqual(month["estimated_cost_usd"], .9)
+            self.assertAlmostEqual(usage["caps"]["monthly_remaining_usd"], 19.1)
+            self.assertIsNone(month["calls"])
+            gateway.delete_account_usage(self.root, bob)
+            revised = report(self.root, owner)
+            self.assertNotIn(bob, str(revised))
+            self.assertEqual(revised["months"], usage["months"])
+
     def test_parallel_reservation_and_uncertain_provider_spend(self):
         entered, finish = threading.Event(), threading.Event()
         errors = []
@@ -280,14 +310,14 @@ class GatewayTests(unittest.TestCase):
                 stack.enter_context(patch.object(gateway, "time", side_effect=lambda:now[0]))
                 self.call(parts)
                 @contextmanager
-                def waiting(until):
-                    self.assertEqual(until, now[0] + 60)
+                def waiting(window):
+                    self.assertEqual(window.until, now[0] + 60)
                     if rule == "project_canary":
                         gateway.save_canaries(self.workspace, PROJECT, [name])
                     else:
                         setting = "EVOLAB_AI_DAILY_USD_PER_USER" if rule == "daily_cap" else "EVOLAB_AI_MONTHLY_USD_TOTAL"
                         stack.enter_context(patch.dict(os.environ, {setting:"0"}))
-                    now[0] = until
+                    now[0] = window.until
                     yield
                 stack.enter_context(gateway.background_rate_wait(waiting))
                 with self.assertRaises(gateway.GatewayRefused) as refused:
@@ -301,9 +331,9 @@ class GatewayTests(unittest.TestCase):
         abstract = [{"class": "public", "text": "Abstract"}]
 
         @contextmanager
-        def wait_for_slot(until):
-            slots.append(until)
-            now[0] = until
+        def wait_for_slot(window):
+            slots.append(window.until)
+            now[0] = window.until
             if len(slots) == 1:
                 self.call(abstract)  # A different job acquired the newly freed slot.
             yield
@@ -315,6 +345,124 @@ class GatewayTests(unittest.TestCase):
         self.assertEqual(result, {"summary": "Reviewed"})
         self.assertEqual(slots, [1060, 1120])
         self.assertEqual(self.provider.call_count, 3)
+
+    def test_calendar_windows_check_utc_and_charge_only_after_admission(self):
+        parts = [{"class": "public", "text": "Review this abstract."}]
+        identity = gateway._identity("reader@example.org")
+        for setting, day, reset, message in (
+                ("EVOLAB_AI_DAILY_USD_PER_USER", "2028-02-28", "2028-02-29", gateway.DAILY_MESSAGE),
+                ("EVOLAB_AI_MONTHLY_USD_TOTAL", "2028-12-19", "2029-01-01", gateway.MONTHLY_MESSAGE)):
+            with self.subTest(setting=setting), ExitStack() as stack:
+                day_start = datetime.fromisoformat(day).replace(tzinfo=timezone.utc)
+                clock = [day_start.timestamp() + 123]
+                path = gateway._global_path(self.root)
+                gateway.write_json(path, {"days": {day: {identity: {"calls": 1, "nano_usd": 10**9}}}, "recent": {}})
+                stack.enter_context(patch.dict(os.environ, {setting: "1"}))
+                stack.enter_context(patch.object(gateway, "time", lambda: clock[0]))
+                self.assertFalse(gateway.agent_readiness(self.provider)["available"])
+                ready = gateway.agent_readiness(self.provider, allow_wait=True)
+                self.assertTrue(ready["available"])
+                self.assertFalse(ready["budget_limited"])
+                with self.assertRaisesRegex(gateway.GatewayRefused, message):
+                    self.call(parts)
+
+                @contextmanager
+                def wait(window):
+                    self.assertEqual(window.message, message)
+                    self.assertEqual(window.until, datetime.fromisoformat(reset).replace(tzinfo=timezone.utc).timestamp())
+                    # While queued the ledger is unlocked, still contains only the initial call.
+                    with gateway.file_lock(path.with_suffix(".lock")):
+                        self.assertEqual(gateway._ledger(path)["days"][day][identity]["calls"], 1)
+                    clock[0] = window.until
+                    yield
+
+                with gateway.background_rate_wait(wait):
+                    self.call(parts)
+                days = gateway._ledger(path)["days"]
+                self.assertEqual((days[day][identity]["calls"], days[reset][identity]["calls"]), (1, 1))
+        self.assertEqual(self.provider.call_count, 2)
+
+    def test_settling_another_reservation_releases_calendar_wait_early(self):
+        parts = [{"class": "public", "text": "Review."}]
+        ctx = gateway.current_scope()
+        now = [1000.0]
+        waits = []
+        @contextmanager
+        def waiting(window):
+            waits.append(window.until)
+            yield
+
+        def settle(seconds):
+            now[0] += seconds
+            gateway._settle(ctx, reservation, -10**9, cancelled=True)
+
+        with patch.object(gateway, "time", lambda: now[0]), patch.object(gateway, "sleep", settle):
+            reservation = gateway._reserve(ctx, 10**9)
+            with gateway.background_rate_wait(waiting):
+                self.call(parts)
+        self.assertEqual(waits, [86400])
+        self.assertEqual(now[0], 1060)
+        self.assertEqual(self.provider.call_count, 1)
+
+    def test_backup_snapshots_a_parked_workflow_and_waits_for_an_active_sibling(self):
+        clock = [1000.0]
+        store = gateway.Store(self.workspace)
+        backup = self.root / ".backup.lock"
+        dispatching, finish_provider = threading.Event(), threading.Event()
+        parked, wake, awake, cleared = (threading.Event() for _ in range(4))
+        completed = []
+
+        def provider(*args):
+            dispatching.set()
+            if not finish_provider.wait(4):
+                raise AssertionError("Test did not release the provider.")
+            return response()
+
+        @contextmanager
+        def waiting(window):
+            self.assertEqual(window.message, gateway.DAILY_MESSAGE)
+            try:
+                yield
+            finally:
+                cleared.set()  # The owning job can now write its resumed status.
+
+        def sleep(_seconds):
+            parked.set()
+            if not wake.wait(4):
+                raise AssertionError("Test did not release the paused worker.")
+            awake.set()
+
+        def work(send):
+            completed.append(self.call([{"class": "public", "text": "Review."}], send=send))
+
+        with (patch.object(gateway, "time", lambda: clock[0]), patch.object(gateway, "sleep", sleep),
+              patch.object(gateway, "_nano_cost", return_value=10**9), gateway.background_rate_wait(waiting)):
+            with hosting.snapshot_activity(self.root):
+                first = hosting.start_worker(store, work, provider)
+                self.assertTrue(dispatching.wait(2))
+                second = hosting.start_worker(store, work, self.provider)
+                self.assertTrue(parked.wait(2))
+            try:
+                with self.assertRaises(BlockingIOError), gateway.file_lock(backup):
+                    pass
+                finish_provider.set()
+                first.join(2)
+                self.assertFalse(first.is_alive())
+                with gateway.file_lock(backup):
+                    clock[0] = 86400
+                    wake.set()
+                    self.assertTrue(awake.wait(2))
+                    self.assertFalse(cleared.wait(.1))
+                    self.provider.assert_not_called()
+                    self.assertEqual(set(gateway._ledger(gateway._global_path(self.root))["days"]), {"1970-01-01"})
+            finally:
+                wake.set()
+                finish_provider.set()
+                first.join(2)
+                second.join(2)
+        self.assertEqual(len(completed), 2)
+        self.assertTrue(cleared.is_set())
+        self.provider.assert_called_once()
 
     def test_workspace_and_legacy_project_routing(self):
         parts = [{"class": "user_text", "text": "Source dataset question"}]
