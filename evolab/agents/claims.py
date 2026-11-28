@@ -139,13 +139,27 @@ def _method_statement(sentence):
     if allocation:
         subjects,when,event = allocation.groups()
         return "group allocation", (when,event), subjects
+    # Keep both the collection and the entire eligibility group when the
+    # manuscript rewrites an inclusion or exclusion in the passive voice.
+    active = re.fullmatch(r"(?:the )?(cohort|sample|analysis) (included|excluded) (.+)", s)
+    if active:
+        return active[2], active[3], active[1]
+    passive = re.fullmatch(r"(.+) (?:was|were) (included in|excluded from) the (cohort|sample|analysis)", s)
+    if passive:
+        return passive[2].split()[0], passive[1], passive[3]
     return None
 
 
 def _equivalent_method(claim, quote):
+    """Return a conclusive wording match or eligibility mismatch; leave other paraphrases undecided."""
     c = _method_statement(claim)
     q = _method_statement(quote) if c else None
-    return bool(c and q and c[:2] == q[:2] and (not c[2] or c[2] == q[2]))
+    if c and q:
+        if c[0] in {"included", "excluded"} and q[0] in {"included", "excluded"}:
+            return c == q
+        if c[:2] == q[:2] and (not c[2] or c[2] == q[2]):
+            return True
+    return None
 
 
 def _endpoint(sentence):
@@ -344,6 +358,7 @@ def _review(item, decision, receipts, *, page_receipt=None):
         if set(item["pmids"]) - opened:
             raise ValueError("Open each citation before assigning a label.")
     resolved = []
+    passage_refs = set()
     for entry in evidence:
         rec = receipts.get(entry["receipt"], {})
         index = re.fullmatch(r"@([1-9]\d?)", entry["quote"])
@@ -357,7 +372,8 @@ def _review(item, decision, receipts, *, page_receipt=None):
                 if n > len(source["passages"]) or len(source["passages"][n-1]["text"]) > 1800:
                     raise ValueError("Select a complete short passage in the cited paper receipt.")
                 entry = {**entry, "quote":source["passages"][n-1]["text"]}
-            if not any(_full_quote(entry["quote"],p["text"]) for p in source["passages"]):
+            positions = [n for n,p in enumerate(source["passages"],1) if _full_quote(entry["quote"],p["text"])]
+            if not positions:
                 raise ValueError("Quote the complete source sentence or table cell with its qualifiers.")
             papers.add(source["pmid"])
         else:
@@ -369,9 +385,11 @@ def _review(item, decision, receipts, *, page_receipt=None):
             candidates = row.get("candidates",[])
             if index and int(index[1]) <= len(candidates):
                 entry = {**entry,"quote":candidates[int(index[1])-1]["quote"]}
-            if not any(entry["quote"] == c["quote"] for c in candidates):
+            positions = [n for n,c in enumerate(candidates,1) if entry["quote"] == c["quote"]]
+            if not positions:
                 raise ValueError("Use this page's receipt and @N for a numbered independent source candidate on this anchor.")
             project_evidence = True
+        passage_refs.update((entry["receipt"], str(n)) for n in positions)
         resolved.append(entry)
     evidence = resolved
     endpoint = _endpoint(item["text"])
@@ -409,7 +427,20 @@ def _review(item, decision, receipts, *, page_receipt=None):
                              "paper or unsupported for a saved project source.")
     if label == "contradicted" and _plain(item["text"]) == _plain(quote):
         raise ValueError("The quoted passage repeats the claim without contradicting it.")
-    validation.check_numbers(reason, [{"value":item["text"]},{"value":quote}])
+    # Addresses refer to the selected evidence. Their digits must never
+    # license an unrelated scientific number in the explanation.
+    def checked_passage(match):
+        receipt, position = match.groups()
+        if not any(p == position and (not receipt or r == receipt) for r,p in passage_refs):
+            raise ValueError("Use the passage address of the evidence selected for this claim.")
+        return "the selected passage"
+
+    prose = re.sub(r"(?<!\w)(?:(r\d+)\s+)?@(\d+)(?!\w|\.\d)", checked_passage, reason)
+    prose = re.sub(r"(?<![\w.])" + re.escape(item["anchor"]) + r"(?!\w|\.\d)", "the claim", prose)
+    claim_record = {"value": item["text"]}
+    if page_receipt:
+        claim_record["id"] = page_receipt
+    validation.check_numbers(prose, [claim_record, *({"id":e["receipt"], "value":e["quote"]} for e in evidence)])
     return {"anchor":item["anchor"],"label":label,"reason":reason,
             "evidence":[{"receipt":e["receipt"], "quote":e["quote"]} for e in evidence]}
 
@@ -426,8 +457,9 @@ def _supports(claim, quote):
     c, q = _plain(claim), _plain(quote)
     if (endpoint := _endpoint(c)) and _endpoint(q) != endpoint:
         return False
-    if _equivalent_method(c,q):
-        return True
+    method_match = _equivalent_method(c,q)
+    if method_match is not None:
+        return method_match
     if _quantities(c):
         # A shared number and the word "mean" cannot ground a different outcome.
         # Keep the outcome, time, unit and adjustment terms in a quantitative claim.
@@ -484,6 +516,12 @@ def _verbatim_evidence(item, receipts, *, reworded=False):
     return list(matches.values()) if cited == matches.keys() else []
 
 
+def _saved_page_decisions(receipts, page_ref):
+    return {d["anchor"]:d for receipt in receipts.values() if receipt["tool"] == ASSESS
+            and receipt.get("arguments",{}).get("page_receipt") == page_ref
+            for d in receipt["value"]["decisions"]}
+
+
 def assess(ctx,args):
     rec = (ctx.evidence or {}).get(args["page_receipt"],{})
     if rec.get("tool") != PAGE:
@@ -497,9 +535,7 @@ def assess(ctx,args):
         raise validation.ReportProblems(["Supply each assessed claim exactly once, using an anchor from this page."])
     # A page repair may submit only the outstanding anchors. Reuse decisions only
     # from checked receipts bound to this exact manuscript page within the run.
-    decisions = {d["anchor"]:d for receipt in ctx.evidence.values() if receipt["tool"] == ASSESS
-                 and receipt.get("arguments",{}).get("page_receipt") == args["page_receipt"]
-                 for d in receipt["value"]["decisions"]}
+    decisions = _saved_page_decisions(ctx.evidence, args["page_receipt"])
     previously_checked = len(decisions)
     remaining = {}
     for anchor,item in pending.items():
@@ -564,7 +600,10 @@ def prepare_synthesis(receipts):
         pending = [c for c in page["claims"] if c["label"] == "review"]
         if not pending:
             continue
-        unresolved = [c for c in pending if (not assessment or c["anchor"] in remaining) and not _verbatim_evidence(c,receipts)]
+        # Several assessments of one page can arrive in the same model turn.
+        # Recover their combined coverage before asking the model for repairs.
+        saved = _saved_page_decisions(receipts, ref)
+        unresolved = [c for c in pending if c["anchor"] not in saved and not _verbatim_evidence(c,receipts)]
         if unresolved:
             problems.append(f"Call {ASSESS} once with page_receipt {ref}. Decide each of these anchors using the "
                             "specified source choices. An @N expands to the full quote. Check its meaning before labelling.")
@@ -596,7 +635,7 @@ def prepare_synthesis(receipts):
                 problems.append(f"{item['anchor']}: {source}. {repair}".rstrip())
         else:
             automatic.append({"name":ASSESS,"arguments":{"page_receipt":ref,"assessments":[],
-                              "step_note":"Record statements verified verbatim in the cited papers."}})
+                              "step_note":"Collect the verified decisions for this claim page."}})
     if automatic:
         return automatic
     if problems:
@@ -759,7 +798,8 @@ SPEC = runtime.AgentSpec(NAME,"1",
     "The runtime will inspect pages and open cited abstracts for you. When it lists remaining anchors, assess them page by page; call independent page assessments together. "
     "Open each distinct cited PMID once. Start with the abstract; consult full text for details the abstract omits. Reuse the receipt on later pages. "
     "Look for the specific sentence reporting each claim, including faithful paraphrases. When it contains the claim, the default is supported. "
-    "Use its complete passage index (quote='@1' for the first passage) or copy the complete sentence. Keep reasons brief. "
+    "Use its complete passage index (quote='@1' for the first passage) or copy the complete sentence. "
+    "Explain the substantive agreement or discrepancy briefly. Put source addresses in the evidence field. "
     "For project evidence use the page receipt and @N for the matching candidate in that claim's own candidates list. "
     "If the claim attributes findings to the researcher's own study and cites a paper, verify both independent sources. "
     "Check context, group, comparator, direction, units, each number and every part of a compound statement. "

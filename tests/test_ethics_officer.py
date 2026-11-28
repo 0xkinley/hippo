@@ -1,3 +1,4 @@
+from copy import deepcopy
 from dataclasses import replace
 import json
 import os
@@ -35,6 +36,39 @@ class EthicsOfficerTests(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, "researcher's recorded wording"):
                         ethics.validate_output({**report, "clarifications": [invented]},
                                                {r["id"]: r for r in case["run"]["receipts"]})
+
+    def test_clarification_schema_and_validation_follow_the_saved_welfare_plan(self):
+        case = next(c for c in json.loads(eval_ethics.CASES.read_text()) if c["case"] == "lab-vague-refinement")
+        project = eval_ethics.seed(self.store, case)
+        script = json.loads(eval_ethics.FIXTURE.read_text())[case["case"]]
+        with ai_gateway.scope(self.store.root, project["id"], "reviewer", purposes={runtime.PURPOSE}):
+            run = runtime.run_agent(ethics.make_spec(), "Review ethics.", {}, store=self.store, project=project["id"],
+                                    user="reviewer", transport=eval_ethics.Replay(script))
+        self.assertEqual(run["status"], "done", run["reason"])
+        refs = {r["id"]: r for r in run["receipts"]}
+        choices = ethics.report_schema(deepcopy(ethics.RESULT), refs)["properties"]["clarifications"]
+        self.assertEqual((choices["minItems"], choices["maxItems"]), (1, 1))
+        self.assertEqual(choices["items"]["properties"]["field"]["enum"], ["refinement"])
+        report = run["output"]
+        with self.assertRaisesRegex(ValueError, "ask the refinement question"):
+            ethics.validate_output({**report, "clarifications": []}, refs)
+        # Reproduce the live report's four questions, each of which has a genuine quote.
+        all_questions = [{"field": field, "quote": quote, "question": ethics.WELFARE_QUESTIONS[field]}
+                         for field, quote in case["welfare_wording"].items()]
+        with self.assertRaisesRegex(ValueError, "clarification"):
+            ethics.validate_output({**report, "clarifications": all_questions}, refs)
+
+    def test_uncertain_or_unrecognised_plans_remain_open_for_review(self):
+        for field, wording, expected in (
+            ("replacement", "We will consider alternatives.", "required"),
+            ("reduction", "Shared controls account for the independent units.", "none"),
+            ("reduction", "No shared controls are planned for the independent units.", "optional"),
+            ("reduction", "Could shared controls reduce the number of independent units?", "optional"),
+            ("reduction", "We might use shared controls for the independent units.", "optional"),
+            ("refinement", "The technician will monitor distress after the change in bedding.", "optional"),
+        ):
+            with self.subTest(field=field, wording=wording):
+                self.assertEqual(ethics._welfare_clarification(field, wording), expected)
 
     def test_human_decision_is_idempotent_and_cannot_complete_the_clinical_gate(self):
         project = eval_ethics.seed(self.store, {"study_type": "clinical"})

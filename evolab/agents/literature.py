@@ -77,7 +77,7 @@ def _reference(ctx, value, *, resolved=False):
     return value
 
 
-def pubmed_search(ctx, args, *, with_totals=False, best_match=False):
+def pubmed_search(ctx, args, *, with_totals=False, best_match=False, pmid_limit=None):
     query = args["query"]
     for choice in args["filters"]:
         query = f"({query}) AND {FILTERS[choice]}"
@@ -85,19 +85,22 @@ def pubmed_search(ctx, args, *, with_totals=False, best_match=False):
 
     def read():
         ranking = {"sort": "relevance"} if best_match else {}
-        raw = pubmed_review._get("esearch.fcgi", term=query, retmode="json", retmax=20, **ranking)
+        raw = pubmed_review._get("esearch.fcgi", term=query, retmode="json", retmax=pmid_limit or 20, **ranking)
         result = json.loads(raw)["esearchresult"]
-        ids = result["idlist"][:args["max"]]
+        ids = result["idlist"][:pmid_limit or args["max"]]
         total = int(result["count"]) if "count" in result else None
         if not all(isinstance(i, str) and re.fullmatch("[1-9][0-9]{0,8}", i) for i in ids):
             raise ValueError("PubMed returned an invalid record identifier.")
-        if not ids:
-            return {"papers": [], "total": total}
-        records = pubmed_review.parse_records(pubmed_review._get("efetch.fcgi", id=",".join(ids), retmode="xml"))
-        return {"total": total, "papers": [{"pmid": i, "title": records[i]["title"], "year": records[i]["date"][:4],
-                            "journal": records[i]["journal"]} for i in ids if i in records]}
+        # Preserve lower-ranked candidates for screening without fetching full metadata for every hit.
+        preview = ids[:args["max"]]
+        papers = []
+        if preview:
+            records = pubmed_review.parse_records(pubmed_review._get("efetch.fcgi", id=",".join(preview), retmode="xml"))
+            papers = [{"pmid": i, "title": records[i]["title"], "year": records[i]["date"][:4],
+                       "journal": records[i]["journal"]} for i in preview if i in records]
+        return {"total": total, "papers": papers, "pmids": ids}
 
-    result = _cache(ctx, "pubmed", (args, best_match), read)
+    result = _cache(ctx, "pubmed", (args, best_match, pmid_limit), read)
     return result if with_totals else {"papers": result["papers"]}
 
 

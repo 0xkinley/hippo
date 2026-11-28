@@ -113,6 +113,52 @@ class SearchStrategyTests(unittest.TestCase):
                                                          "method": "confirmed concepts", "filters": []})
         self.assertEqual([call.kwargs.get("sort") for call in get.call_args_list], [None, "relevance"])
 
+    def test_cardio_candidates_below_the_title_preview_reach_screening(self):
+        replay = LiteratureReplay("cardio")
+        distractors = [str(87000000 + n) for n in range(40)]
+        replay.data["display_titles"].update(dict.fromkeys(distractors, "Other indexed candidate"))
+        core = {"42977987", "41542045", "35942624"}
+        previews = []
+
+        def pubmed(endpoint, **params):
+            if endpoint == "esearch.fcgi":
+                selected = replay.data["retrieval"][params["term"]]["europe_pmc"]
+                ranked = [selected[0], *distractors, *selected[1:]]
+                return json.dumps({"esearchresult": {"count": str(len(ranked)), "idlist": ranked[:params["retmax"]]}})
+            previews.append(params["id"].split(","))
+            return replay.pubmed(endpoint, **params)
+
+        self.enterContext(patch.object(pubmed_review, "_get", pubmed))
+        self.enterContext(patch.object(literature_http, "read", return_value='{"hitCount":0,"resultList":{"result":[]}}'))
+        with ai_gateway.scope(self.store.root, self.pid, "fixture", purposes={evo.PURPOSE}, literature_search=True):
+            run = runtime.run_agent(search_strategy.make_spec(), "Find the evidence.", {"page":"know"},
+                                    project=self.pid, user="fixture", store=self.store, transport=replay.model)
+        self.assertEqual(run["status"], "done", run["reason"])
+        self.assertEqual([len(ids) for ids in previews], [20, 20, 20])
+        self.assertEqual(set(previews[0]) & core, {"42977987"})
+        ledger = next(r["value"] for r in run["receipts"] if r["tool"] == "search_yield")
+        self.assertEqual(set(ledger["pmids"]), core | set(distractors))
+        self.assertEqual(ledger["unique"], 43)
+        self.assertFalse(ledger["capped_retrieval"])
+        self.assertEqual(search_strategy.apply(self.store, self.pid, run["id"])["added"], 43)
+        imported = read_json(self.review / "approved-searches.json")["records"]
+        self.assertTrue(core.issubset(p["pmid"] for p in imported))
+
+    def test_overlap_in_a_truncated_last_query_requires_a_remaining_variant(self):
+        receipts = {}
+        for i in range(6):
+            query = f"distinct search {i}"
+            value = {"pubmed_query": query, "europe_pmc_query": query, "method":"broader terms", "filters":[],
+                     "pubmed": [{"pmid": str(n)} for n in range(1, 21)], "europe_pmc": [],
+                     "pubmed_hits": 150, "pubmed_returned": 100, "europe_pmc_hits": 0, "europe_pmc_returned": 0,
+                     "pmids": [str(n) for n in range(1, 101)]}
+            receipts[str(i)] = {"tool": "search_variant", "value": value}
+            if 2 <= i < 5:
+                with self.assertRaisesRegex(validation.ReportProblems, "truncated.*returned titles"):
+                    search_strategy.search_yield(ToolContext(self.store, self.project, evidence=receipts), {})
+        ledger = search_strategy.search_yield(ToolContext(self.store, self.project, evidence=receipts), {})
+        self.assertEqual((ledger["variant_count"], ledger["unique"], ledger["capped_retrieval"]), (6, 100, True))
+
     def test_human_import_includes_each_citation_once_and_respects_review_versions(self):
         replay = LiteratureReplay("cardio")
         self.enterContext(patch.object(pubmed_review, "_get", replay.pubmed))

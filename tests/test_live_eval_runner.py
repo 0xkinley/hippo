@@ -4,14 +4,34 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from scripts import eval_appraisal
 from scripts import run_agent_evals as runner
 
 
 class LiveEvalRunnerTests(unittest.TestCase):
     def test_expected_cases_match_the_scored_fixtures(self):
+        from scripts.eval_meter import SUITES as metered_suites
+        self.assertEqual(set(runner.SUITES), metered_suites)
         cases = [case for suite in runner.SUITES for case in runner.expected_cases(suite)]
-        self.assertEqual(len(cases), 62)
+        self.assertEqual(len(cases), 63)
         self.assertEqual(len(set(cases)), len(cases))
+
+    def test_appraisal_replay_scores_domain_evidence_independently_of_report_acceptance(self):
+        turns = json.loads(eval_appraisal.FIXTURE.read_text())
+        assessment = next(call for turn in turns for call in turn.get("calls", []) if call["name"] == "assess_bias")
+        selection, comparability, ascertainment = assessment["arguments"]["judgements"]
+        selection["risk"] = "high"
+        # A real quote from this paper can still be the wrong evidence for this domain.
+        comparability.update(quote=ascertainment["quote"], location=ascertainment["location"])
+        with tempfile.TemporaryDirectory() as tmp:
+            fixture = Path(tmp) / "wrong-judgements.json"
+            fixture.write_text(json.dumps(turns))
+            with patch.object(eval_appraisal, "FIXTURE", fixture):
+                row, = runner.SUITES["appraisal"]()
+        self.assertEqual(row["run"]["status"], "done")
+        self.assertEqual(row["metrics"]["domains_correct"], 1)
+        self.assertTrue(row["metrics"]["unavailable_unassessed"])
+        self.assertFalse(row["passed"])
 
     def test_suite_exception_preserves_completed_case_and_baseline(self):
         with tempfile.TemporaryDirectory() as tmp:

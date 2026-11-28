@@ -1,8 +1,12 @@
-# Milestone 7 live agent evaluations
+# Milestone 7 agent evaluations
 
-## Milestone 7.8 follow-up — 58/62 first attempts passed
+## Milestone 7.8 follow-up — 58/62 live and 63/63 offline
 
-On 28 November 2026, all 62 cases ran once on `aeb2228`, with no retests. **58 passed and 4 failed**, up from 53/62 in the preceding sweep. **Actual spend was USD 0.7760416 against the USD 3.00 cap.** All 325 requests returned provider usage, including calls from failed cases and panel reviewers. The ledger closed with zero pending requests and zero unconfirmed charges. [Case results](../../evals/agents/live-runs/2026-11-28/042538Z-967f/summary.json) · [Request ledger](../../evals/agents/live-runs/2026-11-28/042538Z-967f/usage.jsonl)
+On 28 November 2026, all 62 cases ran once live on `aeb2228`, with no retests. **58 passed and 4 failed**, up from 53/62 in the preceding sweep. **Actual spend was USD 0.7760416 against the USD 3.00 cap.** All 325 requests returned provider usage, including calls from failed cases and panel reviewers. The ledger closed with zero pending requests and zero unconfirmed charges. [Case results](../../evals/agents/live-runs/2026-11-28/042538Z-967f/summary.json) · [Request ledger](../../evals/agents/live-runs/2026-11-28/042538Z-967f/usage.jsonl)
+
+After fixes to the Claim checker, Search strategist, Statistician and Ethics officer, **63/63 cases passed offline** using recorded fixtures, with **USD 0.00 in provider spend**. The additional case covers the Quality appraiser. It matched all three expected risk-of-bias judgments to their source passages and left the inaccessible study unassessed. [Offline runner](../../scripts/run_agent_evals.py) · [Quality appraiser benchmark](../../evals/agents/quality-appraisal.json)
+
+### Live case outcomes on `aeb2228`
 
 | Case | Result | What happened |
 | --- | --- | --- |

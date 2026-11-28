@@ -111,7 +111,8 @@ def _clinical_checks(fields, note):
     protected = re.search(r"landmark|time.(?:dependent|varying)|delayed entry|start.stop", analysis + " " + window)
     if post_index and index_start and not protected:
         note("immortal_time", "high", "exposure",
-             "Align eligibility, exposure assignment and time zero, or prespecify a landmark or time-varying exposure analysis.")
+             "Align eligibility, exposure assignment and time zero, or prespecify a landmark or time-varying exposure analysis.",
+             observation="Follow-up begins before exposure status is established. An early outcome can prevent a participant from qualifying as exposed.")
     risk_estimate = re.search(r"\b(?:risk ratio|incidence|absolute risk|relative risk)\b", analysis)
     selected = re.search(r"\bonly\b.{0,65}(?:who|with|experienc|develop|transfer|event|died)|"
                          r"select(?:ed|ion)? (?:on|by) (?:the )?outcome|condition(?:ed)? on (?:the )?outcome", inclusion)
@@ -142,8 +143,11 @@ def inspect_design(ctx, _):
     if not document:
         raise ValueError("Save a design or protocol before requesting a pre-lock review.")
     checks = []
-    def note(code, severity, field, fix):
-        checks.append({"code": code, "severity": severity, "field": field, "quote": fields[field], "fix": fix})
+    def note(code, severity, field, fix, observation=None):
+        check = {"code": code, "severity": severity, "field": field, "quote": fields[field], "fix": fix}
+        if observation:
+            check["observation"] = observation
+        checks.append(check)
     if clinical:
         _clinical_checks(fields, note)
     else:
@@ -242,14 +246,33 @@ def _check_advocate(output, receipts):
     _check(output, receipts, False)
 
 
+def _ground_stat_observations(output, receipts):
+    """Use the inspection's explanation when a matched finding introduces an unsupported quantity."""
+    for issue in output["issues"]:
+        if len(issue["receipts"]) != 1 or issue["receipts"][0] not in output["receipts"]:
+            continue
+        inspection = receipts.get(issue["receipts"][0])
+        if not inspection or inspection["tool"] != "inspect_study_design":
+            continue
+        for check in inspection["value"]["checks"]:
+            if check.get("observation") and all(issue[k] == check[k] for k in ("code", "severity", "field", "quote")):
+                try:
+                    validation.check_numbers(issue["observation"], [inspection])
+                except validation.ReportProblems:
+                    issue["observation"] = check["observation"]
+                break
+    return output
+
+
 STATISTICIAN = runtime.AgentSpec(STAT_NAME, "1",
     "Review the saved question, primary analysis, allocation unit, repeated outcomes, factorial contrasts, multiplicity and animal count. "
     "Inspect the study design and call verified_design_power. Rank all observed checks by severity, including the exact field, quote and a concrete fix. "
     "Report major animal totals prominently. Suggest valid reductions using only the tool's exact scenarios and new sample sizes. "
-    "Copy its status, sensitivity and reductions. If evidence is unavailable explain what is missing. Never compute statistics.",
+    "Copy its status, sensitivity and reductions. Use the inspection's observation when provided. Keep thresholds and their "
+    "qualifiers together as written in the plan. If evidence is unavailable explain what is missing. Never compute statistics.",
     ("inspect_study_design", "verified_design_power"),
     obj({**BASE, "power_status": verified_power.STATUS, "sensitivity": verified_power.SENSITIVITY, "reductions": verified_power.REDUCTIONS}),
-    validate_output=_check_stat)
+    canonical_output=_ground_stat_observations, validate_output=_check_stat)
 ADVOCATE = runtime.AgentSpec(DEVIL_NAME, "1",
     "Assume this study failed or its findings are uninterpretable. Inspect its saved design. Rank specific risks, considering confounding, "
     "allocation and blinding, timing, survivorship, selection on outcome, alternative explanations and interpretation of a null result. "

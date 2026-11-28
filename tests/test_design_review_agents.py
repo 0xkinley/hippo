@@ -61,6 +61,29 @@ class DesignReviews(unittest.TestCase):
         project["clinical_design"]["draft"]["analysis_plan"]["sampling"] = "outcome_selected"
         self.assertFalse(review.inspect_design(ToolContext(self.store, project), {})["checks"])
 
+    def test_statistician_keeps_a_corroborated_temporal_finding_when_the_model_drops_a_bound(self):
+        cases, fixtures = benchmark.corpus()
+        case = next(case for case in cases if case["case"] == "immortal-time")
+        project = benchmark.seed(self.store, case)
+        output = benchmark.replay_output(review.STATISTICIAN, fixtures[case["case"]])
+        issue = output["issues"][0]
+        # The saved protocol gives a lower bound. The model invented an exact interval.
+        issue["observation"] = "Exposure classification always occurs exactly seven days after admission."
+        run = benchmark.run(self.store, project, review.STATISTICIAN, benchmark.Replay(review.STATISTICIAN, output))
+        self.assertEqual(run["status"], "done", run["reason"])
+        receipt = next(r for r in run["receipts"] if r["tool"] == "inspect_study_design")
+        check = next(c for c in receipt["value"]["checks"] if c["code"] == "immortal_time")
+        grounded = run["output"]["issues"][0]
+        self.assertEqual(grounded, {**issue, "observation": check["observation"]})
+        self.assertNotIn("seven", grounded["observation"])
+        # The fallback needs the corroborated code, severity, field, source quote and receipt.
+        refs = {r["id"]: r for r in run["receipts"]}
+        erroneous = {**output, "issues": [{**issue, "field": "outcome"}]}
+        canonical = review.STATISTICIAN.canonical_output(deepcopy(erroneous), refs)
+        self.assertEqual(canonical, erroneous)
+        with self.assertRaisesRegex(ValueError, "design check requires"):
+            review.STATISTICIAN.validate_output(canonical, refs)
+
     def test_unpaired_method_and_planned_cages_are_reported_in_the_correct_units(self):
         project = benchmark.seed(self.store, {"kind":"lab", "edits":{}})
         design = project["experiment_design"]["draft"]

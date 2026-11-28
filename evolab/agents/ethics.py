@@ -48,13 +48,32 @@ DRAFTS = {
 }
 
 ITEM = obj({"field": text(80, 1), "status": choice("recorded", "missing", "pending", "review"),
-            "detail": text(1000, 1), "source_text": text(1000)})
+            "detail": text(1000, 1), "source_text": text(1000), "clarification": choice("required", "optional", "none")})
 WELFARE_QUESTIONS = {
     "humane_endpoints": "Which observable criteria, responsible role and locally reviewed action does this plan specify?",
     "replacement": "Which alternative was assessed, and which part of the question still requires animals?",
     "reduction": "How does the planned design justify the number of independent experimental units?",
     "refinement": "Which welfare burden does the refinement address, and who will monitor it?",
 }
+# Positive evidence that the recorded plan already answers the field's standard question.
+# Unrecognised wording stays available for the reviewer to assess.
+WELFARE_ANSWERS = {
+    "humane_endpoints": (r"\b(?:weight|mobility|activity|gait|body condition|distress score)\b",
+                        r"\b(?:vet\w*|technician|investigator|staff|welfare lead)\b",
+                        r"\b(?:stop\w*|withdraw\w*|escalat\w*|initiate\w*|interven\w*|remove\w*)\b"),
+    "replacement": (r"\b(?:(?:existing|archived) (?:data|recordings?|samples?|material|images?)|in vitro|simulations?|organoids?|cell cultures?)\b",
+                    r"\b(?:require\w*|need\w*|request\w*|necessary)\b.{0,40}\b(?:animals?|in vivo)\b"),
+    "reduction": (r"\b(?:shared controls?|common controls?|paired design|repeated measures|power calculation)\b",
+                  r"\b(?:experimental units?|independent units?|effect size|variation|variance)\b"),
+    "refinement": (r"\b(?:pain|distress|stress|discomfort|burden)\b",
+                   r"\b(?:analges\w*|habituat\w*|acclimati\w*|noninvasive|non-invasive|enrichment)\b",
+                   r"\b(?:vet\w*|technician|investigator|staff|welfare lead)\b"),
+}
+GENERIC_WELFARE_WORDS = frozenset(
+    "a an the our we researchers team study plan plans planning will would should shall aim aims to be is are "
+    "consider considered address addressed review reviewed ensure ensured take into account appropriate as needed "
+    "welfare animal animals wellbeing well being reduction replacement refinement humane endpoints alternatives "
+    "and of for measures practices procedures".split())
 CLARIFICATION = obj({"field": choice(*WELFARE_QUESTIONS), "quote": text(400, 3),
                      "question": choice(*WELFARE_QUESTIONS.values())})
 DRAFT = obj({"field": choice(*DRAFTS), "options": array(text(500, 1), 2, 2)})
@@ -65,8 +84,20 @@ RESULT = obj({"headline": choice("Review the reporting and ethics checklist.", "
               "receipts": RECEIPTS, "proposals": array(text(16, 16), len(DRAFTS))})
 
 
-def _item(field, status, detail, source_text=""):
-    return {"field": field, "status": status, "detail": detail, "source_text": source_text}
+def _item(field, status, detail, source_text="", clarification="none"):
+    return {"field": field, "status": status, "detail": detail, "source_text": source_text, "clarification": clarification}
+
+
+def _welfare_clarification(field, value):
+    words = set(re.findall(r"\w+", value.casefold()))
+    if words <= GENERIC_WELFARE_WORDS:
+        return "required"
+    uncertain = re.search(r"\?|\b(?:no|not|never|lack\w*|without|unsure|unknown|unclear|whether|cannot|insufficient|undecided|"
+                          r"may|might|could|consider(?:ing)?)\b",
+                          value, re.I)
+    if not uncertain and all(re.search(pattern, value, re.I) for pattern in WELFARE_ANSWERS[field]):
+        return "none"
+    return "optional"
 
 
 def _reporting(items):
@@ -89,7 +120,8 @@ def _lab(design):
             missing.append(field)
             items.append(_item(field, "missing", "Supply the researcher's study-specific justification or welfare plan.", value))
         else:
-            items.append(_item(field, "recorded", "Check the researcher's wording against local welfare review.", value))
+            items.append(_item(field, "recorded", "Check the researcher's wording against local welfare review.",
+                               value, _welfare_clarification(field, value)))
     return items, missing
 
 
@@ -155,7 +187,8 @@ def validate_output(output, receipts):
         raise validation.ReportProblems(["receipts: read and cite ethics_checklist."])
     report = sources[-1]
     priorities = output["priorities"]
-    recorded = {row["field"]: row["source_text"] for row in report["items"] if row["status"] == "recorded"}
+    candidates = _clarification_items(report)
+    recorded = {row["field"]: row["source_text"] for row in candidates}
     queried = set()
     for index, question in enumerate(output["clarifications"], 1):
         field, quote = question["field"], question["quote"].strip()
@@ -163,6 +196,9 @@ def validate_output(output, receipts):
                 or question["question"] != WELFARE_QUESTIONS.get(field)):
             problems.append(f"clarification {index}: use the researcher's recorded wording for a distinct welfare field and copy its checklist question.")
         queried.add(field)
+    for row in candidates:
+        if row.get("clarification") == "required" and row["field"] not in queried:
+            problems.append(f"clarifications: ask the {row['field']} question with a quote from its recorded plan.")
     missing = {d["field"] for d in report["drafts"]}
     issues = {row["field"] for row in report["items"] if row["status"] in {"missing", "review"}} | queried
     if issues and not priorities:
@@ -188,11 +224,24 @@ def validate_output(output, receipts):
         raise validation.ReportProblems(problems)
 
 
+def _clarification_items(checklist):
+    return [row for row in checklist["items"] if row["field"] in WELFARE_QUESTIONS and row["status"] == "recorded"
+            and row.get("clarification", "optional") != "none"]
+
+
 def report_schema(schema, receipts):
     checklist = next((r["value"] for r in reversed(list(receipts.values())) if r["tool"] == "ethics_checklist"), None)
     if checklist:
-        eligible = [r["field"] for r in checklist["items"] if r["status"] in {"missing", "review"}
-                    or (r["status"] == "recorded" and r["field"] in WELFARE_QUESTIONS)]
+        candidates = _clarification_items(checklist)
+        fields = [r["field"] for r in candidates]
+        clarifications = schema["properties"]["clarifications"]
+        clarifications["minItems"] = sum(r.get("clarification") == "required" for r in candidates)
+        clarifications["maxItems"] = len(fields)
+        if fields:
+            choices = clarifications["items"]["properties"]
+            choices["field"] = choice(*fields)
+            choices["question"] = choice(*(WELFARE_QUESTIONS[f] for f in fields))
+        eligible = [r["field"] for r in checklist["items"] if r["status"] in {"missing", "review"}] + fields
         if eligible:
             schema["properties"]["priorities"]["items"]["enum"] = list(dict.fromkeys(eligible))
     return schema
@@ -204,7 +253,8 @@ def make_spec():
         "most consequential outstanding items using their exact field names. Read the actual recorded humane-endpoint and "
         "replacement, reduction and refinement plans. If a recorded plan lacks a relevant criterion, rationale or "
         "responsible role, include its field, a verbatim source quote and the corresponding review question in clarifications. "
-        "Omit questions the recorded plan answers. For every draft field, use "
+        "Include required clarifications, assess optional ones, and omit fields marked none. Only the drafts list "
+        "contains fields that accept proposals. For every draft field, use "
         "propose with kind ethics_text, its field and one exact wording option from the checklist, citing that receipt. "
         "You can request all proposals together. Keep brackets for the researcher to complete. A documented field "
         "still needs institutional review. Never declare approval, waive consent, change a study, or unlock data. "

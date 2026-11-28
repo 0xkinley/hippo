@@ -1,0 +1,16 @@
+[
+  {"calls": [{"id": "catalogue", "name": "appraisal_sources", "arguments": {"offset": 0, "step_note": "Find the included studies."}}]},
+  {"calls": [{"id": "cohort", "name": "read_full_text", "arguments": {"pmid_or_pmcid": "99123450", "section": "Methods", "step_note": "Read the cohort methods."}}]},
+  {"calls": [{"id": "appraise", "name": "assess_bias", "arguments": {
+    "pmid": "99123450",
+    "step_note": "Check the cohort judgements against the Methods.",
+    "classification": {"quote": "The cohort enrolled consecutive adult patients admitted to the ward.", "location": "Methods / Recruitment", "receipt": "r2"},
+    "judgements": [
+      {"domain": "Selection", "risk": "low", "reason": "Consecutive admissions reduce selection bias.", "quote": "consecutive adult patients admitted to the ward", "location": "Methods / Recruitment", "receipt": "r2"},
+      {"domain": "Comparability", "risk": "high", "reason": "Baseline severity could confound this unadjusted comparison.", "quote": "unadjusted for baseline severity", "location": "Methods / Analysis", "receipt": "r2"},
+      {"domain": "Outcome or exposure ascertainment", "risk": "unclear", "reason": "The ascertainment method was not described.", "quote": "How readmissions were ascertained was not described.", "location": "Methods / Outcomes", "receipt": "r2"}
+    ]
+  }}]},
+  {"calls": [{"id": "followup", "name": "read_full_text", "arguments": {"pmid_or_pmcid": "99123451", "section": "Methods", "step_note": "Check for methods in the second study."}}]},
+  {"output": {"headline": "Review the source-linked bias judgements.", "receipts": ["r3"]}}
+]

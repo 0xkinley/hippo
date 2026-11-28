@@ -13,7 +13,7 @@ from evolab import ai_gateway, hosting
 
 # Standard OpenAI tariffs used in the benchmark (nano-USD per token, identical for each dated snapshot).
 TARIFF = {"gpt-4.1-mini": (400, 100, 1600), "gpt-4.1": (2000, 500, 8000)}
-SUITES = frozenset("summary search novelty extraction feasibility design ethics qa audit interpretation claims panel journals".split())
+SUITES = frozenset("summary search novelty extraction feasibility design ethics qa audit interpretation claims panel journals appraisal".split())
 NANO = 1_000_000_000
 
 

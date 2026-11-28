@@ -1,0 +1,33 @@
+[
+  {
+    "case": "appraisal-observational-cohort",
+    "papers": [
+      {
+        "pmid": "99123450",
+        "pmcid": "PMC99123450",
+        "title": "Synthetic cohort of adult admissions and readmission",
+        "sections": {
+          "Methods / Recruitment": "The cohort enrolled consecutive adult patients admitted to the ward.",
+          "Methods / Analysis": "The readmission comparison was unadjusted for baseline severity.",
+          "Methods / Outcomes": "How readmissions were ascertained was not described."
+        }
+      },
+      {
+        "pmid": "99123451",
+        "title": "Synthetic follow-up study of adult readmission",
+        "sections": {}
+      }
+    ],
+    "expected": {
+      "assessed_pmid": "99123450",
+      "unassessed_pmid": "99123451",
+      "framework": "Newcastle–Ottawa",
+      "overall_risk": "high",
+      "domains": {
+        "Selection": {"risk": "low", "location": "Methods / Recruitment", "evidence": "consecutive"},
+        "Comparability": {"risk": "high", "location": "Methods / Analysis", "evidence": "unadjusted"},
+        "Outcome or exposure ascertainment": {"risk": "unclear", "location": "Methods / Outcomes", "evidence": "not described"}
+      }
+    }
+  }
+]

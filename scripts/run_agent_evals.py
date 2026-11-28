@@ -21,7 +21,7 @@ if __package__ in (None, ""):
 from evolab import ai_gateway, lifecycle
 from evolab.agents import evo, runtime
 from evolab.storage import Store
-from scripts import (eval_audit, eval_claims, eval_data_qa, eval_design_review, eval_ethics, eval_extraction,
+from scripts import (eval_appraisal, eval_audit, eval_claims, eval_data_qa, eval_design_review, eval_ethics, eval_extraction,
                      eval_feasibility, eval_interpreter, eval_journals, eval_novelty, eval_panel, eval_search_strategy)
 
 
@@ -77,14 +77,14 @@ SUITES = {"novelty": eval_novelty.run_cases, "extraction": eval_extraction.run_c
           "feasibility": eval_feasibility.run_cases, "design": eval_design_review.run_cases,
           "ethics": eval_ethics.run_cases, "qa": eval_data_qa.run_cases, "audit": eval_audit.run_cases,
           "interpretation": eval_interpreter.run_cases, "claims": eval_claims.run_cases,
-          "panel": eval_panel.run_cases, "journals": eval_journals.run_cases}
+          "panel": eval_panel.run_cases, "journals": eval_journals.run_cases, "appraisal": eval_appraisal.run_cases}
 
 
 def expected_cases(suite):
     files = {"summary":"project-summary", "search":"search-strategist", "novelty":"novelty-corpus",
              "extraction":"extraction-sources", "feasibility":"feasibility", "design":"design-flaws",
              "ethics":"ethics", "qa":"data-qa", "audit":"analysis-audit", "interpretation":"interpretation",
-             "claims":"claims", "panel":"reviewer-panel", "journals":"journal-matcher"}
+             "claims":"claims", "panel":"reviewer-panel", "journals":"journal-matcher", "appraisal":"quality-appraisal"}
     corpus = json.loads((ROOT / "evals/agents" / (files[suite] + ".json")).read_text())
     if suite == "novelty":
         return ["novelty-" + c["case"] for c in corpus["cases"]]

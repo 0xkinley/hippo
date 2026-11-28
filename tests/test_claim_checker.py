@@ -149,6 +149,50 @@ class ClaimCheckerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"this claim page"):
             claims._review(b,{**d,"evidence":[{"receipt":"r2","quote":"@1"}]},refs,page_receipt="r1")
 
+    def test_split_claim_page_and_source_addresses_finish_in_one_assessment_turn(self):
+        turns = json.loads(eval_claims.FIXTURE.read_text())
+        first, second, third = [call for turn in turns for call in turn.get("calls", []) if call["name"] == claims.ASSESS]
+        corpus = json.loads(eval_claims.CASES.read_text())
+        papers = {"r4":corpus["papers"]["73101"], "r5":corpus["papers"]["73102"]}
+        for call in (first, second, third):
+            for decision in call["arguments"]["assessments"]:
+                for proof in decision["evidence"]:
+                    if proof["receipt"] in papers:
+                        position = papers[proof["receipt"]].index(proof["quote"]) + 1
+                        proof["quote"] = f"@{position}"
+                        address = f"{proof['receipt']} {proof['quote']}"
+                        decision["reason"] = f"For {decision['anchor']} see {address}. " + decision["reason"]
+        # The live planner split one page by cited paper and falsely flagged
+        # an eligibility criterion whose active/passive wording was equivalent.
+        items = first["arguments"]["assessments"]
+        dialysis = next(d for d in items if d["anchor"] == "discussion.6.1")
+        dialysis.update(label="unsupported", reason="The source does not specify this exclusion.")
+        other_paper = deepcopy(first)
+        first["arguments"]["assessments"] = items[:10]
+        other_paper["arguments"]["assessments"] = items[10:]
+        other_paper["id"] = "read_second_paper_claims"
+        final = {"output":{"headline":claims.HEADLINE,"receipts":["r1","r2","r3","r10","r8","r9"]}}
+        replay = eval_claims.Replay()
+        replay.turns = iter([turns[0], {"calls":[first,other_paper,second,third]}, final])
+        with patch.object(eval_claims, "Replay", return_value=replay):
+            result, = eval_claims.run_cases()
+        self.assertEqual(result["run"]["status"], "done", result["run"]["reason"])
+        self.assertEqual(result["metrics"], {"claims_checked":30,"detected_of_ten":10,"false_flags_on_twenty":0})
+        self.assertEqual(len(replay.wire), 3)
+
+    def test_addresses_in_a_claim_reason_cannot_supply_a_measurement_or_another_source(self):
+        claim = "Recovery at discharge was uncertain."
+        quote = "Outcomes at discharge were unavailable."
+        item = {"text":claim,"pmids":["411"],"anchor":"discussion.7.1"}
+        proof = {"receipt":"r4","quote":"@2"}
+        paper = {"tool":claims.PAPER,"value":{"pmid":"411","passages":[{"text":"Earlier measurements."},{"text":quote}]}}
+        verdict = {"label":"unsupported","reason":"For discussion.7.1, r4 @2 leaves recovery unclear.","evidence":[proof]}
+        self.assertEqual(claims._review(item,verdict,{"r4":paper})["reason"], verdict["reason"])
+        for reason in ("r4 @2 reports 2 recoveries.", "r4 @1 supports this claim.", "See r5 @2.",
+                       "Compare discussion.8.1.", "See PMID 412."):
+            with self.subTest(reason=reason), self.assertRaises(ValueError):
+                claims._review(item,{**verdict,"reason":reason},{"r4":paper})
+
     def test_partial_page_repair_preserves_verified_rulings_and_requires_complete_final(self):
         turns = json.loads(eval_claims.FIXTURE.read_text())
         calls = [c for turn in turns for c in turn.get("calls", []) if c["name"] == claims.ASSESS]
@@ -235,6 +279,10 @@ class ClaimCheckerTests(unittest.TestCase):
                     ("Coded records were retained by the investigators.","The authors retained uncoded records."),
                     ("Eligible measurements were reviewed.","The study assessed eligible measurements.")):
             self.assertFalse(claims._equivalent_method(c,q))
+        excluded = "Patients receiving oxygen were excluded from the cohort."
+        for other in ("The cohort included patients receiving oxygen.", "The cohort excluded patients receiving dialysis.",
+                      "The analysis excluded patients receiving oxygen."):
+            self.assertFalse(claims._supports(excluded, other))
         primary = {"anchor":"results.2.1","text":"The primary endpoint was disease recurrence.","pmids":["918"]}
         other = "The primary endpoint was symptom duration."
         paper = {"tool":claims.PAPER,"value":{"pmid":"918","passages":[{"text":other,"location":"Results"}]}}

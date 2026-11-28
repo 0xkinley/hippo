@@ -12,6 +12,8 @@ from . import contracts as t, literature, validation
 METHODS = ("confirmed concepts", "synonyms", "MeSH terms", "alternative exposure", "population filter",
            "broader population", "broader exposure", "broader outcome", "broader terms")
 WIDENING = frozenset(METHODS[-4:])
+PUBMED_CANDIDATES = 100
+MAX_CANDIDATES = 6 * (PUBMED_CANDIDATES + 10)  # Six variants, including ten Europe PMC records each.
 
 
 def _confirmed(project):
@@ -20,8 +22,9 @@ def _confirmed(project):
 
 
 def _records(result):
-    for p in result["pubmed"]:
-        yield p["pmid"], p
+    previews = {p["pmid"]: p for p in result["pubmed"]}
+    for pmid in result.get("pmids", previews):
+        yield pmid, previews.get(pmid)
     for p in result["europe_pmc"]:
         source, ref = p["source"], p["reference"]
         if source == "MED" and re.fullmatch(r"PMID [1-9][0-9]{0,8}", ref):
@@ -45,11 +48,17 @@ def search_variant(ctx, args):
     if any(query == (v["pubmed_query"], v["europe_pmc_query"]) for v in previous):
         raise validation.ReportProblems(["search_variant: this query already ran. Use a distinct query."])
     pubmed = literature.pubmed_search(ctx, {"query": query[0], "filters": args["filters"], "max": 20},
-                                      with_totals=True, best_match=True)
+                                      with_totals=True, best_match=True, pmid_limit=PUBMED_CANDIDATES)
     europe = literature.europepmc_search(ctx, {"query": query[1], "include_preprints": True}, with_totals=True)
-    return {**args, "pubmed": pubmed["papers"], "europe_pmc": europe["papers"],
+    return {**args, "pubmed": pubmed["papers"], "pmids": pubmed["pmids"],
+            "europe_pmc": europe["papers"],
             "pubmed_hits": pubmed["total"], "europe_pmc_hits": europe["total"],
-            "pubmed_returned": len(pubmed["papers"]), "europe_pmc_returned": len(europe["papers"])}
+            "pubmed_returned": len(pubmed["pmids"]), "europe_pmc_returned": len(europe["papers"])}
+
+
+def _capped(query):
+    return any(query[src + "_hits"] is None or query[src + "_hits"] > query[src + "_returned"]
+               for src in ("pubmed", "europe_pmc"))
 
 
 def search_yield(ctx, args):
@@ -83,12 +92,15 @@ def search_yield(ctx, args):
         raise validation.ReportProblems(["search_yield: the retrieved set remains small. Run search_variant with a broader query and a broader method before rating adequacy."])
     last = queries[-1]
     saturated = last["unique_returned"] > 0 and last["overlap"] > last["new_records"]
+    if saturated and _capped(last) and len(variants) < 6:
+        raise validation.ReportProblems(["search_yield: the last query repeated candidates but its results were "
+            "truncated. Use a distinctive exposure or intervention phrase from relevant returned titles for the "
+            "next search_variant. Drop redundant population or outcome constraints. Then recalculate yield."])
     if not saturated and len(variants) != 6:
         raise validation.ReportProblems([f"search_yield: the search has not saturated after {len(variants)} variants. Run another distinct search_variant and then search_yield."])
     return {"queries": queries, "variant_count": len(queries), "unique": len(seen),
             "pmids": sorted(ref for ref in seen if ref.isdecimal()), "other_sources": other,
-            "saturated": saturated, "capped_retrieval": any(v[src + "_hits"] is None or v[src + "_hits"] > v[src + "_returned"]
-                                                          for v in variants for src in ("pubmed", "europe_pmc"))}
+            "saturated": saturated, "capped_retrieval": any(_capped(v) for v in queries)}
 
 
 def prepare_synthesis(receipts):
@@ -130,17 +142,18 @@ def tool_definitions():
     criteria = {"pubmed_query": t.QUERY, "europe_pmc_query": t.QUERY, "filters": t.array(t.choice(*literature.FILTERS), 3),
                 "method": t.choice(*METHODS)}
     base = {k: criteria[k] for k in ("pubmed_query", "europe_pmc_query", "method")}
-    count = {"type": "integer", "minimum": 0, "maximum": 180}
+    count = {"type": "integer", "minimum": 0, "maximum": MAX_CANDIDATES}
     sources = t.obj({"source": t.text(8, 2), "reference": t.text(40, 1)})
     totals = dict.fromkeys(("pubmed_hits", "europe_pmc_hits"), {"type": ["integer", "null"], "minimum": 0})
     variant = t.obj({**criteria, **totals, "pubmed_returned": count, "europe_pmc_returned": count,
                      "pubmed": t.array(t.obj({"pmid": t.PMID, "title": t.text(2000), "year": t.text(4), "journal": t.text()})),
+                     "pmids": t.array(t.PMID, PUBMED_CANDIDATES),
                      "europe_pmc": t.array(t.obj({"source": t.text(), "reference": t.text(), "pmcid": t.text(12),
                                                   "title": t.text(2000), "preprint": {"type":"boolean"}}), 10)})
     query_result = t.obj({**base, **totals, "filters": criteria["filters"], **dict.fromkeys(("pubmed_returned", "europe_pmc_returned", "unique_returned", "new_records", "overlap"), count)})
     summary = t.obj({"queries": t.array(query_result, 6, 3), "variant_count": {"type": "integer", "minimum": 3, "maximum": 6},
                      "unique": count,
-                     "pmids": t.array(t.PMID, 180), "other_sources": t.array(t.array(sources, 10), 6),
+                     "pmids": t.array(t.PMID, MAX_CANDIDATES), "other_sources": t.array(t.array(sources, 10), 6),
                      "saturated": {"type":"boolean"}, "capped_retrieval": {"type":"boolean"}})
     return (t._tool("search_variant", "Search one distinct variant in PubMed and Europe PMC including preprints. "
                     "Select database-appropriate queries, PubMed filters and a reason for changing the terms.",
@@ -191,7 +204,7 @@ def synthesis_schema(schema, receipts):
 
 def make_spec():
     from .runtime import AgentSpec
-    return AgentSpec(name="search_strategist", version="3", model_tier="fast", synthesis_tier="strong", max_parallel=1,
+    return AgentSpec(name="search_strategist", version="4", model_tier="fast", synthesis_tier="strong", max_parallel=1,
         tools=("get_project", "search_variant", "search_yield","count_records"),
         instructions=("Find relevant literature for the confirmed question. Inspect the project question and Ask fields. "
             "Build three to six distinct variants using synonyms, MeSH, alternate exposure names and the appropriate "
@@ -199,11 +212,12 @@ def make_spec():
             "For intervention questions include a primary-study variant using intervention names, comparators or "
             "trial names found in the returned titles. If reviews dominate, narrow to primary reports with a "
             "publication-type filter or title/abstract terms appropriate to each database. For a question about joint "
-            "exposures, keep both in a focused variant before broadening. "
+            "exposures, keep both in a focused variant. If one exposure is ambiguous, qualify it with a specific "
+            "subtype or phrase from a relevant primary-study title before broadening. "
             "If the relevant set looks sparse, deliberately widen remaining variants, choose the matching broader method "
             "and explain what changed in step_note. Search the exposure and main endpoint with common public names, "
             "and run a broad exposure-only variant when the specific population or endpoint retrieves few records. "
-            "Stop once later queries mostly repeat records; otherwise run all six distinct variants. "
+            "Stop when an untruncated query mostly repeats records, or after six distinct variants. "
             "Call search_yield to get the de-duplicated record set and per-variant hit counts. Rate adequacy and explain "
             "scope, retrieved limits, remaining gaps and saturation. Titles are candidates for human-approved screening. "
             "Finish after search_yield returns a receipt. Cite that final yield and any count_records receipt used for study counts. "
