@@ -25,6 +25,14 @@ class LiteratureReplay:
         self.data = json.loads((ROOT / "tests/agent_fixtures/search" / (name + ".json")).read_text())
         self.responses = iter(self.data["responses"])
 
+    def _hits(self, term):
+        # hippo brackets mixed AND/OR searches before sending them. Recorded searches keep their
+        # original text, so look results up by either form.
+        recorded = self.data["retrieval"]
+        if term in recorded:
+            return recorded[term]
+        return next(hits for original, hits in recorded.items() if search_strategy.group_boolean(original) == term)
+
     def model(self, method, url, payload, timeout):
         if method != "POST" or payload["store"] is not False:
             raise AssertionError("Expected stateless Responses function calling.")
@@ -32,7 +40,7 @@ class LiteratureReplay:
 
     def pubmed(self, endpoint, **params):
         if endpoint == "esearch.fcgi":
-            ids = self.data["retrieval"][params["term"]]["pubmed"]
+            ids = self._hits(params["term"])["pubmed"]
             return json.dumps({"esearchresult":{"count": str(len(ids)), "idlist": ids}})
         if endpoint != "efetch.fcgi":
             raise AssertionError("Unexpected PubMed endpoint")
@@ -46,7 +54,7 @@ class LiteratureReplay:
     def europe(self, url):
         parts = urlsplit(url)
         assert parts.hostname == "www.ebi.ac.uk" and parts.path.endswith("/search")
-        ids = self.data["retrieval"][parse_qs(parts.query)["query"][0]]["europe_pmc"]
+        ids = self._hits(parse_qs(parts.query)["query"][0])["europe_pmc"]
         return json.dumps({"hitCount":len(ids), "resultList":{"result":[{"source":"MED","id":pmid,"title":self.data["display_titles"][pmid]}
                                                    for pmid in ids]}}).encode()
 
