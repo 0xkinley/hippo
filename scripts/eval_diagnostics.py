@@ -1,4 +1,6 @@
 """Export the diagnostic subset of benchmark runs before temporary project workspaces close."""
+from contextlib import contextmanager
+from contextvars import ContextVar
 import json
 import math
 from pathlib import Path
@@ -22,6 +24,17 @@ METRICS = set(("signals canaries_clear detected_of_ten false_flags_on_twenty cla
                "core_found observed_risks risk_ok location_ok evidence_ok").split())
 REASONS = {"budget_exhausted", "suite_error", "not_run"}
 CLAIM_GOLD = Path(__file__).resolve().parents[1] / "evals/agents/claims.json"
+_PUBLIC_FIXTURE = ContextVar("public_literature_fixture", default=None)
+
+
+@contextmanager
+def public_literature_fixture(project_id):
+    """The scorer built this disposable project entirely from the public literature corpus."""
+    token = _PUBLIC_FIXTURE.set(project_id)
+    try:
+        yield
+    finally:
+        _PUBLIC_FIXTURE.reset(token)
 
 
 def _number(value):
@@ -31,14 +44,21 @@ def _number(value):
 class _Screen:
     def __init__(self, scope, category):
         self.category = category
+        self.public_fixture = bool(scope and scope.project_id and scope.project_id == _PUBLIC_FIXTURE.get())
         self.released = set()
+        self.public_pmids = set()
         try:
             self.match = ai_gateway._protected_matcher(scope) if scope and scope.project_id else None
         except (ai_gateway.GatewayRefused, OSError):
             self.match = None
+        try:
+            self.search_match = ai_gateway._protected_matcher(scope, search=True) if scope and scope.project_id else None
+        except (ai_gateway.GatewayRefused, OSError):
+            self.search_match = None
 
-    def scalar(self, value, field=""):
-        if self.match is None:
+    def scalar(self, value, field="", *, public_query=False, diagnostic=False):
+        match = self.search_match if public_query or (diagnostic and self.public_fixture) else self.match
+        if match is None:
             return WITHHELD
         # Structured rows cannot masquerade as a string-valued report field.
         if isinstance(value, str):
@@ -53,9 +73,16 @@ class _Screen:
                     if isinstance(structured, (dict, list)):
                         return WITHHELD
         try:
-            data_policy.inspect_value(value, self.category, self.match, field=field)
-        except (ai_gateway.GatewayRefused, data_policy.PolicyViolation):
-            return WITHHELD
+            data_policy.inspect_value(value, "public" if public_query else self.category, match, field=field)
+        except data_policy.PolicyViolation as error:
+            if not diagnostic or error.rule != "long_digits" or not self.public_pmids or not isinstance(value, str):
+                return WITHHELD
+            # Bare IDs are ambiguous to the policy. For verified PMIDs only,
+            # repeat inspection with a short number, preserving even embedded JSON's structure.
+            screened = re.sub(r"(?<![\w.])\d{7,9}(?!\w|\.\d)",
+                              lambda m: "0" if m[0] in self.public_pmids else m[0], value)
+            if screened == value or self.scalar(screened) == WITHHELD:
+                return WITHHELD
         return value
 
     def note(self, text):
@@ -64,7 +91,7 @@ class _Screen:
         return self.scalar(text)
 
     def diagnostic(self, message):
-        if self.category == "patient_aggregate" and isinstance(message, str):
+        if self.category == "patient_aggregate" and not self.public_fixture and isinstance(message, str):
             message = re.sub(r"(?<=number )[^ ]+(?= not found)", "[withheld]", message)
             message = re.sub(r"(?<=count )[^.]+?(?= needs a matching)", "[withheld]", message)
             # Address labels are code-generated. Any other unsupported quantity
@@ -73,7 +100,7 @@ class _Screen:
                                 "", message, flags=re.I)
             if validation._numbers(quantities) - self.released:
                 return WITHHELD
-        return self.scalar(message)
+        return self.scalar(message, diagnostic=True)
 
     def draft(self, value, schema, field=""):
         alternatives = schema.get("anyOf", schema.get("oneOf"))
@@ -159,10 +186,13 @@ def _step_error(raw, screen):
 
 def _snapshot(run, spec, screen):
     receipt_map = {r["id"]: r for r in run.get("receipts", [])}
-    if screen.category == "patient_aggregate":
-        for receipt in receipt_map.values():
-            if data_policy.may_send_to_ai(receipt.get("data_class")):
-                screen.released.update(validation._numbers(receipt["value"]))
+    for receipt in receipt_map.values():
+        if receipt.get("data_class") == "public":
+            screen.public_pmids.update(ref for kind, ref in validation._references(receipt["value"]) if kind == "pmid")
+        elif receipt.get("data_class") != "user_text":
+            screen.public_fixture = False
+        if screen.category == "patient_aggregate" and data_policy.may_send_to_ai(receipt.get("data_class")):
+            screen.released.update(validation._numbers(receipt["value"]))
     steps = []
     for index, raw in enumerate(run.get("steps", []), 1):
         tool = raw.get("tool")
@@ -181,6 +211,13 @@ def _snapshot(run, spec, screen):
             step["receipt"] = ref
             # Record the actual public lookup, including a full text to abstract fallback.
             record = receipt_map.get(ref, {})
+            if tool == "search_variant" and record.get("tool") == tool and record.get("data_class") == "public":
+                source = record["value"]
+                for field in ("pubmed_query", "europe_pmc_query"):
+                    if isinstance(source.get(field), str):
+                        step[field] = screen.scalar(source[field], field, public_query=True)
+                step["filters"] = [screen.scalar(f, public_query=True) for f in source.get("filters", [])
+                                   if isinstance(f, str)]
             if record.get("tool") == claims.PAPER:
                 source = record["value"]
                 if re.fullmatch(r"[1-9]\d{0,8}", source.get("pmid", "")) and source.get("part") in ("abstract", "full_text"):

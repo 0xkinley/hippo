@@ -46,6 +46,7 @@ class AgentSpec:
     synthesis_evidence: Callable | None = None
     canonical_output: Callable | None = None
     receipt_report: Callable | None = None
+    synthesize_when: Callable | None = None
 
     def __post_init__(self):
         if (self.model_tier not in {"fast", "strong"} or self.synthesis_tier not in {None, "strong"} or not self.name or
@@ -461,9 +462,17 @@ class _Loop:
                     validation.validate(note, {"type": "string", "minLength": 1, "maxLength": 240})
                     if "\n" in note or re.search(r"[!?\.]\s+[A-Z]", note):
                         raise ValueError("Use a single action sentence.")
+                    forms = [original]
+                    if tool.normalize_arguments:
+                        args = tool.normalize_arguments(args)
+                        normalized = {**args, "step_note": note}
+                        if normalized != original:
+                            forms.append(normalized)
                     validation.validate(args, tool.input_schema)
-                    ai_gateway.check_agent_data([checked_arguments(tool, original)])
-                    check_public_lookup(tool, original)
+                    # Check both what the model supplied and what the tool will store and execute.
+                    ai_gateway.check_agent_data([checked_arguments(tool, form) for form in forms])
+                    for form in forms:
+                        check_public_lookup(tool, form)
                     row.update(step_note=note, arguments=args)
                 except data_policy.PolicyViolation as exc:
                     row["tool_error"] = {"kind": "policy", "rule": exc.rule,
@@ -747,7 +756,11 @@ class _Loop:
             before = len(self.parts)
             self.dispatch(reply["calls"])
             results = [part["data"] for part in self.parts[before:]]
-            if collecting and spec.prepare_synthesis and any("tool_error" in result or
+            if collecting and spec.synthesize_when:
+                remaining = min(r.spec.max_steps - r.steps for r in run.ancestors)
+                if spec.synthesize_when(self.receipts, remaining):
+                    self.synthesizing = self.ready_to_write()
+            elif collecting and spec.prepare_synthesis and any("tool_error" in result or
                     result.get("tool") in spec.synthesize_after and "receipt" in result for result in results):
                 # Some tools resolve the complete set of required source addresses. A failure
                 # can also reveal that the planner needs a verified alternative.

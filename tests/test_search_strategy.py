@@ -8,6 +8,7 @@ from evolab import ai_gateway, lifecycle, literature_http, openai_review, pubmed
 from evolab.agents import evo, runtime, search_strategy, validation
 from evolab.agents.contracts import ToolContext
 from evolab.storage import Store, read_json, write_json
+from scripts.eval_extraction import _call, _final
 from scripts.eval_search_strategy import LiteratureReplay, run_cases
 
 
@@ -171,9 +172,10 @@ class SearchStrategyTests(unittest.TestCase):
         ctx = ToolContext(self.store, self.project)
         with patch.object(search_strategy.literature, "pubmed_search", return_value={"papers": [], "pmids": [], "total": 0}), \
                 patch.object(search_strategy.literature, "europepmc_search", return_value={"papers": [], "total": 0}):
-            with self.assertRaisesRegex(validation.ReportProblems, "exposure_meanings"):
-                search_strategy.search_variant(ctx, {"pubmed_query": "stress AND doxorubicin", "europe_pmc_query": "stress",
-                                                     "method": "confirmed concepts", "filters": []})
+            for extra in ({}, {"exposure_meanings": []}):
+                first = search_strategy.search_variant(ctx, {"pubmed_query": "stress AND doxorubicin",
+                    "europe_pmc_query": "stress", "method": "confirmed concepts", "filters": [], **extra})
+                self.assertFalse(first.get("exposure_meanings"))
         receipts = {}
 
         def add(i, query, **extra):
@@ -183,24 +185,51 @@ class SearchStrategyTests(unittest.TestCase):
                      "pmids": [str(n) for n in range(i * 20 + 1, i * 20 + 21)], **extra}
             receipts[str(i)] = {"tool": "search_variant", "value": value}
 
-        add(0, "stress AND doxorubicin AND heart", exposure_meanings=["psychosocial stress", "oxidative stress"])
-        add(1, "(psychological stress OR psychosocial stress) AND doxorubicin")
+        meanings = ["stress as a psychosocial factor", "oxidative stress as an agent"]
+        add(0, "stress AND doxorubicin AND heart", exposure_meanings=meanings)
+        add(1, "psychosocial AND doxorubicin")
         add(2, "stress AND adriamycin AND cardiac")
-        with self.assertRaisesRegex(validation.ReportProblems, "Not yet searched: oxidative stress"):
-            search_strategy.search_yield(ToolContext(self.store, self.project, evidence=receipts), {})
-        add(3, "oxidative stress AND doxorubicin AND heart")
-        # Both meanings are now searched; the next gate is ordinary saturation.
-        with self.assertRaisesRegex(validation.ReportProblems, "not saturated"):
-            search_strategy.search_yield(ToolContext(self.store, self.project, evidence=receipts), {})
-        # With all six variants used, the yield is accepted and the gap is reported.
+        ledger = search_strategy.search_yield(ToolContext(self.store, self.project, evidence=receipts), {})
+        self.assertEqual(ledger["variants_remaining"], 3)
+        gaps = {g["kind"]: g for g in ledger["gaps"]}
+        self.assertEqual(set(gaps), {"unsearched_meanings", "not_saturated"})
+        self.assertEqual(gaps["unsearched_meanings"]["meanings"], [meanings[1]])
+        add(3, "oxidative AND doxorubicin AND heart")
+        ledger = search_strategy.search_yield(ToolContext(self.store, self.project, evidence=receipts), {})
+        self.assertEqual([g["kind"] for g in ledger["gaps"]], ["not_saturated"])
         receipts.pop("3")
         for i in range(3, 6):
             add(i, f"stress AND doxorubicin variant {i}")
         ledger = search_strategy.search_yield(ToolContext(self.store, self.project, evidence=receipts), {})
-        self.assertEqual(ledger["unsearched_meanings"], ["oxidative stress"])
+        self.assertEqual(ledger["unsearched_meanings"], [meanings[1]])
+        self.assertEqual(ledger["variants_remaining"], 0)
         self.assertIn("not searched separately", search_strategy._saturation_note(ledger))
 
-    def test_overlap_in_a_truncated_last_query_requires_a_remaining_variant(self):
+    def test_normalized_and_discarded_meanings_are_screened_before_storage(self):
+        protected = "private sample label"
+        ai_gateway.save_canaries(self.store.root, self.pid, [protected])
+        replay = LiteratureReplay("cardio")
+        original = replay.data["responses"]
+        invalid = [
+            _call("search_variant", "Search the literature.", pubmed_query="stress", europe_pmc_query="stress",
+                  method="synonyms", filters=[], exposure_meanings=meanings)
+            for meanings in (["private   sample label"], ["acute", "chronic", "oxidative", protected])
+        ]
+        report = json.loads(original[-1]["output"][0]["content"][0]["text"])
+        replay.responses = iter([original[0], *invalid, *original[1:-1], _final({**report, "receipts": ["r7"]})])
+        self.enterContext(patch.object(pubmed_review, "_get", replay.pubmed))
+        self.enterContext(patch.object(literature_http, "read", replay.europe))
+        with ai_gateway.scope(self.store.root, self.pid, "fixture", purposes={evo.PURPOSE}, literature_search=True):
+            run = runtime.run_agent(search_strategy.make_spec(), "Search the literature.", {"page": "know"},
+                                    project=self.pid, user="fixture", store=self.store, transport=replay.model)
+        self.assertEqual(run["status"], "done", run["reason"])
+        errors = [s for s in run["steps"] if s["status"] == "error"]
+        self.assertEqual([s["tool_error"]["rule"] for s in errors], ["project_canary"] * 2)
+        self.assertTrue(all(s["arguments"] == {} for s in errors))
+        self.assertNotIn(protected, json.dumps(run))
+        self.assertNotIn("private   sample label", json.dumps(run))
+
+    def test_overlap_in_a_truncated_last_query_identifies_a_useful_remaining_variant(self):
         receipts = {}
         for i in range(6):
             query = f"distinct search {i}"
@@ -210,11 +239,79 @@ class SearchStrategyTests(unittest.TestCase):
                      "pmids": [str(n) for n in range(1, 101)]}
             receipts[str(i)] = {"tool": "search_variant", "value": value}
             if 2 <= i < 5:
-                with self.assertRaisesRegex(validation.ReportProblems,
-                                            "truncated.*Vary a core concept.*Do not add genes or pathways"):
-                    search_strategy.search_yield(ToolContext(self.store, self.project, evidence=receipts), {})
+                ledger = search_strategy.search_yield(ToolContext(self.store, self.project, evidence=receipts), {})
+                gap, = ledger["gaps"]
+                self.assertEqual(gap["kind"], "capped_retrieval")
+                self.assertIn("title phrase", gap["guidance"])
+                self.assertEqual(ledger["variants_remaining"], 5 - i)
         ledger = search_strategy.search_yield(ToolContext(self.store, self.project, evidence=receipts), {})
         self.assertEqual((ledger["variant_count"], ledger["unique"], ledger["capped_retrieval"]), (6, 100, True))
+
+    def test_any_coverage_gap_excludes_adequate_from_schema_and_validation(self):
+        refs = {f"r{i}": {"id": f"r{i}", "tool": "search_variant", "value": {}} for i in range(1, 4)}
+        ledger = {"queries": [{}, {}, {}], "unique": 12, "saturated": True, "capped_retrieval": False,
+                  "gaps": [], "variants_remaining": 3}
+        refs["r4"] = {"id": "r4", "tool": "search_yield", "value": ledger}
+        for kind in (None, "not_saturated", "capped_retrieval", "unsearched_meanings", "small_retrieval"):
+            with self.subTest(kind=kind):
+                ledger["gaps"] = [{"kind": kind}] if kind else []
+                fields = search_strategy.synthesis_schema(search_strategy.make_spec().output_schema, refs)["properties"]
+                report = {"adequacy": "adequate", "receipts": ["r4"],
+                          "saturation_note": search_strategy.synthesis_evidence(refs)["saturation_note"]}
+                self.assertEqual("adequate" in fields["adequacy"]["enum"], kind is None)
+                self.assertEqual(bool(search_strategy.validate_final_problems(report, refs)), kind is not None)
+
+    def test_live_search_mistakes_fit_the_turn_budget(self):
+        def variant(query, **extra):
+            return _call("search_variant", "Search the indexed literature.", pubmed_query=query,
+                         europe_pmc_query=query, method="synonyms", filters=[], **extra)
+
+        measure = _call("search_yield", "Measure the retrieved literature.")
+        long_meaning = "stress as a " + "psychosocial " * 12 + "factor"
+        meanings = [long_meaning, "oxidative stress as an agent", "physical stress", "heat stress"]
+        first = variant("stress AND doxorubicin", exposure_meanings=meanings)
+        second = variant("psychosocial AND doxorubicin")
+        third = variant("cardiac stress AND doxorubicin")
+        # After the first yield the planner may finish with limited coverage, or search its gaps.
+        # The final ledger is created automatically on the sixth successful variant.
+        cases = {
+            "premature yield": ([first, second, measure, third, measure, _final({"ready_for_synthesis": True})], 3, "r5", 1),
+            "descriptive meanings": ([first, second, third, measure, variant("oxidative AND doxorubicin"),
+                                      variant("physical AND doxorubicin"), variant("adriamycin AND heart")], 6, "r8", 0),
+            "duplicate spelling": ([first, variant(" STRESS AND DOXORUBICIN "), second, third, measure,
+                                    _final({"ready_for_synthesis": True})], 3, "r5", 1),
+        }
+        pmids = [str(i) for i in range(1, 21)]
+        self.enterContext(patch.object(search_strategy.literature, "pubmed_search", return_value={
+            "papers": [], "pmids": pmids, "total": 200}))
+        self.enterContext(patch.object(search_strategy.literature, "europepmc_search", return_value={"papers": [], "total": 0}))
+        spec = search_strategy.make_spec()
+        for case, (calls, count, latest, errors) in cases.items():
+            with self.subTest(case=case):
+                note = "The last variant returned more previously retrieved candidates than new candidates. Complete database retrieval was not established for every variant."
+                if count == 3:
+                    note += " Some meanings of the exposure were not searched separately."
+                report = {"headline": "Screen the retrieved candidates.", "adequacy": "limited",
+                          "reason": "Ranked searches leave coverage gaps.", "saturation_note": note, "receipts": [latest]}
+                replies = iter([*calls, _final(report)])
+                with ai_gateway.scope(self.store.root, self.pid, "fixture", purposes={evo.PURPOSE}, literature_search=True):
+                    run = runtime.run_agent(spec, "Find the evidence.", {"page": "know"}, project=self.pid,
+                        user="fixture", store=self.store, transport=lambda *args: next(replies))
+                self.assertEqual(run["status"], "done", run["reason"])
+                self.assertEqual(run["output"], report)
+                self.assertLessEqual(sum(s["tool"] is None for s in run["steps"]), spec.max_steps)
+                rejected = sum(s["status"] == "error" for s in run["steps"]) + len(run["validation_errors"])
+                self.assertEqual(rejected, errors)
+                self.assertLessEqual(rejected, 2)
+                variants = [r["value"] for r in run["receipts"] if r["tool"] == "search_variant"]
+                self.assertEqual(len(variants), count)
+                shortened, oxidative, physical = variants[0]["exposure_meanings"]
+                self.assertTrue(long_meaning.startswith(shortened) and len(shortened) <= 120)
+                self.assertEqual([oxidative, physical], meanings[1:3])
+                yield_values = [r["value"] for r in run["receipts"] if r["tool"] == "search_yield"]
+                self.assertEqual(yield_values[0]["unsearched_meanings"], meanings[1:3])
+                if count == 6:
+                    self.assertEqual(yield_values[-1]["unsearched_meanings"], [])
 
     def test_human_import_includes_each_citation_once_and_respects_review_versions(self):
         replay = LiteratureReplay("cardio")

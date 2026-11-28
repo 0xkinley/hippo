@@ -1,10 +1,11 @@
+from itertools import product
 import json
 import os
 import unittest
 from unittest.mock import patch
 
 from evolab import ai_gateway, know_job, lifecycle, openai_review, screening
-from evolab.agents import appraisal, evo, literature, runtime
+from evolab.agents import appraisal, evo, literature, runtime, tools, validation
 from evolab.agents.contracts import ToolContext
 from evolab.storage import read_json, write_json
 
@@ -73,6 +74,13 @@ class QualityAppraisalTests(unittest.TestCase):
                            for classification in classifications)
         final = {"receipts":["r1" if failed else "r3"], "headline":appraisal.UNASSESSED if failed else
                  "Review the source-linked bias judgements."}
+        def text(ctx, identifier):
+            if failed:
+                raise ValueError("The article has no accessible full text.")
+            return self.sections(identifier)
+        return self.run_actions(actions, final, text, tool_less=tool_less)
+
+    def run_actions(self, actions, final, sections, *, tool_less=False):
         responses = []
         for i, (name, args) in enumerate(actions):
             args["step_note"] = "Check the source evidence."
@@ -86,11 +94,7 @@ class QualityAppraisalTests(unittest.TestCase):
             self.assertFalse(payload["store"])
             return {"status":"completed", "model":"gpt-4.1-mini", "output":next(turns),
                     "usage":{"input_tokens":700,"output_tokens":80}}
-        def text(ctx, identifier):
-            if failed:
-                raise ValueError("The article has no accessible full text.")
-            return self.sections(identifier)
-        with ai_gateway.scope(self.store.root, self.pid, "fixture", purposes={evo.PURPOSE}), patch.object(literature, "article_sections", text):
+        with ai_gateway.scope(self.store.root, self.pid, "fixture", purposes={evo.PURPOSE}), patch.object(literature, "article_sections", sections):
             return runtime.run_agent(appraisal.make_spec(), "Review risk of bias.", {"page":"know"},
                                      store=self.store, project=self.pid, user="fixture", transport=send)
 
@@ -124,13 +128,13 @@ class QualityAppraisalTests(unittest.TestCase):
         changed = {**self.project, "review_id":"a-new-search"}
         self.assertFalse(appraisal.summary(self.store, changed, know_job.included_sources(self.store, self.project))["attempted"])
 
-    def test_wrong_source_quote_location_domain_and_absence_reject_the_judgement(self):
+    def test_rejects_wrong_source_invented_quote_domain_and_unsupported_values(self):
         pmid = "61"
         full_text = {"tool":"read_full_text","arguments":{"pmid_or_pmcid":pmid}, "value":{"sections":self.sections(pmid)[1]}}
         ctx = ToolContext(self.store, self.project, evidence={"r2":full_text})
         for change, error in (({"quote":"Animals were not randomised."}, "exact quote"),
-                              ({"quote":" "}, "substantive"), ({"location":"Results"}, "exact quote"),
-                              ({"domain":"Selection"}, "every domain"), ({"reason":"Concealment not reported."}, "unclear")):
+                              ({"quote":" "}, "substantive"), ({"reason":"There were 172 rats."}, "number 172"),
+                              ({"domain":"Selection"}, "every domain"), ({"reason":"PMID 1000"}, "PMID reference")):
             checks = self.judgements(ANIMAL)
             checks[0].update(change)
             with self.subTest(change=change), self.assertRaisesRegex(ValueError, error):
@@ -153,22 +157,28 @@ class QualityAppraisalTests(unittest.TestCase):
             "arguments":{"pmid_or_pmcid":"62"}, "value":{"sections":sections}}})
         args = {"pmid":"62", "judgements":self.judgements(CLINICAL)}
         args["judgements"][1]["location"] = "Table A, adjustment"
-        with self.assertRaisesRegex(ValueError, "eligible animal"):
-            appraisal.assess(ctx, args)
-        args["classification"] = {"receipt":"r2","location":"Methods","quote":CLINICAL["Selection"][1]}
-        self.assertEqual(appraisal.assess(ctx, args)["framework"], appraisal.NOS_NAME)
+        assessment = appraisal.assess(ctx, args)
+        self.assertEqual(assessment["framework"], appraisal.NOS_NAME)
+        self.assertEqual(assessment["classification"], {"receipt":"r2", "location":"Methods", "quote":CLINICAL["Selection"][1]})
+        self.assertEqual(assessment["judgements"][1]["location"], "Table A, adjustment")
+        sections[0]["text"] = "No design is given."
+        self.assertEqual(appraisal.assess(ctx, args)["reason"], appraisal.NO_DESIGN)
+        sections[0]["cells"].append({"location":"Table B", "text":"Rats were allocated to experimental groups."})
+        animal = appraisal._source_result({"pmid":"62"}, appraisal.FULL_TEXT, sections)
+        self.assertEqual(animal["framework"], "SYRCLE")
+        self.assertEqual(appraisal._design_evidence({}, animal)[1],
+                         {"location": "Table B", "quote": "Rats were allocated to experimental groups."})
 
     def test_fallback_quotes_resolve_to_their_verbatim_passage(self):
         abstract = "The cohort included consecutive adult patients at admission. Estimates were unadjusted for baseline ‘severity’."
         fallback = {"tool":appraisal.SOURCE_TOOL, "arguments":{"pmid":"62"}, "value":{"pmid":"62",
                     "basis":appraisal.SAVED_SCOPE, "sections":[{"location":"Abstract", "text":abstract, "cells":[]}]}}
-        ctx = ToolContext(self.store, self.project, evidence={"r2":fallback})
         # The source label instead of the passage, plus changed spacing and straight quote marks.
         item = {"receipt":"r2", "location":appraisal.SAVED_SCOPE, "quote":"unadjusted  for baseline 'severity'"}
-        appraisal._quoted(ctx, item, "62")
+        appraisal._quoted(fallback["value"], item)
         self.assertEqual((item["location"], item["quote"]), ("Abstract", "unadjusted for baseline ‘severity’"))
         with self.assertRaisesRegex(ValueError, "Locations in this receipt: Abstract"):
-            appraisal._quoted(ctx, {"receipt":"r2", "location":"Abstract", "quote":"adjusted for baseline severity"}, "62")
+            appraisal._quoted(fallback["value"], {"receipt":"r2", "location":"Abstract", "quote":"adjusted for baseline severity"})
         # Abstract-only evidence cannot support "unclear"; an undescribed domain is not assessable.
         judgements = [
             {"domain":"Selection","risk":"low","reason":"Consecutive admissions.","receipt":"r2","location":"Abstract",
@@ -178,16 +188,16 @@ class QualityAppraisalTests(unittest.TestCase):
             {"domain":"Outcome or exposure ascertainment","risk":"unclear","reason":"Ascertainment is not described.",
              "receipt":"r2","location":"Abstract","quote":"The cohort included consecutive adult patients"}]
         ctx = ToolContext(self.store, self.project, evidence={"r2":fallback})
-        with self.assertRaisesRegex(ValueError, "abstract-only evidence.*not assessable"):
+        with self.assertRaisesRegex(ValueError, "Abstract and saved extraction evidence.*not assessable"):
             appraisal.assess(ctx, {"pmid":"62", "judgements":judgements})
         judgements[2].update(risk=appraisal.NOT_ASSESSABLE, location=appraisal.SAVED_SCOPE, quote="")
         self.assertEqual(appraisal.assess(ctx, {"pmid":"62", "judgements":judgements})["risk"], "high")
-        # Full-text receipts still require the cited location.
+        # Full-text quotes also resolve to the verified passage.
         full_text = {"tool":"read_full_text","arguments":{"pmid_or_pmcid":"62"},
                      "value":{"sections":[{"location":"Methods", "text":abstract, "cells":[]}]}}
-        ctx = ToolContext(self.store, self.project, evidence={"r2":full_text})
-        with self.assertRaisesRegex(ValueError, "exact quote"):
-            appraisal._quoted(ctx, {"receipt":"r2", "location":"Results", "quote":"consecutive adult patients"}, "62")
+        item = {"receipt":"r2", "location":"Results", "quote":"consecutive adult patients"}
+        appraisal._quoted(full_text["value"], item)
+        self.assertEqual(item["location"], "Methods")
 
     def test_inaccessible_full_text_remains_unassessed(self):
         run = self.replay("61", None)
@@ -201,14 +211,104 @@ class QualityAppraisalTests(unittest.TestCase):
         state = read_json(self.review / "screening.json")
         state["decisions"]["62"].update(design="", population="")
         write_json(self.review / "screening.json", state)
-        classification = {"receipt":"r2", "location":"Methods", "quote":CLINICAL["Selection"][1]}
-        run = self.replay("62", CLINICAL, classifications=(None, {**classification, "receipt":"r1"}, classification))
-        self.assertEqual(run["status"], "done", run["reason"])
-        steps = [step for step in run["steps"] if step["tool"] == "assess_bias"]
-        self.assertEqual([step["status"] for step in steps], ["error", "error", "done"])
-        self.assertIn("classification: supply the source receipt", steps[0]["result_summary"])
-        self.assertIn("classification.quote: Read this included paper by PMID", steps[1]["result_summary"])
-        self.assertEqual(run["output"]["receipts"], [steps[2]["receipt_id"]])
+        valid = {"receipt":"r2", "location":"Methods", "quote":CLINICAL["Selection"][1]}
+        for classification in (None, {**valid, "receipt":"r1"}, valid):
+            with self.subTest(classification=classification):
+                run = self.replay("62", CLINICAL, classifications=(classification,))
+                self.assertEqual(run["status"], "done", run["reason"])
+                self.assertFalse(any(step["status"] == "error" for step in run["steps"]))
+                self.assertEqual(run["receipts"][-1]["value"]["classification"], valid)
+                self.assertEqual(run["output"]["receipts"], ["r3"])
+
+    def test_full_rating_table_at_tool_boundary(self):
+        tool = tools.REGISTRY["assess_bias"]
+        for basis, risk, has_quote, mentions_gap in product(
+                (appraisal.FULL_TEXT, appraisal.SAVED_SCOPE), ("low", "high", "unclear", "not assessable"),
+                (True, False), (True, False)):
+            with self.subTest(basis=basis, risk=risk, quote=has_quote, mentions_gap=mentions_gap):
+                full = basis == appraisal.FULL_TEXT
+                section = "Methods" if full else "Abstract"
+                sections = [{**self.sections("62")[1][0], "location": section}]
+                ctx = ToolContext(self.store, self.project, evidence={"r2":{"tool":appraisal.SOURCE_TOOL,
+                    "arguments":{"pmid":"62"}, "value":{"pmid":"62", "basis":basis, "sections":sections}}})
+                judgements = self.judgements(CLINICAL)
+                for item in judgements:
+                    item["location"] = section
+                item = judgements[0]
+                item.update(risk=risk, quote=item["quote"] if has_quote else "",
+                            reason="Other details were not reported." if mentions_gap else "Selection reviewed.")
+                if risk == "not assessable":
+                    item["location"] = appraisal.SAVED_SCOPE
+                args = {"pmid":"62", "judgements":judgements}
+                validation.validate(args, tool.input_schema)
+                allowed = ((risk in ("low", "high") and has_quote) or (full and risk == "unclear") or
+                           (not full and risk == "not assessable" and not has_quote))
+                if allowed:
+                    result = tool.handler(ctx, args).value
+                    validation.validate(result, tool.output_schema)
+                    self.assertEqual(result["judgements"][0]["risk"], risk)
+                else:
+                    with self.assertRaises(validation.ReportProblems) as rejected:
+                        tool.handler(ctx, args)
+                    for problem in rejected.exception.problems:
+                        self.assertIn("use unclear" if full else "use not assessable", problem)
+
+    def test_live_appraisal_mistakes_finish_within_turn_budget(self):
+        state = read_json(self.review / "screening.json")
+        state["decisions"]["62"].update(design="", population="")
+        write_json(self.review / "screening.json", state)
+        snapshot = read_json(self.review / "pubmed.json")
+        snapshot["records"][1]["abstract"] = []
+        write_json(self.review / "pubmed.json", snapshot)
+
+        mistakes = ("missing classification", "partial legacy classification", "wrong location",
+                    "numbers in reason", "no evidence", "unsupported number", "invented quote", "wrong paper")
+        rejected_inputs = {"unsupported number": {"reason":"Enrolled 173 patients."},
+                           "invented quote": {"quote":"Never enrolled patients."}, "wrong paper": {"receipt":"r3"}}
+        for mistake in mistakes:
+            with self.subTest(mistake=mistake):
+                def sections(ctx, identifier):
+                    if mistake == "no evidence":
+                        raise ValueError("Unavailable")
+                    pmcid, passages = self.sections(identifier)
+                    passages[0]["cells"].append({"location":"Table A", "text":"The sample included 172 patients across 2 studies."})
+                    return pmcid, passages
+
+                checks = self.judgements(CLINICAL)
+                actions = [("appraisal_sources", {"offset":0}), (appraisal.SOURCE_TOOL, {"pmid":"62"})]
+                if mistake == "wrong location":
+                    checks[0]["location"] = "Results"
+                if mistake == "numbers in reason":
+                    checks[0]["reason"] = "PMID 62 included 172 patients across 2 studies."
+                if mistake == "no evidence":
+                    checks = []
+                if mistake in rejected_inputs:
+                    if mistake == "wrong paper":
+                        actions.append((appraisal.SOURCE_TOOL, {"pmid":"61"}))
+                    wrong = [{**checks[0], **rejected_inputs[mistake]}, *checks[1:]]
+                    actions.append(("assess_bias", {"pmid":"62", "judgements":wrong}))
+                args = {"pmid":"62", "judgements":checks}
+                if mistake == "partial legacy classification":
+                    args["classification"] = {"receipt":"r1"}
+                actions.append(("assess_bias", args))
+                no_evidence = mistake == "no evidence"
+                expected = {"headline":appraisal.UNASSESSED if no_evidence else appraisal.REVIEWED,
+                            "receipts":["r1" if no_evidence else f"r{len(actions)}"]}
+                run = self.run_actions(actions, expected, sections)
+                self.assertEqual(run["status"], "done", run["reason"])
+                self.assertEqual(run["output"], expected)
+                self.assertLessEqual(sum(step["tool"] is None for step in run["steps"]), appraisal.make_spec().max_steps)
+                rejected = [step for step in run["steps"] if step["status"] == "error"]
+                self.assertLessEqual(len(rejected) + len(run["validation_errors"]), 2)
+                self.assertEqual(len(rejected), int(mistake in rejected_inputs))
+                value = run["receipts"][-1]["value"]
+                if no_evidence:
+                    self.assertEqual(value["reason"], appraisal.NO_EVIDENCE)
+                    self.assertEqual(run["receipts"][1]["value"]["guidance"], appraisal.NO_EVIDENCE)
+                else:
+                    self.assertEqual(value["framework"], appraisal.NOS_NAME)
+                    self.assertEqual(value["classification"]["quote"], CLINICAL["Selection"][1])
+                    self.assertEqual(value["judgements"][0]["location"], "Methods")
 
     def test_tool_less_turns_close_checked_report_or_explain_why_it_stopped(self):
         checked = self.replay("62", CLINICAL, tool_less=True)

@@ -312,7 +312,7 @@ class _Evidence:
                 # A parent may reproduce a child's already validated finding verbatim.
                 self.child_text.update(_text(record["value"].get("output"), _METADATA))
 
-    def problems(self, value, field=None):
+    def problems(self, value, field=None, *, require_computed_counts=True):
         problems = []
         requested = _numbers(value, field)
         if ("invalid", Decimal(0)) in requested:
@@ -327,14 +327,15 @@ class _Evidence:
                 problems.append(f"receipt {identifier} is not among the report's cited receipts {self.ids}.")
             else:
                 problems.append(f"{kind.upper()} reference not found in cited receipts {self.ids}.")
-        if isinstance(value, str) and value not in self.child_text:
+        if require_computed_counts and isinstance(value, str) and value not in self.child_text:
             problems.extend(_count_problems(value, self.counts))
         return problems
 
 
-def check_numbers(value, records):
+def check_numbers(value, records, *, require_computed_counts=True):
     evidence = _Evidence(records)
-    problems = [problem for field, line in _scalar_fields(value) for problem in evidence.problems(line, field)]
+    problems = [problem for field, line in _scalar_fields(value)
+                for problem in evidence.problems(line, field, require_computed_counts=require_computed_counts)]
     if problems:
         raise ReportProblems(problems)
 

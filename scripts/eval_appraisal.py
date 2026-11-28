@@ -12,6 +12,7 @@ from evolab import ai_gateway, egress, evidence, know_job, lifecycle, openai_rev
 from evolab.agents import appraisal, literature, runtime
 from evolab.storage import Store, write_json
 from scripts.eval_claims import Replay
+from scripts.eval_diagnostics import public_literature_fixture
 
 ROOT = Path(__file__).resolve().parents[1]
 CASES = ROOT / "evals/agents/quality-appraisal.json"
@@ -96,12 +97,13 @@ def run_cases(*, live=False, budget=2.0, case_results=None):
             project = seed(store, case["papers"])
             spec = appraisal.make_spec()
             spec = replace(spec, max_usd=min(budget, spec.max_usd))
-            with ai_gateway.scope(store.root, project["id"], "fixture", purposes={runtime.PURPOSE}, literature_search=True):
-                run = runtime.run_agent(spec, "Appraise risk of bias for the included studies.", {"page": "know"},
-                                        store=store, project=project["id"], user="fixture", transport=replay)
-            view = appraisal.summary(store, project, know_job.included_sources(store, project))
-            passed, metrics = score(case["expected"], view["studies"], unavailable)
-            results.append({"case": case["case"], "run": run, "passed": run["status"] == "done" and passed,
-                            "metrics": metrics})
+            with public_literature_fixture(project["id"]):
+                with ai_gateway.scope(store.root, project["id"], "fixture", purposes={runtime.PURPOSE}, literature_search=True):
+                    run = runtime.run_agent(spec, "Appraise risk of bias for the included studies.", {"page": "know"},
+                                            store=store, project=project["id"], user="fixture", transport=replay)
+                view = appraisal.summary(store, project, know_job.included_sources(store, project))
+                passed, metrics = score(case["expected"], view["studies"], unavailable)
+                results.append({"case": case["case"], "run": run, "passed": run["status"] == "done" and passed,
+                                "metrics": metrics})
             budget -= run["tree_cost_usd"]
     return results

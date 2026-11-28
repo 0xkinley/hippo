@@ -17,6 +17,7 @@ if __package__ in (None, ""):
 from evolab import ai_gateway, lifecycle, literature_http, pubmed_review
 from evolab.agents import evo, runtime, search_strategy
 from evolab.storage import Store
+from scripts.eval_diagnostics import public_literature_fixture
 
 
 class LiteratureReplay:
@@ -90,6 +91,7 @@ def run_cases(*, live=False, budget=2.0, case_results=None):
             agent = search_strategy.make_spec()
             stack.enter_context(ai_gateway.scope(store.root, project["id"], "fixture-evaluator",
                                                 purposes={evo.PURPOSE}, literature_search=True))
+            stack.enter_context(public_literature_fixture(project["id"]))
             run = runtime.run_agent(replace(agent, max_usd=min(agent.max_usd, budget)),
                 "Find and assess the literature on the confirmed question.", {"page":"know"},
                 project=project["id"], user="fixture-evaluator", store=store, transport=send)

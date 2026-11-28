@@ -34,6 +34,7 @@ class Tool:
     cost_hint_usd: float
     latency_hint_s: float
     handler: Callable
+    normalize_arguments: Callable | None = None
 
     def __post_init__(self):
         if self.side_effects != ("proposal" if self.name == "propose" else "none"):
@@ -59,7 +60,8 @@ def choice(*options):
     return {"type": "string", "enum": list(options)}
 
 
-def _tool(name, summary, inputs, outputs, fn, classes, latency, *, cost=0.0, side_effects="none", optional=()):
+def _tool(name, summary, inputs, outputs, fn, classes, latency, *, cost=0.0, side_effects="none", optional=(),
+          normalize_arguments=None):
     def handle(ctx, args):
         result = fn(ctx, args)
         if len(classes) == 1:
@@ -69,7 +71,7 @@ def _tool(name, summary, inputs, outputs, fn, classes, latency, *, cost=0.0, sid
             raise ValueError("This tool returned an unexpected data class.")
         return ToolResult(category, value)
     return Tool(name, summary, obj(inputs, required=[k for k in inputs if k not in optional]), outputs,
-                classes, side_effects, cost, latency, handle)
+                classes, side_effects, cost, latency, handle, normalize_arguments)
 
 
 PUBLIC, USER = ("public",), ("user_text",)

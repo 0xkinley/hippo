@@ -1,15 +1,68 @@
 """Live artifacts retain safe failures and independent children after test workspaces close."""
 import json
+from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
 from evolab import ai_gateway, lifecycle, storage, study_types
 from evolab.agents import evo, panel, runtime
-from scripts import eval_claims, eval_diagnostics as diagnostics
+from scripts import eval_appraisal, eval_claims, eval_diagnostics as diagnostics, eval_search_strategy
+from scripts.run_agent_evals import LiveCases
 
 
 class EvalDiagnosticsTests(unittest.TestCase):
+    def test_literature_scorers_save_checked_queries_and_public_validation_in_live_case_files(self):
+        # Exercise the live writer with the real scorers and recorded model replies.
+        original = runtime.run_agent
+        error = "judgements 3.quote: expected 1 to 350 characters."
+
+        def with_error(*args, **kwargs):
+            run = original(*args, **kwargs)
+            run["validation_errors"].append(error)
+            return run
+
+        with TemporaryDirectory() as directory, patch.object(runtime, "run_agent", with_error), diagnostics.Capture(directory) as capture:
+            for suite, scorer in (("search", eval_search_strategy), ("appraisal", eval_appraisal)):
+                for case in scorer.run_cases(case_results=LiveCases(suite, capture)):
+                    saved = json.loads((Path(directory) / f"{suite}-{case['case']}.json").read_text())["run"]
+                    self.assertIn(error, saved["validation_errors"])
+                    if suite == "search":
+                        expected = [r["value"] for r in case["run"]["receipts"] if r["tool"] == "search_variant"]
+                        actual = [s for s in saved["steps"] if s["tool"] == "search_variant" and s["status"] == "done"]
+                        self.assertGreaterEqual(len(expected), 3)
+                        keys = ("pubmed_query", "europe_pmc_query", "filters")
+                        self.assertEqual([[s[k] for k in keys] for s in actual], [[r[k] for k in keys] for r in expected])
+
+    def test_public_receipt_identifiers_and_numbers_still_undergo_privacy_screening(self):
+        with TemporaryDirectory() as folder:
+            store = storage.Store(folder)
+            project = lifecycle.create(store, "Test literature diagnostics.", study_types.CLINICAL)["id"]
+            ai_gateway.save_canaries(store.root, project, ["PROTECTED-VALUE"], search_values=["private keyword"])
+            with ai_gateway.scope(store.root, project, "fixture") as scope, diagnostics.public_literature_fixture(project):
+                screen = diagnostics._Screen(scope, "patient_aggregate")
+                source = {"pmids": ["26551272"], "pubmed_hits": 511, "pubmed_query": "private keyword",
+                          "europe_pmc_query": "blood pressure AND outcomes", "filters": ["humans"]}
+                public = "judgements 3.reason: number 511 not found in cited receipts r4 for 26551272."
+                private = ("Unknown ID 87654321", "PROTECTED-VALUE for 26551272", "private keyword",
+                           "Contact at person@example.com for 26551272", 'Rejected {"patient_rows":26551272}')
+                errors = [public, *private]
+                run = {"id": "a" * 16, "status": "failed", "validation_errors": errors,
+                       "receipts": [{"id": "r1", "tool": "search_variant", "data_class": "public", "value": source}],
+                       "steps": [{"tool": "search_variant", "receipt_id": "r1", "status": "done"},
+                                 {"tool": "assess_bias", "status": "error", "tool_error": {"kind": "validation"},
+                                  "result_summary": public}]}
+                saved = diagnostics._snapshot(run, evo.SUMMARISER, screen)
+                self.assertEqual(saved["validation_errors"], [public] + [diagnostics.WITHHELD] * len(private))
+                self.assertEqual(saved["steps"][1]["validation_error"], public)
+                self.assertEqual(saved["steps"][0]["pubmed_query"], diagnostics.WITHHELD)
+                self.assertEqual(saved["steps"][0]["europe_pmc_query"], source["europe_pmc_query"])
+                # A mixed project still guards unsupported clinical quantities even inside that scorer.
+                run["receipts"].append({"id": "r2", "tool": "get_project", "data_class": "patient_aggregate", "value": {}})
+                run["validation_errors"] = ["The estimated outcome was 0.337."]
+                self.assertEqual(diagnostics._snapshot(run, evo.SUMMARISER, screen)["validation_errors"],
+                                 [diagnostics.WITHHELD])
+
     def test_replay_snapshot_survives_teardown_without_arguments_or_raw_results(self):
         with TemporaryDirectory() as directory, diagnostics.Capture(directory) as capture:
             case = eval_claims.run_cases()[0]
