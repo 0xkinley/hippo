@@ -1,0 +1,107 @@
+{
+  "suite": "design",
+  "case": "statistician-immortal-time",
+  "passed": true,
+  "metrics": {
+    "expected": [
+      "immortal_time"
+    ],
+    "detected": [
+      "immortal_time"
+    ],
+    "false_high": []
+  },
+  "omission": null,
+  "run": {
+    "id": "60437cec12f4397f",
+    "parent": null,
+    "agent": "statistician",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.002012,
+    "tree_cost_usd": 0.002012,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "Major issue with immortal time bias in exposure definition; power insufficient due to lack of verified event counts",
+      "issues": [
+        {
+          "code": "immortal_time",
+          "severity": "high",
+          "field": "exposure",
+          "quote": "Exposure requires completing at least seven days of treatment after admission.",
+          "observation": "Follow-up begins before exposure status is established. An early outcome can prevent a participant from qualifying as exposed, leading to immortal time bias.",
+          "fix": "Align eligibility, exposure assignment and time zero, or prespecify a landmark or time-varying exposure analysis.",
+          "receipts": [
+            "r1"
+          ]
+        }
+      ],
+      "receipts": [
+        "r1",
+        "r2"
+      ],
+      "power_status": "insufficient",
+      "sensitivity": [],
+      "reductions": []
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 882,
+        "output_tokens": 33,
+        "cost_usd": 0.0004056,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "inspect_study_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Inspecting saved study design from the design page to review plan details before lock."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1248,
+        "output_tokens": 169,
+        "cost_usd": 0.0007696,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "verified_design_power",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Calculating power for the current clinical study design on admission marker predicting critical care transfer."
+      },
+      {
+        "step": 5,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1540,
+        "output_tokens": 138,
+        "cost_usd": 0.0008368,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

@@ -1,0 +1,96 @@
+{
+  "suite": "design",
+  "case": "statistician-wrong-repeated-test",
+  "passed": true,
+  "metrics": {
+    "expected": [
+      "repeated_measures"
+    ],
+    "detected": [
+      "repeated_measures"
+    ],
+    "false_high": []
+  },
+  "omission": null,
+  "run": {
+    "id": "b3f3802fbad4b63e",
+    "parent": null,
+    "agent": "statistician",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0012724,
+    "tree_cost_usd": 0.0012724,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "Study design review reveals high-risk repeated measures handling and insufficient power planning",
+      "issues": [
+        {
+          "code": "repeated_measures",
+          "severity": "high",
+          "field": "primary_method",
+          "quote": "welch_t",
+          "observation": "Primary analysis method uses Welch's t-test without accounting for within-animal measurements in repeated measures design.",
+          "fix": "Prespecify a within-animal change contrast or use a mixed model with animal-level correlation for the primary question.",
+          "receipts": [
+            "r1"
+          ]
+        }
+      ],
+      "receipts": [
+        "r1",
+        "r2"
+      ],
+      "power_status": "insufficient",
+      "sensitivity": [],
+      "reductions": []
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 882,
+        "output_tokens": 65,
+        "cost_usd": 0.0004568,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "inspect_study_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Reviewing saved study design details on design page"
+      },
+      {
+        "step": 3,
+        "tool": "verified_design_power",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Running power check on current verified design"
+      },
+      {
+        "step": 4,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1515,
+        "output_tokens": 131,
+        "cost_usd": 0.0008156,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

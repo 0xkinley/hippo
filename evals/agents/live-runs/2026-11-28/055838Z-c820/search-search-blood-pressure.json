@@ -1,0 +1,381 @@
+{
+  "suite": "search",
+  "case": "search-blood-pressure",
+  "passed": false,
+  "metrics": {
+    "core": 3,
+    "found": 0,
+    "recall": 0.0
+  },
+  "omission": null,
+  "run": {
+    "id": "e36af61208af0412",
+    "parent": null,
+    "agent": "search_strategist",
+    "status": "incomplete",
+    "reason": "This review is incomplete. You can continue with the work already saved.",
+    "cost_usd": 0.0422248,
+    "tree_cost_usd": 0.0422248,
+    "validation_errors": [
+      "[withheld]",
+      "Evidence collection: A required evidence lookup returned no receipt. Inspect its tool error and choose the next source."
+    ],
+    "final_draft": null,
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1064,
+        "output_tokens": 32,
+        "cost_usd": 0.0004768,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "get_project",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Retrieve the confirmed question and exposure-outcome details for literature search."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1173,
+        "output_tokens": 458,
+        "cost_usd": 0.001202,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "search_variant",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Search literature for intensive blood pressure management and cardiovascular outcomes with confirmed concept terms.",
+        "validation_error": "search_variant: Start with method 'confirmed concepts' and no separate PubMed filters. Search the confirmed exposure or intervention and main outcome as concept blocks joined by AND. Within each block join the confirmed wording and common equivalents with OR. In PubMed, OR plain terms with known MeSH headings for the same concepts so unindexed records can still match. Keep both exposures in a focused joint-exposure question. Leave out genes, pathways and other mechanisms unless the confirmed question names them."
+      },
+      {
+        "step": 5,
+        "tool": "search_variant",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Search literature on aggressive hypertension treatment and major cardiovascular disease outcomes.",
+        "validation_error": "search_variant: Start with method 'confirmed concepts' and no separate PubMed filters. Search the confirmed exposure or intervention and main outcome as concept blocks joined by AND. Within each block join the confirmed wording and common equivalents with OR. In PubMed, OR plain terms with known MeSH headings for the same concepts so unindexed records can still match. Keep both exposures in a focused joint-exposure question. Leave out genes, pathways and other mechanisms unless the confirmed question names them."
+      },
+      {
+        "step": 6,
+        "tool": "search_variant",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Search literature on intensive blood pressure lowering therapy and cardiovascular risk reduction.",
+        "validation_error": "search_variant: Start with method 'confirmed concepts' and no separate PubMed filters. Search the confirmed exposure or intervention and main outcome as concept blocks joined by AND. Within each block join the confirmed wording and common equivalents with OR. In PubMed, OR plain terms with known MeSH headings for the same concepts so unindexed records can still match. Keep both exposures in a focused joint-exposure question. Leave out genes, pathways and other mechanisms unless the confirmed question names them."
+      },
+      {
+        "step": 7,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1605,
+        "output_tokens": 469,
+        "cost_usd": 0.0013924,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 8,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "step_note": "Search literature for intensive blood pressure management effects on cardiovascular outcomes using confirmed concept terms."
+      },
+      {
+        "step": 9,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r6",
+        "step_note": "Search with alternative expressions for intensive blood pressure management and cardiovascular outcomes."
+      },
+      {
+        "step": 10,
+        "tool": "search_variant",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Focused search on intensive blood pressure management and major adverse cardiovascular events.",
+        "validation_error": "The tool could not provide verified evidence."
+      },
+      {
+        "step": 11,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 6170,
+        "output_tokens": 157,
+        "cost_usd": 0.0027192,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 12,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r8",
+        "step_note": "Search intensive blood pressure management and cardiovascular outcomes limited to RCTs and meta-analyses for high-quality evidence."
+      },
+      {
+        "step": 13,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 8506,
+        "output_tokens": 37,
+        "cost_usd": 0.0034616,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 14,
+        "tool": "search_yield",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Deduplicate and summarize hits from three distinct confirmed-concept searches on intensive blood pressure management and cardiovascular outcomes.",
+        "validation_error": "search_yield: the search has not saturated after 3 variants. Run another distinct search_variant and then search_yield."
+      },
+      {
+        "step": 15,
+        "tool": "search_yield",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Calculate the yield of the completed search variants.",
+        "validation_error": "search_yield: the search has not saturated after 3 variants. Run another distinct search_variant and then search_yield."
+      },
+      {
+        "step": 16,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 8688,
+        "output_tokens": 14,
+        "cost_usd": 0.0034976,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 17,
+        "tool": "search_yield",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Calculate the yield of the completed search variants.",
+        "validation_error": "search_yield: the search has not saturated after 3 variants. Run another distinct search_variant and then search_yield."
+      },
+      {
+        "step": 18,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 8778,
+        "output_tokens": 148,
+        "cost_usd": 0.003748,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 19,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r12",
+        "step_note": "Search for intensive blood pressure management effects on cardiovascular outcomes specifically in elderly or older adult populations."
+      },
+      {
+        "step": 20,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 10972,
+        "output_tokens": 35,
+        "cost_usd": 0.0044448,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 21,
+        "tool": "search_yield",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Combine and deduplicate records from three distinct search variants on intensive blood pressure management and cardiovascular outcomes.",
+        "validation_error": "search_yield: the last query repeated candidates but its results were truncated. Vary a core concept in the next search_variant. Use a common alias, a different meaning of an ambiguous exposure, or an explicit population or design from the question. Drop redundant constraints. Do not add genes or pathways from titles unless the question names them. Then recalculate yield."
+      },
+      {
+        "step": 22,
+        "tool": "search_yield",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Calculate the yield of the completed search variants.",
+        "validation_error": "search_yield: the last query repeated candidates but its results were truncated. Vary a core concept in the next search_variant. Use a common alias, a different meaning of an ambiguous exposure, or an explicit population or design from the question. Drop redundant constraints. Do not add genes or pathways from titles unless the question names them. Then recalculate yield."
+      },
+      {
+        "step": 23,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 11232,
+        "output_tokens": 134,
+        "cost_usd": 0.0047072,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 24,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r15",
+        "step_note": "Search broader terms for blood pressure management and cardiovascular outcomes without intensive specification to vary core concept and find missing evidence."
+      },
+      {
+        "step": 25,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 13422,
+        "output_tokens": 36,
+        "cost_usd": 0.0054264,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 26,
+        "tool": "search_yield",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Calculate overall yield and saturation across multiple search variants on intensive and broader blood pressure management and cardiovascular outcomes.",
+        "validation_error": "[withheld]"
+      },
+      {
+        "step": 27,
+        "tool": "search_yield",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Calculate the yield of the completed search variants.",
+        "validation_error": "[withheld]"
+      },
+      {
+        "step": 28,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 13588,
+        "output_tokens": 123,
+        "cost_usd": 0.005632,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 29,
+        "tool": "search_variant",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Search intensive hypertension treatment and major cardiovascular adverse events using specific endpoints to vary core concept.",
+        "validation_error": "The tool could not provide verified evidence."
+      },
+      {
+        "step": 30,
+        "tool": "search_yield",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Calculate the yield of the completed search variants.",
+        "validation_error": "[withheld]"
+      },
+      {
+        "step": 31,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 13736,
+        "output_tokens": 14,
+        "cost_usd": 0.0055168,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 32,
+        "tool": "search_yield",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Calculate the yield of the completed search variants.",
+        "validation_error": "[withheld]"
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

@@ -65,18 +65,22 @@ class QualityAppraisalTests(unittest.TestCase):
         domains = ANIMAL if pmid == "61" else CLINICAL
         return "PMC" + pmid, [{"location":"Methods", "text":" ".join(q for _, q in domains.values()), "cells":[]}]
 
-    def replay(self, pmid, domains):
+    def replay(self, pmid, domains, *, tool_less=False, skip_assessment=False, classifications=(None,)):
         failed = domains is None
         actions = [("appraisal_sources", {"offset":0}), ("read_full_text", {"pmid_or_pmcid":pmid,"section":"Methods"})]
-        if not failed:
-            actions.append(("assess_bias", {"pmid":pmid, "judgements": self.judgements(domains)}))
+        if not failed and not skip_assessment:
+            actions.extend(("assess_bias", {"pmid":pmid, "judgements":self.judgements(domains), "classification":classification})
+                           for classification in classifications)
         final = {"receipts":["r1" if failed else "r3"], "headline":appraisal.UNASSESSED if failed else
                  "Review the source-linked bias judgements."}
         responses = []
         for i, (name, args) in enumerate(actions):
             args["step_note"] = "Check the source evidence."
             responses.append([{"type":"function_call", "call_id":f"fixture_{i}", "name":name, "arguments":json.dumps(args)}])
-        responses.append([{"type":"message","content":[{"type":"output_text","text":json.dumps(final)}]}])
+        if tool_less:
+            responses.extend([[], []])
+        else:
+            responses.append([{"type":"message","content":[{"type":"output_text","text":json.dumps(final)}]}])
         turns = iter(responses)
         def send(method, url, payload, timeout):
             self.assertFalse(payload["store"])
@@ -161,3 +165,27 @@ class QualityAppraisalTests(unittest.TestCase):
         summary = self.findings()["appraisal"]
         self.assertEqual((summary["assessed"], summary["high"], summary["included"]), (0, 0, 3))
         self.assertTrue(summary["attempted"])
+
+    def test_model_can_repair_missing_and_wrong_classification_receipts(self):
+        state = read_json(self.review / "screening.json")
+        state["decisions"]["62"].update(design="", population="")
+        write_json(self.review / "screening.json", state)
+        classification = {"receipt":"r2", "location":"Methods", "quote":CLINICAL["Selection"][1]}
+        run = self.replay("62", CLINICAL, classifications=(None, {**classification, "receipt":"r1"}, classification))
+        self.assertEqual(run["status"], "done", run["reason"])
+        steps = [step for step in run["steps"] if step["tool"] == "assess_bias"]
+        self.assertEqual([step["status"] for step in steps], ["error", "error", "done"])
+        self.assertIn("classification: supply the source receipt", steps[0]["result_summary"])
+        self.assertIn("classification.quote: Read this included paper by PMID", steps[1]["result_summary"])
+        self.assertEqual(run["output"]["receipts"], [steps[2]["receipt_id"]])
+
+    def test_tool_less_turns_close_checked_report_or_explain_why_it_stopped(self):
+        checked = self.replay("62", CLINICAL, tool_less=True)
+        self.assertEqual(checked["status"], "done")
+        self.assertEqual(checked["output"], {"headline": appraisal.REVIEWED, "receipts": ["r3"]})
+        self.assertEqual([step["status"] for step in checked["steps"][-2:]], ["error", "error"])
+
+        incomplete = self.replay("62", CLINICAL, tool_less=True, skip_assessment=True)
+        self.assertEqual(incomplete["status"], "failed")
+        self.assertIn("checked evidence to finish a report", incomplete["reason"])
+        self.assertIsNone(incomplete["output"])

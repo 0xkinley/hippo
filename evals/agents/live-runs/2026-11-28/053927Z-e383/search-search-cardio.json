@@ -1,0 +1,278 @@
+{
+  "suite": "search",
+  "case": "search-cardio",
+  "passed": false,
+  "metrics": {
+    "core": 3,
+    "found": 0,
+    "recall": 0.0
+  },
+  "omission": null,
+  "run": {
+    "id": "23c9fdd0278d0de2",
+    "parent": null,
+    "agent": "search_strategist",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0346392,
+    "tree_cost_usd": 0.0346392,
+    "validation_errors": [
+      "Evidence collection: A required evidence lookup returned no receipt. Inspect its tool error and choose the next source."
+    ],
+    "final_draft": {
+      "headline": "Animal literature on stress and doxorubicin-induced cardiac toxicity in mice: multiple exposure variants, partial saturation reached",
+      "adequacy": "limited",
+      "reason": "Six search variants retrieved 297 unique candidate records on stress (including oxidative, psychological), doxorubicin, and heart or cardiotoxicity endpoints in mice, using both MeSH and synonym exposure terms. Some primary reports were included with a population filter. However, retrieval was capped and not all variants showed record set saturation, so coverage is broad but may miss some relevant studies, especially for less common exposures (e.g., TRIM16, Nrf2).",
+      "saturation_note": "The last variant did not show saturation among the returned candidates. Complete database retrieval was not established for every variant.",
+      "receipts": [
+        "r12"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 942,
+        "output_tokens": 32,
+        "cost_usd": 0.000428,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "get_project",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Retrieve the confirmed research question to understand the topic for literature search."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1057,
+        "output_tokens": 236,
+        "cost_usd": 0.0008004,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Search literature for studies assessing stress and doxorubicin effects on the heart in mice."
+      },
+      {
+        "step": 5,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Search with synonyms for stress and cardiac terms related to doxorubicin effects on mouse heart."
+      },
+      {
+        "step": 6,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 5824,
+        "output_tokens": 90,
+        "cost_usd": 0.0024736,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 7,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "step_note": "Narrow search to primary studies excluding reviews on stress and doxorubicin cardiotoxicity in mice."
+      },
+      {
+        "step": 8,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 8056,
+        "output_tokens": 84,
+        "cost_usd": 0.0033568,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 9,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "step_note": "Broaden search to general stress exposure with doxorubicin-induced cardiotoxicity in mice to capture related studies."
+      },
+      {
+        "step": 10,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 10320,
+        "output_tokens": 43,
+        "cost_usd": 0.0041968,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 11,
+        "tool": "search_yield",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Deduplicate and calculate hits, overlap, and saturation for all search variants on stress and doxorubicin effects on heart in mice.",
+        "validation_error": "search_yield: the last query repeated candidates but its results were truncated. Use a distinctive exposure or intervention phrase from relevant returned titles for the next search_variant. Drop redundant population or outcome constraints. Then recalculate yield."
+      },
+      {
+        "step": 12,
+        "tool": "search_yield",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Calculate the yield of the completed search variants.",
+        "validation_error": "search_yield: the last query repeated candidates but its results were truncated. Use a distinctive exposure or intervention phrase from relevant returned titles for the next search_variant. Drop redundant population or outcome constraints. Then recalculate yield."
+      },
+      {
+        "step": 13,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 10524,
+        "output_tokens": 97,
+        "cost_usd": 0.0043648,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 14,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r8",
+        "step_note": "Focus on TRIM16, a specific protein upregulated in doxorubicin cardiotoxicity from retrieved titles, to refine search for intervention studies in mice."
+      },
+      {
+        "step": 15,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 11408,
+        "output_tokens": 41,
+        "cost_usd": 0.0046288,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 16,
+        "tool": "search_yield",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Combine and deduplicate literature results from all previous variant searches for stress and doxorubicin effects on the heart in mice.",
+        "validation_error": "search_yield: the search has not saturated after 5 variants. Run another distinct search_variant and then search_yield."
+      },
+      {
+        "step": 17,
+        "tool": "search_yield",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Calculate the yield of the completed search variants.",
+        "validation_error": "search_yield: the search has not saturated after 5 variants. Run another distinct search_variant and then search_yield."
+      },
+      {
+        "step": 18,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 11574,
+        "output_tokens": 96,
+        "cost_usd": 0.0047832,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 19,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r11",
+        "step_note": "Search focusing on Nrf2 pathway role in doxorubicin cardiotoxicity in mice as a distinct molecular target from previous search."
+      },
+      {
+        "step": 20,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 13935,
+        "output_tokens": 48,
+        "cost_usd": 0.0056508,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 21,
+        "tool": "search_yield",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r12",
+        "step_note": "Deduplicate and calculate yield for collected search variants on stress and doxorubicin effects on mouse heart, including molecular targets TRIM16 and Nrf2."
+      },
+      {
+        "step": 22,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 1334,
+        "output_tokens": 161,
+        "cost_usd": 0.003956,
+        "model": "gpt-4.1-2025-04-14",
+        "step_note": "Writing the final report."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

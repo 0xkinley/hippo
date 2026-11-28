@@ -1,0 +1,218 @@
+{
+  "suite": "appraisal",
+  "case": "appraisal-observational-cohort",
+  "passed": false,
+  "metrics": {
+    "framework": null,
+    "overall_risk": null,
+    "domains_correct": 0,
+    "domains_scored": 3,
+    "unavailable_unassessed": true
+  },
+  "omission": null,
+  "run": {
+    "id": "8f5891e287d74781",
+    "parent": null,
+    "agent": "quality_appraiser",
+    "status": "failed",
+    "reason": "[withheld]",
+    "cost_usd": 0.0062596,
+    "tree_cost_usd": 0.0062596,
+    "validation_errors": [
+      "Attempt 1, receipts 1: cite assess_bias evidence here.",
+      "Attempt 1, receipts 2: cite assess_bias evidence here.",
+      "Attempt 2, receipts 1: cite assess_bias evidence here.",
+      "Attempt 2, receipts 2: cite assess_bias evidence here.",
+      "Attempt 3, receipts 1: cite assess_bias evidence here.",
+      "Attempt 3, receipts 2: cite assess_bias evidence here."
+    ],
+    "final_draft": {
+      "headline": "Review the source-linked bias judgements.",
+      "receipts": [
+        "r1",
+        "r2",
+        "r6"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 728,
+        "output_tokens": 28,
+        "cost_usd": 0.000336,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "appraisal_sources",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "List included papers and bias frameworks applicable."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 870,
+        "output_tokens": 95,
+        "cost_usd": 0.0005,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "read_full_text",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Read Methods to classify study design and population."
+      },
+      {
+        "step": 5,
+        "tool": "read_full_text",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Read Methods to classify study design and population.",
+        "validation_error": "The tool could not provide verified evidence."
+      },
+      {
+        "step": 6,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1090,
+        "output_tokens": 43,
+        "cost_usd": 0.0005048,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 7,
+        "tool": "read_full_text",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Read Methods to classify study design and population and assess bias.",
+        "validation_error": "The tool could not provide verified evidence."
+      },
+      {
+        "step": 8,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1133,
+        "output_tokens": 172,
+        "cost_usd": 0.0007284,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 9,
+        "tool": "assess_bias",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Assess risk of bias in synthetic cohort adult admissions study.",
+        "validation_error": "judgements: address every domain for this paper's study design."
+      },
+      {
+        "step": 10,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1181,
+        "output_tokens": 230,
+        "cost_usd": 0.0008404,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 11,
+        "tool": "assess_bias",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r6",
+        "step_note": "Assess bias judgements for Synthetic cohort of adult admissions and readmission based on Methods."
+      },
+      {
+        "step": 12,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1879,
+        "output_tokens": 40,
+        "cost_usd": 0.0008156,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 13,
+        "tool": "read_full_text",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Read Methods to classify study design and population.",
+        "validation_error": "The tool could not provide verified evidence."
+      },
+      {
+        "step": 14,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1922,
+        "output_tokens": 30,
+        "cost_usd": 0.0008168,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 15,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2027,
+        "output_tokens": 30,
+        "cost_usd": 0.0008588,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 16,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2027,
+        "output_tokens": 30,
+        "cost_usd": 0.0008588,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

@@ -1,0 +1,107 @@
+{
+  "suite": "design",
+  "case": "statistician-cage-confounding",
+  "passed": true,
+  "metrics": {
+    "expected": [
+      "cage_confounding"
+    ],
+    "detected": [
+      "cage_confounding"
+    ],
+    "false_high": []
+  },
+  "omission": null,
+  "run": {
+    "id": "c436d89cdb9619cf",
+    "parent": null,
+    "agent": "statistician",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0018384,
+    "tree_cost_usd": 0.0018384,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "Study plan review reveals high risk of cage confounding and insufficient power due to experimental unit misidentification",
+      "issues": [
+        {
+          "code": "cage_confounding",
+          "severity": "high",
+          "field": "randomisation",
+          "quote": "Whole cages are assigned to treatment groups.",
+          "observation": "Randomisation at the cage level with analysis at the individual animal level risks pseudoreplication and confounding.",
+          "fix": "Use independently allocated cages or litters as replicates and account for animals nested within them.",
+          "receipts": [
+            "r1"
+          ]
+        }
+      ],
+      "receipts": [
+        "r1",
+        "r2"
+      ],
+      "power_status": "insufficient",
+      "sensitivity": [],
+      "reductions": []
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 882,
+        "output_tokens": 50,
+        "cost_usd": 0.0004328,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "inspect_study_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Inspecting the saved study design from the design page for overall checks including primary analysis, allocation unit, repeated measures, factorial contrasts, multiplicity, and animal numbers."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1249,
+        "output_tokens": 44,
+        "cost_usd": 0.00057,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "verified_design_power",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Running power calculator on the verified primary contrast of Doxorubicin versus Control for Left ventricular ejection fraction at Day 10."
+      },
+      {
+        "step": 5,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1541,
+        "output_tokens": 137,
+        "cost_usd": 0.0008356,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

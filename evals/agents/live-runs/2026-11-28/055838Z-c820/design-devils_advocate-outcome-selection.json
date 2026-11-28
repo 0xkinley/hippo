@@ -1,0 +1,81 @@
+{
+  "suite": "design",
+  "case": "devils_advocate-outcome-selection",
+  "passed": true,
+  "metrics": {
+    "expected": [
+      "selection_on_outcome"
+    ],
+    "detected": [
+      "selection_on_outcome"
+    ],
+    "false_high": []
+  },
+  "omission": null,
+  "run": {
+    "id": "cadb96d766efa477",
+    "parent": null,
+    "agent": "devils_advocate",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.004456,
+    "tree_cost_usd": 0.004456,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "Critical care study at high risk of selection bias due to outcome-based inclusion.",
+      "issues": [
+        {
+          "code": "selection_on_outcome",
+          "severity": "high",
+          "field": "inclusion",
+          "quote": "Include only adults who experienced a transfer to critical care.",
+          "observation": "Eligibility is determined by a future outcome, leading to selection based on the result rather than initial characteristics.",
+          "fix": "Define eligibility independently of subsequent outcomes, or specify outcome-based sampling and an appropriate odds comparison.",
+          "receipts": [
+            "r1"
+          ]
+        }
+      ],
+      "receipts": [
+        "r1"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 656,
+        "output_tokens": 32,
+        "cost_usd": 0.001568,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "inspect_study_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Reviewing the saved study plan for documented risks and safeguards before finalization."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 988,
+        "output_tokens": 114,
+        "cost_usd": 0.002888,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

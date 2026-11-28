@@ -1,0 +1,81 @@
+{
+  "suite": "design",
+  "case": "devils_advocate-no-blinding",
+  "passed": true,
+  "metrics": {
+    "expected": [
+      "blinding"
+    ],
+    "detected": [
+      "blinding"
+    ],
+    "false_high": []
+  },
+  "omission": null,
+  "run": {
+    "id": "808abc69ad18c5e4",
+    "parent": null,
+    "agent": "devils_advocate",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.004482,
+    "tree_cost_usd": 0.004482,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "Study design review reveals high risk of bias due to lack of blinding",
+      "issues": [
+        {
+          "code": "blinding",
+          "severity": "high",
+          "field": "blinding",
+          "quote": "No blinding. Outcome readers know the assigned group.",
+          "observation": "Outcome assessors are not blinded to group allocation, risking detection bias in assessment of the primary outcome (left ventricular ejection fraction).",
+          "fix": "Specify who codes treatment and how outcome assessors remain blinded.",
+          "receipts": [
+            "r1"
+          ]
+        }
+      ],
+      "receipts": [
+        "r1"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 656,
+        "output_tokens": 38,
+        "cost_usd": 0.001616,
+        "model": "gpt-4.1-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "inspect_study_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Reviewing the saved study design for risks including confounding, allocation, blinding, and design integrity."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 981,
+        "output_tokens": 113,
+        "cost_usd": 0.002866,
+        "model": "gpt-4.1-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

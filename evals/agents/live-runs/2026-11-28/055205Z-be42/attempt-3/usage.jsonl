@@ -1,0 +1,12 @@
+{"event": "start", "budget_nano_usd": 97774800}
+{"event": "reserve", "request": 1, "suite": "design", "model": "gpt-4.1-mini", "reserved_nano_usd": 5320800, "upper_bound_nano_usd": 5320800, "status": "reserved"}
+{"event": "settle", "request": 1, "suite": "design", "model": "gpt-4.1-mini", "reserved_nano_usd": 5320800, "upper_bound_nano_usd": 396000, "status": "provider", "input_tokens": 882, "output_tokens": 27, "cached_tokens": 0, "cost_nano_usd": 396000}
+{"event": "reserve", "request": 2, "suite": "design", "model": "gpt-4.1-mini", "reserved_nano_usd": 5984800, "upper_bound_nano_usd": 5984800, "status": "reserved"}
+{"event": "settle", "request": 2, "suite": "design", "model": "gpt-4.1-mini", "reserved_nano_usd": 5984800, "upper_bound_nano_usd": 655600, "status": "provider", "input_tokens": 1195, "output_tokens": 111, "cached_tokens": 0, "cost_nano_usd": 655600}
+{"event": "reserve", "request": 3, "suite": "design", "model": "gpt-4.1-mini", "reserved_nano_usd": 7259600, "upper_bound_nano_usd": 7259600, "status": "reserved"}
+{"event": "settle", "request": 3, "suite": "design", "model": "gpt-4.1-mini", "reserved_nano_usd": 7259600, "upper_bound_nano_usd": 947600, "status": "provider", "input_tokens": 1821, "output_tokens": 137, "cached_tokens": 0, "cost_nano_usd": 947600}
+{"event": "reserve", "request": 4, "suite": "design", "model": "gpt-4.1-mini", "reserved_nano_usd": 7653600, "upper_bound_nano_usd": 7653600, "status": "reserved"}
+{"event": "settle", "request": 4, "suite": "design", "model": "gpt-4.1-mini", "reserved_nano_usd": 7653600, "upper_bound_nano_usd": 448000, "status": "provider", "input_tokens": 2152, "output_tokens": 126, "cached_tokens": 2048, "cost_nano_usd": 448000}
+{"event": "reserve", "request": 5, "suite": "design", "model": "gpt-4.1-mini", "reserved_nano_usd": 7645200, "upper_bound_nano_usd": 7645200, "status": "reserved"}
+{"event": "settle", "request": 5, "suite": "design", "model": "gpt-4.1-mini", "reserved_nano_usd": 7645200, "upper_bound_nano_usd": 453600, "status": "provider", "input_tokens": 2146, "output_tokens": 131, "cached_tokens": 2048, "cost_nano_usd": 453600}
+{"event": "end", "upper_bound_nano_usd": 2900800}

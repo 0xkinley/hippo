@@ -1,0 +1,131 @@
+{
+  "suite": "design",
+  "case": "statistician-outcome-selection",
+  "passed": true,
+  "metrics": {
+    "expected": [
+      "selection_on_outcome"
+    ],
+    "detected": [
+      "selection_on_outcome"
+    ],
+    "false_high": []
+  },
+  "omission": null,
+  "run": {
+    "id": "68d2ddefc212cc70",
+    "parent": null,
+    "agent": "statistician",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0028512,
+    "tree_cost_usd": 0.0028512,
+    "validation_errors": [
+      "[withheld]"
+    ],
+    "final_draft": {
+      "headline": "Study plan review reveals critical selection bias issue and insufficient power calculation",
+      "issues": [
+        {
+          "code": "selection_on_outcome",
+          "severity": "high",
+          "field": "inclusion",
+          "quote": "Include only adults who experienced a transfer to critical care.",
+          "observation": "Inclusion criterion depends on the outcome, introducing high risk of selection bias and potentially invalid odds comparison.",
+          "fix": "Define eligibility criteria independent of outcomes or state clear outcome-based sampling with suitable odds analysis.",
+          "receipts": [
+            "r1"
+          ]
+        }
+      ],
+      "receipts": [
+        "r1",
+        "r2"
+      ],
+      "power_status": "insufficient",
+      "sensitivity": [],
+      "reductions": []
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 882,
+        "output_tokens": 29,
+        "cost_usd": 0.0003992,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "inspect_study_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Inspecting the saved study plan details on the design page."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1208,
+        "output_tokens": 79,
+        "cost_usd": 0.0006096,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "verified_design_power",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Calculate power for the study design with given contrasts and sample sizes."
+      },
+      {
+        "step": 5,
+        "tool": "inspect_study_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Re-inspect study design to confirm any additional details on sample size and multiplicity."
+      },
+      {
+        "step": 6,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1680,
+        "output_tokens": 134,
+        "cost_usd": 0.0008864,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 7,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1878,
+        "output_tokens": 128,
+        "cost_usd": 0.000956,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

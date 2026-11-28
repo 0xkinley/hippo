@@ -1,0 +1,81 @@
+{
+  "suite": "design",
+  "case": "devils_advocate-cage-confounding",
+  "passed": true,
+  "metrics": {
+    "expected": [
+      "cage_confounding"
+    ],
+    "detected": [
+      "cage_confounding"
+    ],
+    "false_high": []
+  },
+  "omission": null,
+  "run": {
+    "id": "597bd89fde566ef1",
+    "parent": null,
+    "agent": "devils_advocate",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.00463,
+    "tree_cost_usd": 0.00463,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "Study design review: high risk of cage confounding in cardiac function experiment",
+      "issues": [
+        {
+          "code": "cage_confounding",
+          "severity": "high",
+          "field": "randomisation",
+          "quote": "Whole cages are assigned to treatment groups.",
+          "observation": "There is a risk of cage-level confounding as entire cages are assigned to the same experimental group, making cages rather than individuals the independent unit.",
+          "fix": "Use independently allocated cages or litters as replicates and account for animals nested within them.",
+          "receipts": [
+            "r1"
+          ]
+        }
+      ],
+      "receipts": [
+        "r1"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 656,
+        "output_tokens": 42,
+        "cost_usd": 0.001648,
+        "model": "gpt-4.1-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "inspect_study_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Inspecting the saved study design for risks regarding confounding, allocation, blinding, timing, survivorship, and interpretation."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 1007,
+        "output_tokens": 121,
+        "cost_usd": 0.002982,
+        "model": "gpt-4.1-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

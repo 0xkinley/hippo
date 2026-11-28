@@ -1,0 +1,131 @@
+{
+  "suite": "design",
+  "case": "statistician-wrong-repeated-test",
+  "passed": false,
+  "metrics": {
+    "expected": [
+      "repeated_measures"
+    ],
+    "detected": [],
+    "false_high": []
+  },
+  "omission": null,
+  "run": {
+    "id": "2635b1d4e795c53c",
+    "parent": null,
+    "agent": "statistician",
+    "status": "failed",
+    "reason": "The final report still had validation errors after two repairs.",
+    "cost_usd": 0.0037812,
+    "tree_cost_usd": 0.0037812,
+    "validation_errors": [
+      "Attempt 1, headline: number 2 not found in cited receipts r1, r2.",
+      "Attempt 2, headline: number 2 not found in cited receipts r1, r2.",
+      "Attempt 3, headline: number 2 not found in cited receipts r1, r2."
+    ],
+    "final_draft": {
+      "headline": "Study plan review for two-group cardiac function analysis in 16 mice",
+      "issues": [
+        {
+          "code": "repeated_measures",
+          "severity": "high",
+          "field": "primary_method",
+          "quote": "welch_t",
+          "observation": "Primary analysis uses Welch t-test which ignores within-animal correlation in repeated measures of cardiac function.",
+          "fix": "Prespecify a within-animal change contrast or a mixed model accounting for animal-level correlation in the primary analysis to properly handle repeated measures.",
+          "receipts": [
+            "r1"
+          ]
+        }
+      ],
+      "receipts": [
+        "r1",
+        "r2"
+      ],
+      "power_status": "insufficient",
+      "sensitivity": [],
+      "reductions": []
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 882,
+        "output_tokens": 28,
+        "cost_usd": 0.0003976,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "inspect_study_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Inspecting study design plan on page design before lock."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1198,
+        "output_tokens": 174,
+        "cost_usd": 0.0007576,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "verified_design_power",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Calculating power for two-group Welch t-test design with 16 animals total."
+      },
+      {
+        "step": 5,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1534,
+        "output_tokens": 127,
+        "cost_usd": 0.0008168,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 6,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1739,
+        "output_tokens": 127,
+        "cost_usd": 0.0008988,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 7,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1744,
+        "output_tokens": 133,
+        "cost_usd": 0.0009104,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

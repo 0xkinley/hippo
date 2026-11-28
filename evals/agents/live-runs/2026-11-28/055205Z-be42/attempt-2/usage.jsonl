@@ -1,0 +1,8 @@
+{"event": "start", "budget_nano_usd": 99140000}
+{"event": "reserve", "request": 1, "suite": "design", "model": "gpt-4.1-mini", "reserved_nano_usd": 5320800, "upper_bound_nano_usd": 5320800, "status": "reserved"}
+{"event": "settle", "request": 1, "suite": "design", "model": "gpt-4.1-mini", "reserved_nano_usd": 5320800, "upper_bound_nano_usd": 397600, "status": "provider", "input_tokens": 882, "output_tokens": 28, "cached_tokens": 0, "cost_nano_usd": 397600}
+{"event": "reserve", "request": 2, "suite": "design", "model": "gpt-4.1-mini", "reserved_nano_usd": 5988800, "upper_bound_nano_usd": 5988800, "status": "reserved"}
+{"event": "settle", "request": 2, "suite": "design", "model": "gpt-4.1-mini", "reserved_nano_usd": 5988800, "upper_bound_nano_usd": 542800, "status": "provider", "input_tokens": 1197, "output_tokens": 40, "cached_tokens": 0, "cost_nano_usd": 542800}
+{"event": "reserve", "request": 3, "suite": "design", "model": "gpt-4.1-mini", "reserved_nano_usd": 6446800, "upper_bound_nano_usd": 6446800, "status": "reserved"}
+{"event": "settle", "request": 3, "suite": "design", "model": "gpt-4.1-mini", "reserved_nano_usd": 6446800, "upper_bound_nano_usd": 424800, "status": "provider", "input_tokens": 1562, "output_tokens": 139, "cached_tokens": 1408, "cost_nano_usd": 424800}
+{"event": "end", "upper_bound_nano_usd": 1365200}

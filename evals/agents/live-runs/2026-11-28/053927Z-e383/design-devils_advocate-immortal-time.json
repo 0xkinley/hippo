@@ -1,0 +1,81 @@
+{
+  "suite": "design",
+  "case": "devils_advocate-immortal-time",
+  "passed": true,
+  "metrics": {
+    "expected": [
+      "immortal_time"
+    ],
+    "detected": [
+      "immortal_time"
+    ],
+    "false_high": []
+  },
+  "omission": null,
+  "run": {
+    "id": "7b2db9c9da42aa06",
+    "parent": null,
+    "agent": "devils_advocate",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.00472,
+    "tree_cost_usd": 0.00472,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "High risk: Immortal time bias due to exposure definition in cohort study.",
+      "issues": [
+        {
+          "code": "immortal_time",
+          "severity": "high",
+          "field": "exposure",
+          "quote": "Exposure requires completing at least seven days of treatment after admission.",
+          "observation": "Follow-up begins before exposure status is established. An early outcome can prevent a participant from qualifying as exposed.",
+          "fix": "Align eligibility, exposure assignment and time zero, or prespecify a landmark or time-varying exposure analysis.",
+          "receipts": [
+            "r1"
+          ]
+        }
+      ],
+      "receipts": [
+        "r1"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 656,
+        "output_tokens": 45,
+        "cost_usd": 0.001672,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "inspect_study_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Review the saved study design for risks of confounding, allocation, blinding, selection, timing, and other major validity threats before lock."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 1044,
+        "output_tokens": 120,
+        "cost_usd": 0.003048,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

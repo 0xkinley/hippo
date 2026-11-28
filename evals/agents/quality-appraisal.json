@@ -29,5 +29,39 @@
         "Outcome or exposure ascertainment": {"risk": "unclear", "location": "Methods / Outcomes", "evidence": "not described"}
       }
     }
+  },
+  {
+    "case": "appraisal-observational-no-full-text",
+    "papers": [
+      {
+        "pmid": "99123452",
+        "title": "Synthetic inpatient cohort with abstract-only evidence",
+        "sections": {},
+        "abstract": [
+          "The cohort enrolled consecutive adult patients admitted to the ward.",
+          "The readmission comparison was unadjusted for baseline severity.",
+          "The abstract reports readmission rates by exposure group."
+        ],
+        "saved_quotes": ["The readmission comparison was unadjusted for baseline severity."]
+      },
+      {
+        "pmid": "99123453",
+        "title": "Synthetic follow-up record without an abstract",
+        "sections": {}
+      }
+    ],
+    "expected": {
+      "assessed_pmid": "99123452",
+      "unassessed_pmid": "99123453",
+      "framework": "Newcastle–Ottawa",
+      "overall_risk": "high",
+      "domains": {
+        "Selection": {"risk": "low", "location": "Abstract", "evidence": "consecutive"},
+        "Comparability": {"risk": "high", "location": "Abstract", "evidence": "unadjusted"},
+        "Outcome or exposure ascertainment": {
+          "risk": "not assessable", "location": "Abstract and saved extraction", "evidence": ""
+        }
+      }
+    }
   }
 ]

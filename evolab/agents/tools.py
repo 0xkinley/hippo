@@ -21,7 +21,7 @@ def checked_arguments(tool, args):
 def check_public_lookup(tool, args):
     keys = {"pubmed_search": ("query",), "europepmc_search": ("query",), "trials_search": ("query",),
             "search_variant": ("pubmed_query", "europe_pmc_query"), "read_abstract": ("pmid",),
-            "read_full_text": ("pmid_or_pmcid",), "extract_fields": ("source",),
+            "read_full_text": ("pmid_or_pmcid",), appraisal.SOURCE_TOOL: ("pmid",), "extract_fields": ("source",),
             "read_measurement_source": ("pmid",), "open_claim_paper": ("pmid",), "search_journal_studies": ("pmid",)}.get(tool.name)
     if keys:
         fields = {key: args[key] for key in (*keys, "step_note")}

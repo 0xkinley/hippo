@@ -1,8 +1,10 @@
 """Source-linked assessments of included animal and observational studies."""
 import re
+from xml.etree.ElementTree import ParseError
 
-from .. import know_job, lifecycle
-from . import contracts as t, runtime, validation
+from .. import ai_gateway, evidence, know_job, lifecycle
+from ..storage import read_json
+from . import contracts as t, literature, runtime, validation
 
 SYRCLE = ("Sequence generation", "Baseline balance", "Allocation concealment", "Random housing",
           "Caregiver blinding", "Random outcome assessment", "Outcome assessor blinding",
@@ -12,6 +14,10 @@ NOS_NAME = "Newcastle–Ottawa"
 UNCLASSIFIED = "Read Methods to classify"
 INAPPLICABLE = "Outside these frameworks"
 UNASSESSED = "No source-linked bias judgements were recorded."
+REVIEWED = "Review the source-linked bias judgements."
+SOURCE_TOOL = "read_appraisal_source"
+SAVED_SCOPE = "Abstract and saved extraction"
+NOT_ASSESSABLE = "not assessable"
 
 
 def _framework(row):
@@ -33,11 +39,62 @@ def included(ctx, args):
             "more": len(papers) > start + 12}
 
 
-def _passages(ctx, receipt_id, pmid):
+def _paper(ctx, pmid):
+    return next((row for row in know_job.included_sources(ctx.store, ctx.project) if row["pmid"] == pmid), None)
+
+
+def _saved_source(ctx, paper):
+    snapshot = ctx.store.root / "review-plans" / ctx.project["review_id"] / "pubmed.json"
+    revision = (paper["pmid"], paper["digest"])
+    record = next((row for row in read_json(snapshot)["records"]
+                   if (row["pmid"], row["digest"]) == revision), {})
+    abstract = " ".join(record.get("abstract") or [])
+    sections = [{"location": "Abstract", "text": abstract[:16000], "cells": []}] if abstract else []
+    saved = next((row for row in evidence.load_rows(lifecycle.evidence_dir(ctx.store, ctx.project))
+                  if (row["pmid"], row.get("digest")) == revision and evidence.usable(row)), {})
+    quotes = dict.fromkeys(finding["quote"] for finding in saved.get("findings", []))
+    # Preserve public, verbatim passages. A saved interpretation or note is not source text.
+    quotes = [quote for quote in quotes if quote and (quote in abstract or quote in record.get("title", ""))][:12]
+    if quotes:
+        sections.append({"location": "Saved extraction", "text": "",
+                         "cells": [{"location": "Saved extraction", "text": quote} for quote in quotes]})
+    return sections
+
+
+def read_source(ctx, args):
+    from .tools import REGISTRY
+
+    pmid = args["pmid"]
+    paper = _paper(ctx, pmid)
+    if paper is None:
+        raise validation.ReportProblems(["pmid: choose a currently included paper from appraisal_sources."])
+    framework = _framework(paper)
+    try:
+        result = literature.read_full_text(ctx, {"pmid_or_pmcid": pmid, "section": "Methods"})
+        validation.validate(result, REGISTRY["read_full_text"].output_schema)
+        ai_gateway.check_agent_data([{"class": "public", "data": result}])
+        if any(section["text"] or section["cells"] for section in result["sections"]):
+            return {"pmid": pmid, "framework": framework, "basis": "Full text", "sections": result["sections"]}
+    except (ValueError, TypeError, KeyError, OSError, ParseError):
+        # The full text did not provide releasable, checked Methods. The snapshot still belongs
+        # to the active review and can be considered independently.
+        pass
+    return {"pmid": pmid, "framework": framework, "basis": SAVED_SCOPE, "sections": _saved_source(ctx, paper)}
+
+
+def _source_receipt(ctx, receipt_id, pmid):
     receipt = (ctx.evidence or {}).get(receipt_id, {})
-    if receipt.get("tool") != "read_full_text" or receipt.get("arguments", {}).get("pmid_or_pmcid") != pmid:
-        raise ValueError("Read this included paper by PMID before appraising it.")
-    for section in receipt["value"]["sections"]:
+    arguments = receipt.get("arguments", {})
+    if (receipt.get("tool") == SOURCE_TOOL and arguments.get("pmid") == pmid
+            and receipt["value"]["pmid"] == pmid):
+        return receipt["value"]
+    if receipt.get("tool") == "read_full_text" and arguments.get("pmid_or_pmcid") == pmid:
+        return {"basis": "Full text", "sections": receipt["value"]["sections"]}
+    raise ValueError("Read this included paper by PMID before appraising it.")
+
+
+def _passages(source):
+    for section in source["sections"]:
         yield section["location"], section["text"]
         for cell in section["cells"]:
             yield cell["location"], cell["text"]
@@ -47,7 +104,7 @@ def _quoted(ctx, item, pmid):
     quote = item["quote"]
     if not quote.strip() or not any(c.isalnum() for c in quote):
         raise ValueError("Choose a substantive source quote.")
-    for location, passage in _passages(ctx, item["receipt"], pmid):
+    for location, passage in _passages(_source_receipt(ctx, item["receipt"], pmid)):
         if location == item["location"] and quote in passage:
             return
     raise ValueError("A judgement needs an exact quote from its cited location.")
@@ -55,9 +112,18 @@ def _quoted(ctx, item, pmid):
 
 def _classify(row, ctx, args):
     framework = _framework(row)
+    if framework == INAPPLICABLE:
+        raise validation.ReportProblems(["pmid: skip papers outside the eligible animal and human observational frameworks."])
     classification = args.get("classification")
     if classification:
-        _quoted(ctx, classification, args["pmid"])
+        try:
+            _quoted(ctx, classification, args["pmid"])
+        except ValueError as error:
+            raise validation.ReportProblems([f"classification.quote: {error}"]) from None
+    elif framework == UNCLASSIFIED:
+        raise validation.ReportProblems(["classification: supply the source receipt, location and exact quote showing "
+                                         "this paper is an eligible animal experiment or human observational study. "
+                                         "Leave the paper unassessed if its design and population cannot be verified."])
     if framework == UNCLASSIFIED and classification:
         quote = classification["quote"]
         # Researcher-included records sometimes lack a screening classification.
@@ -69,15 +135,16 @@ def _classify(row, ctx, args):
               and re.search(r"\b(assigned|allocated|randomi[sz]ed|treated|experimental groups?)\b", quote, re.I)):
             framework = "SYRCLE"
     if framework not in ("SYRCLE", NOS_NAME):
-        raise ValueError("This source needs an eligible animal experiment or human observational design.")
+        raise validation.ReportProblems(["classification.quote: choose text that explicitly identifies this paper "
+                                         "as an eligible animal experiment or a human observational study."])
     return framework
 
 
 def assess(ctx, args):
     pmid = args["pmid"]
-    paper = next((row for row in know_job.included_sources(ctx.store, ctx.project) if row["pmid"] == pmid), None)
+    paper = _paper(ctx, pmid)
     if paper is None:
-        raise ValueError("Appraise a currently included publication.")
+        raise validation.ReportProblems(["pmid: appraise a currently included publication from appraisal_sources."])
     framework = _classify(paper, ctx, args)
     domains = SYRCLE if framework == "SYRCLE" else NOS
     judgements = args["judgements"]
@@ -87,11 +154,17 @@ def assess(ctx, args):
     for index, item in enumerate(judgements, 1):
         location = f"judgements {index}"
         try:
-            _quoted(ctx, item, pmid)
+            if item["risk"] == NOT_ASSESSABLE:
+                source = _source_receipt(ctx, item["receipt"], pmid)
+                if (source["basis"] != SAVED_SCOPE or not source["sections"] or
+                        item["location"] != SAVED_SCOPE or item["quote"] or not item["reason"].strip()):
+                    raise ValueError("A not-assessable judgement needs this paper's available fallback source and a reason.")
+            else:
+                _quoted(ctx, item, pmid)
         except ValueError as exc:
             problems.append(f"{location}.quote: {exc}")
-        if item["risk"] != "unclear" and re.search(r"\b(?:unreported|not (?:reported|described|stated|specified))\b",
-                                                  item["reason"], re.I):
+        if item["risk"] in ("high", "low") and re.search(r"\b(?:unreported|not (?:reported|described|stated|specified))\b",
+                                                        item["reason"], re.I):
             problems.append(f"{location}.risk: unreported methods require an unclear judgement.")
         try:
             validation.check_numbers(item["reason"], [{"value": item["quote"]}])
@@ -100,7 +173,9 @@ def assess(ctx, args):
     if problems:
         raise validation.ReportProblems(problems)
     risks = {j["risk"] for j in judgements}
-    level = "high" if "high" in risks else "unclear" if "unclear" in risks else "low"
+    if risks == {NOT_ASSESSABLE}:
+        raise validation.ReportProblems(["judgements: leave the paper unassessed if no domain has source evidence."])
+    level = "high" if "high" in risks else "low" if risks == {"low"} else "unclear"
     return {"pmid": pmid, "framework": framework, "risk": level, "judgements": judgements,
             "classification": args.get("classification")}
 
@@ -109,15 +184,26 @@ def tool_definitions():
     source = {"receipt": t.text(8, 2), "location": t.text(200, 1), "quote": t.text(350, 1)}
     judgement = t.obj({"domain": t.choice(*SYRCLE, *NOS), "risk": t.choice("low", "high", "unclear"),
                        "reason": t.text(250, 1), **source})
-    entries = t.array(judgement, len(SYRCLE), 1)
+    unavailable = t.obj({**judgement["properties"], "quote": t.choice(""),
+                         "location": t.choice(SAVED_SCOPE), "risk": t.choice(NOT_ASSESSABLE)})
+    entries = t.array({"anyOf": [judgement, unavailable]}, len(SYRCLE), 1)
     classification = {"anyOf":[t.obj(source), {"type":"null"}]}
+    section = t.obj({"location": t.text(200), "text": t.text(16000),
+                     "cells": t.array(t.obj({"location": t.text(), "text": t.text(1200)}))})
     return (
         t._tool("appraisal_sources", "List included PubMed papers and the applicability of bias frameworks per paper.",
                 {"offset": {"type": "integer", "minimum": 0, "maximum": 10000}},
                 t.obj({"papers": t.array(t.obj({"pmid": t.PMID, "title": t.text(2000), "framework": t.text()})),
                        "more": {"type":"boolean"}}), included, t.PUBLIC, .1),
-        t._tool("assess_bias", "Check each domain judgement against the included paper. When no study design was "
-                "recorded, supply a classification quote explicitly identifying the design and population.",
+        t._tool(SOURCE_TOOL, "Read verified Methods or fall back to the included paper's saved abstract and source "
+                "quotes from the current extraction. If sections is empty, leave the paper unassessed. When the "
+                "framework is Read Methods to classify, gather a design and population quote for assess_bias.",
+                {"pmid": t.PMID}, t.obj({"pmid": t.PMID, "framework": t.text(), "basis": t.choice("Full text", SAVED_SCOPE),
+                                         "sections": t.array(section, 4)}), read_source, t.PUBLIC, 2),
+        t._tool("assess_bias", "Check each domain judgement against the included paper. For a fallback domain the "
+                "available evidence cannot support, use not assessable with the fallback receipt, an empty quote, "
+                "location Abstract and saved extraction, and a domain-specific reason. For Read Methods to classify, "
+                "the classification object must contain the exact design and population quote, location and receipt.",
                 {"pmid": t.PMID, "judgements": entries, "classification": classification},
                 t.obj({"pmid": t.PMID, "framework": t.text(), "risk": t.choice("high","low","unclear"),
                        "judgements": entries, "classification":classification}), assess, t.PUBLIC, .1,
@@ -152,18 +238,47 @@ def validate_final(output, receipts):
         raise validation.ReportProblems(problems)
 
 
+def receipt_report(draft, receipts):
+    checked = [ref for ref, item in receipts.items() if item["tool"] == "assess_bias"]
+    if checked:
+        return {"headline": REVIEWED, "receipts": checked}
+    catalogue = [ref for ref, item in receipts.items() if item["tool"] == "appraisal_sources"]
+    if not catalogue:
+        return None
+    opened_sources = any(item["tool"] in (SOURCE_TOOL, "read_full_text") and
+                         any(section["text"] or section["cells"] for section in item["value"]["sections"])
+                         for item in receipts.values())
+    if opened_sources:
+        # Available evidence warrants an explicit, validated abstention. A stalled
+        # planner must not silently turn its unfinished appraisal into one.
+        return draft
+    return {"headline": UNASSESSED, "receipts": catalogue[:20]}
+
+
 def make_spec():
-    return runtime.AgentSpec("quality_appraiser", "1",
-        "Appraise included animal experiments and human observational studies. Page through appraisal_sources, "
-        "read Methods and other relevant full-text sections by PMID, then call assess_bias for each eligible paper "
-        "with an exact quote at each location. Use SYRCLE domains for animal experiments and Newcastle–Ottawa domains "
+    return runtime.AgentSpec("quality_appraiser", "2",
+        "Appraise included animal experiments and human observational studies. Page through appraisal_sources. "
+        "Use read_appraisal_source by PMID for every included paper, including papers that need classification. "
+        "Skip only papers marked Outside these frameworks. This tool reads Methods with automatic fallback to the "
+        "saved abstract and saved extraction. If a separate read_full_text call fails, switch to read_appraisal_source. "
+        "In each step_note use the title or prefix public identifiers with PMID. "
+        "If a source returns empty sections, leave that paper unassessed. If its framework is Read Methods to classify, "
+        "assess_bias requires classification with an exact source quote naming the design and population, plus the "
+        "location and receipt. Then give an exact quote at each supported domain location. "
+        "Use SYRCLE domains for animal experiments and Newcastle–Ottawa domains "
         "for human observational studies. Explicitly distinguish an unreported method (unclear) from a reported "
         "source of bias (high). Never infer the paper design from the project. Do not invent a NOS star score. "
-        "Missing or insufficient evidence leaves a paper unassessed. Cite every checked assess_bias receipt. When "
-        "there are no checked assessments, cite appraisal_sources and report no source-linked judgements.",
-        ("appraisal_sources", "read_full_text", "assess_bias"),
-        t.obj({"headline": t.choice("Review the source-linked bias judgements.", UNASSESSED), "receipts": t.RECEIPTS}),
-        validate_output=validate_final)
+        "When using fallback evidence, assess what the abstract or saved extraction supports. For each unsupported "
+        "domain report not assessable, use the read_appraisal_source receipt with location Abstract and saved "
+        "extraction, leave the quote empty, and explain the missing information. If the available evidence does "
+        "not establish the study's eligibility or contains no information for any domain, leave the paper unassessed. "
+        "If assess_bias returns a validation error, use its details to fix and resubmit the affected assessment "
+        "before writing the report. Once the eligible papers have been checked, finish the report with every checked "
+        "assess_bias receipt and only those receipts. "
+        "If there are none, cite the appraisal_sources catalogue and report no source-linked judgements.",
+        ("appraisal_sources", SOURCE_TOOL, "read_full_text", "assess_bias"),
+        t.obj({"headline": t.choice(REVIEWED, UNASSESSED), "receipts": t.RECEIPTS}),
+        validate_output=validate_final, receipt_report=receipt_report)
 
 
 def summary(store, project, accepted):

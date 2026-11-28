@@ -1,0 +1,20 @@
+{
+  "commit": "f4e8b00",
+  "cap_usd": 0.1,
+  "provider_cost_nano_usd": 5126000,
+  "unknown_max_nano_usd": 0,
+  "attempts": [
+    {
+      "path": "attempt-1",
+      "passed": true
+    },
+    {
+      "path": "attempt-2",
+      "passed": true
+    },
+    {
+      "path": "attempt-3",
+      "passed": true
+    }
+  ]
+}

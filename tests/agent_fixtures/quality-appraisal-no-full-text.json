@@ -1,0 +1,17 @@
+[
+  {"calls": [{"id": "catalogue", "name": "appraisal_sources", "arguments": {"offset": 0, "step_note": "Find the included studies."}}]},
+  {"calls": [{"id": "methods", "name": "read_full_text", "arguments": {"pmid_or_pmcid": "99123452", "section": "Methods", "step_note": "Try to verify the cohort methods."}}]},
+  {"calls": [{"id": "fallback", "name": "read_appraisal_source", "arguments": {"pmid": "99123452", "step_note": "Open the saved abstract and source excerpts."}}]},
+  {"calls": [{"id": "appraise", "name": "assess_bias", "arguments": {
+    "pmid": "99123452",
+    "step_note": "Check the domains against the available public evidence.",
+    "classification": {"quote": "The cohort enrolled consecutive adult patients admitted to the ward.", "location": "Abstract", "receipt": "r3"},
+    "judgements": [
+      {"domain": "Selection", "risk": "low", "reason": "Consecutive admissions reduce selection bias.", "quote": "consecutive adult patients admitted to the ward", "location": "Abstract", "receipt": "r3"},
+      {"domain": "Comparability", "risk": "high", "reason": "Baseline severity could confound this unadjusted comparison.", "quote": "unadjusted for baseline severity", "location": "Abstract", "receipt": "r3"},
+      {"domain": "Outcome or exposure ascertainment", "risk": "not assessable", "reason": "The available material does not describe how the researchers identified readmissions.", "quote": "", "location": "Abstract and saved extraction", "receipt": "r3"}
+    ]
+  }}]},
+  {"calls": [{"id": "followup", "name": "read_appraisal_source", "arguments": {"pmid": "99123453", "step_note": "Check the available evidence for the second study."}}]},
+  {"output": {"headline": "Review the source-linked bias judgements.", "receipts": ["r1", "r3", "r4"]}}
+]

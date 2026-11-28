@@ -1,0 +1,197 @@
+{
+  "suite": "appraisal",
+  "case": "appraisal-observational-cohort",
+  "passed": false,
+  "metrics": {
+    "framework": null,
+    "overall_risk": null,
+    "domains_correct": 0,
+    "domains_scored": 3,
+    "unavailable_unassessed": true
+  },
+  "omission": null,
+  "run": {
+    "id": "7f71517f84f4a346",
+    "parent": null,
+    "agent": "quality_appraiser",
+    "status": "failed",
+    "reason": "The agent stopped before it had checked evidence to finish a report.",
+    "cost_usd": 0.0051308,
+    "tree_cost_usd": 0.0051308,
+    "validation_errors": [],
+    "final_draft": null,
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1061,
+        "output_tokens": 32,
+        "cost_usd": 0.0004756,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "appraisal_sources",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "List included PubMed papers to appraise risk of bias."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1211,
+        "output_tokens": 95,
+        "cost_usd": 0.0006364,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "read_appraisal_source",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "policy_refusal": {
+          "rule": "long_digits",
+          "data_class": "public"
+        }
+      },
+      {
+        "step": 5,
+        "tool": "read_appraisal_source",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "policy_refusal": {
+          "rule": "long_digits",
+          "data_class": "public"
+        }
+      },
+      {
+        "step": 6,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1295,
+        "output_tokens": 91,
+        "cost_usd": 0.0006636,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 7,
+        "tool": "read_appraisal_source",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "step_note": "Read Methods or fallback for study Synthetic cohort of adult admissions and readmission"
+      },
+      {
+        "step": 8,
+        "tool": "read_appraisal_source",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "step_note": "Read Methods or fallback for study Synthetic follow-up study of adult readmission"
+      },
+      {
+        "step": 9,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1607,
+        "output_tokens": 396,
+        "cost_usd": 0.0012764,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 10,
+        "tool": "assess_bias",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Assess risk of bias for study Synthetic cohort of adult admissions and readmission based on available Methods.",
+        "validation_error": "The tool could not provide verified evidence."
+      },
+      {
+        "step": 11,
+        "tool": "assess_bias",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Assess risk of bias for study Synthetic follow-up study of adult readmission using abstract and saved extraction fallback.",
+        "validation_error": "The tool could not provide verified evidence."
+      },
+      {
+        "step": 12,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1693,
+        "output_tokens": 397,
+        "cost_usd": 0.0013124,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 13,
+        "tool": "assess_bias",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Assess risk of bias for the Synthetic cohort of adult admissions and readmission study.",
+        "validation_error": "The tool could not provide verified evidence."
+      },
+      {
+        "step": 14,
+        "tool": "assess_bias",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Assess risk of bias for the Synthetic follow-up study of adult readmission using fallback evidence.",
+        "validation_error": "The tool could not provide verified evidence."
+      },
+      {
+        "step": 15,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1808,
+        "output_tokens": 27,
+        "cost_usd": 0.0007664,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

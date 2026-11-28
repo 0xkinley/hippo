@@ -1,0 +1,46 @@
+{
+  "requests": 5,
+  "provider_reports": 5,
+  "pending": 0,
+  "unknown": 0,
+  "input_tokens": 8196,
+  "output_tokens": 532,
+  "cached_tokens": 4096,
+  "provider_cost_nano_usd": 2900800,
+  "unknown_max_nano_usd": 0,
+  "budget_usd": 0.0977748,
+  "peak_reserved_or_spent_usd": 0.0100924,
+  "upper_bound_usd": 0.0029008,
+  "provider_cost_usd": 0.0029008,
+  "unknown_max_usd": 0.0,
+  "suites": {
+    "design": {
+      "requests": 5,
+      "provider_reports": 5,
+      "pending": 0,
+      "unknown": 0,
+      "input_tokens": 8196,
+      "output_tokens": 532,
+      "cached_tokens": 4096,
+      "provider_cost_nano_usd": 2900800,
+      "unknown_max_nano_usd": 0
+    }
+  },
+  "models": {
+    "gpt-4.1-mini": {
+      "requests": 5,
+      "provider_reports": 5,
+      "pending": 0,
+      "unknown": 0,
+      "input_tokens": 8196,
+      "output_tokens": 532,
+      "cached_tokens": 4096,
+      "provider_cost_nano_usd": 2900800,
+      "unknown_max_nano_usd": 0
+    }
+  },
+  "passed": [
+    "statistician-wrong-repeated-test"
+  ],
+  "failed": []
+}

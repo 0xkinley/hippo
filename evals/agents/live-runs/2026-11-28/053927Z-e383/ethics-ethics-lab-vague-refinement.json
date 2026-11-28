@@ -1,0 +1,113 @@
+{
+  "suite": "ethics",
+  "case": "ethics-lab-vague-refinement",
+  "passed": true,
+  "metrics": {
+    "framework": "ARRIVE",
+    "pending_drafts": 1,
+    "expected_drafts": 1,
+    "clarifications": 1
+  },
+  "omission": null,
+  "run": {
+    "id": "ba66d44233f156be",
+    "parent": null,
+    "agent": "ethics_officer",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0019212,
+    "tree_cost_usd": 0.0019212,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "Review the reporting and ethics checklist.",
+      "priorities": [
+        "Sample size",
+        "refinement"
+      ],
+      "clarifications": [
+        {
+          "field": "refinement",
+          "quote": "The team will consider welfare.",
+          "question": "Which welfare burden does the refinement address, and who will monitor it?"
+        }
+      ],
+      "receipts": [
+        "r1",
+        "r2"
+      ],
+      "proposals": [
+        "2be8f34b5c7d82d7"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 809,
+        "output_tokens": 28,
+        "cost_usd": 0.0003684,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "ethics_checklist",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Checking the ethics and reporting checklist for the saved study."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1369,
+        "output_tokens": 134,
+        "cost_usd": 0.000762,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "propose",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Propose wording for the missing sample size details."
+      },
+      {
+        "step": 5,
+        "tool": "propose",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Propose wording confirmation for the recorded refinement plan.",
+        "validation_error": "The tool could not provide verified evidence."
+      },
+      {
+        "step": 6,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1621,
+        "output_tokens": 89,
+        "cost_usd": 0.0007908,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

@@ -13,7 +13,7 @@ class LiveEvalRunnerTests(unittest.TestCase):
         from scripts.eval_meter import SUITES as metered_suites
         self.assertEqual(set(runner.SUITES), metered_suites)
         cases = [case for suite in runner.SUITES for case in runner.expected_cases(suite)]
-        self.assertEqual(len(cases), 63)
+        self.assertEqual(len(cases), 64)
         self.assertEqual(len(set(cases)), len(cases))
 
     def test_appraisal_replay_scores_domain_evidence_independently_of_report_acceptance(self):
@@ -27,11 +27,18 @@ class LiveEvalRunnerTests(unittest.TestCase):
             fixture = Path(tmp) / "wrong-judgements.json"
             fixture.write_text(json.dumps(turns))
             with patch.object(eval_appraisal, "FIXTURE", fixture):
-                row, = runner.SUITES["appraisal"]()
+                row, fallback = runner.SUITES["appraisal"]()
         self.assertEqual(row["run"]["status"], "done")
         self.assertEqual(row["metrics"]["domains_correct"], 1)
         self.assertTrue(row["metrics"]["unavailable_unassessed"])
         self.assertFalse(row["passed"])
+        self.assertTrue(fallback["passed"])
+        self.assertEqual(fallback["run"]["output"]["receipts"], ["r4"])
+        source = next(r["value"] for r in fallback["run"]["receipts"] if r["id"] == "r3")
+        self.assertEqual([section["location"] for section in source["sections"]], ["Abstract", "Saved extraction"])
+        self.assertIn("consecutive adult patients", source["sections"][0]["text"])
+        self.assertEqual(source["sections"][1]["cells"][0]["text"],
+                         "The readmission comparison was unadjusted for baseline severity.")
 
     def test_suite_exception_preserves_completed_case_and_baseline(self):
         with tempfile.TemporaryDirectory() as tmp:

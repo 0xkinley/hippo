@@ -1,0 +1,81 @@
+{
+  "suite": "design",
+  "case": "devils_advocate-no-blinding",
+  "passed": true,
+  "metrics": {
+    "expected": [
+      "blinding"
+    ],
+    "detected": [
+      "blinding"
+    ],
+    "false_high": []
+  },
+  "omission": null,
+  "run": {
+    "id": "19a4d1fbe574faaa",
+    "parent": null,
+    "agent": "devils_advocate",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.004338,
+    "tree_cost_usd": 0.004338,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "High risk of bias: No blinding in cardiac function study using mice",
+      "issues": [
+        {
+          "code": "blinding",
+          "severity": "high",
+          "field": "blinding",
+          "quote": "No blinding. Outcome readers know the assigned group.",
+          "observation": "The outcome assessors are aware of group assignments, introducing potential for detection bias in ejection fraction measurement.",
+          "fix": "Specify who codes treatment and how outcome assessors remain blinded.",
+          "receipts": [
+            "r1"
+          ]
+        }
+      ],
+      "receipts": [
+        "r1"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 656,
+        "output_tokens": 30,
+        "cost_usd": 0.001552,
+        "model": "gpt-4.1-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "inspect_study_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Inspecting the saved experimental design for risk factors before study lock."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 965,
+        "output_tokens": 107,
+        "cost_usd": 0.002786,
+        "model": "gpt-4.1-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

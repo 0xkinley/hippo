@@ -1,0 +1,107 @@
+{
+  "suite": "design",
+  "case": "statistician-no-blinding",
+  "passed": true,
+  "metrics": {
+    "expected": [
+      "blinding"
+    ],
+    "detected": [
+      "blinding"
+    ],
+    "false_high": []
+  },
+  "omission": null,
+  "run": {
+    "id": "51b4cb19ec84f35a",
+    "parent": null,
+    "agent": "statistician",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.00199,
+    "tree_cost_usd": 0.00199,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "Study design for cardiac function in mice comparing Doxorubicin vs Control with 16 animals",
+      "issues": [
+        {
+          "code": "blinding",
+          "severity": "high",
+          "field": "blinding",
+          "quote": "No blinding. Outcome readers know the assigned group.",
+          "observation": "Outcome assessment is not blinded, which can introduce bias in measurement.",
+          "fix": "Specify who codes treatment and implement outcome assessment blinding to prevent bias.",
+          "receipts": [
+            "r1"
+          ]
+        }
+      ],
+      "receipts": [
+        "r1",
+        "r2"
+      ],
+      "power_status": "insufficient",
+      "sensitivity": [],
+      "reductions": []
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 882,
+        "output_tokens": 26,
+        "cost_usd": 0.0003944,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "inspect_study_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Inspecting study design before lock on design page"
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1186,
+        "output_tokens": 180,
+        "cost_usd": 0.0007624,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "verified_design_power",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Calculating power for study design with 16 mice comparing Doxorubicin vs Control on left ventricular ejection fraction at Day 10"
+      },
+      {
+        "step": 5,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1543,
+        "output_tokens": 135,
+        "cost_usd": 0.0008332,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

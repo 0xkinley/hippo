@@ -113,6 +113,28 @@ class SearchStrategyTests(unittest.TestCase):
                                                          "method": "confirmed concepts", "filters": []})
         self.assertEqual([call.kwargs.get("sort") for call in get.call_args_list], [None, "relevance"])
 
+    def test_search_executes_the_opening_core_query_without_separate_filters(self):
+        ctx = ToolContext(self.store, self.project)
+        query = {"pubmed_query": '("Drug Therapy"[MeSH Terms] OR treatment) AND (function OR recovery)',
+                 "europe_pmc_query": "treatment AND (function OR recovery)",
+                 "method": "population filter", "filters": ["animals"]}
+        with patch.object(search_strategy.literature, "pubmed_search",
+                          return_value={"papers": [], "pmids": [], "total": 0}) as pubmed:
+            with patch.object(search_strategy.literature, "europepmc_search",
+                              return_value={"papers": [], "total": 0}) as europe:
+                first = search_strategy.search_variant(ctx, query)
+                self.assertEqual(first["method"], "confirmed concepts")
+                self.assertEqual(first["filters"], [])
+                self.assertEqual(pubmed.call_args.args[1]["query"], query["pubmed_query"])
+                self.assertEqual(pubmed.call_args.args[1]["filters"], [])
+                self.assertEqual(europe.call_args.args[1]["query"], query["europe_pmc_query"])
+                next_ctx = ToolContext(self.store, self.project,
+                                       evidence={"r1": {"tool": "search_variant", "value": first}})
+                later = search_strategy.search_variant(next_ctx, {**query, "pubmed_query": "treatment AND recovery"})
+                self.assertEqual(later["method"], query["method"])
+                self.assertEqual(later["filters"], query["filters"])
+                self.assertEqual(pubmed.call_args.args[1]["filters"], query["filters"])
+
     def test_cardio_candidates_below_the_title_preview_reach_screening(self):
         replay = LiteratureReplay("cardio")
         distractors = [str(87000000 + n) for n in range(40)]
@@ -154,7 +176,8 @@ class SearchStrategyTests(unittest.TestCase):
                      "pmids": [str(n) for n in range(1, 101)]}
             receipts[str(i)] = {"tool": "search_variant", "value": value}
             if 2 <= i < 5:
-                with self.assertRaisesRegex(validation.ReportProblems, "truncated.*returned titles"):
+                with self.assertRaisesRegex(validation.ReportProblems,
+                                            "truncated.*Vary a core concept.*Do not add genes or pathways"):
                     search_strategy.search_yield(ToolContext(self.store, self.project, evidence=receipts), {})
         ledger = search_strategy.search_yield(ToolContext(self.store, self.project, evidence=receipts), {})
         self.assertEqual((ledger["variant_count"], ledger["unique"], ledger["capped_retrieval"]), (6, 100, True))

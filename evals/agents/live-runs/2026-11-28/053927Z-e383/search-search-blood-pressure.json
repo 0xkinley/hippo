@@ -1,0 +1,188 @@
+{
+  "suite": "search",
+  "case": "search-blood-pressure",
+  "passed": true,
+  "metrics": {
+    "core": 3,
+    "found": 3,
+    "recall": 1.0
+  },
+  "omission": null,
+  "run": {
+    "id": "69ea137c53de7c23",
+    "parent": null,
+    "agent": "search_strategist",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0107024,
+    "tree_cost_usd": 0.0107024,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "Evidence for intensive blood pressure management and cardiovascular outcomes: broad exposure and outcome terms retrieve substantial primary literature.",
+      "adequacy": "limited",
+      "reason": "Six targeted variants using synonyms, alternative exposures, broader terms, and alternative outcomes retrieved 487 unique candidate articles, representing large and relatively saturated subsets of the literature. However, search caps limited full database retrieval, leaving possible gaps in coverage and uncertainty regarding eligible studies. Many relevant titles are likely present, but completeness is not assured.",
+      "saturation_note": "The last variant returned more previously retrieved candidates than new candidates. Complete database retrieval was not established for every variant.",
+      "receipts": [
+        "r9"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 942,
+        "output_tokens": 28,
+        "cost_usd": 0.0004216,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "get_project",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Retrieve overview section to understand the confirmed research question"
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1053,
+        "output_tokens": 30,
+        "cost_usd": 0.0004692,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "get_project",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Retrieve Ask section to get detailed aspects of the research question"
+      },
+      {
+        "step": 5,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1181,
+        "output_tokens": 400,
+        "cost_usd": 0.0011124,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 6,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Search using confirmed terms intensive blood pressure management and cardiovascular outcomes"
+      },
+      {
+        "step": 7,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "step_note": "Search using synonyms intensive hypertension treatment and cardiovascular disease outcomes"
+      },
+      {
+        "step": 8,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "step_note": "Search using alternative exposure phrasing aggressive blood pressure control and heart disease outcomes"
+      },
+      {
+        "step": 9,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r6",
+        "step_note": "Search using broader outcome cardiovascular events"
+      },
+      {
+        "step": 10,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r7",
+        "step_note": "Search intensive blood pressure management with broader terms only"
+      },
+      {
+        "step": 11,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r8",
+        "step_note": "Search alternative exposure phrasing of hypertension treated with intensive therapy AND cardiovascular outcomes"
+      },
+      {
+        "step": 12,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 12969,
+        "output_tokens": 31,
+        "cost_usd": 0.0052372,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 13,
+        "tool": "search_yield",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r9",
+        "step_note": "Deduplicate and summarize the search results for intensive blood pressure management and cardiovascular outcomes"
+      },
+      {
+        "step": 14,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 1215,
+        "output_tokens": 129,
+        "cost_usd": 0.003462,
+        "model": "[withheld]",
+        "step_note": "Writing the final report."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

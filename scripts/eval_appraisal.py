@@ -8,7 +8,7 @@ from pathlib import Path
 import tempfile
 from unittest.mock import patch
 
-from evolab import ai_gateway, egress, know_job, lifecycle, screening, study_types
+from evolab import ai_gateway, egress, evidence, know_job, lifecycle, openai_review, screening, study_types
 from evolab.agents import appraisal, literature, runtime
 from evolab.storage import Store, write_json
 from scripts.eval_claims import Replay
@@ -16,6 +16,7 @@ from scripts.eval_claims import Replay
 ROOT = Path(__file__).resolve().parents[1]
 CASES = ROOT / "evals/agents/quality-appraisal.json"
 FIXTURE = ROOT / "tests/agent_fixtures/quality-appraisal.json"
+FALLBACK_FIXTURE = ROOT / "tests/agent_fixtures/quality-appraisal-no-full-text.json"
 
 
 def seed(store, papers):
@@ -23,13 +24,19 @@ def seed(store, papers):
     fields = {**dict.fromkeys(lifecycle.FIELDS, ""), "population": "Adults", "outcomes": "Readmission"}
     project = lifecycle.confirm(store, project["id"], {"fields": fields, "query": "adult readmission"})
     records = [{"pmid": paper["pmid"], "title": paper["title"], "digest": "synthetic-" + paper["pmid"],
-                "abstract": [], "journal": "", "author": "", "date": ""} for paper in papers]
+                "abstract": paper.get("abstract", []), "journal": "", "author": "", "date": ""} for paper in papers]
     review = store.root / "review-plans" / project["review_id"]
     write_json(review / "pubmed.json", {"query": project["query"], "translation": "", "searched_at": "fixture",
                                         "records": records})
-    for record in records:
+    for paper, record in zip(papers, records, strict=True):
         screening.manual_decision(store, project["review_id"], record["pmid"], digest=record["digest"],
                                   status="included", previous_status="pending")
+        if paper.get("saved_quotes"):
+            evidence.save_record(lifecycle.evidence_dir(store, project), {
+                "pmid": record["pmid"], "digest": record["digest"], "status": "extracted",
+                "producer": "hippo extraction", "by": openai_review.by("gpt-4.1-mini"),
+                "findings": [{"quote": quote} for quote in paper["saved_quotes"]],
+            })
     return project
 
 
@@ -73,7 +80,8 @@ def run_cases(*, live=False, budget=2.0, case_results=None):
             return paper["pmcid"], [{"location": location, "text": text, "cells": []}
                                     for location, text in paper["sections"].items()]
 
-        replay = None if live else Replay(FIXTURE)
+        fixture = FALLBACK_FIXTURE if case["case"] == "appraisal-observational-no-full-text" else FIXTURE
+        replay = None if live else Replay(fixture)
         config = nullcontext() if live else patch.dict(os.environ, {"EVOLAB_AI_PROVIDER": "openai"}, clear=True)
         network = nullcontext() if live else patch.object(egress, "open", side_effect=AssertionError("Unexpected network access"))
         with tempfile.TemporaryDirectory() as tmp, config, network, patch.object(literature, "article_sections", sections):

@@ -45,6 +45,7 @@ class AgentSpec:
     synthesis_schema: Callable | None = None
     synthesis_evidence: Callable | None = None
     canonical_output: Callable | None = None
+    receipt_report: Callable | None = None
 
     def __post_init__(self):
         if (self.model_tier not in {"fast", "strong"} or self.synthesis_tier not in {None, "strong"} or not self.name or
@@ -360,6 +361,7 @@ class _Loop:
         self.repairs = 0
         self.feedback = None
         self.synthesizing = False
+        self.invalid_turn = False
 
     def child(self, name, goal):
         from . import writing_target
@@ -721,6 +723,12 @@ class _Loop:
             if exc.status is not None:
                 row["provider_http_status"] = exc.status
             raise
+        except ai_gateway.InvalidAIOutput:
+            if spec.receipt_report is not None and self.invalid_turn:
+                run.warn("The agent stopped returning structured turns.")
+                return self.final_report(None, tier)
+            self.invalid_turn = True
+            raise
         finally:
             with run.lock:
                 row.update(status="done" if "reply" in locals() else "error",
@@ -728,6 +736,7 @@ class _Loop:
                            input_tokens=usage.get("input_tokens", 0), output_tokens=usage.get("output_tokens", 0))
                 run.save()
         run.boundary()
+        self.invalid_turn = False
         if reply.get("calls"):
             if synthesis:
                 self.reject(None, ["report: return the structured final report on the synthesis turn."])
@@ -742,20 +751,34 @@ class _Loop:
                 self.synthesizing = self.ready_to_write()
             return None
         final = reply.get("final")
-        try:
-            ai_gateway.check_agent_data([{"class": self.report_class(), "data": final}])
-        except ai_gateway.GatewayRefused as error:
-            run.record["final_draft"] = None
-            run.record["validation_errors"].append(f"report: withheld by {error.rule} ({self.report_class()}).")
-            raise
         if collecting:
+            self.check_final_data(final)
             errors = validation.schema_problems(final, HANDOFF)
             if errors:
                 self.reject(final, errors, HANDOFF)
                 return None
             self.synthesizing = self.ready_to_write()
             return None
-        draft = final
+        return self.final_report(final, tier)
+
+    def check_final_data(self, final):
+        try:
+            ai_gateway.check_agent_data([{"class": self.report_class(), "data": final}])
+        except ai_gateway.GatewayRefused as error:
+            self.run.record["final_draft"] = None
+            self.run.record["validation_errors"].append(f"report: withheld by {error.rule} ({self.report_class()}).")
+            raise
+
+    def final_report(self, draft, tier):
+        run = self.run
+        spec = run.spec
+        run.boundary()
+        if spec.receipt_report is not None:
+            draft = spec.receipt_report(draft, self.receipts)
+            if draft is None:
+                raise _Halt("failed", "The agent stopped before it had checked evidence to finish a report.")
+        final = draft
+        self.check_final_data(final)
         if spec.canonical_output and not validation.schema_problems(draft, spec.output_schema):
             final = spec.canonical_output(deepcopy(draft), self.receipts)
             ai_gateway.check_agent_data([{"class": self.report_class(), "data": final}])

@@ -1,0 +1,81 @@
+{
+  "suite": "design",
+  "case": "devils_advocate-wrong-repeated-test",
+  "passed": true,
+  "metrics": {
+    "expected": [
+      "repeated_measures"
+    ],
+    "detected": [
+      "repeated_measures"
+    ],
+    "false_high": []
+  },
+  "omission": null,
+  "run": {
+    "id": "dd07ee39b59d8723",
+    "parent": null,
+    "agent": "devils_advocate",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.00476,
+    "tree_cost_usd": 0.00476,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "Critical flaw: Incomplete repeated measures analysis for primary outcome in cardiac function study",
+      "issues": [
+        {
+          "code": "repeated_measures",
+          "severity": "high",
+          "field": "primary_method",
+          "quote": "welch_t",
+          "observation": "The planned use of 'welch_t' as the primary method does not accommodate the repeated measures design (Baseline / Day 10 within the same animals), risking incorrect inferences due to unmodeled within-animal correlation.",
+          "fix": "Prespecify a within-animal change contrast or implement a mixed model that accounts for correlation within subjects over time.",
+          "receipts": [
+            "r1"
+          ]
+        }
+      ],
+      "receipts": [
+        "r1"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 656,
+        "output_tokens": 43,
+        "cost_usd": 0.001656,
+        "model": "gpt-4.1-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "inspect_study_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Inspecting the saved design for analysis, sampling, allocation, blinding, endpoints, animal numbers, and other safeguards before lock."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 1000,
+        "output_tokens": 138,
+        "cost_usd": 0.003104,
+        "model": "gpt-4.1-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

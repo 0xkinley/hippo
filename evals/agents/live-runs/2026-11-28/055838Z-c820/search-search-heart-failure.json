@@ -1,0 +1,358 @@
+{
+  "suite": "search",
+  "case": "search-heart-failure",
+  "passed": false,
+  "metrics": {
+    "core": 2,
+    "found": 0,
+    "recall": 0.0
+  },
+  "omission": null,
+  "run": {
+    "id": "e5f0424c4184d31e",
+    "parent": null,
+    "agent": "search_strategist",
+    "status": "incomplete",
+    "reason": "This review is incomplete. You can continue with the work already saved.",
+    "cost_usd": 0.0160696,
+    "tree_cost_usd": 0.0160696,
+    "validation_errors": [
+      "[withheld]"
+    ],
+    "final_draft": null,
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1064,
+        "output_tokens": 30,
+        "cost_usd": 0.0004736,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "get_project",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Retrieve the confirmed research question and details for literature search."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1176,
+        "output_tokens": 153,
+        "cost_usd": 0.0007152,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "search_variant",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Search for trials testing SGLT2 inhibitors for heart failure with reduced ejection fraction",
+        "validation_error": "search_variant: Start with method 'confirmed concepts' and no separate PubMed filters. Search the confirmed exposure or intervention and main outcome as concept blocks joined by AND. Within each block join the confirmed wording and common equivalents with OR. In PubMed, OR plain terms with known MeSH headings for the same concepts so unindexed records can still match. Keep both exposures in a focused joint-exposure question. Leave out genes, pathways and other mechanisms unless the confirmed question names them."
+      },
+      {
+        "step": 5,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1348,
+        "output_tokens": 368,
+        "cost_usd": 0.001128,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 6,
+        "tool": "search_variant",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Search for SGLT2 inhibitors as exposure concepts.",
+        "validation_error": "search_variant: Start with method 'confirmed concepts' and no separate PubMed filters. Search the confirmed exposure or intervention and main outcome as concept blocks joined by AND. Within each block join the confirmed wording and common equivalents with OR. In PubMed, OR plain terms with known MeSH headings for the same concepts so unindexed records can still match. Keep both exposures in a focused joint-exposure question. Leave out genes, pathways and other mechanisms unless the confirmed question names them."
+      },
+      {
+        "step": 7,
+        "tool": "search_variant",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Search for heart failure with reduced ejection fraction as outcome concepts.",
+        "validation_error": "search_variant: Start with method 'confirmed concepts' and no separate PubMed filters. Search the confirmed exposure or intervention and main outcome as concept blocks joined by AND. Within each block join the confirmed wording and common equivalents with OR. In PubMed, OR plain terms with known MeSH headings for the same concepts so unindexed records can still match. Keep both exposures in a focused joint-exposure question. Leave out genes, pathways and other mechanisms unless the confirmed question names them."
+      },
+      {
+        "step": 8,
+        "tool": "search_variant",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Search combined concepts of SGLT2 inhibitors and heart failure with reduced ejection fraction.",
+        "validation_error": "search_variant: Start with method 'confirmed concepts' and no separate PubMed filters. Search the confirmed exposure or intervention and main outcome as concept blocks joined by AND. Within each block join the confirmed wording and common equivalents with OR. In PubMed, OR plain terms with known MeSH headings for the same concepts so unindexed records can still match. Keep both exposures in a focused joint-exposure question. Leave out genes, pathways and other mechanisms unless the confirmed question names them."
+      },
+      {
+        "step": 9,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1780,
+        "output_tokens": 105,
+        "cost_usd": 0.00088,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 10,
+        "tool": "search_variant",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Search literature for trials testing SGLT2 inhibitors for heart failure with reduced ejection fraction using confirmed concept terms.",
+        "validation_error": "search_variant: Start with method 'confirmed concepts' and no separate PubMed filters. Search the confirmed exposure or intervention and main outcome as concept blocks joined by AND. Within each block join the confirmed wording and common equivalents with OR. In PubMed, OR plain terms with known MeSH headings for the same concepts so unindexed records can still match. Keep both exposures in a focused joint-exposure question. Leave out genes, pathways and other mechanisms unless the confirmed question names them."
+      },
+      {
+        "step": 11,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1952,
+        "output_tokens": 953,
+        "cost_usd": 0.0023056,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 12,
+        "tool": "search_variant",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Search trials testing SGLT2 inhibitors in heart failure with reduced ejection fraction",
+        "validation_error": "search_variant: Start with method 'confirmed concepts' and no separate PubMed filters. Search the confirmed exposure or intervention and main outcome as concept blocks joined by AND. Within each block join the confirmed wording and common equivalents with OR. In PubMed, OR plain terms with known MeSH headings for the same concepts so unindexed records can still match. Keep both exposures in a focused joint-exposure question. Leave out genes, pathways and other mechanisms unless the confirmed question names them."
+      },
+      {
+        "step": 13,
+        "tool": "search_variant",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Search trials using common SGLT2 inhibitors by name in heart failure with reduced ejection fraction",
+        "validation_error": "search_variant: Start with method 'confirmed concepts' and no separate PubMed filters. Search the confirmed exposure or intervention and main outcome as concept blocks joined by AND. Within each block join the confirmed wording and common equivalents with OR. In PubMed, OR plain terms with known MeSH headings for the same concepts so unindexed records can still match. Keep both exposures in a focused joint-exposure question. Leave out genes, pathways and other mechanisms unless the confirmed question names them."
+      },
+      {
+        "step": 14,
+        "tool": "search_variant",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Search clinical trials and RCTs of SGLT2 inhibitors in heart failure with reduced ejection fraction",
+        "validation_error": "search_variant: Start with method 'confirmed concepts' and no separate PubMed filters. Search the confirmed exposure or intervention and main outcome as concept blocks joined by AND. Within each block join the confirmed wording and common equivalents with OR. In PubMed, OR plain terms with known MeSH headings for the same concepts so unindexed records can still match. Keep both exposures in a focused joint-exposure question. Leave out genes, pathways and other mechanisms unless the confirmed question names them."
+      },
+      {
+        "step": 15,
+        "tool": "search_variant",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Search SGLT2 inhibitors in heart failure broadly",
+        "validation_error": "search_variant: Start with method 'confirmed concepts' and no separate PubMed filters. Search the confirmed exposure or intervention and main outcome as concept blocks joined by AND. Within each block join the confirmed wording and common equivalents with OR. In PubMed, OR plain terms with known MeSH headings for the same concepts so unindexed records can still match. Keep both exposures in a focused joint-exposure question. Leave out genes, pathways and other mechanisms unless the confirmed question names them."
+      },
+      {
+        "step": 16,
+        "tool": "search_variant",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Focused search on dapagliflozin and empagliflozin in HFrEF RCTs",
+        "validation_error": "search_variant: Start with method 'confirmed concepts' and no separate PubMed filters. Search the confirmed exposure or intervention and main outcome as concept blocks joined by AND. Within each block join the confirmed wording and common equivalents with OR. In PubMed, OR plain terms with known MeSH headings for the same concepts so unindexed records can still match. Keep both exposures in a focused joint-exposure question. Leave out genes, pathways and other mechanisms unless the confirmed question names them."
+      },
+      {
+        "step": 17,
+        "tool": "search_variant",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Focused search on SGLT2 inhibitor, heart failure, RCT, and reduced ejection fraction in humans",
+        "validation_error": "search_variant: Start with method 'confirmed concepts' and no separate PubMed filters. Search the confirmed exposure or intervention and main outcome as concept blocks joined by AND. Within each block join the confirmed wording and common equivalents with OR. In PubMed, OR plain terms with known MeSH headings for the same concepts so unindexed records can still match. Keep both exposures in a focused joint-exposure question. Leave out genes, pathways and other mechanisms unless the confirmed question names them."
+      },
+      {
+        "step": 18,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2790,
+        "output_tokens": 14,
+        "cost_usd": 0.0011384,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 19,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2816,
+        "output_tokens": 471,
+        "cost_usd": 0.00188,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 20,
+        "tool": "search_variant",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Search trials of SGLT2 inhibitors for heart failure with reduced ejection fraction in PubMed and Europe PMC using confirmed concepts.",
+        "validation_error": "search_variant: Start with method 'confirmed concepts' and no separate PubMed filters. Search the confirmed exposure or intervention and main outcome as concept blocks joined by AND. Within each block join the confirmed wording and common equivalents with OR. In PubMed, OR plain terms with known MeSH headings for the same concepts so unindexed records can still match. Keep both exposures in a focused joint-exposure question. Leave out genes, pathways and other mechanisms unless the confirmed question names them."
+      },
+      {
+        "step": 21,
+        "tool": "search_variant",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Search trials of SGLT2 inhibitors for heart failure with reduced ejection fraction with broader synonyms in PubMed and Europe PMC.",
+        "validation_error": "search_variant: Start with method 'confirmed concepts' and no separate PubMed filters. Search the confirmed exposure or intervention and main outcome as concept blocks joined by AND. Within each block join the confirmed wording and common equivalents with OR. In PubMed, OR plain terms with known MeSH headings for the same concepts so unindexed records can still match. Keep both exposures in a focused joint-exposure question. Leave out genes, pathways and other mechanisms unless the confirmed question names them."
+      },
+      {
+        "step": 22,
+        "tool": "search_variant",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Search randomized clinical trials testing SGLT2 inhibitors for heart failure with reduced ejection fraction in PubMed and Europe PMC.",
+        "validation_error": "search_variant: Start with method 'confirmed concepts' and no separate PubMed filters. Search the confirmed exposure or intervention and main outcome as concept blocks joined by AND. Within each block join the confirmed wording and common equivalents with OR. In PubMed, OR plain terms with known MeSH headings for the same concepts so unindexed records can still match. Keep both exposures in a focused joint-exposure question. Leave out genes, pathways and other mechanisms unless the confirmed question names them."
+      },
+      {
+        "step": 23,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3264,
+        "output_tokens": 14,
+        "cost_usd": 0.001328,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 24,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3290,
+        "output_tokens": 14,
+        "cost_usd": 0.0013384,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 25,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3348,
+        "output_tokens": 14,
+        "cost_usd": 0.0013616,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 26,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3390,
+        "output_tokens": 14,
+        "cost_usd": 0.0013784,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 27,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3416,
+        "output_tokens": 485,
+        "cost_usd": 0.0021424,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 28,
+        "tool": "search_variant",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Search for trials testing SGLT2 inhibitors for heart failure with reduced ejection fraction using confirmed terms.",
+        "validation_error": "search_variant: Start with method 'confirmed concepts' and no separate PubMed filters. Search the confirmed exposure or intervention and main outcome as concept blocks joined by AND. Within each block join the confirmed wording and common equivalents with OR. In PubMed, OR plain terms with known MeSH headings for the same concepts so unindexed records can still match. Keep both exposures in a focused joint-exposure question. Leave out genes, pathways and other mechanisms unless the confirmed question names them."
+      },
+      {
+        "step": 29,
+        "tool": "search_variant",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Search specifically by named SGLT2 inhibitors and heart failure with reduced ejection fraction synonyms.",
+        "validation_error": "search_variant: Start with method 'confirmed concepts' and no separate PubMed filters. Search the confirmed exposure or intervention and main outcome as concept blocks joined by AND. Within each block join the confirmed wording and common equivalents with OR. In PubMed, OR plain terms with known MeSH headings for the same concepts so unindexed records can still match. Keep both exposures in a focused joint-exposure question. Leave out genes, pathways and other mechanisms unless the confirmed question names them."
+      },
+      {
+        "step": 30,
+        "tool": "search_variant",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Search trials of SGLT2 inhibitors and heart failure with reduced ejection fraction with clinical trial filter.",
+        "validation_error": "search_variant: Start with method 'confirmed concepts' and no separate PubMed filters. Search the confirmed exposure or intervention and main outcome as concept blocks joined by AND. Within each block join the confirmed wording and common equivalents with OR. In PubMed, OR plain terms with known MeSH headings for the same concepts so unindexed records can still match. Keep both exposures in a focused joint-exposure question. Leave out genes, pathways and other mechanisms unless the confirmed question names them."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

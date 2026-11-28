@@ -1,0 +1,316 @@
+{
+  "suite": "search",
+  "case": "search-cardio",
+  "passed": true,
+  "metrics": {
+    "core": 3,
+    "found": 3,
+    "recall": 1.0
+  },
+  "omission": null,
+  "run": {
+    "id": "a3ef1a77f8cd8fca",
+    "parent": null,
+    "agent": "search_strategist",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0215024,
+    "tree_cost_usd": 0.0215024,
+    "validation_errors": [
+      "Evidence collection: search_variant: run at least three distinct searches before rating adequacy.",
+      "Evidence collection: A required evidence lookup returned no receipt. Inspect its tool error and choose the next source."
+    ],
+    "final_draft": {
+      "headline": "Literature on the impact of stress and doxorubicin on cardiotoxicity and cardiac injury (including in mouse models) is well represented among returned candidate records.",
+      "adequacy": "limited",
+      "reason": "Queries identified 361 unique candidate records across six distinct variants, covering key concepts and relevant animal models. However, the search did not show evidence of saturation: retrieval was capped for all variants and deduplication indicates more may be available, so complete database coverage cannot be confirmed.",
+      "saturation_note": "The last variant did not show saturation among the returned candidates. Complete database retrieval was not established for every variant.",
+      "receipts": [
+        "r17"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1064,
+        "output_tokens": 28,
+        "cost_usd": 0.0004704,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "get_project",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Retrieve the confirmed research question for literature search."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1171,
+        "output_tokens": 271,
+        "cost_usd": 0.000902,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "search_variant",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Search studies on stress and doxorubicin effects on the heart in mice using confirmed terms.",
+        "validation_error": "search_variant: Start with method 'confirmed concepts' and no separate PubMed filters. Search the confirmed exposure or intervention and main outcome as concept blocks joined by AND. Within each block join the confirmed wording and common equivalents with OR. In PubMed, OR plain terms with known MeSH headings for the same concepts so unindexed records can still match. Keep both exposures in a focused joint-exposure question. Leave out genes, pathways and other mechanisms unless the confirmed question names them."
+      },
+      {
+        "step": 5,
+        "tool": "search_variant",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Search cardiotoxicity and cardiac dysfunction studies on stress and doxorubicin in mice.",
+        "validation_error": "search_variant: Start with method 'confirmed concepts' and no separate PubMed filters. Search the confirmed exposure or intervention and main outcome as concept blocks joined by AND. Within each block join the confirmed wording and common equivalents with OR. In PubMed, OR plain terms with known MeSH headings for the same concepts so unindexed records can still match. Keep both exposures in a focused joint-exposure question. Leave out genes, pathways and other mechanisms unless the confirmed question names them."
+      },
+      {
+        "step": 6,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1473,
+        "output_tokens": 480,
+        "cost_usd": 0.0013572,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 7,
+        "tool": "search_variant",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Search for studies assessing stress and doxorubicin effects on the heart in mice using confirmed core concepts.",
+        "validation_error": "search_variant: Start with method 'confirmed concepts' and no separate PubMed filters. Search the confirmed exposure or intervention and main outcome as concept blocks joined by AND. Within each block join the confirmed wording and common equivalents with OR. In PubMed, OR plain terms with known MeSH headings for the same concepts so unindexed records can still match. Keep both exposures in a focused joint-exposure question. Leave out genes, pathways and other mechanisms unless the confirmed question names them."
+      },
+      {
+        "step": 8,
+        "tool": "search_variant",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Focused search on psychological stress, doxorubicin, and cardiotoxicity in mice.",
+        "validation_error": "search_variant: Start with method 'confirmed concepts' and no separate PubMed filters. Search the confirmed exposure or intervention and main outcome as concept blocks joined by AND. Within each block join the confirmed wording and common equivalents with OR. In PubMed, OR plain terms with known MeSH headings for the same concepts so unindexed records can still match. Keep both exposures in a focused joint-exposure question. Leave out genes, pathways and other mechanisms unless the confirmed question names them."
+      },
+      {
+        "step": 9,
+        "tool": "search_variant",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Focused search on physical stress, doxorubicin, and cardiac effects in mice.",
+        "validation_error": "search_variant: Start with method 'confirmed concepts' and no separate PubMed filters. Search the confirmed exposure or intervention and main outcome as concept blocks joined by AND. Within each block join the confirmed wording and common equivalents with OR. In PubMed, OR plain terms with known MeSH headings for the same concepts so unindexed records can still match. Keep both exposures in a focused joint-exposure question. Leave out genes, pathways and other mechanisms unless the confirmed question names them."
+      },
+      {
+        "step": 10,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1905,
+        "output_tokens": 333,
+        "cost_usd": 0.0012948,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 11,
+        "tool": "search_variant",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "policy_refusal": {
+          "rule": "long_digits",
+          "data_class": "public"
+        }
+      },
+      {
+        "step": 12,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r8",
+        "step_note": "Search for studies on stress and doxorubicin cardiotoxicity in mice using confirmed concepts variant 2."
+      },
+      {
+        "step": 13,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r9",
+        "step_note": "Search for studies on stress and doxorubicin effects on cardiac function in mice using confirmed concepts variant 3."
+      },
+      {
+        "step": 14,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 6549,
+        "output_tokens": 309,
+        "cost_usd": 0.003114,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 15,
+        "tool": "search_variant",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "policy_refusal": {
+          "rule": "long_digits",
+          "data_class": "public"
+        }
+      },
+      {
+        "step": 16,
+        "tool": "search_variant",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Search for doxorubicin and stress response effects on heart disease in mice, variant 2.",
+        "validation_error": "The tool could not provide verified evidence."
+      },
+      {
+        "step": 17,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r12",
+        "step_note": "Search for doxorubicin, stress, and cardiac injury effects in mice, variant 3."
+      },
+      {
+        "step": 18,
+        "tool": "search_yield",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Calculate the yield of the completed search variants.",
+        "validation_error": "search_yield: the last query repeated candidates but its results were truncated. Vary a core concept in the next search_variant. Use a common alias, a different meaning of an ambiguous exposure, or an explicit population or design from the question. Drop redundant constraints. Do not add genes or pathways from titles unless the question names them. Then recalculate yield."
+      },
+      {
+        "step": 19,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 9029,
+        "output_tokens": 279,
+        "cost_usd": 0.004058,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 20,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r14",
+        "step_note": "Search for studies on stress and doxorubicin effects on heart in mice using common aliases and explicit population."
+      },
+      {
+        "step": 21,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r15",
+        "step_note": "Search for doxorubicin, stress and heart effects in mice."
+      },
+      {
+        "step": 22,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r16",
+        "step_note": "Search for stress, doxorubicin and cardiac dysfunction in mice."
+      },
+      {
+        "step": 23,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 15694,
+        "output_tokens": 39,
+        "cost_usd": 0.00634,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 24,
+        "tool": "search_yield",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r17",
+        "step_note": "Calculate yield and overlap of retrieved studies on stress and doxorubicin effects on heart in mice from performed searches."
+      },
+      {
+        "step": 25,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 1455,
+        "output_tokens": 132,
+        "cost_usd": 0.003966,
+        "model": "gpt-4.1-2025-04-14",
+        "step_note": "Writing the final report."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

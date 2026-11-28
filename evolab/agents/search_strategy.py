@@ -12,6 +12,13 @@ from . import contracts as t, literature, validation
 METHODS = ("confirmed concepts", "synonyms", "MeSH terms", "alternative exposure", "population filter",
            "broader population", "broader exposure", "broader outcome", "broader terms")
 WIDENING = frozenset(METHODS[-4:])
+CORE_VARIANT = (
+    "Start with method 'confirmed concepts' and no separate PubMed filters. Search the confirmed exposure or "
+    "intervention and main outcome as concept blocks joined by AND. Within each block join the confirmed "
+    "wording and common equivalents with OR. In PubMed, OR plain terms with known MeSH headings for the "
+    "same concepts so unindexed records can still match. Keep both exposures in a focused joint-exposure "
+    "question. Leave out genes, pathways and other mechanisms unless the confirmed question names them."
+)
 PUBMED_CANDIDATES = 100
 MAX_CANDIDATES = 6 * (PUBMED_CANDIDATES + 10)  # Six variants, including ten Europe PMC records each.
 
@@ -44,6 +51,10 @@ def search_variant(ctx, args):
     previous = _variants(ctx.evidence or {})
     if len(previous) >= 6:
         raise validation.ReportProblems(["search_variant: six variants already ran. Call search_yield."])
+    if not previous:
+        # Keep the opening variant free of separate filters, including indexing filters
+        # that would omit newly published records. Preserve the actual concept blocks.
+        args = {**args, "method": "confirmed concepts", "filters": []}
     query = (args["pubmed_query"], args["europe_pmc_query"])
     if any(query == (v["pubmed_query"], v["europe_pmc_query"]) for v in previous):
         raise validation.ReportProblems(["search_variant: this query already ran. Use a distinct query."])
@@ -94,8 +105,10 @@ def search_yield(ctx, args):
     saturated = last["unique_returned"] > 0 and last["overlap"] > last["new_records"]
     if saturated and _capped(last) and len(variants) < 6:
         raise validation.ReportProblems(["search_yield: the last query repeated candidates but its results were "
-            "truncated. Use a distinctive exposure or intervention phrase from relevant returned titles for the "
-            "next search_variant. Drop redundant population or outcome constraints. Then recalculate yield."])
+            "truncated. Vary a core concept in the next search_variant. Use a common alias, a different meaning "
+            "of an ambiguous exposure, or an explicit population or design from the question. Drop redundant "
+            "constraints. Do not add genes or pathways from titles unless the question names them. Then "
+            "recalculate yield."])
     if not saturated and len(variants) != 6:
         raise validation.ReportProblems([f"search_yield: the search has not saturated after {len(variants)} variants. Run another distinct search_variant and then search_yield."])
     return {"queries": queries, "variant_count": len(queries), "unique": len(seen),
@@ -156,7 +169,7 @@ def tool_definitions():
                      "pmids": t.array(t.PMID, MAX_CANDIDATES), "other_sources": t.array(t.array(sources, 10), 6),
                      "saturated": {"type":"boolean"}, "capped_retrieval": {"type":"boolean"}})
     return (t._tool("search_variant", "Search one distinct variant in PubMed and Europe PMC including preprints. "
-                    "Select database-appropriate queries, PubMed filters and a reason for changing the terms.",
+                    "Use method 'confirmed concepts' and no separate PubMed filters for the first variant.",
                     criteria, variant, search_variant, t.PUBLIC, 4),
             t._tool("search_yield", "Deduplicate actual variant results and calculate returned hits, overlap and saturation.",
                     {}, summary, search_yield, t.PUBLIC, .05))
@@ -204,19 +217,21 @@ def synthesis_schema(schema, receipts):
 
 def make_spec():
     from .runtime import AgentSpec
-    return AgentSpec(name="search_strategist", version="4", model_tier="fast", synthesis_tier="strong", max_parallel=1,
+    return AgentSpec(name="search_strategist", version="5", model_tier="fast", synthesis_tier="strong", max_parallel=1,
         tools=("get_project", "search_variant", "search_yield","count_records"),
         instructions=("Find relevant literature for the confirmed question. Inspect the project question and Ask fields. "
-            "Build three to six distinct variants using synonyms, MeSH, alternate exposure names and the appropriate "
-            "population filter. Call search_variant sequentially; use the returned titles to decide the next query. "
-            "For intervention questions include a primary-study variant using intervention names, comparators or "
-            "trial names found in the returned titles. If reviews dominate, narrow to primary reports with a "
-            "publication-type filter or title/abstract terms appropriate to each database. For a question about joint "
-            "exposures, keep both in a focused variant. If one exposure is ambiguous, qualify it with a specific "
-            "subtype or phrase from a relevant primary-study title before broadening. "
-            "If the relevant set looks sparse, deliberately widen remaining variants, choose the matching broader method "
-            "and explain what changed in step_note. Search the exposure and main endpoint with common public names, "
-            "and run a broad exposure-only variant when the specific population or endpoint retrieves few records. "
+            "If Ask has blank fields or an outcome that repeats the full question, identify the concepts from the question. "
+            + CORE_VARIANT + " Run that first pair of queries before reading titles or planning narrower variants. "
+            "Build three to six distinct variants. Call search_variant sequentially. Use database-appropriate syntax "
+            "and keep the Europe PMC title and abstract terms usable for preprints. When an exposure word has several "
+            "plausible meanings, run a focused variant for each meaning using common phrases. When one meaning "
+            "dominates the broad result list, search for the less represented meaning explicitly. Keep the other "
+            "confirmed concepts in these focused variants. "
+            "Use titles to find alternative names for the confirmed concepts, not new targets. An intervention variant "
+            "can use a common or generic name, a comparator or a trial name. If reviews dominate, narrow to primary "
+            "reports with a study design or publication-type filter. If the relevant set is sparse, widen the query "
+            "with the matching broader method and explain the change in step_note. For a sparse outcome or population, "
+            "also try core exposure terms without that constraint. "
             "Stop when an untruncated query mostly repeats records, or after six distinct variants. "
             "Call search_yield to get the de-duplicated record set and per-variant hit counts. Rate adequacy and explain "
             "scope, retrieved limits, remaining gaps and saturation. Titles are candidates for human-approved screening. "

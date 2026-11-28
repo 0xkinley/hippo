@@ -1,0 +1,94 @@
+{
+  "requests": 70,
+  "provider_reports": 70,
+  "pending": 0,
+  "unknown": 0,
+  "input_tokens": 213857,
+  "output_tokens": 10143,
+  "cached_tokens": 48896,
+  "provider_cost_nano_usd": 108435600,
+  "unknown_max_nano_usd": 0,
+  "budget_usd": 0.5,
+  "peak_reserved_or_spent_usd": 0.1331776,
+  "upper_bound_usd": 0.1084356,
+  "provider_cost_usd": 0.1084356,
+  "unknown_max_usd": 0.0,
+  "suites": {
+    "appraisal": {
+      "requests": 11,
+      "provider_reports": 11,
+      "pending": 0,
+      "unknown": 0,
+      "input_tokens": 15556,
+      "output_tokens": 1494,
+      "cached_tokens": 2688,
+      "provider_cost_nano_usd": 7806400,
+      "unknown_max_nano_usd": 0
+    },
+    "search": {
+      "requests": 32,
+      "provider_reports": 32,
+      "pending": 0,
+      "unknown": 0,
+      "input_tokens": 166908,
+      "output_tokens": 6163,
+      "cached_tokens": 41472,
+      "provider_cost_nano_usd": 67355200,
+      "unknown_max_nano_usd": 0
+    },
+    "design": {
+      "requests": 27,
+      "provider_reports": 27,
+      "pending": 0,
+      "unknown": 0,
+      "input_tokens": 31393,
+      "output_tokens": 2486,
+      "cached_tokens": 4736,
+      "provider_cost_nano_usd": 33274000,
+      "unknown_max_nano_usd": 0
+    }
+  },
+  "models": {
+    "gpt-4.1-mini": {
+      "requests": 59,
+      "provider_reports": 59,
+      "pending": 0,
+      "unknown": 0,
+      "input_tokens": 204128,
+      "output_tokens": 9242,
+      "cached_tokens": 48896,
+      "provider_cost_nano_usd": 81769600,
+      "unknown_max_nano_usd": 0
+    },
+    "gpt-4.1": {
+      "requests": 11,
+      "provider_reports": 11,
+      "pending": 0,
+      "unknown": 0,
+      "input_tokens": 9729,
+      "output_tokens": 901,
+      "cached_tokens": 0,
+      "provider_cost_nano_usd": 26666000,
+      "unknown_max_nano_usd": 0
+    }
+  },
+  "passed": [
+    "search-cardio",
+    "statistician-no-blinding",
+    "devils_advocate-no-blinding",
+    "statistician-wrong-repeated-test",
+    "devils_advocate-wrong-repeated-test",
+    "statistician-cage-confounding",
+    "devils_advocate-cage-confounding",
+    "statistician-immortal-time",
+    "devils_advocate-immortal-time",
+    "statistician-outcome-selection",
+    "devils_advocate-outcome-selection"
+  ],
+  "failed": [
+    "appraisal-observational-cohort",
+    "appraisal-observational-no-full-text",
+    "search-blood-pressure",
+    "search-heart-failure"
+  ]
+}

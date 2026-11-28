@@ -1,0 +1,151 @@
+{
+  "suite": "ethics",
+  "case": "ethics-lab-welfare",
+  "passed": true,
+  "metrics": {
+    "framework": "ARRIVE",
+    "pending_drafts": 5,
+    "expected_drafts": 5,
+    "clarifications": 0
+  },
+  "omission": null,
+  "run": {
+    "id": "dc2a75e04b6be7f0",
+    "parent": null,
+    "agent": "ethics_officer",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0028576,
+    "tree_cost_usd": 0.0028576,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "Review the reporting and ethics checklist.",
+      "priorities": [
+        "Sample size",
+        "humane_endpoints",
+        "replacement",
+        "reduction",
+        "refinement"
+      ],
+      "clarifications": [],
+      "receipts": [
+        "r1",
+        "r2",
+        "r3",
+        "r4",
+        "r5",
+        "r6"
+      ],
+      "proposals": [
+        "8fe4da6fb9d91877",
+        "3cf9b37bd650ba17",
+        "1d48c5b4a3d65e83",
+        "79c7c52f52a4c9c8",
+        "b7dd88f4268bd2b3"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 809,
+        "output_tokens": 28,
+        "cost_usd": 0.0003684,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "ethics_checklist",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Review the saved study's ethics and reporting checklist status."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1587,
+        "output_tokens": 357,
+        "cost_usd": 0.001206,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "propose",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Propose sample size text from checklist."
+      },
+      {
+        "step": 5,
+        "tool": "propose",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Propose humane endpoints text from checklist."
+      },
+      {
+        "step": 6,
+        "tool": "propose",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "step_note": "Propose replacement text from checklist."
+      },
+      {
+        "step": 7,
+        "tool": "propose",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "step_note": "Propose reduction text from checklist."
+      },
+      {
+        "step": 8,
+        "tool": "propose",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r6",
+        "step_note": "Propose refinement text from checklist."
+      },
+      {
+        "step": 9,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2700,
+        "output_tokens": 127,
+        "cost_usd": 0.0012832,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

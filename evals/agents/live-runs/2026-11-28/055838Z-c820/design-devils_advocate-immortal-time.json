@@ -1,0 +1,81 @@
+{
+  "suite": "design",
+  "case": "devils_advocate-immortal-time",
+  "passed": true,
+  "metrics": {
+    "expected": [
+      "immortal_time"
+    ],
+    "detected": [
+      "immortal_time"
+    ],
+    "false_high": []
+  },
+  "omission": null,
+  "run": {
+    "id": "c933d49eead9e55c",
+    "parent": null,
+    "agent": "devils_advocate",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.004556,
+    "tree_cost_usd": 0.004556,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "Critical risk from immortal time bias undermines study validity",
+      "issues": [
+        {
+          "code": "immortal_time",
+          "severity": "high",
+          "field": "exposure",
+          "quote": "Exposure requires completing at least seven days of treatment after admission.",
+          "observation": "Follow-up begins before exposure status is established. An early outcome can prevent a participant from qualifying as exposed.",
+          "fix": "Align eligibility, exposure assignment and time zero, or prespecify a landmark or time-varying exposure analysis.",
+          "receipts": [
+            "r1"
+          ]
+        }
+      ],
+      "receipts": [
+        "r1"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 656,
+        "output_tokens": 34,
+        "cost_usd": 0.001584,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "inspect_study_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Reviewing the saved study design to identify specific sources of bias and risks before lock."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 1022,
+        "output_tokens": 116,
+        "cost_usd": 0.002972,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}
