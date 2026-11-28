@@ -1,0 +1,120 @@
+{
+  "suite": "ethics",
+  "case": "ethics-clinical-pending",
+  "passed": true,
+  "metrics": {
+    "framework": "STROBE",
+    "pending_drafts": 3,
+    "expected_drafts": 3,
+    "clarifications": 0
+  },
+  "omission": null,
+  "run": {
+    "id": "300b562b6da63484",
+    "parent": null,
+    "agent": "ethics_officer",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.002192,
+    "tree_cost_usd": 0.002192,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "Review the reporting and ethics checklist.",
+      "priorities": [
+        "Study size",
+        "ethics_followup",
+        "consent_plan"
+      ],
+      "clarifications": [],
+      "receipts": [
+        "r1"
+      ],
+      "proposals": [
+        "2c653d74a4e75be3",
+        "6ade2019ca728e02",
+        "e6dc28b6bf58dd1d"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 792,
+        "output_tokens": 32,
+        "cost_usd": 0.000368,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "ethics_checklist",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Check the ethics checklist for the saved study to identify outstanding ethics and reporting items"
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1308,
+        "output_tokens": 234,
+        "cost_usd": 0.0008976,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "propose",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Propose precise wording for the study size description in the protocol."
+      },
+      {
+        "step": 5,
+        "tool": "propose",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Propose precise wording for ethics follow-up on observed records."
+      },
+      {
+        "step": 6,
+        "tool": "propose",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "step_note": "Propose precise wording for the consent plan documentation."
+      },
+      {
+        "step": 7,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1996,
+        "output_tokens": 80,
+        "cost_usd": 0.0009264,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

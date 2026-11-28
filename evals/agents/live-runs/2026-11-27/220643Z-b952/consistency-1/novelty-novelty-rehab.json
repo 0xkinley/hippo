@@ -1,0 +1,361 @@
+{
+  "suite": "novelty",
+  "case": "novelty-rehab",
+  "passed": true,
+  "metrics": {
+    "expected": "already_tested",
+    "actual": "already_tested",
+    "citation": "PMID 39989369"
+  },
+  "omission": null,
+  "run": {
+    "id": "10d18b8edd62b741",
+    "parent": null,
+    "agent": "novelty_checker",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0302924,
+    "tree_cost_usd": 0.0302924,
+    "validation_errors": [
+      "Evidence collection: variations: the design matches published Methods. Choose two distinct substantive changes to sex, population, outcome or timing and call search_novelty_variation for each with the design receipt, field and changed value.",
+      "Attempt 1, receipts: add an original pubmed_search search of the saved design.",
+      "Attempt 1, receipts: add an original trials_search search of the saved design."
+    ],
+    "final_draft": {
+      "headline": "Association between cardiac rehabilitation participation and inpatient hospitalizations in US Medicare fee-for-service beneficiaries has already been tested.",
+      "verdict": "already_tested",
+      "closest_studies": [
+        {
+          "citation": "PMID 39989369",
+          "differences": [],
+          "receipts": [
+            "r3",
+            "r6",
+            "r9",
+            "r10"
+          ]
+        }
+      ],
+      "variations": [
+        {
+          "field": "sex",
+          "value": "female only",
+          "query": "CR participants AND female only",
+          "search_result": "no_records_returned",
+          "receipts": [
+            "r11"
+          ]
+        },
+        {
+          "field": "timing",
+          "value": "1 year post-CR period",
+          "query": "CR participants AND 1 year post-CR period",
+          "search_result": "no_records_returned",
+          "receipts": [
+            "r12"
+          ]
+        }
+      ],
+      "findings": [
+        {
+          "text": "A published study (PMID 39989369) has already examined inpatient hospitalizations among US Medicare fee-for-service beneficiaries comparing CR participants to nonparticipants during the post-CR period. The planned and reported fields fully match in exposure, comparator, outcome, population, and timing, with no substantive differences.",
+          "agent": "novelty_checker",
+          "receipts": [
+            "r3",
+            "r6",
+            "r9",
+            "r10"
+          ]
+        },
+        {
+          "text": "Restricting the analysis to 'female only' or analyzing '1 year post-CR period' would be novel, as there are no records reporting these variations.",
+          "agent": "novelty_checker",
+          "receipts": [
+            "r11",
+            "r12"
+          ]
+        }
+      ],
+      "next_action": "Consider focusing on a female-only cohort or extending the follow-up to 1 year post-CR period; these variations have not yet been tested.",
+      "receipts": [
+        "r1",
+        "r3",
+        "r6",
+        "r9",
+        "r10",
+        "r11",
+        "r12",
+        "r13",
+        "r14"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1480,
+        "output_tokens": 30,
+        "cost_usd": 0.00064,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "novelty_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Identify the saved design fields and correlated exposures for checking prior testing."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1655,
+        "output_tokens": 283,
+        "cost_usd": 0.0011148,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Search PubMed for studies on CR participants compared to Nonparticipants in US Medicare fee-for-service beneficiaries affecting inpatient hospitalizations in the post-CR period."
+      },
+      {
+        "step": 5,
+        "tool": "europepmc_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Search Europe PMC including preprints for studies on CR participants vs Nonparticipants in US Medicare fee-for-service beneficiaries affecting inpatient hospitalizations post-CR."
+      },
+      {
+        "step": 6,
+        "tool": "trials_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "step_note": "Search clinical trials registries for trials on CR participants vs Nonparticipants in US Medicare affecting inpatient hospitalizations post-CR."
+      },
+      {
+        "step": 7,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "step_note": "Broader query in PubMed for CR participants and Nonparticipants with no filters to check related studies."
+      },
+      {
+        "step": 8,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2373,
+        "output_tokens": 53,
+        "cost_usd": 0.001034,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 9,
+        "tool": "read_full_text",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r6",
+        "step_note": "Read Methods section of the closest Europe PMC paper on CR participants and hospital use among Medicare fee-for-service beneficiaries."
+      },
+      {
+        "step": 10,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2625,
+        "output_tokens": 95,
+        "cost_usd": 0.001202,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 11,
+        "tool": "index_novelty_methods",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Checking the requested tool.",
+        "validation_error": "[withheld]"
+      },
+      {
+        "step": 12,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r8",
+        "step_note": "Search the saved exposure and comparator without filters."
+      },
+      {
+        "step": 13,
+        "tool": "index_novelty_methods",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r9",
+        "step_note": "Index exact passages and table cells in the retrieved Methods."
+      },
+      {
+        "step": 14,
+        "tool": "select_novelty_fields",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r10",
+        "step_note": "Compare the uniquely supported Methods fields."
+      },
+      {
+        "step": 15,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3753,
+        "output_tokens": 127,
+        "cost_usd": 0.0017044,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 16,
+        "tool": "search_novelty_variation",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r11",
+        "step_note": "Check novelty of changing sex to female only in design similar to PMID 39989369."
+      },
+      {
+        "step": 17,
+        "tool": "search_novelty_variation",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r12",
+        "step_note": "Check novelty of changing timing to 1 year post-CR period in design similar to PMID 39989369."
+      },
+      {
+        "step": 18,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 4107,
+        "output_tokens": 14,
+        "cost_usd": 0.0016652,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 19,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 3051,
+        "output_tokens": 346,
+        "cost_usd": 0.00887,
+        "model": "[withheld]",
+        "step_note": "Writing the final report."
+      },
+      {
+        "step": 20,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 4540,
+        "output_tokens": 120,
+        "cost_usd": 0.002008,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 21,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r13",
+        "step_note": "Add original PubMed search of the saved design."
+      },
+      {
+        "step": 22,
+        "tool": "trials_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r14",
+        "step_note": "Add original trials register search of the saved design."
+      },
+      {
+        "step": 23,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 4829,
+        "output_tokens": 14,
+        "cost_usd": 0.001954,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 24,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 3642,
+        "output_tokens": 352,
+        "cost_usd": 0.0101,
+        "model": "[withheld]",
+        "step_note": "Writing the final report."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

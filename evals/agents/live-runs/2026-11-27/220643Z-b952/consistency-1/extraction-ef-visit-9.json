@@ -1,0 +1,481 @@
+{
+  "suite": "extraction",
+  "case": "ef-visit-9",
+  "passed": true,
+  "metrics": {
+    "fields_correct": 6,
+    "fields_scored": 6,
+    "complete_contrast": false
+  },
+  "omission": null,
+  "run": {
+    "id": "d5d9c0886f6f11d6",
+    "parent": null,
+    "agent": "evo",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0043408,
+    "tree_cost_usd": 0.0271948,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "Some group measurements require review due to missing or conflicting data.",
+      "findings": [
+        {
+          "text": "Group measurements for left ventricular ejection fraction are disputed: control_n and treated_n are missing, have conflicting readings, or lack units.",
+          "receipts": [
+            "r1"
+          ],
+          "agent": "extractor"
+        }
+      ],
+      "conflicts": [],
+      "proposals": [],
+      "next_action": "Review the specialist receipts alongside the locked result."
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1385,
+        "output_tokens": 40,
+        "cost_usd": 0.000618,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "call_subagent",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Extract group measurements published in the study for independent checking"
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1266,
+        "output_tokens": 14,
+        "cost_usd": 0.0005288,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 1265,
+        "output_tokens": 83,
+        "cost_usd": 0.003194,
+        "model": "gpt-4.1-2025-04-14",
+        "step_note": "Writing the final report."
+      }
+    ]
+  },
+  "children": [
+    {
+      "id": "3beb0ee4392c62d0",
+      "parent": "d5d9c0886f6f11d6",
+      "agent": "extractor",
+      "status": "done",
+      "reason": "",
+      "cost_usd": 0.0099384,
+      "tree_cost_usd": 0.0099384,
+      "validation_errors": [],
+      "final_draft": {
+        "measurements": [
+          {
+            "pmid": "36986490",
+            "outcome": "Left ventricular ejection fraction",
+            "fields": {
+              "control_group": {
+                "value": "control",
+                "location": "p1c5",
+                "quote": "control"
+              },
+              "control_mean": {
+                "value": "61.42",
+                "location": "p1c6",
+                "quote": "61.42"
+              },
+              "control_spread": {
+                "value": "2.41",
+                "location": "p1c7",
+                "quote": "2.41 SEM"
+              },
+              "control_spread_type": {
+                "value": "SEM",
+                "location": "p1c7",
+                "quote": "2.41 SEM"
+              },
+              "control_n": {
+                "value": "Unreported",
+                "location": "p1c8",
+                "quote": "Unreported"
+              },
+              "control_unit": {
+                "value": "%",
+                "location": "p1c2",
+                "quote": "%"
+              },
+              "control_timepoint": {
+                "value": "63",
+                "location": "p1c3",
+                "quote": "63 days"
+              },
+              "control_time_unit": {
+                "value": "days",
+                "location": "p1c3",
+                "quote": "63 days"
+              },
+              "treated_group": {
+                "value": "doxorubicin",
+                "location": "p1c9",
+                "quote": "doxorubicin"
+              },
+              "treated_mean": {
+                "value": "62.59",
+                "location": "p1c10",
+                "quote": "62.59"
+              },
+              "treated_spread": {
+                "value": "3.63",
+                "location": "p1c11",
+                "quote": "3.63 SEM"
+              },
+              "treated_spread_type": {
+                "value": "SEM",
+                "location": "p1c11",
+                "quote": "3.63 SEM"
+              },
+              "treated_n": {
+                "value": "Unreported",
+                "location": "p1c12",
+                "quote": "Unreported"
+              },
+              "treated_unit": {
+                "value": "%",
+                "location": "p1c2",
+                "quote": "%"
+              },
+              "treated_timepoint": {
+                "value": "63",
+                "location": "p1c3",
+                "quote": "63 days"
+              },
+              "treated_time_unit": {
+                "value": "days",
+                "location": "p1c3",
+                "quote": "63 days"
+              },
+              "dose": {
+                "value": "20",
+                "location": "p1c4",
+                "quote": "20 mg/kg"
+              },
+              "dose_unit": {
+                "value": "mg/kg",
+                "location": "p1c4",
+                "quote": "20 mg/kg"
+              },
+              "design": {
+                "value": "Parallel groups of mice",
+                "location": "p1c0",
+                "quote": "Parallel groups of mice"
+              },
+              "species": {
+                "value": "mice",
+                "location": "p1c0",
+                "quote": "Parallel groups of mice"
+              },
+              "endpoint": {
+                "value": "LVEF",
+                "location": "p1c1",
+                "quote": "LVEF"
+              }
+            }
+          }
+        ],
+        "receipts": [
+          "r1",
+          "r2",
+          "r3"
+        ]
+      },
+      "steps": [
+        {
+          "step": 1,
+          "tool": null,
+          "status": "done",
+          "model_tier": "fast",
+          "input_tokens": 700,
+          "output_tokens": 49,
+          "cost_usd": 0.0003584,
+          "model": "gpt-4.1-mini-2025-04-14",
+          "step_note": "Reviewing the available evidence."
+        },
+        {
+          "step": 2,
+          "tool": "extraction_targets",
+          "status": "done",
+          "model_tier": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cost_usd": 0,
+          "receipt": "r1",
+          "step_note": "Extract planned outcomes for the experiment from the paper with pair_id 085f548f4be6a5ba starting at offset 0."
+        },
+        {
+          "step": 3,
+          "tool": "read_measurement_source",
+          "status": "done",
+          "model_tier": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cost_usd": 0,
+          "receipt": "r2",
+          "step_note": "Reading the indexed publication page."
+        },
+        {
+          "step": 4,
+          "tool": "read_measurement_source",
+          "status": "done",
+          "model_tier": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cost_usd": 0,
+          "receipt": "r3",
+          "step_note": "Reading the indexed publication page."
+        },
+        {
+          "step": 5,
+          "tool": null,
+          "status": "done",
+          "model_tier": "strong",
+          "input_tokens": 2782,
+          "output_tokens": 502,
+          "cost_usd": 0.00958,
+          "model": "gpt-4.1-2025-04-14",
+          "step_note": "Writing the final report."
+        }
+      ]
+    },
+    {
+      "id": "45cbf7063d73f738",
+      "parent": "d5d9c0886f6f11d6",
+      "agent": "verifier",
+      "status": "done",
+      "reason": "",
+      "cost_usd": 0.0129156,
+      "tree_cost_usd": 0.0129156,
+      "validation_errors": [],
+      "final_draft": {
+        "measurements": [
+          {
+            "pmid": "36986490",
+            "outcome": "Left ventricular ejection fraction",
+            "fields": {
+              "control_group": {
+                "value": "control",
+                "location": "p1c5",
+                "quote": "control"
+              },
+              "control_mean": {
+                "value": "61.42",
+                "location": "p1c6",
+                "quote": "61.42"
+              },
+              "control_spread": {
+                "value": "2.41",
+                "location": "p1c7",
+                "quote": "2.41 SEM"
+              },
+              "control_spread_type": {
+                "value": "SEM",
+                "location": "p1c7",
+                "quote": "2.41 SEM"
+              },
+              "control_n": {
+                "value": "",
+                "location": "p1c8",
+                "quote": "Unreported"
+              },
+              "control_unit": {
+                "value": "%",
+                "location": "p1c2",
+                "quote": "%"
+              },
+              "control_timepoint": {
+                "value": "63",
+                "location": "p1c3",
+                "quote": "63 days"
+              },
+              "control_time_unit": {
+                "value": "days",
+                "location": "p1c3",
+                "quote": "63 days"
+              },
+              "treated_group": {
+                "value": "doxorubicin",
+                "location": "p1c9",
+                "quote": "doxorubicin"
+              },
+              "treated_mean": {
+                "value": "62.59",
+                "location": "p1c10",
+                "quote": "62.59"
+              },
+              "treated_spread": {
+                "value": "3.63",
+                "location": "p1c11",
+                "quote": "3.63 SEM"
+              },
+              "treated_spread_type": {
+                "value": "SEM",
+                "location": "p1c11",
+                "quote": "3.63 SEM"
+              },
+              "treated_n": {
+                "value": "",
+                "location": "p1c12",
+                "quote": "Unreported"
+              },
+              "treated_unit": {
+                "value": "%",
+                "location": "p1c2",
+                "quote": "%"
+              },
+              "treated_timepoint": {
+                "value": "63",
+                "location": "p1c3",
+                "quote": "63 days"
+              },
+              "treated_time_unit": {
+                "value": "days",
+                "location": "p1c3",
+                "quote": "63 days"
+              },
+              "dose": {
+                "value": "20",
+                "location": "p1c4",
+                "quote": "20 mg/kg"
+              },
+              "dose_unit": {
+                "value": "mg/kg",
+                "location": "p1c4",
+                "quote": "20 mg/kg"
+              },
+              "design": {
+                "value": "Parallel groups of mice",
+                "location": "p1c0",
+                "quote": "Parallel groups of mice"
+              },
+              "species": {
+                "value": "mice",
+                "location": "p1c0",
+                "quote": "Parallel groups of mice"
+              },
+              "endpoint": {
+                "value": "LVEF",
+                "location": "p1c1",
+                "quote": "LVEF"
+              }
+            }
+          }
+        ],
+        "receipts": [
+          "r1",
+          "r4",
+          "r5"
+        ]
+      },
+      "steps": [
+        {
+          "step": 1,
+          "tool": null,
+          "status": "done",
+          "model_tier": "fast",
+          "input_tokens": 725,
+          "output_tokens": 131,
+          "cost_usd": 0.0004996,
+          "model": "gpt-4.1-mini-2025-04-14",
+          "step_note": "Reviewing the available evidence."
+        },
+        {
+          "step": 2,
+          "tool": "extraction_targets",
+          "status": "done",
+          "model_tier": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cost_usd": 0,
+          "receipt": "r1",
+          "step_note": "Start extraction for pair 085f548f4be6a5ba at offset 0"
+        },
+        {
+          "step": 3,
+          "tool": "extraction_targets",
+          "status": "done",
+          "model_tier": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cost_usd": 0,
+          "receipt": "r2",
+          "step_note": "Continue extraction for pair 085f548f4be6a5ba at offset 12"
+        },
+        {
+          "step": 4,
+          "tool": "extraction_targets",
+          "status": "done",
+          "model_tier": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cost_usd": 0,
+          "receipt": "r3",
+          "step_note": "Continue extraction for pair 085f548f4be6a5ba at offset 24"
+        },
+        {
+          "step": 5,
+          "tool": "read_measurement_source",
+          "status": "done",
+          "model_tier": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cost_usd": 0,
+          "receipt": "r4",
+          "step_note": "Reading the indexed publication page."
+        },
+        {
+          "step": 6,
+          "tool": "read_measurement_source",
+          "status": "done",
+          "model_tier": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cost_usd": 0,
+          "receipt": "r5",
+          "step_note": "Reading the indexed publication page."
+        },
+        {
+          "step": 7,
+          "tool": null,
+          "status": "done",
+          "model_tier": "strong",
+          "input_tokens": 3040,
+          "output_tokens": 792,
+          "cost_usd": 0.012416,
+          "model": "gpt-4.1-2025-04-14",
+          "step_note": "Writing the final report."
+        }
+      ]
+    }
+  ],
+  "missing_children": []
+}

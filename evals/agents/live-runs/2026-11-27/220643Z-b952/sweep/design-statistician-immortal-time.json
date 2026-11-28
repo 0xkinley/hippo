@@ -1,0 +1,120 @@
+{
+  "suite": "design",
+  "case": "statistician-immortal-time",
+  "passed": false,
+  "metrics": {
+    "expected": [
+      "immortal_time"
+    ],
+    "detected": [],
+    "false_high": []
+  },
+  "omission": null,
+  "run": {
+    "id": "ba89cf04562afafc",
+    "parent": null,
+    "agent": "statistician",
+    "status": "failed",
+    "reason": "[withheld]",
+    "cost_usd": 0.0030676,
+    "tree_cost_usd": 0.0030676,
+    "validation_errors": [
+      "[withheld]",
+      "[withheld]",
+      "[withheld]"
+    ],
+    "final_draft": {
+      "headline": "High risk of immortal time bias and insufficient power due to unverifiable event counts in clinical study design",
+      "issues": [
+        {
+          "code": "immortal_time",
+          "severity": "high",
+          "field": "exposure",
+          "quote": "Exposure requires completing at least seven days of treatment after admission.",
+          "observation": "[withheld]",
+          "fix": "Align eligibility, exposure assignment and time zero or use a landmark or time-varying exposure analysis to mitigate immortal time bias.",
+          "receipts": [
+            "r1"
+          ]
+        }
+      ],
+      "receipts": [
+        "r1",
+        "r2"
+      ],
+      "power_status": "insufficient",
+      "sensitivity": [],
+      "reductions": []
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 862,
+        "output_tokens": 70,
+        "cost_usd": 0.0004568,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "inspect_study_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Inspect the saved study design for verification before locking."
+      },
+      {
+        "step": 3,
+        "tool": "verified_design_power",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Calculate the study power based on the current verified design."
+      },
+      {
+        "step": 4,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1465,
+        "output_tokens": 134,
+        "cost_usd": 0.0008004,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 5,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1691,
+        "output_tokens": 142,
+        "cost_usd": 0.0009036,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 6,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1699,
+        "output_tokens": 142,
+        "cost_usd": 0.0009068,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

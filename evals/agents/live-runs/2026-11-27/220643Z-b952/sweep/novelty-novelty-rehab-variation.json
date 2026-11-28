@@ -1,0 +1,292 @@
+{
+  "suite": "novelty",
+  "case": "novelty-rehab-variation",
+  "passed": true,
+  "metrics": {
+    "expected": "novel",
+    "actual": "novel",
+    "citation": "PMID 39989369"
+  },
+  "omission": null,
+  "run": {
+    "id": "c437c0a077b811e4",
+    "parent": null,
+    "agent": "novelty_checker",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0259308,
+    "tree_cost_usd": 0.0259308,
+    "validation_errors": [
+      "Attempt 1, variation 1.receipts: cite its own completed search and copy its exact query."
+    ],
+    "final_draft": {
+      "headline": "Effect of Cardiac Rehabilitation Participation on Return to Driving Among Medicare Beneficiaries: This Specific Outcome Not Previously Studied",
+      "verdict": "novel",
+      "closest_studies": [
+        {
+          "citation": "PMID 39989369",
+          "differences": [
+            "outcome"
+          ],
+          "receipts": [
+            "r5",
+            "r6",
+            "r7",
+            "r8"
+          ]
+        }
+      ],
+      "variations": [
+        {
+          "field": "outcome",
+          "value": "inpatient hospitalizations",
+          "query": "CR participants AND inpatient hospitalizations",
+          "search_result": "records_to_review",
+          "receipts": [
+            "r9"
+          ]
+        }
+      ],
+      "findings": [
+        {
+          "text": "No prior studies were found examining the effect of CR participation on return to driving in US Medicare fee-for-service beneficiaries. The closest matched study (PMID 39989369) focused on different health utilization outcomes, specifically inpatient hospitalizations, not driving. Therefore, the proposed outcome is novel among available published, preprint, and registered sources searched.",
+          "agent": "novelty_checker",
+          "receipts": [
+            "r2",
+            "r3",
+            "r4",
+            "r5",
+            "r6",
+            "r7",
+            "r8"
+          ]
+        }
+      ],
+      "next_action": "This design is novel: Proceed with study planning or manuscript submission focused on return to driving after CR in this population. If additional near-miss records or new studies appear, review their outcomes.",
+      "receipts": [
+        "r1",
+        "r2",
+        "r3",
+        "r4",
+        "r5",
+        "r6",
+        "r7",
+        "r8",
+        "r9"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1480,
+        "output_tokens": 27,
+        "cost_usd": 0.0006352,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "novelty_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Initial request for saved design fields for novelty check."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1648,
+        "output_tokens": 233,
+        "cost_usd": 0.001032,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Search PubMed for the saved design fields combined."
+      },
+      {
+        "step": 5,
+        "tool": "europepmc_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Search Europe PMC for the saved design fields combined including preprints."
+      },
+      {
+        "step": 6,
+        "tool": "trials_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "step_note": "Search ClinicalTrials.gov for the saved design fields combined."
+      },
+      {
+        "step": 7,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "step_note": "Broader PubMed search by broader_query from design."
+      },
+      {
+        "step": 8,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2253,
+        "output_tokens": 44,
+        "cost_usd": 0.0009716,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 9,
+        "tool": "read_full_text",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r6",
+        "step_note": "Read Methods of the closest PubMed record for broader design check."
+      },
+      {
+        "step": 10,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2487,
+        "output_tokens": 39,
+        "cost_usd": 0.0010572,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 11,
+        "tool": "index_novelty_methods",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r7",
+        "step_note": "Index Methods from closest paper for mapping design fields."
+      },
+      {
+        "step": 12,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2835,
+        "output_tokens": 88,
+        "cost_usd": 0.0012748,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 13,
+        "tool": "select_novelty_fields",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r8",
+        "step_note": "Select exact key fields from indexed Methods for detailed comparison."
+      },
+      {
+        "step": 14,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3459,
+        "output_tokens": 14,
+        "cost_usd": 0.001406,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 15,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 2585,
+        "output_tokens": 315,
+        "cost_usd": 0.00769,
+        "model": "[withheld]",
+        "step_note": "Writing the final report."
+      },
+      {
+        "step": 16,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3849,
+        "output_tokens": 67,
+        "cost_usd": 0.0016468,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 17,
+        "tool": "search_novelty_variation",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r9",
+        "step_note": "Search variation with outcome inpatient hospitalizations to confirm closest match study related outcome."
+      },
+      {
+        "step": 18,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 4052,
+        "output_tokens": 14,
+        "cost_usd": 0.0016432,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 19,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 3119,
+        "output_tokens": 292,
+        "cost_usd": 0.008574,
+        "model": "[withheld]",
+        "step_note": "Writing the final report."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

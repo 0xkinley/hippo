@@ -1,0 +1,315 @@
+{
+  "suite": "novelty",
+  "case": "novelty-walking",
+  "passed": true,
+  "metrics": {
+    "expected": "already_tested",
+    "actual": "already_tested",
+    "citation": "PMID 42047187"
+  },
+  "omission": null,
+  "run": {
+    "id": "5fb8a9d622ebf2b0",
+    "parent": null,
+    "agent": "novelty_checker",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0271704,
+    "tree_cost_usd": 0.0271704,
+    "validation_errors": [
+      "Evidence collection: variations: the design matches published Methods. Choose two distinct substantive changes to sex, population, outcome or timing and call search_novelty_variation for each with the design receipt, field and changed value.",
+      "[withheld]"
+    ],
+    "final_draft": {
+      "headline": "The effect of slow pace (vs normal pace) on incident CVD in a population free from CVD at baseline has already been tested",
+      "verdict": "already_tested",
+      "closest_studies": [
+        {
+          "citation": "PMID 42047187",
+          "differences": [],
+          "receipts": [
+            "r6",
+            "r8",
+            "r9"
+          ]
+        }
+      ],
+      "variations": [
+        {
+          "field": "sex",
+          "value": "female",
+          "query": "slow pace AND female",
+          "search_result": "no_records_returned",
+          "receipts": [
+            "r10"
+          ]
+        },
+        {
+          "field": "population",
+          "value": "patients with CVD at baseline",
+          "query": "slow pace AND patients with CVD at baseline",
+          "search_result": "no_records_returned",
+          "receipts": [
+            "r11"
+          ]
+        }
+      ],
+      "findings": [
+        {
+          "text": "A prospective cohort study (PMID 42047187) has already tested the effect of slow pace versus normal pace on incident CVD in individuals free from CVD at baseline, starting from the date of recruitment.",
+          "agent": "novelty_checker",
+          "receipts": [
+            "r6",
+            "r8",
+            "r9"
+          ]
+        },
+        {
+          "text": "No studies were found that isolated this question to female populations, nor to patients with pre-existing CVD at baseline.",
+          "agent": "novelty_checker",
+          "receipts": [
+            "r10",
+            "r11"
+          ]
+        }
+      ],
+      "next_action": "Novelty for this exact design is already tested. Subgroup analyses focusing on only females or patients with CVD at baseline appear untested and may be considered for new research.",
+      "receipts": [
+        "r1",
+        "r2",
+        "r3",
+        "r4",
+        "r5",
+        "r6",
+        "r8",
+        "r9",
+        "r10",
+        "r11"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1480,
+        "output_tokens": 25,
+        "cost_usd": 0.000632,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "novelty_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Retrieve saved study design fields for novelty check"
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1644,
+        "output_tokens": 264,
+        "cost_usd": 0.00108,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Search PubMed for studies on slow pace vs normal pace in CVD-free population with incident CVD outcome"
+      },
+      {
+        "step": 5,
+        "tool": "europepmc_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Search Europe PMC including preprints for studies on slow pace vs normal pace in CVD-free population with incident CVD outcome"
+      },
+      {
+        "step": 6,
+        "tool": "trials_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "step_note": "Search ClinicalTrials.gov for registered trials on slow pace vs normal pace in CVD-free population with incident CVD outcome"
+      },
+      {
+        "step": 7,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "step_note": "Broader PubMed search for slow pace AND normal pace"
+      },
+      {
+        "step": 8,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2372,
+        "output_tokens": 44,
+        "cost_usd": 0.0010192,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 9,
+        "tool": "read_full_text",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r6",
+        "step_note": "Read methods section of PMID 42047187 for detailed study design"
+      },
+      {
+        "step": 10,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2562,
+        "output_tokens": 80,
+        "cost_usd": 0.0011528,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 11,
+        "tool": "index_novelty_methods",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Checking the requested tool.",
+        "validation_error": "[withheld]"
+      },
+      {
+        "step": 12,
+        "tool": "index_novelty_methods",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r8",
+        "step_note": "Index exact passages and table cells in the retrieved Methods."
+      },
+      {
+        "step": 13,
+        "tool": "select_novelty_fields",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r9",
+        "step_note": "Compare the uniquely supported Methods fields."
+      },
+      {
+        "step": 14,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3478,
+        "output_tokens": 103,
+        "cost_usd": 0.001556,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 15,
+        "tool": "search_novelty_variation",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r10",
+        "step_note": "Check novelty for changing sex to female"
+      },
+      {
+        "step": 16,
+        "tool": "search_novelty_variation",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r11",
+        "step_note": "Check novelty for changing population to patients with CVD at baseline"
+      },
+      {
+        "step": 17,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3798,
+        "output_tokens": 14,
+        "cost_usd": 0.0015416,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 18,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 2827,
+        "output_tokens": 461,
+        "cost_usd": 0.009342,
+        "model": "[withheld]",
+        "step_note": "Writing the final report."
+      },
+      {
+        "step": 19,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 4206,
+        "output_tokens": 14,
+        "cost_usd": 0.0017048,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 20,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 3251,
+        "output_tokens": 330,
+        "cost_usd": 0.009142,
+        "model": "[withheld]",
+        "step_note": "Writing the final report."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

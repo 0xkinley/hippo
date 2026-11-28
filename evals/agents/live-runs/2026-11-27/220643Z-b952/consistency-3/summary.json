@@ -1,0 +1,91 @@
+{
+  "requests": 69,
+  "provider_reports": 50,
+  "pending": 0,
+  "unknown": 19,
+  "input_tokens": 147139,
+  "output_tokens": 6467,
+  "cached_tokens": 26496,
+  "provider_cost_nano_usd": 106519600,
+  "unknown_max_nano_usd": 175907200,
+  "budget_usd": 1.0350808,
+  "peak_reserved_or_spent_usd": 0.2824268,
+  "upper_bound_usd": 0.2824268,
+  "provider_cost_usd": 0.1065196,
+  "unknown_max_usd": 0.1759072,
+  "suites": {
+    "novelty": {
+      "requests": 57,
+      "provider_reports": 50,
+      "pending": 0,
+      "unknown": 7,
+      "input_tokens": 147139,
+      "output_tokens": 6467,
+      "cached_tokens": 26496,
+      "provider_cost_nano_usd": 106519600,
+      "unknown_max_nano_usd": 99894400
+    },
+    "extraction": {
+      "requests": 12,
+      "provider_reports": 0,
+      "pending": 0,
+      "unknown": 12,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cached_tokens": 0,
+      "provider_cost_nano_usd": 0,
+      "unknown_max_nano_usd": 76012800
+    }
+  },
+  "models": {
+    "gpt-4.1-mini": {
+      "requests": 62,
+      "provider_reports": 44,
+      "pending": 0,
+      "unknown": 18,
+      "input_tokens": 129008,
+      "output_tokens": 3927,
+      "cached_tokens": 26496,
+      "provider_cost_nano_usd": 49937600,
+      "unknown_max_nano_usd": 126841200
+    },
+    "gpt-4.1": {
+      "requests": 7,
+      "provider_reports": 6,
+      "pending": 0,
+      "unknown": 1,
+      "input_tokens": 18131,
+      "output_tokens": 2540,
+      "cached_tokens": 0,
+      "provider_cost_nano_usd": 56582000,
+      "unknown_max_nano_usd": 49066000
+    }
+  },
+  "passed": [
+    "novelty-daniel-cardio",
+    "novelty-rehab",
+    "novelty-empagliflozin",
+    "novelty-empagliflozin-variation"
+  ],
+  "failed": [
+    "novelty-rehab-variation",
+    "novelty-coffee",
+    "novelty-coffee-variation",
+    "novelty-walking",
+    "novelty-walking-variation",
+    "novelty-sleep",
+    "novelty-sleep-variation",
+    "ef-visit-1",
+    "ef-visit-2",
+    "ef-visit-3",
+    "ef-visit-4",
+    "ef-visit-5",
+    "ef-visit-6",
+    "ef-visit-7",
+    "ef-visit-8",
+    "ef-visit-9",
+    "ef-visit-10",
+    "ef-visit-11",
+    "ef-visit-12"
+  ]
+}

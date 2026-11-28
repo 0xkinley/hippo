@@ -1,0 +1,10 @@
+{
+  "suite": "journals",
+  "case": "critical-care-journals",
+  "passed": false,
+  "metrics": {},
+  "omission": "suite_error",
+  "run": null,
+  "children": [],
+  "missing_children": []
+}

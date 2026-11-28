@@ -1,0 +1,107 @@
+{
+  "suite": "design",
+  "case": "devils_advocate-immortal-time",
+  "passed": false,
+  "metrics": {
+    "expected": [
+      "immortal_time"
+    ],
+    "detected": [],
+    "false_high": []
+  },
+  "omission": null,
+  "run": {
+    "id": "75d4b9470b191cf1",
+    "parent": null,
+    "agent": "devils_advocate",
+    "status": "failed",
+    "reason": "[withheld]",
+    "cost_usd": 0.011404,
+    "tree_cost_usd": 0.011404,
+    "validation_errors": [
+      "Attempt 1, headline: number [withheld] not found in cited receipts r1.",
+      "[withheld]",
+      "Attempt 2, headline: number [withheld] not found in cited receipts r1.",
+      "Attempt 3, headline: number [withheld] not found in cited receipts r1.",
+      "[withheld]"
+    ],
+    "final_draft": {
+      "headline": "[withheld]",
+      "issues": [
+        {
+          "code": "immortal_time",
+          "severity": "high",
+          "field": "exposure",
+          "quote": "Exposure requires completing at least seven days of treatment after admission.",
+          "observation": "[withheld]",
+          "fix": "Align eligibility, exposure assignment, and time zero, or prespecify a landmark or time-varying exposure analysis.",
+          "receipts": [
+            "r1"
+          ]
+        }
+      ],
+      "receipts": [
+        "r1"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 656,
+        "output_tokens": 29,
+        "cost_usd": 0.001544,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "inspect_study_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Retrieve all saved elements of the study design for risk inspection."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 988,
+        "output_tokens": 130,
+        "cost_usd": 0.003016,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 1201,
+        "output_tokens": 135,
+        "cost_usd": 0.003482,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 5,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 1189,
+        "output_tokens": 123,
+        "cost_usd": 0.003362,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

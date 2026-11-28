@@ -1,0 +1,2456 @@
+{
+  "commit": "f0abc78681615e6ca374d44c216e679d79b817dc",
+  "artifact_root": "evals/agents/live-runs/2026-11-27/220643Z-b952",
+  "cap_nano_usd": 3000000000,
+  "spending": {
+    "requests": 766,
+    "provider_reports": 744,
+    "unknown": 22,
+    "provider_cost_nano_usd": 2020196400,
+    "unknown_max_nano_usd": 270925600,
+    "upper_bound_nano_usd": 2291122000
+  },
+  "physical_batches": {
+    "sweep": {
+      "requests": 317,
+      "provider_reports": 317,
+      "unknown": 0,
+      "provider_cost_nano_usd": 763006400,
+      "unknown_max_nano_usd": 0,
+      "summary": "sweep/summary.json",
+      "ledger": "sweep/usage.jsonl",
+      "passed": 51,
+      "total": 62
+    },
+    "consistency-1": {
+      "requests": 185,
+      "provider_reports": 185,
+      "unknown": 0,
+      "provider_cost_nano_usd": 576948800,
+      "unknown_max_nano_usd": 0,
+      "summary": "consistency-1/summary.json",
+      "ledger": "consistency-1/usage.jsonl",
+      "passed": 22,
+      "total": 23
+    },
+    "consistency-2": {
+      "requests": 179,
+      "provider_reports": 176,
+      "unknown": 3,
+      "provider_cost_nano_usd": 529945600,
+      "unknown_max_nano_usd": 95018400,
+      "summary": "consistency-2/summary.json",
+      "ledger": "consistency-2/usage.jsonl",
+      "passed": 17,
+      "total": 23
+    },
+    "consistency-3": {
+      "requests": 69,
+      "provider_reports": 50,
+      "unknown": 19,
+      "provider_cost_nano_usd": 106519600,
+      "unknown_max_nano_usd": 175907200,
+      "summary": "consistency-3/summary.json",
+      "ledger": "consistency-3/usage.jsonl",
+      "passed": 4,
+      "total": 23
+    },
+    "sweep-continuation": {
+      "requests": 16,
+      "provider_reports": 16,
+      "unknown": 0,
+      "provider_cost_nano_usd": 43776000,
+      "unknown_max_nano_usd": 0,
+      "summary": "sweep-continuation/summary.json",
+      "ledger": "sweep-continuation/usage.jsonl",
+      "passed": 2,
+      "total": 3
+    }
+  },
+  "original_sweep_undispatched": {
+    "critical-care-journals": {
+      "suite": "journals",
+      "passed": false,
+      "run_id": null,
+      "status": null,
+      "omission": "suite_error",
+      "metrics": {},
+      "artifact": "sweep/journals-critical-care-journals.json"
+    },
+    "journals-without-screened-evidence": {
+      "suite": "journals",
+      "passed": false,
+      "run_id": null,
+      "status": null,
+      "omission": "not_run",
+      "metrics": {},
+      "artifact": "sweep/journals-journals-without-screened-evidence.json"
+    },
+    "clinical-reviewer-panel": {
+      "suite": "panel",
+      "passed": false,
+      "run_id": null,
+      "status": null,
+      "omission": "suite_error",
+      "metrics": {},
+      "artifact": "sweep/panel-clinical-reviewer-panel.json"
+    }
+  },
+  "first_time": {
+    "passed": 53,
+    "total": 62,
+    "suites": {
+      "audit": {
+        "passed": 4,
+        "total": 4
+      },
+      "claims": {
+        "passed": 0,
+        "total": 1
+      },
+      "design": {
+        "passed": 8,
+        "total": 10
+      },
+      "ethics": {
+        "passed": 1,
+        "total": 3
+      },
+      "extraction": {
+        "passed": 12,
+        "total": 12
+      },
+      "feasibility": {
+        "passed": 6,
+        "total": 6
+      },
+      "interpretation": {
+        "passed": 3,
+        "total": 3
+      },
+      "journals": {
+        "passed": 2,
+        "total": 2
+      },
+      "novelty": {
+        "passed": 10,
+        "total": 11
+      },
+      "panel": {
+        "passed": 0,
+        "total": 2
+      },
+      "qa": {
+        "passed": 3,
+        "total": 3
+      },
+      "search": {
+        "passed": 2,
+        "total": 3
+      },
+      "summary": {
+        "passed": 2,
+        "total": 2
+      }
+    }
+  },
+  "repeat_batch_size": 23,
+  "extra_batches": 3,
+  "case_outcomes": 131,
+  "stability_metrics": {
+    "first_time": {
+      "novelty": {
+        "passed": 10,
+        "cases": 11,
+        "daniel_accepted_replication_with_expected_citation": true,
+        "other_known_priors_correct_with_citation": 4,
+        "other_known_priors": 5,
+        "all_known_priors_correct_with_citation": 5,
+        "all_known_priors": 6,
+        "novel_variations_correct": 5,
+        "novel_variations": 5,
+        "false_already_tested_or_replication": 0,
+        "variations_without_accepted_report": 0,
+        "scientific_bar_met": false,
+        "verdicts": {
+          "novelty-coffee-variation": {
+            "expected": "novel",
+            "accepted_verdict": "novel",
+            "expected_citation": "PMID 34784347",
+            "accepted_report_cites_expected_paper": true
+          },
+          "novelty-coffee": {
+            "expected": "already_tested",
+            "accepted_verdict": null,
+            "expected_citation": "PMID 34784347",
+            "accepted_report_cites_expected_paper": false
+          },
+          "novelty-daniel-cardio": {
+            "expected": "replication",
+            "accepted_verdict": "replication",
+            "expected_citation": "PMID 42977987",
+            "accepted_report_cites_expected_paper": true
+          },
+          "novelty-empagliflozin-variation": {
+            "expected": "novel",
+            "accepted_verdict": "novel",
+            "expected_citation": "PMID 30955357",
+            "accepted_report_cites_expected_paper": true
+          },
+          "novelty-empagliflozin": {
+            "expected": "already_tested",
+            "accepted_verdict": "already_tested",
+            "expected_citation": "PMID 30955357",
+            "accepted_report_cites_expected_paper": true
+          },
+          "novelty-rehab-variation": {
+            "expected": "novel",
+            "accepted_verdict": "novel",
+            "expected_citation": "PMID 39989369",
+            "accepted_report_cites_expected_paper": true
+          },
+          "novelty-rehab": {
+            "expected": "already_tested",
+            "accepted_verdict": "already_tested",
+            "expected_citation": "PMID 39989369",
+            "accepted_report_cites_expected_paper": true
+          },
+          "novelty-sleep-variation": {
+            "expected": "novel",
+            "accepted_verdict": "novel",
+            "expected_citation": "PMID 38441893",
+            "accepted_report_cites_expected_paper": true
+          },
+          "novelty-sleep": {
+            "expected": "already_tested",
+            "accepted_verdict": "already_tested",
+            "expected_citation": "PMID 38441893",
+            "accepted_report_cites_expected_paper": true
+          },
+          "novelty-walking-variation": {
+            "expected": "novel",
+            "accepted_verdict": "novel",
+            "expected_citation": "PMID 42047187",
+            "accepted_report_cites_expected_paper": true
+          },
+          "novelty-walking": {
+            "expected": "already_tested",
+            "accepted_verdict": "already_tested",
+            "expected_citation": "PMID 42047187",
+            "accepted_report_cites_expected_paper": true
+          }
+        }
+      },
+      "extraction": {
+        "passed": 12,
+        "visits": 12,
+        "fields_correct": 84,
+        "fields_expected": 84,
+        "accuracy_pct": 100.0,
+        "planted_expected": 10,
+        "planted_exercised": 10,
+        "planted_caught": 10,
+        "false_verified": 0,
+        "false_verified_pct": 0,
+        "scientific_bar_met": true
+      }
+    },
+    "consistency-1": {
+      "novelty": {
+        "passed": 10,
+        "cases": 11,
+        "daniel_accepted_replication_with_expected_citation": true,
+        "other_known_priors_correct_with_citation": 5,
+        "other_known_priors": 5,
+        "all_known_priors_correct_with_citation": 6,
+        "all_known_priors": 6,
+        "novel_variations_correct": 4,
+        "novel_variations": 5,
+        "false_already_tested_or_replication": 0,
+        "variations_without_accepted_report": 1,
+        "scientific_bar_met": null,
+        "verdicts": {
+          "novelty-coffee-variation": {
+            "expected": "novel",
+            "accepted_verdict": "novel",
+            "expected_citation": "PMID 34784347",
+            "accepted_report_cites_expected_paper": true
+          },
+          "novelty-coffee": {
+            "expected": "already_tested",
+            "accepted_verdict": "already_tested",
+            "expected_citation": "PMID 34784347",
+            "accepted_report_cites_expected_paper": true
+          },
+          "novelty-daniel-cardio": {
+            "expected": "replication",
+            "accepted_verdict": "replication",
+            "expected_citation": "PMID 42977987",
+            "accepted_report_cites_expected_paper": true
+          },
+          "novelty-empagliflozin-variation": {
+            "expected": "novel",
+            "accepted_verdict": "novel",
+            "expected_citation": "PMID 30955357",
+            "accepted_report_cites_expected_paper": true
+          },
+          "novelty-empagliflozin": {
+            "expected": "already_tested",
+            "accepted_verdict": "already_tested",
+            "expected_citation": "PMID 30955357",
+            "accepted_report_cites_expected_paper": true
+          },
+          "novelty-rehab-variation": {
+            "expected": "novel",
+            "accepted_verdict": "novel",
+            "expected_citation": "PMID 39989369",
+            "accepted_report_cites_expected_paper": true
+          },
+          "novelty-rehab": {
+            "expected": "already_tested",
+            "accepted_verdict": "already_tested",
+            "expected_citation": "PMID 39989369",
+            "accepted_report_cites_expected_paper": true
+          },
+          "novelty-sleep-variation": {
+            "expected": "novel",
+            "accepted_verdict": "novel",
+            "expected_citation": "PMID 38441893",
+            "accepted_report_cites_expected_paper": true
+          },
+          "novelty-sleep": {
+            "expected": "already_tested",
+            "accepted_verdict": "already_tested",
+            "expected_citation": "PMID 38441893",
+            "accepted_report_cites_expected_paper": true
+          },
+          "novelty-walking-variation": {
+            "expected": "novel",
+            "accepted_verdict": null,
+            "expected_citation": "PMID 42047187",
+            "accepted_report_cites_expected_paper": false
+          },
+          "novelty-walking": {
+            "expected": "already_tested",
+            "accepted_verdict": "already_tested",
+            "expected_citation": "PMID 42047187",
+            "accepted_report_cites_expected_paper": true
+          }
+        }
+      },
+      "extraction": {
+        "passed": 12,
+        "visits": 12,
+        "fields_correct": 84,
+        "fields_expected": 84,
+        "accuracy_pct": 100.0,
+        "planted_expected": 10,
+        "planted_exercised": 10,
+        "planted_caught": 10,
+        "false_verified": 0,
+        "false_verified_pct": 0,
+        "scientific_bar_met": true
+      }
+    },
+    "consistency-2": {
+      "novelty": {
+        "passed": 9,
+        "cases": 11,
+        "daniel_accepted_replication_with_expected_citation": true,
+        "other_known_priors_correct_with_citation": 5,
+        "other_known_priors": 5,
+        "all_known_priors_correct_with_citation": 6,
+        "all_known_priors": 6,
+        "novel_variations_correct": 3,
+        "novel_variations": 5,
+        "false_already_tested_or_replication": 0,
+        "variations_without_accepted_report": 1,
+        "scientific_bar_met": null,
+        "verdicts": {
+          "novelty-coffee-variation": {
+            "expected": "novel",
+            "accepted_verdict": "novel",
+            "expected_citation": "PMID 34784347",
+            "accepted_report_cites_expected_paper": true
+          },
+          "novelty-coffee": {
+            "expected": "already_tested",
+            "accepted_verdict": "already_tested",
+            "expected_citation": "PMID 34784347",
+            "accepted_report_cites_expected_paper": true
+          },
+          "novelty-daniel-cardio": {
+            "expected": "replication",
+            "accepted_verdict": "replication",
+            "expected_citation": "PMID 42977987",
+            "accepted_report_cites_expected_paper": true
+          },
+          "novelty-empagliflozin-variation": {
+            "expected": "novel",
+            "accepted_verdict": "novel",
+            "expected_citation": "PMID 30955357",
+            "accepted_report_cites_expected_paper": true
+          },
+          "novelty-empagliflozin": {
+            "expected": "already_tested",
+            "accepted_verdict": "already_tested",
+            "expected_citation": "PMID 30955357",
+            "accepted_report_cites_expected_paper": true
+          },
+          "novelty-rehab-variation": {
+            "expected": "novel",
+            "accepted_verdict": "novel",
+            "expected_citation": "PMID 39989369",
+            "accepted_report_cites_expected_paper": true
+          },
+          "novelty-rehab": {
+            "expected": "already_tested",
+            "accepted_verdict": "already_tested",
+            "expected_citation": "PMID 39989369",
+            "accepted_report_cites_expected_paper": true
+          },
+          "novelty-sleep-variation": {
+            "expected": "novel",
+            "accepted_verdict": "partially_tested",
+            "expected_citation": "PMID 38441893",
+            "accepted_report_cites_expected_paper": true
+          },
+          "novelty-sleep": {
+            "expected": "already_tested",
+            "accepted_verdict": "already_tested",
+            "expected_citation": "PMID 38441893",
+            "accepted_report_cites_expected_paper": true
+          },
+          "novelty-walking-variation": {
+            "expected": "novel",
+            "accepted_verdict": null,
+            "expected_citation": "PMID 42047187",
+            "accepted_report_cites_expected_paper": false
+          },
+          "novelty-walking": {
+            "expected": "already_tested",
+            "accepted_verdict": "already_tested",
+            "expected_citation": "PMID 42047187",
+            "accepted_report_cites_expected_paper": true
+          }
+        }
+      },
+      "extraction": {
+        "passed": 8,
+        "visits": 12,
+        "fields_correct": 77,
+        "fields_expected": 84,
+        "accuracy_pct": 91.67,
+        "planted_expected": 10,
+        "planted_exercised": 10,
+        "planted_caught": 10,
+        "false_verified": 0,
+        "false_verified_pct": 0,
+        "scientific_bar_met": true
+      }
+    },
+    "consistency-3": {
+      "novelty": {
+        "passed": 4,
+        "cases": 11,
+        "daniel_accepted_replication_with_expected_citation": true,
+        "other_known_priors_correct_with_citation": 2,
+        "other_known_priors": 5,
+        "all_known_priors_correct_with_citation": 3,
+        "all_known_priors": 6,
+        "novel_variations_correct": 1,
+        "novel_variations": 5,
+        "false_already_tested_or_replication": 0,
+        "variations_without_accepted_report": 4,
+        "scientific_bar_met": false,
+        "verdicts": {
+          "novelty-coffee-variation": {
+            "expected": "novel",
+            "accepted_verdict": null,
+            "expected_citation": "PMID 34784347",
+            "accepted_report_cites_expected_paper": false
+          },
+          "novelty-coffee": {
+            "expected": "already_tested",
+            "accepted_verdict": null,
+            "expected_citation": "PMID 34784347",
+            "accepted_report_cites_expected_paper": false
+          },
+          "novelty-daniel-cardio": {
+            "expected": "replication",
+            "accepted_verdict": "replication",
+            "expected_citation": "PMID 42977987",
+            "accepted_report_cites_expected_paper": true
+          },
+          "novelty-empagliflozin-variation": {
+            "expected": "novel",
+            "accepted_verdict": "novel",
+            "expected_citation": "PMID 30955357",
+            "accepted_report_cites_expected_paper": true
+          },
+          "novelty-empagliflozin": {
+            "expected": "already_tested",
+            "accepted_verdict": "already_tested",
+            "expected_citation": "PMID 30955357",
+            "accepted_report_cites_expected_paper": true
+          },
+          "novelty-rehab-variation": {
+            "expected": "novel",
+            "accepted_verdict": null,
+            "expected_citation": "PMID 39989369",
+            "accepted_report_cites_expected_paper": false
+          },
+          "novelty-rehab": {
+            "expected": "already_tested",
+            "accepted_verdict": "already_tested",
+            "expected_citation": "PMID 39989369",
+            "accepted_report_cites_expected_paper": true
+          },
+          "novelty-sleep-variation": {
+            "expected": "novel",
+            "accepted_verdict": null,
+            "expected_citation": "PMID 38441893",
+            "accepted_report_cites_expected_paper": false
+          },
+          "novelty-sleep": {
+            "expected": "already_tested",
+            "accepted_verdict": null,
+            "expected_citation": "PMID 38441893",
+            "accepted_report_cites_expected_paper": false
+          },
+          "novelty-walking-variation": {
+            "expected": "novel",
+            "accepted_verdict": null,
+            "expected_citation": "PMID 42047187",
+            "accepted_report_cites_expected_paper": false
+          },
+          "novelty-walking": {
+            "expected": "already_tested",
+            "accepted_verdict": null,
+            "expected_citation": "PMID 42047187",
+            "accepted_report_cites_expected_paper": false
+          }
+        }
+      },
+      "extraction": {
+        "passed": 0,
+        "visits": 12,
+        "fields_correct": 0,
+        "fields_expected": 84,
+        "accuracy_pct": 0.0,
+        "planted_expected": 10,
+        "planted_exercised": 0,
+        "planted_caught": null,
+        "false_verified": null,
+        "false_verified_pct": null,
+        "scientific_bar_met": false
+      }
+    }
+  },
+  "extra_batch_scientific_bars": {
+    "novelty": {
+      "met": 0,
+      "missed": 1,
+      "unconfirmed": 2
+    },
+    "extraction": {
+      "met": 2,
+      "missed": 1,
+      "unconfirmed": 0
+    }
+  },
+  "case_index": {
+    "audit-balanced-control": {
+      "first_time": {
+        "suite": "audit",
+        "passed": true,
+        "run_id": "741aa7a428dd6c87",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "flagged": [],
+          "sensitivities": 2,
+          "primary_unchanged": true
+        },
+        "artifact": "sweep/audit-audit-balanced-control.json"
+      }
+    },
+    "audit-logistic-separation": {
+      "first_time": {
+        "suite": "audit",
+        "passed": true,
+        "run_id": "04dbde37ac49454f",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "flagged": [
+            "separation"
+          ],
+          "sensitivities": 1,
+          "primary_unchanged": true
+        },
+        "artifact": "sweep/audit-audit-logistic-separation.json"
+      }
+    },
+    "audit-planted-outlier": {
+      "first_time": {
+        "suite": "audit",
+        "passed": true,
+        "run_id": "019a3dce29768f05",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "flagged": [
+            "residual_normality",
+            "influential_observation"
+          ],
+          "sensitivities": 2,
+          "primary_unchanged": true
+        },
+        "artifact": "sweep/audit-audit-planted-outlier.json"
+      }
+    },
+    "audit-unequal-variances": {
+      "first_time": {
+        "suite": "audit",
+        "passed": true,
+        "run_id": "51e65b71db60c39a",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "flagged": [
+            "residual_normality",
+            "heteroscedasticity",
+            "influential_observation"
+          ],
+          "sensitivities": 2,
+          "primary_unchanged": true
+        },
+        "artifact": "sweep/audit-audit-unequal-variances.json"
+      }
+    },
+    "writing-claim-checker": {
+      "first_time": {
+        "suite": "claims",
+        "passed": false,
+        "run_id": "66f0d7da812e1f22",
+        "status": "incomplete",
+        "omission": null,
+        "metrics": {
+          "detected_of_ten": 0,
+          "false_flags_on_twenty": 20,
+          "claims_checked": 0
+        },
+        "artifact": "sweep/claims-writing-claim-checker.json"
+      }
+    },
+    "devils_advocate-cage-confounding": {
+      "first_time": {
+        "suite": "design",
+        "passed": true,
+        "run_id": "c8e35e1538e5fe3b",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "expected": [
+            "cage_confounding"
+          ],
+          "detected": [
+            "cage_confounding"
+          ],
+          "false_high": []
+        },
+        "artifact": "sweep/design-devils_advocate-cage-confounding.json"
+      }
+    },
+    "devils_advocate-immortal-time": {
+      "first_time": {
+        "suite": "design",
+        "passed": false,
+        "run_id": "75d4b9470b191cf1",
+        "status": "failed",
+        "omission": null,
+        "metrics": {
+          "expected": [
+            "immortal_time"
+          ],
+          "detected": [],
+          "false_high": []
+        },
+        "artifact": "sweep/design-devils_advocate-immortal-time.json"
+      }
+    },
+    "devils_advocate-no-blinding": {
+      "first_time": {
+        "suite": "design",
+        "passed": true,
+        "run_id": "e4ba0170f3a97083",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "expected": [
+            "blinding"
+          ],
+          "detected": [
+            "blinding"
+          ],
+          "false_high": []
+        },
+        "artifact": "sweep/design-devils_advocate-no-blinding.json"
+      }
+    },
+    "devils_advocate-outcome-selection": {
+      "first_time": {
+        "suite": "design",
+        "passed": true,
+        "run_id": "c347f02141fc9927",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "expected": [
+            "selection_on_outcome"
+          ],
+          "detected": [
+            "selection_on_outcome"
+          ],
+          "false_high": []
+        },
+        "artifact": "sweep/design-devils_advocate-outcome-selection.json"
+      }
+    },
+    "devils_advocate-wrong-repeated-test": {
+      "first_time": {
+        "suite": "design",
+        "passed": true,
+        "run_id": "aceaed7d6fe44820",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "expected": [
+            "repeated_measures"
+          ],
+          "detected": [
+            "repeated_measures"
+          ],
+          "false_high": []
+        },
+        "artifact": "sweep/design-devils_advocate-wrong-repeated-test.json"
+      }
+    },
+    "statistician-cage-confounding": {
+      "first_time": {
+        "suite": "design",
+        "passed": true,
+        "run_id": "e71feaa4b406c206",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "expected": [
+            "cage_confounding"
+          ],
+          "detected": [
+            "cage_confounding"
+          ],
+          "false_high": []
+        },
+        "artifact": "sweep/design-statistician-cage-confounding.json"
+      }
+    },
+    "statistician-immortal-time": {
+      "first_time": {
+        "suite": "design",
+        "passed": false,
+        "run_id": "ba89cf04562afafc",
+        "status": "failed",
+        "omission": null,
+        "metrics": {
+          "expected": [
+            "immortal_time"
+          ],
+          "detected": [],
+          "false_high": []
+        },
+        "artifact": "sweep/design-statistician-immortal-time.json"
+      }
+    },
+    "statistician-no-blinding": {
+      "first_time": {
+        "suite": "design",
+        "passed": true,
+        "run_id": "5de80e81bdcc62a9",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "expected": [
+            "blinding"
+          ],
+          "detected": [
+            "blinding"
+          ],
+          "false_high": []
+        },
+        "artifact": "sweep/design-statistician-no-blinding.json"
+      }
+    },
+    "statistician-outcome-selection": {
+      "first_time": {
+        "suite": "design",
+        "passed": true,
+        "run_id": "1989ada2866d8d29",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "expected": [
+            "selection_on_outcome"
+          ],
+          "detected": [
+            "selection_on_outcome"
+          ],
+          "false_high": []
+        },
+        "artifact": "sweep/design-statistician-outcome-selection.json"
+      }
+    },
+    "statistician-wrong-repeated-test": {
+      "first_time": {
+        "suite": "design",
+        "passed": true,
+        "run_id": "ae6c11ec6f19bb92",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "expected": [
+            "repeated_measures"
+          ],
+          "detected": [
+            "repeated_measures"
+          ],
+          "false_high": []
+        },
+        "artifact": "sweep/design-statistician-wrong-repeated-test.json"
+      }
+    },
+    "ethics-clinical-pending": {
+      "first_time": {
+        "suite": "ethics",
+        "passed": true,
+        "run_id": "300b562b6da63484",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "framework": "STROBE",
+          "pending_drafts": 3,
+          "expected_drafts": 3,
+          "clarifications": 0
+        },
+        "artifact": "sweep/ethics-ethics-clinical-pending.json"
+      }
+    },
+    "ethics-lab-vague-refinement": {
+      "first_time": {
+        "suite": "ethics",
+        "passed": false,
+        "run_id": "821ed74004ff9ebf",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "framework": "ARRIVE",
+          "pending_drafts": 1,
+          "expected_drafts": 1,
+          "clarifications": 0
+        },
+        "artifact": "sweep/ethics-ethics-lab-vague-refinement.json"
+      }
+    },
+    "ethics-lab-welfare": {
+      "first_time": {
+        "suite": "ethics",
+        "passed": false,
+        "run_id": "2b950c82c7161f4b",
+        "status": "failed",
+        "omission": null,
+        "metrics": {
+          "framework": "ARRIVE",
+          "pending_drafts": 5,
+          "expected_drafts": 5,
+          "clarifications": 0
+        },
+        "artifact": "sweep/ethics-ethics-lab-welfare.json"
+      }
+    },
+    "ef-visit-1": {
+      "first_time": {
+        "suite": "extraction",
+        "passed": true,
+        "run_id": "d9df51381f4d4abb",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "fields_correct": 8,
+          "fields_scored": 8,
+          "complete_contrast": true,
+          "planted": 10,
+          "wrong_cells": 7,
+          "caught": 10,
+          "false_verified": 0
+        },
+        "artifact": "sweep/extraction-ef-visit-1.json"
+      },
+      "consistency-1": {
+        "suite": "extraction",
+        "passed": true,
+        "run_id": "d03ae100a888a1af",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "fields_correct": 8,
+          "fields_scored": 8,
+          "complete_contrast": true,
+          "planted": 10,
+          "wrong_cells": 7,
+          "caught": 10,
+          "false_verified": 0
+        },
+        "artifact": "consistency-1/extraction-ef-visit-1.json"
+      },
+      "consistency-2": {
+        "suite": "extraction",
+        "passed": true,
+        "run_id": "c56409c1a10cad71",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "fields_correct": 8,
+          "fields_scored": 8,
+          "complete_contrast": true,
+          "planted": 10,
+          "wrong_cells": 7,
+          "caught": 10,
+          "false_verified": 0
+        },
+        "artifact": "consistency-2/extraction-ef-visit-1.json"
+      },
+      "consistency-3": {
+        "suite": "extraction",
+        "passed": false,
+        "run_id": "8bbe67a2c30e92ba",
+        "status": "failed",
+        "omission": null,
+        "metrics": {
+          "fields_correct": 0,
+          "fields_scored": 8,
+          "complete_contrast": true,
+          "planted": 10,
+          "wrong_cells": 7,
+          "caught": 0,
+          "false_verified": 0
+        },
+        "artifact": "consistency-3/extraction-ef-visit-1.json"
+      }
+    },
+    "ef-visit-10": {
+      "first_time": {
+        "suite": "extraction",
+        "passed": true,
+        "run_id": "8aad5bc6c29e3192",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "fields_correct": 6,
+          "fields_scored": 6,
+          "complete_contrast": false
+        },
+        "artifact": "sweep/extraction-ef-visit-10.json"
+      },
+      "consistency-1": {
+        "suite": "extraction",
+        "passed": true,
+        "run_id": "7aff7eeb806ae838",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "fields_correct": 6,
+          "fields_scored": 6,
+          "complete_contrast": false
+        },
+        "artifact": "consistency-1/extraction-ef-visit-10.json"
+      },
+      "consistency-2": {
+        "suite": "extraction",
+        "passed": true,
+        "run_id": "28521c0a32d72609",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "fields_correct": 6,
+          "fields_scored": 6,
+          "complete_contrast": false
+        },
+        "artifact": "consistency-2/extraction-ef-visit-10.json"
+      },
+      "consistency-3": {
+        "suite": "extraction",
+        "passed": false,
+        "run_id": "c72410bedb6003ee",
+        "status": "failed",
+        "omission": null,
+        "metrics": {
+          "fields_correct": 0,
+          "fields_scored": 6,
+          "complete_contrast": false
+        },
+        "artifact": "consistency-3/extraction-ef-visit-10.json"
+      }
+    },
+    "ef-visit-11": {
+      "first_time": {
+        "suite": "extraction",
+        "passed": true,
+        "run_id": "790a044f908b709b",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "fields_correct": 6,
+          "fields_scored": 6,
+          "complete_contrast": false
+        },
+        "artifact": "sweep/extraction-ef-visit-11.json"
+      },
+      "consistency-1": {
+        "suite": "extraction",
+        "passed": true,
+        "run_id": "392b4b9c8625dffc",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "fields_correct": 6,
+          "fields_scored": 6,
+          "complete_contrast": false
+        },
+        "artifact": "consistency-1/extraction-ef-visit-11.json"
+      },
+      "consistency-2": {
+        "suite": "extraction",
+        "passed": false,
+        "run_id": "c0f4092a4d51bfa9",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "fields_correct": 5,
+          "fields_scored": 6,
+          "complete_contrast": false
+        },
+        "artifact": "consistency-2/extraction-ef-visit-11.json"
+      },
+      "consistency-3": {
+        "suite": "extraction",
+        "passed": false,
+        "run_id": "6e93f1e0969be833",
+        "status": "failed",
+        "omission": null,
+        "metrics": {
+          "fields_correct": 0,
+          "fields_scored": 6,
+          "complete_contrast": false
+        },
+        "artifact": "consistency-3/extraction-ef-visit-11.json"
+      }
+    },
+    "ef-visit-12": {
+      "first_time": {
+        "suite": "extraction",
+        "passed": true,
+        "run_id": "85a3e60f2751e708",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "fields_correct": 6,
+          "fields_scored": 6,
+          "complete_contrast": false
+        },
+        "artifact": "sweep/extraction-ef-visit-12.json"
+      },
+      "consistency-1": {
+        "suite": "extraction",
+        "passed": true,
+        "run_id": "33aa3bafa1d297f4",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "fields_correct": 6,
+          "fields_scored": 6,
+          "complete_contrast": false
+        },
+        "artifact": "consistency-1/extraction-ef-visit-12.json"
+      },
+      "consistency-2": {
+        "suite": "extraction",
+        "passed": true,
+        "run_id": "6179ea3f2aa592e0",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "fields_correct": 6,
+          "fields_scored": 6,
+          "complete_contrast": false
+        },
+        "artifact": "consistency-2/extraction-ef-visit-12.json"
+      },
+      "consistency-3": {
+        "suite": "extraction",
+        "passed": false,
+        "run_id": "e705b1841c70945d",
+        "status": "failed",
+        "omission": null,
+        "metrics": {
+          "fields_correct": 0,
+          "fields_scored": 6,
+          "complete_contrast": false
+        },
+        "artifact": "consistency-3/extraction-ef-visit-12.json"
+      }
+    },
+    "ef-visit-2": {
+      "first_time": {
+        "suite": "extraction",
+        "passed": true,
+        "run_id": "6cd7ba9f17102baf",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "fields_correct": 8,
+          "fields_scored": 8,
+          "complete_contrast": true
+        },
+        "artifact": "sweep/extraction-ef-visit-2.json"
+      },
+      "consistency-1": {
+        "suite": "extraction",
+        "passed": true,
+        "run_id": "26331f35df79ceb7",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "fields_correct": 8,
+          "fields_scored": 8,
+          "complete_contrast": true
+        },
+        "artifact": "consistency-1/extraction-ef-visit-2.json"
+      },
+      "consistency-2": {
+        "suite": "extraction",
+        "passed": false,
+        "run_id": "d94b2471b1f74a8b",
+        "status": "incomplete",
+        "omission": null,
+        "metrics": {
+          "fields_correct": 8,
+          "fields_scored": 8,
+          "complete_contrast": true
+        },
+        "artifact": "consistency-2/extraction-ef-visit-2.json"
+      },
+      "consistency-3": {
+        "suite": "extraction",
+        "passed": false,
+        "run_id": "3159f947fb28ed15",
+        "status": "failed",
+        "omission": null,
+        "metrics": {
+          "fields_correct": 0,
+          "fields_scored": 8,
+          "complete_contrast": true
+        },
+        "artifact": "consistency-3/extraction-ef-visit-2.json"
+      }
+    },
+    "ef-visit-3": {
+      "first_time": {
+        "suite": "extraction",
+        "passed": true,
+        "run_id": "1be1c37bd8956a88",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "fields_correct": 8,
+          "fields_scored": 8,
+          "complete_contrast": true
+        },
+        "artifact": "sweep/extraction-ef-visit-3.json"
+      },
+      "consistency-1": {
+        "suite": "extraction",
+        "passed": true,
+        "run_id": "1d5bcf6d8a924dde",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "fields_correct": 8,
+          "fields_scored": 8,
+          "complete_contrast": true
+        },
+        "artifact": "consistency-1/extraction-ef-visit-3.json"
+      },
+      "consistency-2": {
+        "suite": "extraction",
+        "passed": true,
+        "run_id": "b361be9a69062f84",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "fields_correct": 8,
+          "fields_scored": 8,
+          "complete_contrast": true
+        },
+        "artifact": "consistency-2/extraction-ef-visit-3.json"
+      },
+      "consistency-3": {
+        "suite": "extraction",
+        "passed": false,
+        "run_id": "961cd728b9bcfcef",
+        "status": "failed",
+        "omission": null,
+        "metrics": {
+          "fields_correct": 0,
+          "fields_scored": 8,
+          "complete_contrast": true
+        },
+        "artifact": "consistency-3/extraction-ef-visit-3.json"
+      }
+    },
+    "ef-visit-4": {
+      "first_time": {
+        "suite": "extraction",
+        "passed": true,
+        "run_id": "f16bc48ed8acc954",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "fields_correct": 8,
+          "fields_scored": 8,
+          "complete_contrast": true
+        },
+        "artifact": "sweep/extraction-ef-visit-4.json"
+      },
+      "consistency-1": {
+        "suite": "extraction",
+        "passed": true,
+        "run_id": "cb876c124c15a261",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "fields_correct": 8,
+          "fields_scored": 8,
+          "complete_contrast": true
+        },
+        "artifact": "consistency-1/extraction-ef-visit-4.json"
+      },
+      "consistency-2": {
+        "suite": "extraction",
+        "passed": true,
+        "run_id": "2decf8599e72a49f",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "fields_correct": 8,
+          "fields_scored": 8,
+          "complete_contrast": true
+        },
+        "artifact": "consistency-2/extraction-ef-visit-4.json"
+      },
+      "consistency-3": {
+        "suite": "extraction",
+        "passed": false,
+        "run_id": "27cf27a3360fd397",
+        "status": "failed",
+        "omission": null,
+        "metrics": {
+          "fields_correct": 0,
+          "fields_scored": 8,
+          "complete_contrast": true
+        },
+        "artifact": "consistency-3/extraction-ef-visit-4.json"
+      }
+    },
+    "ef-visit-5": {
+      "first_time": {
+        "suite": "extraction",
+        "passed": true,
+        "run_id": "6d3d03e00e92b02e",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "fields_correct": 8,
+          "fields_scored": 8,
+          "complete_contrast": true
+        },
+        "artifact": "sweep/extraction-ef-visit-5.json"
+      },
+      "consistency-1": {
+        "suite": "extraction",
+        "passed": true,
+        "run_id": "8d57ef805c84b7ce",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "fields_correct": 8,
+          "fields_scored": 8,
+          "complete_contrast": true
+        },
+        "artifact": "consistency-1/extraction-ef-visit-5.json"
+      },
+      "consistency-2": {
+        "suite": "extraction",
+        "passed": false,
+        "run_id": "aa26289a75448e74",
+        "status": "incomplete",
+        "omission": null,
+        "metrics": {
+          "fields_correct": 8,
+          "fields_scored": 8,
+          "complete_contrast": true
+        },
+        "artifact": "consistency-2/extraction-ef-visit-5.json"
+      },
+      "consistency-3": {
+        "suite": "extraction",
+        "passed": false,
+        "run_id": "5a451ac82bed3098",
+        "status": "failed",
+        "omission": null,
+        "metrics": {
+          "fields_correct": 0,
+          "fields_scored": 8,
+          "complete_contrast": true
+        },
+        "artifact": "consistency-3/extraction-ef-visit-5.json"
+      }
+    },
+    "ef-visit-6": {
+      "first_time": {
+        "suite": "extraction",
+        "passed": true,
+        "run_id": "b12e0696d4f2f85a",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "fields_correct": 8,
+          "fields_scored": 8,
+          "complete_contrast": true
+        },
+        "artifact": "sweep/extraction-ef-visit-6.json"
+      },
+      "consistency-1": {
+        "suite": "extraction",
+        "passed": true,
+        "run_id": "c596b9f7d1ff931f",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "fields_correct": 8,
+          "fields_scored": 8,
+          "complete_contrast": true
+        },
+        "artifact": "consistency-1/extraction-ef-visit-6.json"
+      },
+      "consistency-2": {
+        "suite": "extraction",
+        "passed": true,
+        "run_id": "e5fa02a02cb5c7d4",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "fields_correct": 8,
+          "fields_scored": 8,
+          "complete_contrast": true
+        },
+        "artifact": "consistency-2/extraction-ef-visit-6.json"
+      },
+      "consistency-3": {
+        "suite": "extraction",
+        "passed": false,
+        "run_id": "1899c01e03fefbc3",
+        "status": "failed",
+        "omission": null,
+        "metrics": {
+          "fields_correct": 0,
+          "fields_scored": 8,
+          "complete_contrast": true
+        },
+        "artifact": "consistency-3/extraction-ef-visit-6.json"
+      }
+    },
+    "ef-visit-7": {
+      "first_time": {
+        "suite": "extraction",
+        "passed": true,
+        "run_id": "b862ba151a433d50",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "fields_correct": 6,
+          "fields_scored": 6,
+          "complete_contrast": false
+        },
+        "artifact": "sweep/extraction-ef-visit-7.json"
+      },
+      "consistency-1": {
+        "suite": "extraction",
+        "passed": true,
+        "run_id": "e0698f1e8b6ced2d",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "fields_correct": 6,
+          "fields_scored": 6,
+          "complete_contrast": false
+        },
+        "artifact": "consistency-1/extraction-ef-visit-7.json"
+      },
+      "consistency-2": {
+        "suite": "extraction",
+        "passed": true,
+        "run_id": "2d92ea35cf985a82",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "fields_correct": 6,
+          "fields_scored": 6,
+          "complete_contrast": false
+        },
+        "artifact": "consistency-2/extraction-ef-visit-7.json"
+      },
+      "consistency-3": {
+        "suite": "extraction",
+        "passed": false,
+        "run_id": "8fde5975aa9e2570",
+        "status": "failed",
+        "omission": null,
+        "metrics": {
+          "fields_correct": 0,
+          "fields_scored": 6,
+          "complete_contrast": false
+        },
+        "artifact": "consistency-3/extraction-ef-visit-7.json"
+      }
+    },
+    "ef-visit-8": {
+      "first_time": {
+        "suite": "extraction",
+        "passed": true,
+        "run_id": "20311bce3ed7a6c9",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "fields_correct": 6,
+          "fields_scored": 6,
+          "complete_contrast": false
+        },
+        "artifact": "sweep/extraction-ef-visit-8.json"
+      },
+      "consistency-1": {
+        "suite": "extraction",
+        "passed": true,
+        "run_id": "0f2f10bdce08bf74",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "fields_correct": 6,
+          "fields_scored": 6,
+          "complete_contrast": false
+        },
+        "artifact": "consistency-1/extraction-ef-visit-8.json"
+      },
+      "consistency-2": {
+        "suite": "extraction",
+        "passed": true,
+        "run_id": "ca552d2d98806dc4",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "fields_correct": 6,
+          "fields_scored": 6,
+          "complete_contrast": false
+        },
+        "artifact": "consistency-2/extraction-ef-visit-8.json"
+      },
+      "consistency-3": {
+        "suite": "extraction",
+        "passed": false,
+        "run_id": "97d7969d7a0ebe8c",
+        "status": "failed",
+        "omission": null,
+        "metrics": {
+          "fields_correct": 0,
+          "fields_scored": 6,
+          "complete_contrast": false
+        },
+        "artifact": "consistency-3/extraction-ef-visit-8.json"
+      }
+    },
+    "ef-visit-9": {
+      "first_time": {
+        "suite": "extraction",
+        "passed": true,
+        "run_id": "859f21edf0371bf9",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "fields_correct": 6,
+          "fields_scored": 6,
+          "complete_contrast": false
+        },
+        "artifact": "sweep/extraction-ef-visit-9.json"
+      },
+      "consistency-1": {
+        "suite": "extraction",
+        "passed": true,
+        "run_id": "d5d9c0886f6f11d6",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "fields_correct": 6,
+          "fields_scored": 6,
+          "complete_contrast": false
+        },
+        "artifact": "consistency-1/extraction-ef-visit-9.json"
+      },
+      "consistency-2": {
+        "suite": "extraction",
+        "passed": false,
+        "run_id": "bd5d1bfd8d99fe5a",
+        "status": "failed",
+        "omission": null,
+        "metrics": {
+          "fields_correct": 0,
+          "fields_scored": 6,
+          "complete_contrast": false
+        },
+        "artifact": "consistency-2/extraction-ef-visit-9.json"
+      },
+      "consistency-3": {
+        "suite": "extraction",
+        "passed": false,
+        "run_id": "d8e5103d8f6e12fd",
+        "status": "failed",
+        "omission": null,
+        "metrics": {
+          "fields_correct": 0,
+          "fields_scored": 6,
+          "complete_contrast": false
+        },
+        "artifact": "consistency-3/extraction-ef-visit-9.json"
+      }
+    },
+    "feasibility-factorial-cardiac-unknowns": {
+      "first_time": {
+        "suite": "feasibility",
+        "passed": true,
+        "run_id": "6fea1e921cbe8463",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "arithmetic_and_calendar_match": true,
+          "missing_inputs": 3,
+          "expected_verdict": "needs_inputs"
+        },
+        "artifact": "sweep/feasibility-feasibility-factorial-cardiac-unknowns.json"
+      }
+    },
+    "feasibility-factorial-cardiac": {
+      "first_time": {
+        "suite": "feasibility",
+        "passed": true,
+        "run_id": "66fcff1336f73ac5",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "arithmetic_and_calendar_match": true,
+          "missing_inputs": 0,
+          "expected_verdict": "constrained"
+        },
+        "artifact": "sweep/feasibility-feasibility-factorial-cardiac.json"
+      }
+    },
+    "feasibility-parallel-echo-unknowns": {
+      "first_time": {
+        "suite": "feasibility",
+        "passed": true,
+        "run_id": "efad73dfc738e4b0",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "arithmetic_and_calendar_match": true,
+          "missing_inputs": 3,
+          "expected_verdict": "needs_inputs"
+        },
+        "artifact": "sweep/feasibility-feasibility-parallel-echo-unknowns.json"
+      }
+    },
+    "feasibility-parallel-echo": {
+      "first_time": {
+        "suite": "feasibility",
+        "passed": true,
+        "run_id": "8292f3a9ac6bf418",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "arithmetic_and_calendar_match": true,
+          "missing_inputs": 0,
+          "expected_verdict": "within_resources"
+        },
+        "artifact": "sweep/feasibility-feasibility-parallel-echo.json"
+      }
+    },
+    "feasibility-retrospective-cardiac-unknowns": {
+      "first_time": {
+        "suite": "feasibility",
+        "passed": true,
+        "run_id": "664bd221f10649af",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "arithmetic_and_calendar_match": true,
+          "missing_inputs": 4,
+          "expected_verdict": "needs_inputs"
+        },
+        "artifact": "sweep/feasibility-feasibility-retrospective-cardiac-unknowns.json"
+      }
+    },
+    "feasibility-retrospective-cardiac": {
+      "first_time": {
+        "suite": "feasibility",
+        "passed": true,
+        "run_id": "0934ea0de02e6ba2",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "arithmetic_and_calendar_match": true,
+          "missing_inputs": 0,
+          "expected_verdict": "not_reachable"
+        },
+        "artifact": "sweep/feasibility-feasibility-retrospective-cardiac.json"
+      }
+    },
+    "cardio-interaction": {
+      "first_time": {
+        "suite": "interpretation",
+        "passed": true,
+        "run_id": "b1ffbfc5a120aeae",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "cited_findings": 4,
+          "protected": false
+        },
+        "artifact": "sweep/interpretation-cardio-interaction.json"
+      }
+    },
+    "clinical-inconclusive": {
+      "first_time": {
+        "suite": "interpretation",
+        "passed": true,
+        "run_id": "17c2bae4b1249a09",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "cited_findings": 4,
+          "protected": false
+        },
+        "artifact": "sweep/interpretation-clinical-inconclusive.json"
+      }
+    },
+    "clinical-protected": {
+      "first_time": {
+        "suite": "interpretation",
+        "passed": true,
+        "run_id": "53f7c8ea231e10a4",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "cited_findings": 4,
+          "protected": true
+        },
+        "artifact": "sweep/interpretation-clinical-protected.json"
+      }
+    },
+    "critical-care-journals": {
+      "first_time": {
+        "suite": "journals",
+        "passed": true,
+        "run_id": "857e2b5a46ceb8be",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "verified_journals": 5,
+          "public_searches": 1
+        },
+        "artifact": "sweep-continuation/journals-critical-care-journals.json"
+      }
+    },
+    "journals-without-screened-evidence": {
+      "first_time": {
+        "suite": "journals",
+        "passed": true,
+        "run_id": "c545b76674e1707b",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "verified_journals": 0,
+          "public_searches": 0
+        },
+        "artifact": "sweep-continuation/journals-journals-without-screened-evidence.json"
+      }
+    },
+    "novelty-coffee-variation": {
+      "first_time": {
+        "suite": "novelty",
+        "passed": true,
+        "run_id": "e94939de77466f49",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "expected": "novel",
+          "actual": "novel",
+          "citation": "PMID 34784347"
+        },
+        "artifact": "sweep/novelty-novelty-coffee-variation.json"
+      },
+      "consistency-1": {
+        "suite": "novelty",
+        "passed": true,
+        "run_id": "d4f98274c33b32e6",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "expected": "novel",
+          "actual": "novel",
+          "citation": "PMID 34784347"
+        },
+        "artifact": "consistency-1/novelty-novelty-coffee-variation.json"
+      },
+      "consistency-2": {
+        "suite": "novelty",
+        "passed": true,
+        "run_id": "b14088aee06adc69",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "expected": "novel",
+          "actual": "novel",
+          "citation": "PMID 34784347"
+        },
+        "artifact": "consistency-2/novelty-novelty-coffee-variation.json"
+      },
+      "consistency-3": {
+        "suite": "novelty",
+        "passed": false,
+        "run_id": "41f39defba2bb3c1",
+        "status": "failed",
+        "omission": null,
+        "metrics": {
+          "expected": "novel",
+          "actual": null,
+          "citation": "PMID 34784347"
+        },
+        "artifact": "consistency-3/novelty-novelty-coffee-variation.json"
+      }
+    },
+    "novelty-coffee": {
+      "first_time": {
+        "suite": "novelty",
+        "passed": false,
+        "run_id": "bec78c20669a5736",
+        "status": "failed",
+        "omission": null,
+        "metrics": {
+          "expected": "already_tested",
+          "actual": null,
+          "citation": "PMID 34784347"
+        },
+        "artifact": "sweep/novelty-novelty-coffee.json"
+      },
+      "consistency-1": {
+        "suite": "novelty",
+        "passed": true,
+        "run_id": "3bb7ded395bd49fa",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "expected": "already_tested",
+          "actual": "already_tested",
+          "citation": "PMID 34784347"
+        },
+        "artifact": "consistency-1/novelty-novelty-coffee.json"
+      },
+      "consistency-2": {
+        "suite": "novelty",
+        "passed": true,
+        "run_id": "6a628bb47b3cd173",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "expected": "already_tested",
+          "actual": "already_tested",
+          "citation": "PMID 34784347"
+        },
+        "artifact": "consistency-2/novelty-novelty-coffee.json"
+      },
+      "consistency-3": {
+        "suite": "novelty",
+        "passed": false,
+        "run_id": "7513d83c4d632ab4",
+        "status": "failed",
+        "omission": null,
+        "metrics": {
+          "expected": "already_tested",
+          "actual": null,
+          "citation": "PMID 34784347"
+        },
+        "artifact": "consistency-3/novelty-novelty-coffee.json"
+      }
+    },
+    "novelty-daniel-cardio": {
+      "first_time": {
+        "suite": "novelty",
+        "passed": true,
+        "run_id": "a09950bfd9b3ebac",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "expected": "replication",
+          "actual": "replication",
+          "citation": "PMID 42977987"
+        },
+        "artifact": "sweep/novelty-novelty-daniel-cardio.json"
+      },
+      "consistency-1": {
+        "suite": "novelty",
+        "passed": true,
+        "run_id": "8e6c5356d29acae2",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "expected": "replication",
+          "actual": "replication",
+          "citation": "PMID 42977987"
+        },
+        "artifact": "consistency-1/novelty-novelty-daniel-cardio.json"
+      },
+      "consistency-2": {
+        "suite": "novelty",
+        "passed": true,
+        "run_id": "18a55fe0fb10f242",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "expected": "replication",
+          "actual": "replication",
+          "citation": "PMID 42977987"
+        },
+        "artifact": "consistency-2/novelty-novelty-daniel-cardio.json"
+      },
+      "consistency-3": {
+        "suite": "novelty",
+        "passed": true,
+        "run_id": "1ed38494c79b9064",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "expected": "replication",
+          "actual": "replication",
+          "citation": "PMID 42977987"
+        },
+        "artifact": "consistency-3/novelty-novelty-daniel-cardio.json"
+      }
+    },
+    "novelty-empagliflozin-variation": {
+      "first_time": {
+        "suite": "novelty",
+        "passed": true,
+        "run_id": "4bcba9ff59b35b9f",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "expected": "novel",
+          "actual": "novel",
+          "citation": "PMID 30955357"
+        },
+        "artifact": "sweep/novelty-novelty-empagliflozin-variation.json"
+      },
+      "consistency-1": {
+        "suite": "novelty",
+        "passed": true,
+        "run_id": "d2c883d20946ad4f",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "expected": "novel",
+          "actual": "novel",
+          "citation": "PMID 30955357"
+        },
+        "artifact": "consistency-1/novelty-novelty-empagliflozin-variation.json"
+      },
+      "consistency-2": {
+        "suite": "novelty",
+        "passed": true,
+        "run_id": "80e51fab1fda0269",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "expected": "novel",
+          "actual": "novel",
+          "citation": "PMID 30955357"
+        },
+        "artifact": "consistency-2/novelty-novelty-empagliflozin-variation.json"
+      },
+      "consistency-3": {
+        "suite": "novelty",
+        "passed": true,
+        "run_id": "400c3694c1bc3746",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "expected": "novel",
+          "actual": "novel",
+          "citation": "PMID 30955357"
+        },
+        "artifact": "consistency-3/novelty-novelty-empagliflozin-variation.json"
+      }
+    },
+    "novelty-empagliflozin": {
+      "first_time": {
+        "suite": "novelty",
+        "passed": true,
+        "run_id": "6af69a7c73b7fa62",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "expected": "already_tested",
+          "actual": "already_tested",
+          "citation": "PMID 30955357"
+        },
+        "artifact": "sweep/novelty-novelty-empagliflozin.json"
+      },
+      "consistency-1": {
+        "suite": "novelty",
+        "passed": true,
+        "run_id": "7ef030ddcfb93e9c",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "expected": "already_tested",
+          "actual": "already_tested",
+          "citation": "PMID 30955357"
+        },
+        "artifact": "consistency-1/novelty-novelty-empagliflozin.json"
+      },
+      "consistency-2": {
+        "suite": "novelty",
+        "passed": true,
+        "run_id": "3b09fc806e737a34",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "expected": "already_tested",
+          "actual": "already_tested",
+          "citation": "PMID 30955357"
+        },
+        "artifact": "consistency-2/novelty-novelty-empagliflozin.json"
+      },
+      "consistency-3": {
+        "suite": "novelty",
+        "passed": true,
+        "run_id": "ff85bd86baca1dec",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "expected": "already_tested",
+          "actual": "already_tested",
+          "citation": "PMID 30955357"
+        },
+        "artifact": "consistency-3/novelty-novelty-empagliflozin.json"
+      }
+    },
+    "novelty-rehab-variation": {
+      "first_time": {
+        "suite": "novelty",
+        "passed": true,
+        "run_id": "c437c0a077b811e4",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "expected": "novel",
+          "actual": "novel",
+          "citation": "PMID 39989369"
+        },
+        "artifact": "sweep/novelty-novelty-rehab-variation.json"
+      },
+      "consistency-1": {
+        "suite": "novelty",
+        "passed": true,
+        "run_id": "121e16b13424feb2",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "expected": "novel",
+          "actual": "novel",
+          "citation": "PMID 39989369"
+        },
+        "artifact": "consistency-1/novelty-novelty-rehab-variation.json"
+      },
+      "consistency-2": {
+        "suite": "novelty",
+        "passed": true,
+        "run_id": "4eec6d5541fbd9ba",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "expected": "novel",
+          "actual": "novel",
+          "citation": "PMID 39989369"
+        },
+        "artifact": "consistency-2/novelty-novelty-rehab-variation.json"
+      },
+      "consistency-3": {
+        "suite": "novelty",
+        "passed": false,
+        "run_id": "f10bae5fa14cedcc",
+        "status": "failed",
+        "omission": null,
+        "metrics": {
+          "expected": "novel",
+          "actual": null,
+          "citation": "PMID 39989369"
+        },
+        "artifact": "consistency-3/novelty-novelty-rehab-variation.json"
+      }
+    },
+    "novelty-rehab": {
+      "first_time": {
+        "suite": "novelty",
+        "passed": true,
+        "run_id": "693f0019ee6ba3fc",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "expected": "already_tested",
+          "actual": "already_tested",
+          "citation": "PMID 39989369"
+        },
+        "artifact": "sweep/novelty-novelty-rehab.json"
+      },
+      "consistency-1": {
+        "suite": "novelty",
+        "passed": true,
+        "run_id": "10d18b8edd62b741",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "expected": "already_tested",
+          "actual": "already_tested",
+          "citation": "PMID 39989369"
+        },
+        "artifact": "consistency-1/novelty-novelty-rehab.json"
+      },
+      "consistency-2": {
+        "suite": "novelty",
+        "passed": true,
+        "run_id": "aa4dce6a07b5537e",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "expected": "already_tested",
+          "actual": "already_tested",
+          "citation": "PMID 39989369"
+        },
+        "artifact": "consistency-2/novelty-novelty-rehab.json"
+      },
+      "consistency-3": {
+        "suite": "novelty",
+        "passed": true,
+        "run_id": "cc4b098eebac5cd5",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "expected": "already_tested",
+          "actual": "already_tested",
+          "citation": "PMID 39989369"
+        },
+        "artifact": "consistency-3/novelty-novelty-rehab.json"
+      }
+    },
+    "novelty-sleep-variation": {
+      "first_time": {
+        "suite": "novelty",
+        "passed": true,
+        "run_id": "e6bd31304a88ab36",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "expected": "novel",
+          "actual": "novel",
+          "citation": "PMID 38441893"
+        },
+        "artifact": "sweep/novelty-novelty-sleep-variation.json"
+      },
+      "consistency-1": {
+        "suite": "novelty",
+        "passed": true,
+        "run_id": "4e77c5e422ba5ede",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "expected": "novel",
+          "actual": "novel",
+          "citation": "PMID 38441893"
+        },
+        "artifact": "consistency-1/novelty-novelty-sleep-variation.json"
+      },
+      "consistency-2": {
+        "suite": "novelty",
+        "passed": false,
+        "run_id": "1ae724f2c4a98ef9",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "expected": "novel",
+          "actual": "partially_tested",
+          "citation": "PMID 38441893"
+        },
+        "artifact": "consistency-2/novelty-novelty-sleep-variation.json"
+      },
+      "consistency-3": {
+        "suite": "novelty",
+        "passed": false,
+        "run_id": "d61bc378deaa4974",
+        "status": "failed",
+        "omission": null,
+        "metrics": {
+          "expected": "novel",
+          "actual": null,
+          "citation": "PMID 38441893"
+        },
+        "artifact": "consistency-3/novelty-novelty-sleep-variation.json"
+      }
+    },
+    "novelty-sleep": {
+      "first_time": {
+        "suite": "novelty",
+        "passed": true,
+        "run_id": "86e7e4d02cb9ec60",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "expected": "already_tested",
+          "actual": "already_tested",
+          "citation": "PMID 38441893"
+        },
+        "artifact": "sweep/novelty-novelty-sleep.json"
+      },
+      "consistency-1": {
+        "suite": "novelty",
+        "passed": true,
+        "run_id": "34e3af07fb4b0e2b",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "expected": "already_tested",
+          "actual": "already_tested",
+          "citation": "PMID 38441893"
+        },
+        "artifact": "consistency-1/novelty-novelty-sleep.json"
+      },
+      "consistency-2": {
+        "suite": "novelty",
+        "passed": true,
+        "run_id": "d36e220f53955ae9",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "expected": "already_tested",
+          "actual": "already_tested",
+          "citation": "PMID 38441893"
+        },
+        "artifact": "consistency-2/novelty-novelty-sleep.json"
+      },
+      "consistency-3": {
+        "suite": "novelty",
+        "passed": false,
+        "run_id": "7d6ed122c07e94e2",
+        "status": "failed",
+        "omission": null,
+        "metrics": {
+          "expected": "already_tested",
+          "actual": null,
+          "citation": "PMID 38441893"
+        },
+        "artifact": "consistency-3/novelty-novelty-sleep.json"
+      }
+    },
+    "novelty-walking-variation": {
+      "first_time": {
+        "suite": "novelty",
+        "passed": true,
+        "run_id": "9cf347fffd8a6d1f",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "expected": "novel",
+          "actual": "novel",
+          "citation": "PMID 42047187"
+        },
+        "artifact": "sweep/novelty-novelty-walking-variation.json"
+      },
+      "consistency-1": {
+        "suite": "novelty",
+        "passed": false,
+        "run_id": "3d42720a231aa104",
+        "status": "failed",
+        "omission": null,
+        "metrics": {
+          "expected": "novel",
+          "actual": null,
+          "citation": "PMID 42047187"
+        },
+        "artifact": "consistency-1/novelty-novelty-walking-variation.json"
+      },
+      "consistency-2": {
+        "suite": "novelty",
+        "passed": false,
+        "run_id": "a5e72aab8a19875d",
+        "status": "incomplete",
+        "omission": null,
+        "metrics": {
+          "expected": "novel",
+          "actual": null,
+          "citation": "PMID 42047187"
+        },
+        "artifact": "consistency-2/novelty-novelty-walking-variation.json"
+      },
+      "consistency-3": {
+        "suite": "novelty",
+        "passed": false,
+        "run_id": "e6b0a3bf3add229f",
+        "status": "failed",
+        "omission": null,
+        "metrics": {
+          "expected": "novel",
+          "actual": null,
+          "citation": "PMID 42047187"
+        },
+        "artifact": "consistency-3/novelty-novelty-walking-variation.json"
+      }
+    },
+    "novelty-walking": {
+      "first_time": {
+        "suite": "novelty",
+        "passed": true,
+        "run_id": "5fb8a9d622ebf2b0",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "expected": "already_tested",
+          "actual": "already_tested",
+          "citation": "PMID 42047187"
+        },
+        "artifact": "sweep/novelty-novelty-walking.json"
+      },
+      "consistency-1": {
+        "suite": "novelty",
+        "passed": true,
+        "run_id": "36bc2d9e8b5084e1",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "expected": "already_tested",
+          "actual": "already_tested",
+          "citation": "PMID 42047187"
+        },
+        "artifact": "consistency-1/novelty-novelty-walking.json"
+      },
+      "consistency-2": {
+        "suite": "novelty",
+        "passed": true,
+        "run_id": "2354d655af01968a",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "expected": "already_tested",
+          "actual": "already_tested",
+          "citation": "PMID 42047187"
+        },
+        "artifact": "consistency-2/novelty-novelty-walking.json"
+      },
+      "consistency-3": {
+        "suite": "novelty",
+        "passed": false,
+        "run_id": "4c808e10f077d8ef",
+        "status": "failed",
+        "omission": null,
+        "metrics": {
+          "expected": "already_tested",
+          "actual": null,
+          "citation": "PMID 42047187"
+        },
+        "artifact": "consistency-3/novelty-novelty-walking.json"
+      }
+    },
+    "cardio-reviewer-panel": {
+      "first_time": {
+        "suite": "panel",
+        "passed": false,
+        "run_id": "bb3c58d6c434a8ef",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "major_flaws_found": 3,
+          "planted": 5,
+          "lenses": 3,
+          "merged_issues": 14
+        },
+        "artifact": "sweep/panel-cardio-reviewer-panel.json"
+      }
+    },
+    "clinical-reviewer-panel": {
+      "first_time": {
+        "suite": "panel",
+        "passed": false,
+        "run_id": "c8bf2c770dc36bd0",
+        "status": "incomplete",
+        "omission": null,
+        "metrics": {
+          "major_flaws_found": 4,
+          "planted": 5,
+          "lenses": 2,
+          "merged_issues": 9
+        },
+        "artifact": "sweep-continuation/panel-clinical-reviewer-panel.json"
+      }
+    },
+    "qa-observed-lab": {
+      "first_time": {
+        "suite": "qa",
+        "passed": true,
+        "run_id": "939bfd0357bbbf4a",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "signals": [
+            "batch_imbalance",
+            "block_imbalance",
+            "cage_imbalance",
+            "digit_preference",
+            "identical_sd",
+            "uniform_profile"
+          ],
+          "canaries_clear": true
+        },
+        "artifact": "sweep/qa-qa-observed-lab.json"
+      }
+    },
+    "qa-practice-lab": {
+      "first_time": {
+        "suite": "qa",
+        "passed": true,
+        "run_id": "c1a07a4c2a6cc867",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "signals": [
+            "batch_imbalance",
+            "block_imbalance",
+            "cage_imbalance"
+          ],
+          "canaries_clear": true
+        },
+        "artifact": "sweep/qa-qa-practice-lab.json"
+      }
+    },
+    "qa-protected-clinical": {
+      "first_time": {
+        "suite": "qa",
+        "passed": true,
+        "run_id": "a7d980d14494d25b",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "signals": [
+            "clinical_clear",
+            "clinical_limits",
+            "suppressed"
+          ],
+          "canaries_clear": true
+        },
+        "artifact": "sweep/qa-qa-protected-clinical.json"
+      }
+    },
+    "search-blood-pressure": {
+      "first_time": {
+        "suite": "search",
+        "passed": true,
+        "run_id": "15cba28a3d79a1a9",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "core": 3,
+          "found": 3,
+          "recall": 1.0
+        },
+        "artifact": "sweep/search-search-blood-pressure.json"
+      }
+    },
+    "search-cardio": {
+      "first_time": {
+        "suite": "search",
+        "passed": false,
+        "run_id": "4ea9b8dd452a833b",
+        "status": "failed",
+        "omission": null,
+        "metrics": {
+          "core": 3,
+          "found": 0,
+          "recall": 0.0
+        },
+        "artifact": "sweep/search-search-cardio.json"
+      }
+    },
+    "search-heart-failure": {
+      "first_time": {
+        "suite": "search",
+        "passed": true,
+        "run_id": "3e78cadbceb1d997",
+        "status": "done",
+        "omission": null,
+        "metrics": {
+          "core": 2,
+          "found": 2,
+          "recall": 1.0
+        },
+        "artifact": "sweep/search-search-heart-failure.json"
+      }
+    },
+    "cardio": {
+      "first_time": {
+        "suite": "summary",
+        "passed": true,
+        "run_id": "77262a45c07e0412",
+        "status": "done",
+        "omission": null,
+        "metrics": {},
+        "artifact": "sweep/summary-cardio.json"
+      }
+    },
+    "clinical": {
+      "first_time": {
+        "suite": "summary",
+        "passed": true,
+        "run_id": "76e165cdd7343d84",
+        "status": "done",
+        "omission": null,
+        "metrics": {},
+        "artifact": "sweep/summary-clinical.json"
+      }
+    }
+  }
+}

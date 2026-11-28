@@ -1,0 +1,279 @@
+{
+  "suite": "novelty",
+  "case": "novelty-sleep-variation",
+  "passed": true,
+  "metrics": {
+    "expected": "novel",
+    "actual": "novel",
+    "citation": "PMID 38441893"
+  },
+  "omission": null,
+  "run": {
+    "id": "4e77c5e422ba5ede",
+    "parent": null,
+    "agent": "novelty_checker",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0213064,
+    "tree_cost_usd": 0.0213064,
+    "validation_errors": [
+      "Attempt 1, variation 1.query: include the exact proposed value.",
+      "Attempt 1, variation 1.receipts: cite its own completed search and copy its exact query.",
+      "Attempt 1, variation 1: report no_records_returned for its cited searches."
+    ],
+    "final_draft": {
+      "headline": "Moderate short sleep and incident T2D in younger rotating shift workers: not directly tested",
+      "verdict": "novel",
+      "closest_studies": [
+        {
+          "citation": "PMID 38441893",
+          "differences": [
+            "population"
+          ],
+          "receipts": [
+            "r7",
+            "r9"
+          ]
+        }
+      ],
+      "variations": [
+        {
+          "field": "population",
+          "value": "age 38 to 71 years adults",
+          "query": "moderate short sleep AND age 38 to 71 years adults",
+          "search_result": "records_to_review",
+          "receipts": [
+            "r10"
+          ]
+        }
+      ],
+      "findings": [
+        {
+          "text": "No directly matching studies were identified on moderate short sleep and incident T2D in younger rotating shift workers. The closest report investigated a general adult population aged 38–71 years (PMID 38441893).",
+          "agent": "novelty_checker",
+          "receipts": [
+            "r7",
+            "r8",
+            "r9"
+          ]
+        }
+      ],
+      "next_action": "Review related studies in older adults and consider a search for studies in younger or shift work-specific populations.",
+      "receipts": [
+        "r1",
+        "r2",
+        "r3",
+        "r4",
+        "r5",
+        "r6",
+        "r7",
+        "r8",
+        "r9",
+        "r10",
+        "r11"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1480,
+        "output_tokens": 27,
+        "cost_usd": 0.0006352,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "novelty_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Request the saved design fields for a novelty check."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1657,
+        "output_tokens": 230,
+        "cost_usd": 0.0010308,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Search PubMed for the exact design including exposure, comparator, outcome, population, and timing."
+      },
+      {
+        "step": 5,
+        "tool": "europepmc_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Search Europe PMC including preprints for the design in humans."
+      },
+      {
+        "step": 6,
+        "tool": "trials_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "step_note": "Search clinical trials registries for the study design."
+      },
+      {
+        "step": 7,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "step_note": "Search PubMed for broader query including just exposures."
+      },
+      {
+        "step": 8,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2218,
+        "output_tokens": 14,
+        "cost_usd": 0.0009096,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 9,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r6",
+        "step_note": "Search the saved exposure and comparator without filters."
+      },
+      {
+        "step": 10,
+        "tool": "read_full_text",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r7",
+        "step_note": "Open the leading publication's Methods."
+      },
+      {
+        "step": 11,
+        "tool": "index_novelty_methods",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r8",
+        "step_note": "Index exact passages and table cells in the retrieved Methods."
+      },
+      {
+        "step": 12,
+        "tool": "select_novelty_fields",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r9",
+        "step_note": "Compare the uniquely supported Methods fields."
+      },
+      {
+        "step": 13,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 2490,
+        "output_tokens": 293,
+        "cost_usd": 0.007324,
+        "model": "[withheld]",
+        "step_note": "Writing the final report."
+      },
+      {
+        "step": 14,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3696,
+        "output_tokens": 122,
+        "cost_usd": 0.0016736,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 15,
+        "tool": "search_novelty_variation",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r10",
+        "step_note": "Check PubMed for same design replacing population with age 38 to 71 years adults to verify novelty variation."
+      },
+      {
+        "step": 16,
+        "tool": "count_records",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r11",
+        "step_note": "Count total papers retrieved from main design searches."
+      },
+      {
+        "step": 17,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 4072,
+        "output_tokens": 14,
+        "cost_usd": 0.0016512,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 18,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 3077,
+        "output_tokens": 241,
+        "cost_usd": 0.008082,
+        "model": "[withheld]",
+        "step_note": "Writing the final report."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

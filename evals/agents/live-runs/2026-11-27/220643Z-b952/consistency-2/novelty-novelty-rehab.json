@@ -1,0 +1,364 @@
+{
+  "suite": "novelty",
+  "case": "novelty-rehab",
+  "passed": true,
+  "metrics": {
+    "expected": "already_tested",
+    "actual": "already_tested",
+    "citation": "PMID 39989369"
+  },
+  "omission": null,
+  "run": {
+    "id": "aa4dce6a07b5537e",
+    "parent": null,
+    "agent": "novelty_checker",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0293212,
+    "tree_cost_usd": 0.0293212,
+    "validation_errors": [
+      "Evidence collection: variations: the design matches published Methods. Choose two distinct substantive changes to sex, population, outcome or timing and call search_novelty_variation for each with the design receipt, field and changed value.",
+      "Attempt 1, receipts: add an original pubmed_search search of the saved design.",
+      "Attempt 1, receipts: add an original trials_search search of the saved design."
+    ],
+    "final_draft": {
+      "headline": "Hospitalizations among US Medicare CR participants versus Nonparticipants: Already tested by recent study",
+      "verdict": "already_tested",
+      "closest_studies": [
+        {
+          "citation": "PMID 39989369",
+          "differences": [],
+          "receipts": [
+            "r9",
+            "r10"
+          ]
+        }
+      ],
+      "variations": [
+        {
+          "field": "sex",
+          "value": "male and female",
+          "query": "CR participants AND male and female",
+          "search_result": "no_records_returned",
+          "receipts": [
+            "r11"
+          ]
+        },
+        {
+          "field": "population",
+          "value": "Canadian Medicare beneficiaries",
+          "query": "CR participants AND Canadian Medicare beneficiaries",
+          "search_result": "no_records_returned",
+          "receipts": [
+            "r12"
+          ]
+        }
+      ],
+      "findings": [
+        {
+          "text": "Every planned design field—exposure, comparator, population, outcome, and timing—exactly matches the cited published Methods from PMID 39989369, which studied inpatient hospitalizations post-CR among US Medicare fee-for-service beneficiaries compared with Nonparticipants.",
+          "agent": "novelty_checker",
+          "receipts": [
+            "r6",
+            "r9",
+            "r10"
+          ]
+        },
+        {
+          "text": "A design varying the sex to 'male and female' found no matching studies, suggesting novelty for such a subgroup analysis.",
+          "agent": "novelty_checker",
+          "receipts": [
+            "r11"
+          ]
+        },
+        {
+          "text": "A population shift to Canadian Medicare beneficiaries yielded no matching studies, so this substantive variation appears novel.",
+          "agent": "novelty_checker",
+          "receipts": [
+            "r12"
+          ]
+        }
+      ],
+      "next_action": "Recommend considering analyses by sex or in a non-US (e.g., Canadian) Medicare population for novel findings, as the exact US-based design is already tested in PMID 39989369.",
+      "receipts": [
+        "r1",
+        "r3",
+        "r6",
+        "r9",
+        "r10",
+        "r11",
+        "r12",
+        "r13",
+        "r14"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1480,
+        "output_tokens": 32,
+        "cost_usd": 0.0006432,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "novelty_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Determining the saved study design fields and correlated exposures for a novelty check."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1659,
+        "output_tokens": 187,
+        "cost_usd": 0.0009628,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Searching PubMed for studies on CR participants and Nonparticipants in humans."
+      },
+      {
+        "step": 5,
+        "tool": "europepmc_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Searching Europe PMC including preprints for studies on CR participants and Nonparticipants."
+      },
+      {
+        "step": 6,
+        "tool": "trials_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "step_note": "Searching ClinicalTrials.gov for registered trials on CR participants and Nonparticipants."
+      },
+      {
+        "step": 7,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "step_note": "Searching PubMed for studies on CR participants without filters as fallback."
+      },
+      {
+        "step": 8,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2223,
+        "output_tokens": 49,
+        "cost_usd": 0.0009676,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 9,
+        "tool": "read_full_text",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r6",
+        "step_note": "Reading methods section of PMID 39989369 relevant to CR participants and Nonparticipants study."
+      },
+      {
+        "step": 10,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2467,
+        "output_tokens": 76,
+        "cost_usd": 0.0011084,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 11,
+        "tool": "index_novelty_methods",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Checking the requested tool.",
+        "validation_error": "[withheld]"
+      },
+      {
+        "step": 12,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r8",
+        "step_note": "Search the saved exposure and comparator without filters."
+      },
+      {
+        "step": 13,
+        "tool": "index_novelty_methods",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r9",
+        "step_note": "Index exact passages and table cells in the retrieved Methods."
+      },
+      {
+        "step": 14,
+        "tool": "select_novelty_fields",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r10",
+        "step_note": "Compare the uniquely supported Methods fields."
+      },
+      {
+        "step": 15,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3595,
+        "output_tokens": 105,
+        "cost_usd": 0.001606,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 16,
+        "tool": "search_novelty_variation",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r11",
+        "step_note": "Searching for variation with changed sex to male and female."
+      },
+      {
+        "step": 17,
+        "tool": "search_novelty_variation",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r12",
+        "step_note": "Searching for variation with changed population to Canadian Medicare beneficiaries."
+      },
+      {
+        "step": 18,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3915,
+        "output_tokens": 14,
+        "cost_usd": 0.0015884,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 19,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 2963,
+        "output_tokens": 349,
+        "cost_usd": 0.008718,
+        "model": "[withheld]",
+        "step_note": "Writing the final report."
+      },
+      {
+        "step": 20,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 4335,
+        "output_tokens": 95,
+        "cost_usd": 0.001886,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 21,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r13",
+        "step_note": "Add original PubMed search of the saved design for validation."
+      },
+      {
+        "step": 22,
+        "tool": "trials_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r14",
+        "step_note": "Add original ClinicalTrials.gov search of the saved design for validation."
+      },
+      {
+        "step": 23,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 4596,
+        "output_tokens": 14,
+        "cost_usd": 0.0018608,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 24,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 3570,
+        "output_tokens": 355,
+        "cost_usd": 0.00998,
+        "model": "[withheld]",
+        "step_note": "Writing the final report."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

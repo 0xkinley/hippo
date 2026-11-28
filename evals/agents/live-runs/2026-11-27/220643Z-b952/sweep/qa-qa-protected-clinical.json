@@ -1,0 +1,109 @@
+{
+  "suite": "qa",
+  "case": "qa-protected-clinical",
+  "passed": true,
+  "metrics": {
+    "signals": [
+      "clinical_clear",
+      "clinical_limits",
+      "suppressed"
+    ],
+    "canaries_clear": true
+  },
+  "omission": null,
+  "run": {
+    "id": "a7d980d14494d25b",
+    "parent": null,
+    "agent": "data_qa",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0009028,
+    "tree_cost_usd": 0.0009028,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "Data quality review of the saved analysis.",
+      "findings": [
+        {
+          "text": "The disclosed missingness summaries did not cross the review threshold.",
+          "agent": "data_qa",
+          "receipts": [
+            "r1"
+          ]
+        },
+        {
+          "text": "Some clinical counts are protected. Quality checks leave those cells unassessed.",
+          "agent": "data_qa",
+          "receipts": [
+            "r1"
+          ]
+        },
+        {
+          "text": "The saved clinical package cannot support animal allocation, terminal-digit or group standard-deviation checks.",
+          "agent": "data_qa",
+          "receipts": [
+            "r1"
+          ]
+        },
+        {
+          "text": "The clinical QA review uses the disclosure-controlled result package. It contains no matched published group-mean range.",
+          "agent": "data_qa",
+          "receipts": [
+            "r2"
+          ]
+        }
+      ],
+      "receipts": [
+        "r1",
+        "r2"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 528,
+        "output_tokens": 72,
+        "cost_usd": 0.0003264,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "quality_summaries",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Check quality using summaries diagnostics from the saved analysis."
+      },
+      {
+        "step": 3,
+        "tool": "quality_reference_ranges",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Compare observed means against verified public means ranges for quality check."
+      },
+      {
+        "step": 4,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 809,
+        "output_tokens": 158,
+        "cost_usd": 0.0005764,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

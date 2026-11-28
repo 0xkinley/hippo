@@ -1,0 +1,285 @@
+{
+  "suite": "novelty",
+  "case": "novelty-daniel-cardio",
+  "passed": true,
+  "metrics": {
+    "expected": "replication",
+    "actual": "replication",
+    "citation": "PMID 42977987"
+  },
+  "omission": null,
+  "run": {
+    "id": "a09950bfd9b3ebac",
+    "parent": null,
+    "agent": "novelty_checker",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0165544,
+    "tree_cost_usd": 0.0165544,
+    "validation_errors": [
+      "Evidence collection: variations: the design matches published Methods. Choose two distinct substantive changes to sex, population, outcome or timing and call search_novelty_variation for each with the design receipt, field and changed value."
+    ],
+    "final_draft": {
+      "headline": "The proposed test of doxorubicin and stress on cardiac outcomes in male C57BL/6N mice at week 4 with ejection fraction as outcome is a replication of published work.",
+      "verdict": "replication",
+      "closest_studies": [
+        {
+          "citation": "PMID 42977987",
+          "differences": [
+            "age",
+            "timing",
+            "coexposure"
+          ],
+          "receipts": [
+            "r6",
+            "r7",
+            "r8",
+            "r9"
+          ]
+        }
+      ],
+      "variations": [
+        {
+          "field": "sex",
+          "value": "female",
+          "query": "Doxorubicin AND female",
+          "search_result": "no_records_returned",
+          "receipts": [
+            "r10"
+          ]
+        },
+        {
+          "field": "timing",
+          "value": "Week 6",
+          "query": "Doxorubicin AND Week 6",
+          "search_result": "no_records_returned",
+          "receipts": [
+            "r11"
+          ]
+        }
+      ],
+      "findings": [
+        {
+          "text": "The design matches the published methods in PMID 42977987 except for age, timing ('day 27' vs. week 4), and detail of coexposure ('CSS' for stress). All other key fields including species, strain, sex, dose, comparator, and outcome are a direct match.",
+          "agent": "novelty_checker",
+          "receipts": [
+            "r9"
+          ]
+        },
+        {
+          "text": "Changing the experimental sex to female or the outcome timing to week 6 yields no prior relevant studies indexed on these variations in major databases.",
+          "agent": "novelty_checker",
+          "receipts": [
+            "r10",
+            "r11"
+          ]
+        }
+      ],
+      "next_action": "No original research novelty: the design replicates published work (PMID 42977987) except for minor timing, age, and stressor wording differences. Proposing use of female animals or a week 6 endpoint would constitute novel variants. No matching records were returned for these variations.",
+      "receipts": [
+        "r1",
+        "r2",
+        "r3",
+        "r4",
+        "r5",
+        "r6",
+        "r7",
+        "r8",
+        "r9",
+        "r10",
+        "r11"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1480,
+        "output_tokens": 27,
+        "cost_usd": 0.0006352,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "novelty_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Retrieving saved study design fields to check for novelty"
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1680,
+        "output_tokens": 233,
+        "cost_usd": 0.0010448,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Search PubMed for studies matching design fields and specific cardiac outcome in mice"
+      },
+      {
+        "step": 5,
+        "tool": "europepmc_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Search Europe PMC for matching studies including preprints"
+      },
+      {
+        "step": 6,
+        "tool": "trials_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "step_note": "Search clinical trials register for matching studies"
+      },
+      {
+        "step": 7,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "step_note": "Broader search by the design broader_query in PubMed with animal filter"
+      },
+      {
+        "step": 8,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2267,
+        "output_tokens": 14,
+        "cost_usd": 0.0009292,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 9,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r6",
+        "step_note": "Search the saved exposure and comparator without filters."
+      },
+      {
+        "step": 10,
+        "tool": "read_full_text",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r7",
+        "step_note": "Open the leading publication's Methods."
+      },
+      {
+        "step": 11,
+        "tool": "index_novelty_methods",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r8",
+        "step_note": "Index exact passages and table cells in the retrieved Methods."
+      },
+      {
+        "step": 12,
+        "tool": "select_novelty_fields",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r9",
+        "step_note": "Compare the uniquely supported Methods fields."
+      },
+      {
+        "step": 13,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3771,
+        "output_tokens": 108,
+        "cost_usd": 0.0016812,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 14,
+        "tool": "search_novelty_variation",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r10",
+        "step_note": "Check novelty variation by changing sex to female in the design."
+      },
+      {
+        "step": 15,
+        "tool": "search_novelty_variation",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r11",
+        "step_note": "Check novelty variation by changing timing to Week 6 in the design."
+      },
+      {
+        "step": 16,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 4084,
+        "output_tokens": 14,
+        "cost_usd": 0.001656,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 17,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 3112,
+        "output_tokens": 548,
+        "cost_usd": 0.010608,
+        "model": "gpt-4.1-2025-04-14",
+        "step_note": "Writing the final report."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

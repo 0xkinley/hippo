@@ -1,0 +1,405 @@
+{
+  "suite": "novelty",
+  "case": "novelty-walking-variation",
+  "passed": true,
+  "metrics": {
+    "expected": "novel",
+    "actual": "novel",
+    "citation": "PMID 42047187"
+  },
+  "omission": null,
+  "run": {
+    "id": "9cf347fffd8a6d1f",
+    "parent": null,
+    "agent": "novelty_checker",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0256064,
+    "tree_cost_usd": 0.0256064,
+    "validation_errors": [
+      "Evidence collection: closest study: call select_novelty_fields with index=r8. Automatic readings are already included. For each remaining reported field select its exact server address. Use empty selections for genuinely unreported fields. For longer prose use compare_novelty_methods with exact quote and location."
+    ],
+    "final_draft": {
+      "headline": "No prior studies test postoperative recovery slow pace vs normal pace on incident CVD in primary prevention.",
+      "verdict": "novel",
+      "closest_studies": [
+        {
+          "citation": "PMID 42047187",
+          "differences": [
+            "timing"
+          ],
+          "receipts": [
+            "r5",
+            "r6",
+            "r8",
+            "r11"
+          ]
+        }
+      ],
+      "variations": [
+        {
+          "field": "timing",
+          "value": "preoperative recovery",
+          "query": "slow pace AND preoperative recovery",
+          "search_result": "no_records_returned",
+          "receipts": [
+            "r13"
+          ]
+        },
+        {
+          "field": "coexposure",
+          "value": "present (e.g., medication)",
+          "query": "slow pace AND present (e.g., medication)",
+          "search_result": "no_records_returned",
+          "receipts": [
+            "r14"
+          ]
+        },
+        {
+          "field": "population",
+          "value": "with previous CVD",
+          "query": "slow pace AND with previous CVD",
+          "search_result": "no_records_returned",
+          "receipts": [
+            "r15"
+          ]
+        }
+      ],
+      "findings": [
+        {
+          "text": "The closest retrieved study (PMID 42047187) analyzed slow vs normal walking pace in a cohort free from CVD at baseline, assessing incident CVD from the date of recruitment, but did not address postoperative recovery as the timing of exposure.",
+          "agent": "novelty_checker",
+          "receipts": [
+            "r5",
+            "r6",
+            "r8",
+            "r11"
+          ]
+        },
+        {
+          "text": "There are no publications or registered trials testing the impact of slow vs normal pace specifically during postoperative recovery on incident CVD in individuals free from CVD at baseline.",
+          "agent": "novelty_checker",
+          "receipts": [
+            "r2",
+            "r3",
+            "r4"
+          ]
+        },
+        {
+          "text": "No studies were found testing substantial variations: preoperative recovery, addition of coexposure (e.g., medication), or in populations with previous CVD.",
+          "agent": "novelty_checker",
+          "receipts": [
+            "r13",
+            "r14",
+            "r15"
+          ]
+        }
+      ],
+      "next_action": "This specific design—slow pace versus normal pace during postoperative recovery affecting incident CVD among those free from CVD at baseline—appears to be novel. Consider piloting a feasibility study or developing a trial protocol.",
+      "receipts": [
+        "r1",
+        "r2",
+        "r3",
+        "r4",
+        "r5",
+        "r6",
+        "r8",
+        "r11",
+        "r12",
+        "r13",
+        "r14",
+        "r15"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1480,
+        "output_tokens": 32,
+        "cost_usd": 0.0006432,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "novelty_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Assess the saved study design's fields and exposures to check for prior testing."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1655,
+        "output_tokens": 282,
+        "cost_usd": 0.0011132,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Search PubMed for studies on slow pace vs normal pace during postoperative recovery affecting incident CVD in individuals free from CVD at baseline."
+      },
+      {
+        "step": 5,
+        "tool": "europepmc_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Search Europe PMC for studies on slow pace vs normal pace during postoperative recovery affecting incident CVD in individuals free from CVD at baseline, including preprints."
+      },
+      {
+        "step": 6,
+        "tool": "trials_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "step_note": "Search ClinicalTrials.gov for registered trials on slow pace vs normal pace during postoperative recovery affecting incident CVD in individuals free from CVD at baseline."
+      },
+      {
+        "step": 7,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "step_note": "Search PubMed using the broader_query 'slow pace AND normal pace' to find related studies."
+      },
+      {
+        "step": 8,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2361,
+        "output_tokens": 45,
+        "cost_usd": 0.0010164,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 9,
+        "tool": "read_full_text",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r6",
+        "step_note": "Read methods of the identified study on walking pace and cardiovascular disease risk."
+      },
+      {
+        "step": 10,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2551,
+        "output_tokens": 49,
+        "cost_usd": 0.0010988,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 11,
+        "tool": "index_novelty_methods",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Checking the requested tool.",
+        "validation_error": "[withheld]"
+      },
+      {
+        "step": 12,
+        "tool": "index_novelty_methods",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r8",
+        "step_note": "Index exact passages and table cells in the retrieved Methods."
+      },
+      {
+        "step": 13,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2992,
+        "output_tokens": 102,
+        "cost_usd": 0.00136,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 14,
+        "tool": "select_novelty_fields",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Checking the requested tool.",
+        "validation_error": "[withheld]"
+      },
+      {
+        "step": 15,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3204,
+        "output_tokens": 111,
+        "cost_usd": 0.0014592,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 16,
+        "tool": "select_novelty_fields",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Checking the requested tool.",
+        "validation_error": "[withheld]"
+      },
+      {
+        "step": 17,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3403,
+        "output_tokens": 53,
+        "cost_usd": 0.001446,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 18,
+        "tool": "select_novelty_fields",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r11",
+        "step_note": "Select the remaining timing field for the closest study to complete fields for comparison."
+      },
+      {
+        "step": 19,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3925,
+        "output_tokens": 181,
+        "cost_usd": 0.0018596,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 20,
+        "tool": "search_novelty_variation",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r12",
+        "step_note": "Check for prior testing with the timing changed to 'from the date of recruitment' instead of 'postoperative recovery'."
+      },
+      {
+        "step": 21,
+        "tool": "search_novelty_variation",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r13",
+        "step_note": "Check for prior testing with timing variation to 'preoperative recovery' as a substantive difference."
+      },
+      {
+        "step": 22,
+        "tool": "search_novelty_variation",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r14",
+        "step_note": "Check for novelty by adding a coexposure such as medication."
+      },
+      {
+        "step": 23,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 4501,
+        "output_tokens": 48,
+        "cost_usd": 0.0018772,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 24,
+        "tool": "search_novelty_variation",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r15",
+        "step_note": "Check for novelty by changing population to those with previous CVD."
+      },
+      {
+        "step": 25,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 4661,
+        "output_tokens": 14,
+        "cost_usd": 0.0018868,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 26,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 3519,
+        "output_tokens": 601,
+        "cost_usd": 0.011846,
+        "model": "[withheld]",
+        "step_note": "Writing the final report."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

@@ -1,4 +1,68 @@
-# Milestone 7.6 live agent evaluation
+# Milestone 7.8 clean live sweep — 53/62 first attempts passed
+
+28 November 2026, Dubai · Tested implementation `f0abc78` · 13 agent suites
+
+All 62 cases received one live attempt on the same implementation. The original invocation dispatched 59 cases and passed 51. Its raw score was 51/62 because three clinical manuscript fixtures stopped during setup before their first model call. The clean checkout lacked the pinned Pyodide bundle used to record manuscript software versions. After all 27 assets passed manifest verification, the clinical reviewer panel and both journal cases received their first live attempts. Those three ran after the consistency rounds. The initial setup records and their first live outcomes are both in the index. The 69 requested repeat outcomes are scored separately. [Case index and cost reconciliation](../../evals/agents/live-runs/2026-11-27/220643Z-b952/scorecard.json) · [Original sweep](../../evals/agents/live-runs/2026-11-27/220643Z-b952/sweep/summary.json) · [First dispatch of the three missing cases](../../evals/agents/live-runs/2026-11-27/220643Z-b952/sweep-continuation/summary.json)
+
+## Results against the pass bars
+
+The previous 7.7 first sweep passed 32/62. Its eventual 50/62 combined results from successive revisions and targeted retests. The 7.8 first-attempt score exceeds the 45/62 target and includes an accepted Daniel replication.
+
+| Suite | First attempts | Measured outcome |
+| --- | ---: | --- |
+| Project summary | 2/2 | Both reports passed. |
+| Search strategist | 2/3 | Blood pressure recovered 3/3 core papers and heart failure 2/2. Cardio received 0/3 because its final report failed validation. All three drafts cited a count of six variants that the yield receipt did not support. The saved trace does not establish the underlying retrieval recall for cardio. The 80% bar was met on two questions. |
+| Novelty checker | 10/11 | Identified Daniel (PMID 42977987) and four of the other five known priors. All five novel variations received the correct verdict. An unsupported number in the coffee case's proposed next action prevented an accepted verdict. The bar requires all six priors. |
+| Extractor and Verifier | 12/12 | All 84 fields matched, the verifier caught all 10 planted errors and falsely verified none. The bars are 90% extraction accuracy, 8/10 detected and at most 5% false verification. |
+| Feasibility planner | 6/6 | All three complete plans matched the fixture arithmetic and calendar. All three incomplete plans reported every missing input. |
+| Statistician and Devil’s advocate | 8/10 | Each found 4/5 planted design flaws, with zero invented high-severity findings in accepted reports. Each met the scientific bar. Both immortal-time reports failed final validation. |
+| Ethics officer | 1/3 | The clinical case passed. Nine expected drafts stayed pending across all three cases. The lab-welfare final failed to ground its clarification quotes. The vague-refinement case returned a report that omitted the required clarification. |
+| Data QA | 3/3 | All three fixtures passed their signal and privacy assertions. |
+| Analysis auditor | 4/4 | Flagged the outlier, unequal variances and separation. The clean control remained unflagged. All four reports preserved the primary result and passed final validation on the first draft. |
+| Interpreter | 3/3 | All three interpretations passed, including the protected clinical case. |
+| Claim checker | 0/1 | The run saved 29/30 decisions, caught 9/10 planted defects and falsely flagged 0/20 supported claims. It reached the 12-turn ceiling without an accepted final report. |
+| Reviewer panel | 0/2 | The cardio parent and all three reviewers finished, but the checklist covered 3/5 planted major flaws. The clinical reviewers' merged issues covered 4/5, but the relevance reviewer failed validation and the parent stopped. Each manuscript needs four major flaws in a completed panel report. |
+| Journal matcher | 2/2 | One live public search returned five distinct verified venues for the critical-care manuscript. The control correctly returned a limited result with zero suggestions and zero searches. |
+
+Search now hands the computed yield directly to the strong writer. The panel parent receives each child’s recommendation with its receipt, plus the reviewer pairs behind each disagreement. The claim checker opens the cited evidence for the current claim page and saves validated decisions during repairs. The auditor builds its report from completed checks. The journal matcher searches for a second manuscript topic when needed and verifies comparable studies against their indexed titles and populations. The benchmark independently checks that the anchored shortlist contains three to five distinct verified venues. [Search trace](../../evals/agents/live-runs/2026-11-27/220643Z-b952/sweep/search-search-cardio.json) · [Auditor trace](../../evals/agents/live-runs/2026-11-27/220643Z-b952/sweep/audit-audit-unequal-variances.json) · [Journal scorer](../../scripts/eval_journals.py)
+
+The claim checker’s remaining failure was the planted wrong-number claim on the primary interaction. Four attempts supplied evidence that failed the claim-page check. Nine other defects received blocking decisions, four with the exact planted subtype and five with the broader label `unsupported`. Together with the 20 correctly supported claims, those decisions meet the binary detection and false-flag thresholds at the receipt level. A researcher would still receive an incomplete review. The scorer’s missing-report defaults of zero detected and 20 false flags describe the absent final, whereas the stored decisions show the work completed. [Claim decisions, validation errors and ordered steps](../../evals/agents/live-runs/2026-11-27/220643Z-b952/sweep/claims-writing-claim-checker.json)
+
+The cardio panel merged 14 issues. Its three matched major flaws were experimental unit, blinding and multiplicity. It discussed translation and mechanism, but their category or severity did not satisfy the planted major-flaw assertions. In the clinical panel, two reviewers completed and the merge retained nine issues. The relevance reviewer exhausted its two repairs. Its validation details are withheld in the archived diagnostic. [Cardio checklist and parent summary](../../evals/agents/live-runs/2026-11-27/220643Z-b952/sweep/panel-cardio-reviewer-panel.json) · [Clinical panel and child reports](../../evals/agents/live-runs/2026-11-27/220643Z-b952/sweep-continuation/panel-clinical-reviewer-panel.json)
+
+## Novelty and extraction consistency
+
+Each repeat used fresh workspaces and the original scientific assertions. A missing verdict is counted separately from a false replication. “Priors” includes Daniel and the five other known papers.
+
+| Batch | Novelty cases | Daniel caught | Priors caught | False replications / missing variation verdicts | Extraction visits | Correct fields | Planted caught / falsely verified |
+| --- | ---: | --- | ---: | --- | ---: | ---: | --- |
+| Sweep | 10/11 | Yes | 5/6 | 0 false, 0 missing (5 variations) | 12/12 | 84/84 | 10/10 caught, 0 falsely verified |
+| Repeat 1 | 10/11 | Yes | 6/6 | 0 false, 1 missing (5 variations) | 12/12 | 84/84 | 10/10 caught, 0 falsely verified |
+| Repeat 2 | 9/11 | Yes | 6/6 | 0 false, 1 missing (5 variations) | 8/12 | 77/84 | 10/10 caught, 0 falsely verified |
+| Repeat 3 | 4/11 | Yes | 3/6 | 0 false, 4 missing (5 variations) | 0/12 | 0/84 | Unmeasured |
+
+Daniel received a cited replication verdict in all four runs. Across the three repeats, novelty passed 23/33 cases and extraction passed 20/36 visits. The walking variation had no accepted verdict in repeats 1 and 2. Repeat 2 also called the novel sleep variation `partially_tested`. All six known priors were found in both repeats, and no completed verdict called a novel variation a replication. The missing verdicts leave the false-replication rate unconfirmed for the full novel set.
+
+Extraction cleared the scientific thresholds in repeats 1 and 2. In repeat 2, two visits yielded correct measurements before the verifier stopped, a third produced no measurements, and one field was wrong on visit 11. In repeat 3, 19 requests ended with service errors and no provider usage. All 12 extraction visits stopped on their first request, before any fields or planted-error checks could be verified. That round contributes zero correct fields to the accuracy denominator. The archived errors do not establish a cause for the interruption. No failed case was rerun to improve the headline.
+
+## Spend and reproducibility
+
+| Phase | Provider requests | Cost from reported usage (USD) | Additional maximum for missing usage (USD) |
+| --- | ---: | ---: | ---: |
+| [First 59 dispatches](../../evals/agents/live-runs/2026-11-27/220643Z-b952/sweep/usage.jsonl) | 317 | 0.7630064 | 0.0000000 |
+| [Consistency 1](../../evals/agents/live-runs/2026-11-27/220643Z-b952/consistency-1/usage.jsonl) | 185 | 0.5769488 | 0.0000000 |
+| [Consistency 2](../../evals/agents/live-runs/2026-11-27/220643Z-b952/consistency-2/usage.jsonl) | 179 | 0.5299456 | 0.0950184 |
+| [Consistency 3](../../evals/agents/live-runs/2026-11-27/220643Z-b952/consistency-3/usage.jsonl) | 69 | 0.1065196 | 0.1759072 |
+| [Remaining 3 first dispatches](../../evals/agents/live-runs/2026-11-27/220643Z-b952/sweep-continuation/usage.jsonl) | 16 | 0.0437760 | 0.0000000 |
+| **Total** | **766** | **2.0201964** | **0.2709256** |
+
+The 62 first attempts cost USD 0.8067824 at standard token rates. Across all first attempts and repeats, 744 of 766 requests returned provider token counts. Including any reservations held for missing usage, the maximum total is **USD 2.2911220** against the **USD 3.00** cap. All five ledgers closed, and the request-level charge and reservation audit reconciled them. A fresh checkout needs the pinned runtime before starting a paid campaign. [Runner instructions and tariffs](../ai-provider.md) · [7.6 scientific pass bars](../codex-lifecycle-plan.md#76-evaluation-prove-the-agents-make-results-more-realistic-required-in-every-session)
+
+## Verification and backup
+
+The backup service sets `HOME=/tmp` with `PrivateTmp=true`. The archive walk prunes directories named `.aws` at every depth. An encrypted backup and restore test exercises root and nested credential directories and confirms that a similarly named workspace file survives. The unit test checks the service description and environment. All 628 Python tests passed with `age` required, all 157 JavaScript tests passed, and the offline agent replays passed 62/62. [Backup unit](../../deploy/systemd/evolab-backup.service) · [Backup and restore tests](../../tests/test_workspace_backup.py)
+
+## Historical Milestone 7.6 live agent evaluation
 
 27 November 2026 · 15:30–15:42 Dubai · evaluated commit `e3972f3`
 

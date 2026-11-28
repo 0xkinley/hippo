@@ -1,0 +1,28 @@
+{
+  "commit": "f0abc78681615e6ca374d44c216e679d79b817dc",
+  "cap_nano_usd": 3000000000,
+  "provider_cost_nano_usd": 1976420400,
+  "unknown_max_nano_usd": 270925600,
+  "batches": [
+    {
+      "path": "sweep",
+      "passed": 51,
+      "failed": 11
+    },
+    {
+      "path": "consistency-1",
+      "passed": 22,
+      "failed": 1
+    },
+    {
+      "path": "consistency-2",
+      "passed": 17,
+      "failed": 6
+    },
+    {
+      "path": "consistency-3",
+      "passed": 4,
+      "failed": 19
+    }
+  ]
+}

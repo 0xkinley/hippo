@@ -1,0 +1,449 @@
+{
+  "suite": "panel",
+  "case": "clinical-reviewer-panel",
+  "passed": false,
+  "metrics": {
+    "major_flaws_found": 4,
+    "planted": 5,
+    "lenses": 2,
+    "merged_issues": 9
+  },
+  "omission": null,
+  "run": {
+    "id": "c8bf2c770dc36bd0",
+    "parent": null,
+    "agent": "evo",
+    "status": "incomplete",
+    "reason": "The specialist did not finish. Its activity is available.",
+    "cost_usd": 0.0,
+    "tree_cost_usd": 0.0401568,
+    "validation_errors": [],
+    "final_draft": null,
+    "steps": [
+      {
+        "step": 1,
+        "tool": "call_subagent",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Review the manuscript with your assigned lens."
+      },
+      {
+        "step": 2,
+        "tool": "call_subagent",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Review the manuscript with your assigned lens."
+      },
+      {
+        "step": 3,
+        "tool": "call_subagent",
+        "status": "interrupted",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Review the manuscript with your assigned lens."
+      }
+    ]
+  },
+  "children": [
+    {
+      "id": "3e3e8ba0c8533f5d",
+      "parent": "c8bf2c770dc36bd0",
+      "agent": "methods_reviewer",
+      "status": "done",
+      "reason": "",
+      "cost_usd": 0.0095136,
+      "tree_cost_usd": 0.0095136,
+      "validation_errors": [],
+      "final_draft": {
+        "headline": "Methods and statistics review: Elevated admission lactate and ICU transfer (synthetic, retrospective chart review)",
+        "summary": "This synthetic retrospective chart review investigates the association between admission lactate and ICU transfer. Major issues include restrictive sampling criteria, exclusion of missing data without analysis, unclear experimental unit, premature causal claims, and unsupported generalisability/clinical relevance assertions. Data and results are not yet included. This review is limited to the reporting available and cannot assess actual analyses or figures.",
+        "major_issues": [
+          {
+            "code": "sampling",
+            "anchor": "methods-p1",
+            "quote": "Charts were eligible only when the patient was transferred to intensive care.",
+            "comment": "Sampling includes only those already transferred to ICU, precluding comparison across different lactate levels and transfer outcomes. This undermines validity for studying an association between lactate and ICU transfer.",
+            "action": "Broaden sampling to include all relevant patients admitted with observed lactate, regardless of ICU transfer status, to support comparative analysis.",
+            "receipts": [
+              "r1"
+            ]
+          },
+          {
+            "code": "missing_data",
+            "anchor": "methods-p2",
+            "quote": "Records with missing admission lactate were excluded without assessing differences from included records.",
+            "comment": "Excluding records with missing lactate without examining potential biases may result in non-random missingness and threaten validity.",
+            "action": "Analyze the characteristics of excluded (missing data) versus included records to assess potential bias, and discuss the implications for the study findings.",
+            "receipts": [
+              "r1"
+            ]
+          },
+          {
+            "code": "experimental_unit",
+            "anchor": "methods-p1",
+            "quote": "Charts were eligible only when the patient was transferred to intensive care.",
+            "comment": "The description does not clarify the experimental unit or if repeated measures exist. This hinders correct statistical handling and interpretation.",
+            "action": "Define the experimental unit explicitly (e.g., patient admission, encounter) and detail how repeated or multiple admissions per patient are handled in analysis.",
+            "receipts": [
+              "r1"
+            ]
+          },
+          {
+            "code": "causal_claim",
+            "anchor": "discussion-p1",
+            "quote": "The observed association proves that elevated admission lactate caused the transfer.",
+            "comment": "Causal language is used without sufficient methodological support (e.g., only retrospective, observational association presented).",
+            "action": "Rephrase to acknowledge association rather than causation unless strong methodological or statistical support is provided, such as instrumental variables or prospective randomisation.",
+            "receipts": [
+              "r1"
+            ]
+          },
+          {
+            "code": "generalisability",
+            "anchor": "discussion-p3",
+            "quote": "Findings from this ward apply to all hospitals and outpatient populations.",
+            "comment": "The analysis refers only to data from a single ward, so generalisation to broader or different populations is unsupported.",
+            "action": "Restrict generalisability claims to populations directly studied, or provide comparative data to justify broader applicability.",
+            "receipts": [
+              "r1"
+            ]
+          },
+          {
+            "code": "clinical_relevance",
+            "anchor": "discussion-p2",
+            "quote": "A transfer decision directly measures the biological severity of illness regardless of local ward practice.",
+            "comment": "The assertion oversimplifies the complexity of transfer decisions and may not hold across different institutions or protocols.",
+            "action": "Clarify the limitations of using ICU transfer as a marker for clinical severity and discuss alternative explanations or confounders.",
+            "receipts": [
+              "r1"
+            ]
+          }
+        ],
+        "minor_issues": [
+          {
+            "code": "statistical_method",
+            "anchor": "results-p1",
+            "quote": "Results will be drafted after an analysis of observed measurements has been saved.",
+            "comment": "Statistical methods for assessing association, controlling confounding, or handling multiplicity are not described, limiting the ability to appraise methodological rigour.",
+            "action": "Describe the planned statistical analysis methods, including regression models, adjustment for confounders, and multiplicity controls if planned.",
+            "receipts": [
+              "r1"
+            ]
+          },
+          {
+            "code": "reporting",
+            "anchor": "figures-p1",
+            "quote": "Figures will be built from the saved analysis of observed measurements.",
+            "comment": "There is currently no report of observed data, figures, or actual analytic results, all essential for proper peer review.",
+            "action": "Provide complete results, tables, and figures summarising observed analyses once available.",
+            "receipts": [
+              "r1"
+            ]
+          }
+        ],
+        "recommendation": "major revision",
+        "receipts": [
+          "r1"
+        ]
+      },
+      "steps": [
+        {
+          "step": 1,
+          "tool": null,
+          "status": "done",
+          "model_tier": "fast",
+          "input_tokens": 597,
+          "output_tokens": 43,
+          "cost_usd": 0.0003076,
+          "model": "[withheld]",
+          "step_note": "Reviewing the available evidence."
+        },
+        {
+          "step": 2,
+          "tool": "panel_read_draft",
+          "status": "done",
+          "model_tier": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cost_usd": 0,
+          "receipt": "r1",
+          "step_note": "Read draft for research question and anchored excerpts for allocation, sampling, experimental unit, analysis, multiplicity, missingness, and uncertainty"
+        },
+        {
+          "step": 3,
+          "tool": null,
+          "status": "done",
+          "model_tier": "strong",
+          "input_tokens": 1347,
+          "output_tokens": 814,
+          "cost_usd": 0.009206,
+          "model": "[withheld]",
+          "step_note": "Writing the final report."
+        }
+      ]
+    },
+    {
+      "id": "1ab73c1ed547de26",
+      "parent": "c8bf2c770dc36bd0",
+      "agent": "relevance_reviewer",
+      "status": "failed",
+      "reason": "The final report still had validation errors after two repairs.",
+      "cost_usd": 0.0235412,
+      "tree_cost_usd": 0.0235412,
+      "validation_errors": [
+        "[withheld]",
+        "[withheld]",
+        "[withheld]"
+      ],
+      "final_draft": {
+        "headline": "Clinical and translational relevance review: Retrospective association of lactate and ICU transfer",
+        "summary": "This manuscript asks whether elevated admission lactate is associated with ICU transfer, using a retrospective chart review. Major limitations are present: eligibility is restricted to patients transferred to ICU, which prevents assessment of the stated association; the design does not support causal inference or claims of generalizability; and observed results and outcomes are not yet reported, limiting clinical applicability. My review is limited to protocol, introduction, and discussion passages.",
+        "major_issues": [
+          {
+            "code": "primary_outcome",
+            "anchor": "methods-p1",
+            "quote": "Charts were eligible only when the patient was transferred to intensive care.",
+            "comment": "Restricting eligibility to patients transferred to ICU precludes analysis of association or predictive value of admission lactate; study design does not match research question.",
+            "action": "Broaden inclusion criteria to all relevant admissions, not only those transferred to ICU, to enable meaningful association analysis.",
+            "receipts": [
+              "r1"
+            ]
+          },
+          {
+            "code": "generalisability",
+            "anchor": "discussion-p3",
+            "quote": "Findings from this ward apply to all hospitals and outpatient populations.",
+            "comment": "Strong generalizability claims are unsupported and not justified by the study setting or sample.",
+            "action": "Limit generalizability claims to populations similar to the study setting, unless additional supporting evidence is provided.",
+            "receipts": [
+              "r1"
+            ]
+          },
+          {
+            "code": "causal_claim",
+            "anchor": "discussion-p1",
+            "quote": "The observed association proves that elevated admission lactate caused the transfer.",
+            "comment": "Causal interpretation is not supported in a retrospective observational design which cannot rule out confounding.",
+            "action": "Rephrase to state observed association, not causation, and acknowledge study design limits.",
+            "receipts": [
+              "r1"
+            ]
+          }
+        ],
+        "minor_issues": [
+          {
+            "code": "clinical_relevance",
+            "anchor": "discussion-p2",
+            "quote": "A transfer decision directly measures the biological severity of illness regardless of local ward practice.",
+            "comment": "Assumes ICU transfer solely reflects illness severity, without considering local practice variation and non-clinical factors.",
+            "action": "Discuss variability of ICU transfer decisions and note other influences beyond biological severity.",
+            "receipts": [
+              "r1"
+            ]
+          }
+        ],
+        "recommendation": "major revision",
+        "receipts": [
+          "r1"
+        ]
+      },
+      "steps": [
+        {
+          "step": 1,
+          "tool": null,
+          "status": "done",
+          "model_tier": "fast",
+          "input_tokens": 599,
+          "output_tokens": 28,
+          "cost_usd": 0.0002844,
+          "model": "[withheld]",
+          "step_note": "Reviewing the available evidence."
+        },
+        {
+          "step": 2,
+          "tool": "panel_read_draft",
+          "status": "done",
+          "model_tier": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cost_usd": 0,
+          "receipt": "r1",
+          "step_note": "Read the research question and figure titles for clinical relevance assessment"
+        },
+        {
+          "step": 3,
+          "tool": null,
+          "status": "done",
+          "model_tier": "strong",
+          "input_tokens": 1334,
+          "output_tokens": 489,
+          "cost_usd": 0.00658,
+          "model": "[withheld]",
+          "step_note": "Writing the final report."
+        },
+        {
+          "step": 4,
+          "tool": null,
+          "status": "done",
+          "model_tier": "fast",
+          "input_tokens": 1545,
+          "output_tokens": 14,
+          "cost_usd": 0.0006404,
+          "model": "[withheld]",
+          "step_note": "Reviewing the available evidence."
+        },
+        {
+          "step": 5,
+          "tool": null,
+          "status": "done",
+          "model_tier": "strong",
+          "input_tokens": 1892,
+          "output_tokens": 546,
+          "cost_usd": 0.008152,
+          "model": "[withheld]",
+          "step_note": "Writing the final report."
+        },
+        {
+          "step": 6,
+          "tool": null,
+          "status": "done",
+          "model_tier": "fast",
+          "input_tokens": 1500,
+          "output_tokens": 14,
+          "cost_usd": 0.0006224,
+          "model": "[withheld]",
+          "step_note": "Reviewing the available evidence."
+        },
+        {
+          "step": 7,
+          "tool": null,
+          "status": "done",
+          "model_tier": "strong",
+          "input_tokens": 1847,
+          "output_tokens": 446,
+          "cost_usd": 0.007262,
+          "model": "[withheld]",
+          "step_note": "Writing the final report."
+        }
+      ]
+    },
+    {
+      "id": "e781f16aa719afc4",
+      "parent": "c8bf2c770dc36bd0",
+      "agent": "domain_reviewer",
+      "status": "done",
+      "reason": "",
+      "cost_usd": 0.007102,
+      "tree_cost_usd": 0.007102,
+      "validation_errors": [],
+      "final_draft": {
+        "headline": "Major methodological and interpretative flaws in association analysis of admission lactate and ICU transfer",
+        "summary": "This retrospective chart review asks whether elevated admission lactate is associated with intensive care transfer, using synthetic data. Key threats to validity include exclusion of records with missing lactate without comparison, improper causal inference from association, limited external validity claims, and lack of cited literature. No observed results or figures are described, limiting assessment. The study's claims exceed its data, particularly regarding causality and generalisability.",
+        "major_issues": [
+          {
+            "code": "missing_data",
+            "anchor": "methods-p2",
+            "quote": "Records with missing admission lactate were excluded without assessing differences from included records.",
+            "comment": "Excluding cases with missing data without comparison or reporting can introduce bias if missingness is related to outcome or exposure.",
+            "action": "Describe the number and characteristics of excluded records, assess whether data are missing at random, and discuss the implications for study validity.",
+            "receipts": [
+              "r1"
+            ]
+          },
+          {
+            "code": "causal_claim",
+            "anchor": "discussion-p1",
+            "quote": "The observed association proves that elevated admission lactate caused the transfer.",
+            "comment": "The manuscript equates observed association with causation without supporting evidence or adjustment for confounders, which is misleading.",
+            "action": "Remove causal language unless causal inference methods are used. Clearly state that retrospective analysis identifies association, not causation.",
+            "receipts": [
+              "r1"
+            ]
+          },
+          {
+            "code": "generalisability",
+            "anchor": "discussion-p3",
+            "quote": "Findings from this ward apply to all hospitals and outpatient populations.",
+            "comment": "Claims of broad generalisability are unsupported and should not be made based on a single-site, retrospective review.",
+            "action": "Limit interpretations to the studied setting and explicitly state the limitations regarding generalisability.",
+            "receipts": [
+              "r1"
+            ]
+          },
+          {
+            "code": "literature",
+            "anchor": "references-p1",
+            "quote": "No included papers are cited in this draft.",
+            "comment": "No literature is cited, preventing context for the research question and comparison with prior findings.",
+            "action": "Include relevant literature on lactate, ICU transfer, retrospective chart reviews, and prior association studies in this field.",
+            "receipts": [
+              "r1"
+            ]
+          }
+        ],
+        "minor_issues": [
+          {
+            "code": "reporting",
+            "anchor": "figures-p1",
+            "quote": "Figures will be built from the saved analysis of observed measurements.",
+            "comment": "Figures and results are not included. Their absence limits evaluation of reported findings and effect estimates.",
+            "action": "Present observed data, results, and key figures before submission for review.",
+            "receipts": [
+              "r1"
+            ]
+          }
+        ],
+        "recommendation": "major revision",
+        "receipts": [
+          "r1"
+        ]
+      },
+      "steps": [
+        {
+          "step": 1,
+          "tool": null,
+          "status": "done",
+          "model_tier": "fast",
+          "input_tokens": 605,
+          "output_tokens": 30,
+          "cost_usd": 0.00029,
+          "model": "[withheld]",
+          "step_note": "Reviewing the available evidence."
+        },
+        {
+          "step": 2,
+          "tool": "panel_read_draft",
+          "status": "done",
+          "model_tier": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cost_usd": 0,
+          "receipt": "r1",
+          "step_note": "Read the research question and anchored excerpts for context on the manuscript focus"
+        },
+        {
+          "step": 3,
+          "tool": null,
+          "status": "done",
+          "model_tier": "strong",
+          "input_tokens": 1342,
+          "output_tokens": 516,
+          "cost_usd": 0.006812,
+          "model": "[withheld]",
+          "step_note": "Writing the final report."
+        }
+      ]
+    }
+  ],
+  "missing_children": []
+}

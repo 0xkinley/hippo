@@ -1,0 +1,405 @@
+{
+  "suite": "novelty",
+  "case": "novelty-empagliflozin-variation",
+  "passed": true,
+  "metrics": {
+    "expected": "novel",
+    "actual": "novel",
+    "citation": "PMID 30955357"
+  },
+  "omission": null,
+  "run": {
+    "id": "80e51fab1fda0269",
+    "parent": null,
+    "agent": "novelty_checker",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0333348,
+    "tree_cost_usd": 0.0333348,
+    "validation_errors": [
+      "Evidence collection: closest study: call select_novelty_fields with index=r8. Automatic readings are already included. For each remaining reported field select its exact server address. Use empty selections for genuinely unreported fields. For longer prose use compare_novelty_methods with exact quote and location.",
+      "Attempt 1, variations 2.value: number [withheld] not found in cited receipts r9, r6, r7, r8, r1, r2, r3, r4, r5.",
+      "Attempt 1, variation 1.query: include the exact proposed value.",
+      "Attempt 1, variation 1.receipts: cite its own completed search and copy its exact query.",
+      "Attempt 1, variation 1: report records_to_review for its cited searches.",
+      "Attempt 1, variation 2.query: include the exact proposed value.",
+      "Attempt 1, variation 2.receipts: cite its own completed search and copy its exact query.",
+      "Attempt 1, variation 2: report records_to_review for its cited searches."
+    ],
+    "final_draft": {
+      "headline": "No published studies of empagliflozin vs sitagliptin for heart failure discharge in adolescents with diabetes",
+      "verdict": "novel",
+      "closest_studies": [
+        {
+          "citation": "PMID 30955357",
+          "differences": [
+            "population"
+          ],
+          "receipts": [
+            "r9"
+          ]
+        }
+      ],
+      "variations": [
+        {
+          "field": "population",
+          "value": "children with diabetes",
+          "query": "empagliflozin AND children with diabetes",
+          "search_result": "no_records_returned",
+          "receipts": [
+            "r10",
+            "r12",
+            "r14"
+          ]
+        },
+        {
+          "field": "age",
+          "value": "under 18 years",
+          "query": "empagliflozin AND under 18 years",
+          "search_result": "no_records_returned",
+          "receipts": [
+            "r11",
+            "r13",
+            "r15"
+          ]
+        }
+      ],
+      "findings": [
+        {
+          "text": "No studies were found examining the effect of empagliflozin versus sitagliptin on heart failure discharge diagnosis in adolescents (under 18 years) with diabetes. The closest study (PMID 30955357) included only adults (≥18 years old) with T2D, and matched exposure, comparator, outcome, and timing, but not patient population.",
+          "agent": "novelty_checker",
+          "receipts": [
+            "r1",
+            "r2",
+            "r3",
+            "r4",
+            "r5",
+            "r6",
+            "r7",
+            "r8",
+            "r9"
+          ]
+        }
+      ],
+      "next_action": "If relevant to your research, consider searching for studies in younger pediatric subgroups, or proceeding with primary research in this population as no prior studies were identified.",
+      "receipts": [
+        "r1",
+        "r2",
+        "r3",
+        "r4",
+        "r5",
+        "r6",
+        "r7",
+        "r8",
+        "r9",
+        "r10",
+        "r11",
+        "r12",
+        "r13",
+        "r14",
+        "r15"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1480,
+        "output_tokens": 26,
+        "cost_usd": 0.0006336,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "novelty_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Check saved study design fields for novelty baseline."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1667,
+        "output_tokens": 243,
+        "cost_usd": 0.0010556,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Search PubMed for studies on empagliflozin vs sitagliptin on heart failure discharge diagnosis in adolescents"
+      },
+      {
+        "step": 5,
+        "tool": "europepmc_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Search Europe PMC for studies on empagliflozin vs sitagliptin on heart failure discharge diagnosis in adolescents"
+      },
+      {
+        "step": 6,
+        "tool": "trials_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "step_note": "Search ClinicalTrials.gov for empagliflozin vs sitagliptin heart failure discharge diagnosis studies in adolescents"
+      },
+      {
+        "step": 7,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2224,
+        "output_tokens": 60,
+        "cost_usd": 0.0009856,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 8,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "step_note": "Broader PubMed search for empagliflozin and sitagliptin without age or outcome restrictions"
+      },
+      {
+        "step": 9,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2392,
+        "output_tokens": 14,
+        "cost_usd": 0.0009792,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 10,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r6",
+        "step_note": "Search the saved exposure and comparator without filters."
+      },
+      {
+        "step": 11,
+        "tool": "read_full_text",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r7",
+        "step_note": "Open the leading publication's Methods."
+      },
+      {
+        "step": 12,
+        "tool": "index_novelty_methods",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r8",
+        "step_note": "Index exact passages and table cells in the retrieved Methods."
+      },
+      {
+        "step": 13,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3115,
+        "output_tokens": 49,
+        "cost_usd": 0.0013244,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 14,
+        "tool": "select_novelty_fields",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r9",
+        "step_note": "Select exact fields in Methods to confirm design match or differences."
+      },
+      {
+        "step": 15,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3670,
+        "output_tokens": 14,
+        "cost_usd": 0.0014904,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 16,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 2706,
+        "output_tokens": 317,
+        "cost_usd": 0.007948,
+        "model": "[withheld]",
+        "step_note": "Writing the final report."
+      },
+      {
+        "step": 17,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 4154,
+        "output_tokens": 134,
+        "cost_usd": 0.001876,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 18,
+        "tool": "search_novelty_variation",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r10",
+        "step_note": "Search PubMed for empagliflozin vs sitagliptin effect on heart failure discharge diagnosis in children with diabetes"
+      },
+      {
+        "step": 19,
+        "tool": "search_novelty_variation",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r11",
+        "step_note": "Search PubMed for empagliflozin vs sitagliptin effect on heart failure discharge diagnosis in patients under 18 years"
+      },
+      {
+        "step": 20,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 4526,
+        "output_tokens": 141,
+        "cost_usd": 0.002036,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 21,
+        "tool": "search_novelty_variation",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r12",
+        "step_note": "Search PubMed for publications about empagliflozin vs sitagliptin in children with diabetes on heart failure discharge diagnosis primary position"
+      },
+      {
+        "step": 22,
+        "tool": "search_novelty_variation",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r13",
+        "step_note": "Search PubMed for studies on empagliflozin vs sitagliptin in patients under 18 years for heart failure discharge diagnosis in primary position"
+      },
+      {
+        "step": 23,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 4912,
+        "output_tokens": 131,
+        "cost_usd": 0.0021744,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 24,
+        "tool": "search_novelty_variation",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r14",
+        "step_note": "Search PubMed for empagliflozin AND sitagliptin AND children AND diabetes AND heart failure discharge diagnosis"
+      },
+      {
+        "step": 25,
+        "tool": "search_novelty_variation",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r15",
+        "step_note": "Search PubMed for empagliflozin AND sitagliptin AND under 18 years AND heart failure discharge diagnosis"
+      },
+      {
+        "step": 26,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 5278,
+        "output_tokens": 14,
+        "cost_usd": 0.0021336,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 27,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 3921,
+        "output_tokens": 357,
+        "cost_usd": 0.010698,
+        "model": "[withheld]",
+        "step_note": "Writing the final report."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

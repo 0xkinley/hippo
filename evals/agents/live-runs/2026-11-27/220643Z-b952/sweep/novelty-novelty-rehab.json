@@ -1,0 +1,305 @@
+{
+  "suite": "novelty",
+  "case": "novelty-rehab",
+  "passed": true,
+  "metrics": {
+    "expected": "already_tested",
+    "actual": "already_tested",
+    "citation": "PMID 39989369"
+  },
+  "omission": null,
+  "run": {
+    "id": "693f0019ee6ba3fc",
+    "parent": null,
+    "agent": "novelty_checker",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0191304,
+    "tree_cost_usd": 0.0191304,
+    "validation_errors": [
+      "Evidence collection: variations: the design matches published Methods. Choose two distinct substantive changes to sex, population, outcome or timing and call search_novelty_variation for each with the design receipt, field and changed value."
+    ],
+    "final_draft": {
+      "headline": "Association between CR participation and inpatient hospitalizations in US Medicare fee-for-service beneficiaries is already tested",
+      "verdict": "already_tested",
+      "closest_studies": [
+        {
+          "citation": "PMID 39989369",
+          "differences": [],
+          "receipts": [
+            "r8"
+          ]
+        }
+      ],
+      "variations": [
+        {
+          "field": "sex",
+          "value": "male and female",
+          "query": "CR participants AND male and female",
+          "search_result": "no_records_returned",
+          "receipts": [
+            "r9"
+          ]
+        },
+        {
+          "field": "outcome",
+          "value": "emergency department visits",
+          "query": "CR participants AND emergency department visits",
+          "search_result": "no_records_returned",
+          "receipts": [
+            "r10"
+          ]
+        }
+      ],
+      "findings": [
+        {
+          "text": "A published study (PMID 39989369) has already evaluated the impact of cardiac rehabilitation (CR) participation versus nonparticipation on inpatient hospitalizations during the post-CR period among US Medicare fee-for-service beneficiaries. All key study design elements exactly match.",
+          "agent": "novelty_checker",
+          "receipts": [
+            "r8"
+          ]
+        },
+        {
+          "text": "No studies were found addressing the effect of CR participation on inpatient hospitalizations specifically stratified by sex (male and female).",
+          "agent": "novelty_checker",
+          "receipts": [
+            "r9"
+          ]
+        },
+        {
+          "text": "No studies were found examining the effect of CR participation on emergency department visits in this population.",
+          "agent": "novelty_checker",
+          "receipts": [
+            "r10"
+          ]
+        }
+      ],
+      "next_action": "The requested study matches an existing published analysis. Novelty could be established by focusing specifically on sex (male and female) or by using a different outcome such as emergency department visits. Consider these or other substantive changes for a novel study.",
+      "receipts": [
+        "r1",
+        "r2",
+        "r3",
+        "r4",
+        "r5",
+        "r6",
+        "r7",
+        "r8",
+        "r9",
+        "r10"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1480,
+        "output_tokens": 26,
+        "cost_usd": 0.0006336,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "novelty_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Request saved study design fields for novelty check."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1647,
+        "output_tokens": 215,
+        "cost_usd": 0.0010028,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Search PubMed for exact study design fields"
+      },
+      {
+        "step": 5,
+        "tool": "europepmc_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Search Europe PMC for exact study design fields"
+      },
+      {
+        "step": 6,
+        "tool": "trials_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "step_note": "Search ClinicalTrials.gov for exact study design fields"
+      },
+      {
+        "step": 7,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "step_note": "Search PubMed for broader query from design"
+      },
+      {
+        "step": 8,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2271,
+        "output_tokens": 44,
+        "cost_usd": 0.0009788,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 9,
+        "tool": "read_full_text",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r6",
+        "step_note": "Read methods section of PMID 39989369 to compare study design"
+      },
+      {
+        "step": 10,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2507,
+        "output_tokens": 43,
+        "cost_usd": 0.0010716,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 11,
+        "tool": "index_novelty_methods",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r7",
+        "step_note": "Index Methods section of PMID 39989369 for study design field extraction"
+      },
+      {
+        "step": 12,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2864,
+        "output_tokens": 85,
+        "cost_usd": 0.0012816,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 13,
+        "tool": "select_novelty_fields",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r8",
+        "step_note": "Select study design fields from indexed Methods section"
+      },
+      {
+        "step": 14,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3479,
+        "output_tokens": 14,
+        "cost_usd": 0.001414,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 15,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3549,
+        "output_tokens": 103,
+        "cost_usd": 0.0015844,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 16,
+        "tool": "search_novelty_variation",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r9",
+        "step_note": "Check novelty by varying sex to male and female"
+      },
+      {
+        "step": 17,
+        "tool": "search_novelty_variation",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r10",
+        "step_note": "Check novelty by varying outcome to emergency department visits"
+      },
+      {
+        "step": 18,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3853,
+        "output_tokens": 14,
+        "cost_usd": 0.0015636,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 19,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 2892,
+        "output_tokens": 477,
+        "cost_usd": 0.0096,
+        "model": "[withheld]",
+        "step_note": "Writing the final report."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

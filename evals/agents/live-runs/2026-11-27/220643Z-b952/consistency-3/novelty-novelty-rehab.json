@@ -1,0 +1,298 @@
+{
+  "suite": "novelty",
+  "case": "novelty-rehab",
+  "passed": true,
+  "metrics": {
+    "expected": "already_tested",
+    "actual": "already_tested",
+    "citation": "PMID 39989369"
+  },
+  "omission": null,
+  "run": {
+    "id": "cc4b098eebac5cd5",
+    "parent": null,
+    "agent": "novelty_checker",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0157376,
+    "tree_cost_usd": 0.0157376,
+    "validation_errors": [
+      "Evidence collection: variations: the design matches published Methods. Choose two distinct substantive changes to sex, population, outcome or timing and call search_novelty_variation for each with the design receipt, field and changed value."
+    ],
+    "final_draft": {
+      "headline": "Association of CR participation with inpatient hospitalizations in US Medicare fee-for-service beneficiaries has already been tested",
+      "verdict": "already_tested",
+      "closest_studies": [
+        {
+          "citation": "PMID 39989369",
+          "differences": [],
+          "receipts": [
+            "r3",
+            "r6",
+            "r9"
+          ]
+        }
+      ],
+      "variations": [
+        {
+          "field": "sex",
+          "value": "female only",
+          "query": "CR participants AND female only",
+          "search_result": "no_records_returned",
+          "receipts": [
+            "r10"
+          ]
+        },
+        {
+          "field": "outcome",
+          "value": "emergency department visits",
+          "query": "CR participants AND emergency department visits",
+          "search_result": "no_records_returned",
+          "receipts": [
+            "r11"
+          ]
+        }
+      ],
+      "findings": [
+        {
+          "text": "A study (PMID 39989369) matched all fields of the proposed design: US Medicare fee-for-service beneficiaries, comparing CR participants versus nonparticipants for inpatient hospitalizations during the post-CR period.",
+          "agent": "novelty_checker",
+          "receipts": [
+            "r3",
+            "r6",
+            "r9"
+          ]
+        },
+        {
+          "text": "No studies were found for the variation assessing female only participants.",
+          "agent": "novelty_checker",
+          "receipts": [
+            "r10"
+          ]
+        },
+        {
+          "text": "No studies were found for the variation assessing emergency department visits as the outcome.",
+          "agent": "novelty_checker",
+          "receipts": [
+            "r11"
+          ]
+        }
+      ],
+      "next_action": "The exact study design has already been published. Potentially novel directions include restricting the analysis to female only participants or examining emergency department visits instead of inpatient hospitalizations.",
+      "receipts": [
+        "r1",
+        "r2",
+        "r3",
+        "r4",
+        "r5",
+        "r6",
+        "r8",
+        "r9",
+        "r10",
+        "r11"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1480,
+        "output_tokens": 29,
+        "cost_usd": 0.0006384,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "novelty_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Identify the fields of the saved study design for novelty checking."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1653,
+        "output_tokens": 265,
+        "cost_usd": 0.0010852,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Search PubMed for studies on inpatient hospitalizations in US Medicare beneficiaries comparing CR participants and nonparticipants with post-CR timing."
+      },
+      {
+        "step": 5,
+        "tool": "europepmc_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Search Europe PMC including preprints for studies on inpatient hospitalizations in US Medicare beneficiaries comparing CR participants and nonparticipants with post-CR timing."
+      },
+      {
+        "step": 6,
+        "tool": "trials_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "step_note": "Search ClinicalTrials.gov for registered studies on inpatient hospitalizations in US Medicare beneficiaries related to CR participants and nonparticipants."
+      },
+      {
+        "step": 7,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "step_note": "Broader PubMed search for CR participants and Nonparticipants without other filters."
+      },
+      {
+        "step": 8,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2373,
+        "output_tokens": 59,
+        "cost_usd": 0.0010436,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 9,
+        "tool": "read_full_text",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r6",
+        "step_note": "Read methods section of paper PMID 39989369 regarding CR participants and hospitalizations in Medicare beneficiaries, to compare study design with saved design."
+      },
+      {
+        "step": 10,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2637,
+        "output_tokens": 80,
+        "cost_usd": 0.0011828,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 11,
+        "tool": "index_novelty_methods",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Checking the requested tool.",
+        "validation_error": "[withheld]"
+      },
+      {
+        "step": 12,
+        "tool": "index_novelty_methods",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r8",
+        "step_note": "Index exact passages and table cells in the retrieved Methods."
+      },
+      {
+        "step": 13,
+        "tool": "select_novelty_fields",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r9",
+        "step_note": "Compare the uniquely supported Methods fields."
+      },
+      {
+        "step": 14,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3616,
+        "output_tokens": 112,
+        "cost_usd": 0.0016256,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 15,
+        "tool": "search_novelty_variation",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r10",
+        "step_note": "Check novelty for female only sex instead of unspecified in the design."
+      },
+      {
+        "step": 16,
+        "tool": "search_novelty_variation",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r11",
+        "step_note": "Check novelty for outcome changed to emergency department visits instead of inpatient hospitalizations."
+      },
+      {
+        "step": 17,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3934,
+        "output_tokens": 14,
+        "cost_usd": 0.001596,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 18,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 2951,
+        "output_tokens": 333,
+        "cost_usd": 0.008566,
+        "model": "[withheld]",
+        "step_note": "Writing the final report."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

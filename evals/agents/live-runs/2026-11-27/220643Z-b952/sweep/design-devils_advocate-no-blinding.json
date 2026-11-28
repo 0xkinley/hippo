@@ -1,0 +1,81 @@
+{
+  "suite": "design",
+  "case": "devils_advocate-no-blinding",
+  "passed": true,
+  "metrics": {
+    "expected": [
+      "blinding"
+    ],
+    "detected": [
+      "blinding"
+    ],
+    "false_high": []
+  },
+  "omission": null,
+  "run": {
+    "id": "e4ba0170f3a97083",
+    "parent": null,
+    "agent": "devils_advocate",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.004666,
+    "tree_cost_usd": 0.004666,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "High risk of bias due to lack of blinding in outcome assessment for cardiac function study.",
+      "issues": [
+        {
+          "code": "blinding",
+          "severity": "high",
+          "field": "blinding",
+          "quote": "No blinding. Outcome readers know the assigned group.",
+          "observation": "Outcome assessors are aware of group assignment, introducing a substantial risk of detection bias in measurements of left ventricular ejection fraction.",
+          "fix": "Specify procedures for treatment coding and implement blinding for outcome assessors to improve the credibility and objectivity of primary outcome data.",
+          "receipts": [
+            "r1"
+          ]
+        }
+      ],
+      "receipts": [
+        "r1"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 656,
+        "output_tokens": 44,
+        "cost_usd": 0.001664,
+        "model": "gpt-4.1-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "inspect_study_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Inspecting the saved analysis, sampling, allocation, blinding, and planned enrolment details for potential interpretation risks in the study plan."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 993,
+        "output_tokens": 127,
+        "cost_usd": 0.003002,
+        "model": "gpt-4.1-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

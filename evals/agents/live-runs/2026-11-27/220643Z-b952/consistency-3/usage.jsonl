@@ -1,0 +1,140 @@
+{"event": "start", "budget_nano_usd": 1035080800}
+{"event": "reserve", "request": 1, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 7087200, "upper_bound_nano_usd": 7087200, "status": "reserved"}
+{"event": "settle", "request": 1, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 7087200, "upper_bound_nano_usd": 640000, "status": "provider", "input_tokens": 1480, "output_tokens": 30, "cached_tokens": 0, "cost_nano_usd": 640000}
+{"event": "reserve", "request": 2, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 7470400, "upper_bound_nano_usd": 7470400, "status": "reserved"}
+{"event": "settle", "request": 2, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 7470400, "upper_bound_nano_usd": 1069200, "status": "provider", "input_tokens": 1685, "output_tokens": 247, "cached_tokens": 0, "cost_nano_usd": 1069200}
+{"event": "reserve", "request": 3, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 8608800, "upper_bound_nano_usd": 8608800, "status": "reserved"}
+{"event": "settle", "request": 3, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 8608800, "upper_bound_nano_usd": 288000, "status": "provider", "input_tokens": 2296, "output_tokens": 14, "cached_tokens": 2176, "cost_nano_usd": 288000}
+{"event": "reserve", "request": 4, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 11590000, "upper_bound_nano_usd": 11590000, "status": "reserved"}
+{"event": "settle", "request": 4, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 11590000, "upper_bound_nano_usd": 1692800, "status": "provider", "input_tokens": 3800, "output_tokens": 108, "cached_tokens": 0, "cost_nano_usd": 1692800}
+{"event": "reserve", "request": 5, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 12167200, "upper_bound_nano_usd": 12167200, "status": "reserved"}
+{"event": "settle", "request": 5, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 12167200, "upper_bound_nano_usd": 483600, "status": "provider", "input_tokens": 4129, "output_tokens": 14, "cached_tokens": 3968, "cost_nano_usd": 483600}
+{"event": "reserve", "request": 6, "suite": "novelty", "model": "gpt-4.1", "reserved_nano_usd": 46540000, "upper_bound_nano_usd": 46540000, "status": "reserved"}
+{"event": "settle", "request": 6, "suite": "novelty", "model": "gpt-4.1", "reserved_nano_usd": 46540000, "upper_bound_nano_usd": 10088000, "status": "provider", "input_tokens": 3124, "output_tokens": 480, "cached_tokens": 0, "cost_nano_usd": 10088000}
+{"event": "reserve", "request": 7, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 7087200, "upper_bound_nano_usd": 7087200, "status": "reserved"}
+{"event": "settle", "request": 7, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 7087200, "upper_bound_nano_usd": 638400, "status": "provider", "input_tokens": 1480, "output_tokens": 29, "cached_tokens": 0, "cost_nano_usd": 638400}
+{"event": "reserve", "request": 8, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 7463600, "upper_bound_nano_usd": 7463600, "status": "reserved"}
+{"event": "settle", "request": 8, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 7463600, "upper_bound_nano_usd": 1085200, "status": "provider", "input_tokens": 1653, "output_tokens": 265, "cached_tokens": 0, "cost_nano_usd": 1085200}
+{"event": "reserve", "request": 9, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 9044000, "upper_bound_nano_usd": 9044000, "status": "reserved"}
+{"event": "settle", "request": 9, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 9044000, "upper_bound_nano_usd": 1043600, "status": "provider", "input_tokens": 2373, "output_tokens": 59, "cached_tokens": 0, "cost_nano_usd": 1043600}
+{"event": "reserve", "request": 10, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 9608400, "upper_bound_nano_usd": 9608400, "status": "reserved"}
+{"event": "settle", "request": 10, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 9608400, "upper_bound_nano_usd": 760400, "status": "provider", "input_tokens": 2637, "output_tokens": 80, "cached_tokens": 1408, "cost_nano_usd": 760400}
+{"event": "reserve", "request": 11, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 11662000, "upper_bound_nano_usd": 11662000, "status": "reserved"}
+{"event": "settle", "request": 11, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 11662000, "upper_bound_nano_usd": 1625600, "status": "provider", "input_tokens": 3616, "output_tokens": 112, "cached_tokens": 0, "cost_nano_usd": 1625600}
+{"event": "reserve", "request": 12, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 12324400, "upper_bound_nano_usd": 12324400, "status": "reserved"}
+{"event": "settle", "request": 12, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 12324400, "upper_bound_nano_usd": 1596000, "status": "provider", "input_tokens": 3934, "output_tokens": 14, "cached_tokens": 0, "cost_nano_usd": 1596000}
+{"event": "reserve", "request": 13, "suite": "novelty", "model": "gpt-4.1", "reserved_nano_usd": 46810000, "upper_bound_nano_usd": 46810000, "status": "reserved"}
+{"event": "settle", "request": 13, "suite": "novelty", "model": "gpt-4.1", "reserved_nano_usd": 46810000, "upper_bound_nano_usd": 8566000, "status": "provider", "input_tokens": 2951, "output_tokens": 333, "cached_tokens": 0, "cost_nano_usd": 8566000}
+{"event": "reserve", "request": 14, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 7087200, "upper_bound_nano_usd": 7087200, "status": "reserved"}
+{"event": "settle", "request": 14, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 7087200, "upper_bound_nano_usd": 216000, "status": "provider", "input_tokens": 1480, "output_tokens": 29, "cached_tokens": 1408, "cost_nano_usd": 216000}
+{"event": "reserve", "request": 15, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 7451600, "upper_bound_nano_usd": 7451600, "status": "reserved"}
+{"event": "settle", "request": 15, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 7451600, "upper_bound_nano_usd": 976000, "status": "provider", "input_tokens": 1652, "output_tokens": 197, "cached_tokens": 0, "cost_nano_usd": 976000}
+{"event": "reserve", "request": 16, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 8615200, "upper_bound_nano_usd": 8615200, "status": "reserved"}
+{"event": "settle", "request": 16, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 8615200, "upper_bound_nano_usd": 954400, "status": "provider", "input_tokens": 2198, "output_tokens": 47, "cached_tokens": 0, "cost_nano_usd": 954400}
+{"event": "reserve", "request": 17, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 9118000, "upper_bound_nano_usd": 9118000, "status": "reserved"}
+{"event": "settle", "request": 17, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 9118000, "upper_bound_nano_usd": 1151200, "status": "provider", "input_tokens": 2438, "output_tokens": 110, "cached_tokens": 0, "cost_nano_usd": 1151200}
+{"event": "reserve", "request": 18, "suite": "novelty", "model": "gpt-4.1", "reserved_nano_usd": 43710000, "upper_bound_nano_usd": 43710000, "status": "reserved"}
+{"event": "settle", "request": 18, "suite": "novelty", "model": "gpt-4.1", "reserved_nano_usd": 43710000, "upper_bound_nano_usd": 8290000, "status": "provider", "input_tokens": 2665, "output_tokens": 370, "cached_tokens": 0, "cost_nano_usd": 8290000}
+{"event": "reserve", "request": 19, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 12282400, "upper_bound_nano_usd": 12282400, "status": "reserved"}
+{"event": "settle", "request": 19, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 12282400, "upper_bound_nano_usd": 1810400, "status": "provider", "input_tokens": 3986, "output_tokens": 135, "cached_tokens": 0, "cost_nano_usd": 1810400}
+{"event": "reserve", "request": 20, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 13097600, "upper_bound_nano_usd": 13097600, "status": "reserved"}
+{"event": "settle", "request": 20, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 13097600, "upper_bound_nano_usd": 1972000, "status": "provider", "input_tokens": 4386, "output_tokens": 136, "cached_tokens": 0, "cost_nano_usd": 1972000}
+{"event": "reserve", "request": 21, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 13917600, "upper_bound_nano_usd": 13917600, "status": "reserved"}
+{"event": "settle", "request": 21, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 13917600, "upper_bound_nano_usd": 2148800, "status": "provider", "input_tokens": 4788, "output_tokens": 146, "cached_tokens": 0, "cost_nano_usd": 2148800}
+{"event": "reserve", "request": 22, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 14678800, "upper_bound_nano_usd": 14678800, "status": "reserved"}
+{"event": "settle", "request": 22, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 14678800, "upper_bound_nano_usd": 2300400, "status": "provider", "input_tokens": 5159, "output_tokens": 148, "cached_tokens": 0, "cost_nano_usd": 2300400}
+{"event": "reserve", "request": 23, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 15392400, "upper_bound_nano_usd": 15392400, "status": "reserved"}
+{"event": "settle", "request": 23, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 15392400, "upper_bound_nano_usd": 15392400, "status": "unknown"}
+{"event": "reserve", "request": 24, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 7087200, "upper_bound_nano_usd": 7087200, "status": "reserved"}
+{"event": "settle", "request": 24, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 7087200, "upper_bound_nano_usd": 638400, "status": "provider", "input_tokens": 1480, "output_tokens": 29, "cached_tokens": 0, "cost_nano_usd": 638400}
+{"event": "reserve", "request": 25, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 7478400, "upper_bound_nano_usd": 7478400, "status": "reserved"}
+{"event": "settle", "request": 25, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 7478400, "upper_bound_nano_usd": 1106800, "status": "provider", "input_tokens": 1675, "output_tokens": 273, "cached_tokens": 0, "cost_nano_usd": 1106800}
+{"event": "reserve", "request": 26, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 8910400, "upper_bound_nano_usd": 8910400, "status": "reserved"}
+{"event": "settle", "request": 26, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 8910400, "upper_bound_nano_usd": 1044400, "status": "provider", "input_tokens": 2415, "output_tokens": 49, "cached_tokens": 0, "cost_nano_usd": 1044400}
+{"event": "reserve", "request": 27, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 9298000, "upper_bound_nano_usd": 9298000, "status": "reserved"}
+{"event": "settle", "request": 27, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 9298000, "upper_bound_nano_usd": 1110800, "status": "provider", "input_tokens": 2605, "output_tokens": 43, "cached_tokens": 0, "cost_nano_usd": 1110800}
+{"event": "reserve", "request": 28, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 11219600, "upper_bound_nano_usd": 11219600, "status": "reserved"}
+{"event": "settle", "request": 28, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 11219600, "upper_bound_nano_usd": 1606000, "status": "provider", "input_tokens": 3559, "output_tokens": 114, "cached_tokens": 0, "cost_nano_usd": 1606000}
+{"event": "reserve", "request": 29, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 11854400, "upper_bound_nano_usd": 11854400, "status": "reserved"}
+{"event": "settle", "request": 29, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 11854400, "upper_bound_nano_usd": 434800, "status": "provider", "input_tokens": 3911, "output_tokens": 14, "cached_tokens": 3840, "cost_nano_usd": 434800}
+{"event": "reserve", "request": 30, "suite": "novelty", "model": "gpt-4.1", "reserved_nano_usd": 44996000, "upper_bound_nano_usd": 44996000, "status": "reserved"}
+{"event": "settle", "request": 30, "suite": "novelty", "model": "gpt-4.1", "reserved_nano_usd": 44996000, "upper_bound_nano_usd": 10000000, "status": "provider", "input_tokens": 2912, "output_tokens": 522, "cached_tokens": 0, "cost_nano_usd": 10000000}
+{"event": "reserve", "request": 31, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 7087200, "upper_bound_nano_usd": 7087200, "status": "reserved"}
+{"event": "settle", "request": 31, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 7087200, "upper_bound_nano_usd": 636800, "status": "provider", "input_tokens": 1480, "output_tokens": 28, "cached_tokens": 0, "cost_nano_usd": 636800}
+{"event": "reserve", "request": 32, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 7472400, "upper_bound_nano_usd": 7472400, "status": "reserved"}
+{"event": "settle", "request": 32, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 7472400, "upper_bound_nano_usd": 1178800, "status": "provider", "input_tokens": 1671, "output_tokens": 319, "cached_tokens": 0, "cost_nano_usd": 1178800}
+{"event": "reserve", "request": 33, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 8944400, "upper_bound_nano_usd": 8944400, "status": "reserved"}
+{"event": "settle", "request": 33, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 8944400, "upper_bound_nano_usd": 986400, "status": "provider", "input_tokens": 2410, "output_tokens": 14, "cached_tokens": 0, "cost_nano_usd": 986400}
+{"event": "reserve", "request": 34, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 10384400, "upper_bound_nano_usd": 10384400, "status": "reserved"}
+{"event": "settle", "request": 34, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 10384400, "upper_bound_nano_usd": 1344400, "status": "provider", "input_tokens": 3149, "output_tokens": 53, "cached_tokens": 0, "cost_nano_usd": 1344400}
+{"event": "reserve", "request": 35, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 10628000, "upper_bound_nano_usd": 10628000, "status": "reserved"}
+{"event": "settle", "request": 35, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 10628000, "upper_bound_nano_usd": 1470000, "status": "provider", "input_tokens": 3283, "output_tokens": 98, "cached_tokens": 0, "cost_nano_usd": 1470000}
+{"event": "reserve", "request": 36, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 10974000, "upper_bound_nano_usd": 10974000, "status": "reserved"}
+{"event": "settle", "request": 36, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 10974000, "upper_bound_nano_usd": 1101600, "status": "provider", "input_tokens": 3482, "output_tokens": 106, "cached_tokens": 1536, "cost_nano_usd": 1101600}
+{"event": "reserve", "request": 37, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 11340400, "upper_bound_nano_usd": 11340400, "status": "reserved"}
+{"event": "settle", "request": 37, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 11340400, "upper_bound_nano_usd": 1562400, "status": "provider", "input_tokens": 3694, "output_tokens": 53, "cached_tokens": 0, "cost_nano_usd": 1562400}
+{"event": "reserve", "request": 38, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 11584400, "upper_bound_nano_usd": 11584400, "status": "reserved"}
+{"event": "settle", "request": 38, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 11584400, "upper_bound_nano_usd": 1710400, "status": "provider", "input_tokens": 3828, "output_tokens": 112, "cached_tokens": 0, "cost_nano_usd": 1710400}
+{"event": "reserve", "request": 39, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 11950800, "upper_bound_nano_usd": 11950800, "status": "reserved"}
+{"event": "settle", "request": 39, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 11950800, "upper_bound_nano_usd": 1694400, "status": "provider", "input_tokens": 4040, "output_tokens": 49, "cached_tokens": 0, "cost_nano_usd": 1694400}
+{"event": "reserve", "request": 40, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 13090800, "upper_bound_nano_usd": 13090800, "status": "reserved"}
+{"event": "settle", "request": 40, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 13090800, "upper_bound_nano_usd": 516400, "status": "provider", "input_tokens": 4595, "output_tokens": 14, "cached_tokens": 4480, "cost_nano_usd": 516400}
+{"event": "reserve", "request": 41, "suite": "novelty", "model": "gpt-4.1", "reserved_nano_usd": 51316000, "upper_bound_nano_usd": 51316000, "status": "reserved"}
+{"event": "settle", "request": 41, "suite": "novelty", "model": "gpt-4.1", "reserved_nano_usd": 51316000, "upper_bound_nano_usd": 10240000, "status": "provider", "input_tokens": 3612, "output_tokens": 377, "cached_tokens": 0, "cost_nano_usd": 10240000}
+{"event": "reserve", "request": 42, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 7087200, "upper_bound_nano_usd": 7087200, "status": "reserved"}
+{"event": "settle", "request": 42, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 7087200, "upper_bound_nano_usd": 636800, "status": "provider", "input_tokens": 1480, "output_tokens": 28, "cached_tokens": 0, "cost_nano_usd": 636800}
+{"event": "reserve", "request": 43, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 7459200, "upper_bound_nano_usd": 7459200, "status": "reserved"}
+{"event": "settle", "request": 43, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 7459200, "upper_bound_nano_usd": 1116000, "status": "provider", "input_tokens": 1654, "output_tokens": 284, "cached_tokens": 0, "cost_nano_usd": 1116000}
+{"event": "reserve", "request": 44, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 8979200, "upper_bound_nano_usd": 8979200, "status": "reserved"}
+{"event": "settle", "request": 44, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 8979200, "upper_bound_nano_usd": 588000, "status": "provider", "input_tokens": 2422, "output_tokens": 50, "cached_tokens": 1536, "cost_nano_usd": 588000}
+{"event": "reserve", "request": 45, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 9420400, "upper_bound_nano_usd": 9420400, "status": "reserved"}
+{"event": "settle", "request": 45, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 9420400, "upper_bound_nano_usd": 1120000, "status": "provider", "input_tokens": 2632, "output_tokens": 42, "cached_tokens": 0, "cost_nano_usd": 1120000}
+{"event": "reserve", "request": 46, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 10050400, "upper_bound_nano_usd": 10050400, "status": "reserved"}
+{"event": "settle", "request": 46, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 10050400, "upper_bound_nano_usd": 630000, "status": "provider", "input_tokens": 2947, "output_tokens": 89, "cached_tokens": 2304, "cost_nano_usd": 630000}
+{"event": "reserve", "request": 47, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 11303200, "upper_bound_nano_usd": 11303200, "status": "reserved"}
+{"event": "settle", "request": 47, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 11303200, "upper_bound_nano_usd": 1437200, "status": "provider", "input_tokens": 3537, "output_tokens": 14, "cached_tokens": 0, "cost_nano_usd": 1437200}
+{"event": "reserve", "request": 48, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 11436800, "upper_bound_nano_usd": 11436800, "status": "reserved"}
+{"event": "settle", "request": 48, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 11436800, "upper_bound_nano_usd": 1609200, "status": "provider", "input_tokens": 3607, "output_tokens": 104, "cached_tokens": 0, "cost_nano_usd": 1609200}
+{"event": "reserve", "request": 49, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 12037200, "upper_bound_nano_usd": 12037200, "status": "reserved"}
+{"event": "settle", "request": 49, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 12037200, "upper_bound_nano_usd": 440000, "status": "provider", "input_tokens": 3924, "output_tokens": 14, "cached_tokens": 3840, "cost_nano_usd": 440000}
+{"event": "reserve", "request": 50, "suite": "novelty", "model": "gpt-4.1", "reserved_nano_usd": 45258000, "upper_bound_nano_usd": 45258000, "status": "reserved"}
+{"event": "settle", "request": 50, "suite": "novelty", "model": "gpt-4.1", "reserved_nano_usd": 45258000, "upper_bound_nano_usd": 9398000, "status": "provider", "input_tokens": 2867, "output_tokens": 458, "cached_tokens": 0, "cost_nano_usd": 9398000}
+{"event": "reserve", "request": 51, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 12798800, "upper_bound_nano_usd": 12798800, "status": "reserved"}
+{"event": "settle", "request": 51, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 12798800, "upper_bound_nano_usd": 1765600, "status": "provider", "input_tokens": 4358, "output_tokens": 14, "cached_tokens": 0, "cost_nano_usd": 1765600}
+{"event": "reserve", "request": 52, "suite": "novelty", "model": "gpt-4.1", "reserved_nano_usd": 49066000, "upper_bound_nano_usd": 49066000, "status": "reserved"}
+{"event": "settle", "request": 52, "suite": "novelty", "model": "gpt-4.1", "reserved_nano_usd": 49066000, "upper_bound_nano_usd": 49066000, "status": "unknown"}
+{"event": "reserve", "request": 53, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 7087200, "upper_bound_nano_usd": 7087200, "status": "reserved"}
+{"event": "settle", "request": 53, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 7087200, "upper_bound_nano_usd": 7087200, "status": "unknown"}
+{"event": "reserve", "request": 54, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 7087200, "upper_bound_nano_usd": 7087200, "status": "reserved"}
+{"event": "settle", "request": 54, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 7087200, "upper_bound_nano_usd": 7087200, "status": "unknown"}
+{"event": "reserve", "request": 55, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 7087200, "upper_bound_nano_usd": 7087200, "status": "reserved"}
+{"event": "settle", "request": 55, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 7087200, "upper_bound_nano_usd": 7087200, "status": "unknown"}
+{"event": "reserve", "request": 56, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 7087200, "upper_bound_nano_usd": 7087200, "status": "reserved"}
+{"event": "settle", "request": 56, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 7087200, "upper_bound_nano_usd": 7087200, "status": "unknown"}
+{"event": "reserve", "request": 57, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 7087200, "upper_bound_nano_usd": 7087200, "status": "reserved"}
+{"event": "settle", "request": 57, "suite": "novelty", "model": "gpt-4.1-mini", "reserved_nano_usd": 7087200, "upper_bound_nano_usd": 7087200, "status": "unknown"}
+{"event": "reserve", "request": 58, "suite": "extraction", "model": "gpt-4.1-mini", "reserved_nano_usd": 6334400, "upper_bound_nano_usd": 6334400, "status": "reserved"}
+{"event": "settle", "request": 58, "suite": "extraction", "model": "gpt-4.1-mini", "reserved_nano_usd": 6334400, "upper_bound_nano_usd": 6334400, "status": "unknown"}
+{"event": "reserve", "request": 59, "suite": "extraction", "model": "gpt-4.1-mini", "reserved_nano_usd": 6334400, "upper_bound_nano_usd": 6334400, "status": "reserved"}
+{"event": "settle", "request": 59, "suite": "extraction", "model": "gpt-4.1-mini", "reserved_nano_usd": 6334400, "upper_bound_nano_usd": 6334400, "status": "unknown"}
+{"event": "reserve", "request": 60, "suite": "extraction", "model": "gpt-4.1-mini", "reserved_nano_usd": 6334400, "upper_bound_nano_usd": 6334400, "status": "reserved"}
+{"event": "settle", "request": 60, "suite": "extraction", "model": "gpt-4.1-mini", "reserved_nano_usd": 6334400, "upper_bound_nano_usd": 6334400, "status": "unknown"}
+{"event": "reserve", "request": 61, "suite": "extraction", "model": "gpt-4.1-mini", "reserved_nano_usd": 6334400, "upper_bound_nano_usd": 6334400, "status": "reserved"}
+{"event": "settle", "request": 61, "suite": "extraction", "model": "gpt-4.1-mini", "reserved_nano_usd": 6334400, "upper_bound_nano_usd": 6334400, "status": "unknown"}
+{"event": "reserve", "request": 62, "suite": "extraction", "model": "gpt-4.1-mini", "reserved_nano_usd": 6334400, "upper_bound_nano_usd": 6334400, "status": "reserved"}
+{"event": "settle", "request": 62, "suite": "extraction", "model": "gpt-4.1-mini", "reserved_nano_usd": 6334400, "upper_bound_nano_usd": 6334400, "status": "unknown"}
+{"event": "reserve", "request": 63, "suite": "extraction", "model": "gpt-4.1-mini", "reserved_nano_usd": 6334400, "upper_bound_nano_usd": 6334400, "status": "reserved"}
+{"event": "settle", "request": 63, "suite": "extraction", "model": "gpt-4.1-mini", "reserved_nano_usd": 6334400, "upper_bound_nano_usd": 6334400, "status": "unknown"}
+{"event": "reserve", "request": 64, "suite": "extraction", "model": "gpt-4.1-mini", "reserved_nano_usd": 6334400, "upper_bound_nano_usd": 6334400, "status": "reserved"}
+{"event": "settle", "request": 64, "suite": "extraction", "model": "gpt-4.1-mini", "reserved_nano_usd": 6334400, "upper_bound_nano_usd": 6334400, "status": "unknown"}
+{"event": "reserve", "request": 65, "suite": "extraction", "model": "gpt-4.1-mini", "reserved_nano_usd": 6334400, "upper_bound_nano_usd": 6334400, "status": "reserved"}
+{"event": "settle", "request": 65, "suite": "extraction", "model": "gpt-4.1-mini", "reserved_nano_usd": 6334400, "upper_bound_nano_usd": 6334400, "status": "unknown"}
+{"event": "reserve", "request": 66, "suite": "extraction", "model": "gpt-4.1-mini", "reserved_nano_usd": 6334400, "upper_bound_nano_usd": 6334400, "status": "reserved"}
+{"event": "settle", "request": 66, "suite": "extraction", "model": "gpt-4.1-mini", "reserved_nano_usd": 6334400, "upper_bound_nano_usd": 6334400, "status": "unknown"}
+{"event": "reserve", "request": 67, "suite": "extraction", "model": "gpt-4.1-mini", "reserved_nano_usd": 6334400, "upper_bound_nano_usd": 6334400, "status": "reserved"}
+{"event": "settle", "request": 67, "suite": "extraction", "model": "gpt-4.1-mini", "reserved_nano_usd": 6334400, "upper_bound_nano_usd": 6334400, "status": "unknown"}
+{"event": "reserve", "request": 68, "suite": "extraction", "model": "gpt-4.1-mini", "reserved_nano_usd": 6334400, "upper_bound_nano_usd": 6334400, "status": "reserved"}
+{"event": "settle", "request": 68, "suite": "extraction", "model": "gpt-4.1-mini", "reserved_nano_usd": 6334400, "upper_bound_nano_usd": 6334400, "status": "unknown"}
+{"event": "reserve", "request": 69, "suite": "extraction", "model": "gpt-4.1-mini", "reserved_nano_usd": 6334400, "upper_bound_nano_usd": 6334400, "status": "reserved"}
+{"event": "settle", "request": 69, "suite": "extraction", "model": "gpt-4.1-mini", "reserved_nano_usd": 6334400, "upper_bound_nano_usd": 6334400, "status": "unknown"}
+{"event": "end", "upper_bound_nano_usd": 282426800}

@@ -1,0 +1,402 @@
+{
+  "suite": "novelty",
+  "case": "novelty-walking-variation",
+  "passed": false,
+  "metrics": {
+    "expected": "novel",
+    "actual": null,
+    "citation": "PMID 42047187"
+  },
+  "omission": null,
+  "run": {
+    "id": "a5e72aab8a19875d",
+    "parent": null,
+    "agent": "novelty_checker",
+    "status": "incomplete",
+    "reason": "This review is incomplete. You can continue with the work already saved.",
+    "cost_usd": 0.023478,
+    "tree_cost_usd": 0.023478,
+    "validation_errors": [
+      "Evidence collection: closest study: call select_novelty_fields with index=r8. Automatic readings are already included. For each remaining reported field select its exact server address. Use empty selections for genuinely unreported fields. For longer prose use compare_novelty_methods with exact quote and location."
+    ],
+    "final_draft": null,
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1480,
+        "output_tokens": 28,
+        "cost_usd": 0.0006368,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "novelty_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Extract saved study design and correlated exposures for novelty check."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1647,
+        "output_tokens": 269,
+        "cost_usd": 0.0010892,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Search PubMed for slow pace, normal pace, incident CVD, postoperative recovery, and population free from CVD at baseline"
+      },
+      {
+        "step": 5,
+        "tool": "europepmc_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Search Europe PMC including preprints for slow pace, normal pace, incident CVD, postoperative recovery, and population free from CVD at baseline"
+      },
+      {
+        "step": 6,
+        "tool": "trials_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "step_note": "Search ClinicalTrials.gov for studies of slow pace, normal pace, incident CVD, postoperative recovery, and population free from CVD at baseline"
+      },
+      {
+        "step": 7,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "step_note": "Search PubMed with broader query slow pace AND normal pace"
+      },
+      {
+        "step": 8,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2329,
+        "output_tokens": 47,
+        "cost_usd": 0.0010068,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 9,
+        "tool": "read_full_text",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r6",
+        "step_note": "Read methods of PMID 42047187 for slow pace and normal pace study comparison"
+      },
+      {
+        "step": 10,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2525,
+        "output_tokens": 72,
+        "cost_usd": 0.0011252,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 11,
+        "tool": "index_novelty_methods",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Checking the requested tool.",
+        "validation_error": "[withheld]"
+      },
+      {
+        "step": 12,
+        "tool": "index_novelty_methods",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r8",
+        "step_note": "Index exact passages and table cells in the retrieved Methods."
+      },
+      {
+        "step": 13,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2966,
+        "output_tokens": 52,
+        "cost_usd": 0.0012696,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 14,
+        "tool": "select_novelty_fields",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Checking the requested tool.",
+        "validation_error": "[withheld]"
+      },
+      {
+        "step": 15,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3100,
+        "output_tokens": 55,
+        "cost_usd": 0.001328,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 16,
+        "tool": "select_novelty_fields",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Checking the requested tool.",
+        "validation_error": "[withheld]"
+      },
+      {
+        "step": 17,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3234,
+        "output_tokens": 53,
+        "cost_usd": 0.0013784,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 18,
+        "tool": "select_novelty_fields",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Checking the requested tool.",
+        "validation_error": "[withheld]"
+      },
+      {
+        "step": 19,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3368,
+        "output_tokens": 193,
+        "cost_usd": 0.001656,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 20,
+        "tool": "compare_novelty_methods",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Compare design and retrieved methods for all reported fields with verbatim quotes and locations.",
+        "validation_error": "observation 4 (outcome): copy the exact Methods location from the source receipt. observation 5 (timing): copy the exact Methods location from the source receipt."
+      },
+      {
+        "step": 21,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3523,
+        "output_tokens": 149,
+        "cost_usd": 0.0016476,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 22,
+        "tool": "compare_novelty_methods",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Checking the requested tool.",
+        "validation_error": "[withheld]"
+      },
+      {
+        "step": 23,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3722,
+        "output_tokens": 51,
+        "cost_usd": 0.0015704,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 24,
+        "tool": "select_novelty_fields",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Checking the requested tool.",
+        "validation_error": "[withheld]"
+      },
+      {
+        "step": 25,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3856,
+        "output_tokens": 55,
+        "cost_usd": 0.0016304,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 26,
+        "tool": "select_novelty_fields",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Checking the requested tool.",
+        "validation_error": "[withheld]"
+      },
+      {
+        "step": 27,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3990,
+        "output_tokens": 14,
+        "cost_usd": 0.0016184,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 28,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 4073,
+        "output_tokens": 50,
+        "cost_usd": 0.0017092,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 29,
+        "tool": "select_novelty_fields",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Checking the requested tool.",
+        "validation_error": "[withheld]"
+      },
+      {
+        "step": 30,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 4223,
+        "output_tokens": 14,
+        "cost_usd": 0.0017116,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 31,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 4290,
+        "output_tokens": 189,
+        "cost_usd": 0.0020184,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 32,
+        "tool": "compare_novelty_methods",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Compare design fields with exact quotes and locations from the retrieved Methods",
+        "validation_error": "observation 4 (outcome): copy the exact Methods location from the source receipt. observation 5 (timing): copy the exact Methods location from the source receipt."
+      },
+      {
+        "step": 33,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 4445,
+        "output_tokens": 190,
+        "cost_usd": 0.002082,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 34,
+        "tool": "compare_novelty_methods",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Compare saved design with closest study's methods for all fields reported.",
+        "validation_error": "observation 4 (outcome): copy the exact Methods location from the source receipt. observation 5 (timing): copy the exact Methods location from the source receipt."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

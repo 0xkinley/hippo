@@ -1,0 +1,123 @@
+{
+  "suite": "audit",
+  "case": "audit-balanced-control",
+  "passed": true,
+  "metrics": {
+    "flagged": [],
+    "sensitivities": 2,
+    "primary_unchanged": true
+  },
+  "omission": null,
+  "run": {
+    "id": "741aa7a428dd6c87",
+    "parent": null,
+    "agent": "analysis_auditor",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0017424,
+    "tree_cost_usd": 0.0017424,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "The locked result was robust to the reported sensitivity analysis.",
+      "verdict": "robust",
+      "findings": [
+        {
+          "text": "Sensitivity analysis · not prespecified. An independent cell-means model uses leverage-adjusted heteroscedasticity-robust uncertainty. The independent and locked estimates agree within numerical tolerance. The sensitivity agrees with the locked decision at its prespecified threshold.",
+          "agent": "analysis_auditor",
+          "receipts": [
+            "r2"
+          ]
+        },
+        {
+          "text": "Sensitivity analysis · not prespecified. An independent least-squares model uses common residual variance and the locked contrast. The independent and locked estimates agree within numerical tolerance. The sensitivity agrees with the locked decision at its prespecified threshold.",
+          "agent": "analysis_auditor",
+          "receipts": [
+            "r3"
+          ]
+        },
+        {
+          "text": "Sensitivity analysis · not prespecified. An independent least-squares model uses common residual variance and the locked contrast. The independent and locked estimates agree within numerical tolerance. The sensitivity agrees with the locked decision at its prespecified threshold.",
+          "agent": "analysis_auditor",
+          "receipts": [
+            "r3"
+          ]
+        }
+      ],
+      "receipts": [
+        "r1",
+        "r2",
+        "r3"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 686,
+        "output_tokens": 24,
+        "cost_usd": 0.0003128,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "assumption_checks",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Checking diagnostic assumptions for the locked primary result"
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 940,
+        "output_tokens": 82,
+        "cost_usd": 0.0005072,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "alternative_analysis",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Performing a robust covariance analysis as a sensitivity method."
+      },
+      {
+        "step": 5,
+        "tool": "alternative_analysis",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Performing an ordinary covariance analysis as a sensitivity check."
+      },
+      {
+        "step": 6,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1378,
+        "output_tokens": 232,
+        "cost_usd": 0.0009224,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

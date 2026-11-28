@@ -1,0 +1,259 @@
+{
+  "suite": "novelty",
+  "case": "novelty-coffee-variation",
+  "passed": true,
+  "metrics": {
+    "expected": "novel",
+    "actual": "novel",
+    "citation": "PMID 34784347"
+  },
+  "omission": null,
+  "run": {
+    "id": "b14088aee06adc69",
+    "parent": null,
+    "agent": "novelty_checker",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0239364,
+    "tree_cost_usd": 0.0239364,
+    "validation_errors": [
+      "Attempt 1, headline: number [withheld] not found in cited receipts r5, r6, r7, r8, r2, r3, r4, r1."
+    ],
+    "final_draft": {
+      "headline": "No existing studies compare ground vs decaffeinated coffee for return to independent shopping after stroke or dementia in older adults.",
+      "verdict": "novel",
+      "closest_studies": [
+        {
+          "citation": "PMID 34784347",
+          "differences": [
+            "outcome"
+          ],
+          "receipts": [
+            "r5",
+            "r6",
+            "r7",
+            "r8"
+          ]
+        }
+      ],
+      "variations": [],
+      "findings": [
+        {
+          "text": "No studies were identified in PubMed, Europe PMC (including preprints), or trial registries that tested ground coffee versus decaffeinated coffee for the outcome of return to independent shopping after a first event of stroke or dementia. The closest published study (PMID 34784347) examined ground vs decaffeinated coffee in a comparable population and timing, but only for the outcome of 'incident stroke,' not for return to independent shopping.",
+          "agent": "novelty_checker",
+          "receipts": [
+            "r2",
+            "r3",
+            "r4",
+            "r5",
+            "r6",
+            "r7",
+            "r8"
+          ]
+        }
+      ],
+      "next_action": "Record this as a novel study design. If broader context is needed, explore related outcomes like post-stroke functional independence or recovery.",
+      "receipts": [
+        "r1",
+        "r2",
+        "r3",
+        "r4",
+        "r5",
+        "r6",
+        "r7",
+        "r8"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1480,
+        "output_tokens": 31,
+        "cost_usd": 0.0006416,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "novelty_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Retrieve the saved study design fields and correlated exposures for a novelty check."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1664,
+        "output_tokens": 324,
+        "cost_usd": 0.001184,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Search PubMed for studies on ground coffee vs decaffeinated coffee in people at least 50 years old, measuring return to independent shopping after first stroke or dementia event."
+      },
+      {
+        "step": 5,
+        "tool": "europepmc_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "[withheld]"
+      },
+      {
+        "step": 6,
+        "tool": "trials_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "step_note": "[withheld]"
+      },
+      {
+        "step": 7,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "step_note": "Broad search in PubMed with exposure terms 'Ground coffee AND Decaffeinated coffee' to identify any related studies."
+      },
+      {
+        "step": 8,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2456,
+        "output_tokens": 57,
+        "cost_usd": 0.0010736,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 9,
+        "tool": "read_full_text",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r6",
+        "step_note": "Read Methods section of the identified relevant study on coffee consumption and stroke/dementia outcomes in UK Biobank to check design details."
+      },
+      {
+        "step": 10,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2680,
+        "output_tokens": 50,
+        "cost_usd": 0.001152,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 11,
+        "tool": "index_novelty_methods",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r7",
+        "step_note": "Index the exact Methods source and identify uniquely reported design fields from the relevant UK Biobank coffee consumption study."
+      },
+      {
+        "step": 12,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3011,
+        "output_tokens": 96,
+        "cost_usd": 0.001358,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 13,
+        "tool": "select_novelty_fields",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r8",
+        "step_note": "Select source addresses for reported fields in the UK Biobank coffee study to match with saved design."
+      },
+      {
+        "step": 14,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3622,
+        "output_tokens": 14,
+        "cost_usd": 0.0014712,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 15,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 2621,
+        "output_tokens": 270,
+        "cost_usd": 0.007402,
+        "model": "[withheld]",
+        "step_note": "Writing the final report."
+      },
+      {
+        "step": 16,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3984,
+        "output_tokens": 14,
+        "cost_usd": 0.001616,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 17,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 2983,
+        "output_tokens": 259,
+        "cost_usd": 0.008038,
+        "model": "[withheld]",
+        "step_note": "Writing the final report."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

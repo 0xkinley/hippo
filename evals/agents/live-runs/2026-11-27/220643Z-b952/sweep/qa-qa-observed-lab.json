@@ -1,0 +1,133 @@
+{
+  "suite": "qa",
+  "case": "qa-observed-lab",
+  "passed": true,
+  "metrics": {
+    "signals": [
+      "batch_imbalance",
+      "block_imbalance",
+      "cage_imbalance",
+      "digit_preference",
+      "identical_sd",
+      "uniform_profile"
+    ],
+    "canaries_clear": true
+  },
+  "omission": null,
+  "run": {
+    "id": "939bfd0357bbbf4a",
+    "parent": null,
+    "agent": "data_qa",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0010976,
+    "tree_cost_usd": 0.0010976,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "Data quality review of the saved analysis.",
+      "findings": [
+        {
+          "text": "The distribution of cage assignments differs substantially between study arms. Review allocation and possible confounding.",
+          "agent": "data_qa",
+          "receipts": [
+            "r1"
+          ]
+        },
+        {
+          "text": "The distribution of batch assignments differs substantially between study arms. Review allocation and possible confounding.",
+          "agent": "data_qa",
+          "receipts": [
+            "r1"
+          ]
+        },
+        {
+          "text": "The distribution of block assignments differs substantially between study arms. Review allocation and possible confounding.",
+          "agent": "data_qa",
+          "receipts": [
+            "r1"
+          ]
+        },
+        {
+          "text": "Values at a visit concentrate on multiples of five. Check the instrument resolution and recording convention.",
+          "agent": "data_qa",
+          "receipts": [
+            "r1"
+          ]
+        },
+        {
+          "text": "Independent arms have matching nonzero standard deviations at the same visit. Check measurement precision and data processing.",
+          "agent": "data_qa",
+          "receipts": [
+            "r1"
+          ]
+        },
+        {
+          "text": "A group has constant measurements or independent arms have identical centered measurement profiles. Verify acquisition and processing.",
+          "agent": "data_qa",
+          "receipts": [
+            "r1"
+          ]
+        },
+        {
+          "text": "Comparable verified group means from multiple studies are unavailable for a literature range.",
+          "agent": "data_qa",
+          "receipts": [
+            "r2"
+          ]
+        }
+      ],
+      "receipts": [
+        "r1",
+        "r2"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 528,
+        "output_tokens": 70,
+        "cost_usd": 0.0003232,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "quality_summaries",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Assess data quality using summaries from saved analysis."
+      },
+      {
+        "step": 3,
+        "tool": "quality_reference_ranges",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Compare group means against verified reference ranges for quality check."
+      },
+      {
+        "step": 4,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 888,
+        "output_tokens": 262,
+        "cost_usd": 0.0007744,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

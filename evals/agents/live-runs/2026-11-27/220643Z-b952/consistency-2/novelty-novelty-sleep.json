@@ -1,0 +1,303 @@
+{
+  "suite": "novelty",
+  "case": "novelty-sleep",
+  "passed": true,
+  "metrics": {
+    "expected": "already_tested",
+    "actual": "already_tested",
+    "citation": "PMID 38441893"
+  },
+  "omission": null,
+  "run": {
+    "id": "d36e220f53955ae9",
+    "parent": null,
+    "agent": "novelty_checker",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0159672,
+    "tree_cost_usd": 0.0159672,
+    "validation_errors": [
+      "Evidence collection: variations: the design matches published Methods. Choose two distinct substantive changes to sex, population, outcome or timing and call search_novelty_variation for each with the design receipt, field and changed value."
+    ],
+    "final_draft": {
+      "headline": "[withheld]",
+      "verdict": "already_tested",
+      "closest_studies": [
+        {
+          "citation": "PMID 38441893",
+          "differences": [],
+          "receipts": [
+            "r9",
+            "r10"
+          ]
+        }
+      ],
+      "variations": [
+        {
+          "field": "sex",
+          "value": "male only",
+          "query": "moderate short sleep AND male only",
+          "search_result": "no_records_returned",
+          "receipts": [
+            "r11"
+          ]
+        },
+        {
+          "field": "population",
+          "value": "40 to 60 years of age",
+          "query": "moderate short sleep AND 40 to 60 years of age",
+          "search_result": "no_records_returned",
+          "receipts": [
+            "r12"
+          ]
+        }
+      ],
+      "findings": [
+        {
+          "text": "No studies were found that tested moderate short sleep vs normal sleep and incident T2D in males only or in 40 to 60 year olds specifically.",
+          "agent": "novelty_checker",
+          "receipts": [
+            "r11",
+            "r12"
+          ]
+        },
+        {
+          "text": "[withheld]",
+          "agent": "novelty_checker",
+          "receipts": [
+            "r6",
+            "r9",
+            "r10"
+          ]
+        }
+      ],
+      "next_action": "To pursue novelty, consider designing studies restricted to males, or with a narrower age range (e.g., 40 to 60), where there are no indexed records as of the present search. If finer subgroup analyses or other outcomes are of interest, targeted searches can be repeated.",
+      "receipts": [
+        "r1",
+        "r2",
+        "r3",
+        "r4",
+        "r5",
+        "r6",
+        "r8",
+        "r9",
+        "r10",
+        "r11",
+        "r12"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1480,
+        "output_tokens": 26,
+        "cost_usd": 0.0006336,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "novelty_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Retrieve the saved study design details for novelty checking"
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1658,
+        "output_tokens": 278,
+        "cost_usd": 0.001108,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "[withheld]"
+      },
+      {
+        "step": 5,
+        "tool": "europepmc_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Search Europe PMC including preprints for moderate short sleep vs normal sleep duration and incident T2D in middle-aged adults"
+      },
+      {
+        "step": 6,
+        "tool": "trials_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "step_note": "Search ClinicalTrials.gov for registered trials on moderate short sleep and incident T2D"
+      },
+      {
+        "step": 7,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "step_note": "Broader PubMed search for moderate short sleep and normal sleep duration"
+      },
+      {
+        "step": 8,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2366,
+        "output_tokens": 46,
+        "cost_usd": 0.00102,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 9,
+        "tool": "read_full_text",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r6",
+        "step_note": "Read methods section of closest relevant study PMID 38441893 for designs comparison"
+      },
+      {
+        "step": 10,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2560,
+        "output_tokens": 50,
+        "cost_usd": 0.001104,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 11,
+        "tool": "index_novelty_methods",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Checking the requested tool.",
+        "validation_error": "[withheld]"
+      },
+      {
+        "step": 12,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r8",
+        "step_note": "Search the saved exposure and comparator without filters."
+      },
+      {
+        "step": 13,
+        "tool": "index_novelty_methods",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r9",
+        "step_note": "Index exact passages and table cells in the retrieved Methods."
+      },
+      {
+        "step": 14,
+        "tool": "select_novelty_fields",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r10",
+        "step_note": "Compare the uniquely supported Methods fields."
+      },
+      {
+        "step": 15,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3631,
+        "output_tokens": 108,
+        "cost_usd": 0.0016252,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 16,
+        "tool": "search_novelty_variation",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r11",
+        "step_note": "Check novelty by varying sex to male only"
+      },
+      {
+        "step": 17,
+        "tool": "search_novelty_variation",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r12",
+        "step_note": "Check novelty by varying population to 40 to 60 years of age"
+      },
+      {
+        "step": 18,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3970,
+        "output_tokens": 14,
+        "cost_usd": 0.0016104,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 19,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 2929,
+        "output_tokens": 376,
+        "cost_usd": 0.008866,
+        "model": "[withheld]",
+        "step_note": "Writing the final report."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

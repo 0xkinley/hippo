@@ -1,0 +1,111 @@
+{
+  "suite": "feasibility",
+  "case": "feasibility-retrospective-cardiac",
+  "passed": true,
+  "metrics": {
+    "arithmetic_and_calendar_match": true,
+    "missing_inputs": 0,
+    "expected_verdict": "not_reachable"
+  },
+  "omission": null,
+  "run": {
+    "id": "0934ea0de02e6ba2",
+    "parent": null,
+    "agent": "feasibility_planner",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0016152,
+    "tree_cost_usd": 0.0016152,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "The required sample exceeds the available allocation.",
+      "verdict": "not_reachable",
+      "open_questions": [],
+      "findings": [
+        {
+          "text": "Review the usable period, eligible admissions or allocation with the study statistician.",
+          "agent": "feasibility_planner",
+          "receipts": [
+            "r3"
+          ]
+        }
+      ],
+      "next_action": "Review the usable period, eligible admissions or allocation with the study statistician.",
+      "receipts": [
+        "r1",
+        "r2",
+        "r3"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 798,
+        "output_tokens": 26,
+        "cost_usd": 0.0003608,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "feasibility_inputs",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Read the saved study plan for feasibility assessment."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 969,
+        "output_tokens": 109,
+        "cost_usd": 0.000562,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "cost_lookup",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Check the confirmed current prices for all key cost items in the study."
+      },
+      {
+        "step": 5,
+        "tool": "feasibility_calc",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Calculate detailed feasibility, timeline, and resource constraints based on the saved study plan."
+      },
+      {
+        "step": 6,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1347,
+        "output_tokens": 96,
+        "cost_usd": 0.0006924,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

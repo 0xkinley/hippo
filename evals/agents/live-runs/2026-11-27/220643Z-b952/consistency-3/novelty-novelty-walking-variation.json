@@ -1,0 +1,36 @@
+{
+  "suite": "novelty",
+  "case": "novelty-walking-variation",
+  "passed": false,
+  "metrics": {
+    "expected": "novel",
+    "actual": null,
+    "citation": "PMID 42047187"
+  },
+  "omission": null,
+  "run": {
+    "id": "e6b0a3bf3add229f",
+    "parent": null,
+    "agent": "novelty_checker",
+    "status": "failed",
+    "reason": "The agent service could not finish this run. Retry when it is available.",
+    "cost_usd": 0.0070872,
+    "tree_cost_usd": 0.0070872,
+    "validation_errors": [],
+    "final_draft": null,
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "error",
+        "model_tier": "fast",
+        "input_tokens": 9526,
+        "output_tokens": 2048,
+        "cost_usd": 0.0070872,
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

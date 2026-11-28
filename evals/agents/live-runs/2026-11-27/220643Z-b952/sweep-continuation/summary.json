@@ -1,0 +1,71 @@
+{
+  "requests": 16,
+  "provider_reports": 16,
+  "pending": 0,
+  "unknown": 0,
+  "input_tokens": 18624,
+  "output_tokens": 3698,
+  "cached_tokens": 0,
+  "provider_cost_nano_usd": 43776000,
+  "unknown_max_nano_usd": 0,
+  "budget_usd": 0.752654,
+  "peak_reserved_or_spent_usd": 0.092268,
+  "upper_bound_usd": 0.043776,
+  "provider_cost_usd": 0.043776,
+  "unknown_max_usd": 0.0,
+  "suites": {
+    "panel": {
+      "requests": 10,
+      "provider_reports": 10,
+      "pending": 0,
+      "unknown": 0,
+      "input_tokens": 12608,
+      "output_tokens": 2940,
+      "cached_tokens": 0,
+      "provider_cost_nano_usd": 40156800,
+      "unknown_max_nano_usd": 0
+    },
+    "journals": {
+      "requests": 6,
+      "provider_reports": 6,
+      "pending": 0,
+      "unknown": 0,
+      "input_tokens": 6016,
+      "output_tokens": 758,
+      "cached_tokens": 0,
+      "provider_cost_nano_usd": 3619200,
+      "unknown_max_nano_usd": 0
+    }
+  },
+  "models": {
+    "gpt-4.1-mini": {
+      "requests": 11,
+      "provider_reports": 11,
+      "pending": 0,
+      "unknown": 0,
+      "input_tokens": 10862,
+      "output_tokens": 887,
+      "cached_tokens": 0,
+      "provider_cost_nano_usd": 5764000,
+      "unknown_max_nano_usd": 0
+    },
+    "gpt-4.1": {
+      "requests": 5,
+      "provider_reports": 5,
+      "pending": 0,
+      "unknown": 0,
+      "input_tokens": 7762,
+      "output_tokens": 2811,
+      "cached_tokens": 0,
+      "provider_cost_nano_usd": 38012000,
+      "unknown_max_nano_usd": 0
+    }
+  },
+  "passed": [
+    "critical-care-journals",
+    "journals-without-screened-evidence"
+  ],
+  "failed": [
+    "clinical-reviewer-panel"
+  ]
+}

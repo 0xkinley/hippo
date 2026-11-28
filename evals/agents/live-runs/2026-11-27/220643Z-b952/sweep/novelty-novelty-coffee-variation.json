@@ -1,0 +1,249 @@
+{
+  "suite": "novelty",
+  "case": "novelty-coffee-variation",
+  "passed": true,
+  "metrics": {
+    "expected": "novel",
+    "actual": "novel",
+    "citation": "PMID 34784347"
+  },
+  "omission": null,
+  "run": {
+    "id": "e94939de77466f49",
+    "parent": null,
+    "agent": "novelty_checker",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0213196,
+    "tree_cost_usd": 0.0213196,
+    "validation_errors": [
+      "Attempt 1, headline: number [withheld] not found in cited receipts r5, r6, r8, r9, r2, r3, r4, r1.",
+      "Attempt 1, finding 1.text: number [withheld] not found in cited receipts r5, r6, r8, r9, r2, r3, r4, r1."
+    ],
+    "final_draft": {
+      "headline": "Return to independent shopping after stroke or dementia: no prior studies comparing ground vs decaffeinated coffee found",
+      "verdict": "novel",
+      "closest_studies": [
+        {
+          "citation": "PMID 34784347",
+          "differences": [
+            "outcome"
+          ],
+          "receipts": [
+            "r5",
+            "r6",
+            "r8",
+            "r9"
+          ]
+        }
+      ],
+      "variations": [],
+      "findings": [
+        {
+          "text": "No studies have tested the effect of ground coffee versus decaffeinated coffee on return to independent shopping after a first event of stroke or dementia. The closest study (PMID 34784347) compared coffee type for incidence of stroke and dementia but did not examine functional outcomes such as independent shopping.",
+          "agent": "novelty_checker",
+          "receipts": [
+            "r2",
+            "r3",
+            "r4",
+            "r5",
+            "r6",
+            "r8",
+            "r9"
+          ]
+        }
+      ],
+      "next_action": "Publish novelty summary or proceed to study design feasibility as this research question is not yet addressed in reviewed sources.",
+      "receipts": [
+        "r1",
+        "r2",
+        "r3",
+        "r4",
+        "r5",
+        "r6",
+        "r8",
+        "r9"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1480,
+        "output_tokens": 30,
+        "cost_usd": 0.00064,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "novelty_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Retrieve the saved study design fields and correlated exposures for novelty check."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1662,
+        "output_tokens": 305,
+        "cost_usd": 0.0011528,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "[withheld]"
+      },
+      {
+        "step": 5,
+        "tool": "europepmc_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "[withheld]"
+      },
+      {
+        "step": 6,
+        "tool": "trials_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "step_note": "[withheld]"
+      },
+      {
+        "step": 7,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "step_note": "Search PubMed broadly with the broader query from the design."
+      },
+      {
+        "step": 8,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2416,
+        "output_tokens": 56,
+        "cost_usd": 0.001056,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 9,
+        "tool": "read_full_text",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r6",
+        "step_note": "Read methods of the closest paper from broader PubMed search for ground coffee and decaffeinated coffee relation to stroke or dementia."
+      },
+      {
+        "step": 10,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2638,
+        "output_tokens": 66,
+        "cost_usd": 0.0011608,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 11,
+        "tool": "index_novelty_methods",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Checking the requested tool.",
+        "validation_error": "[withheld]"
+      },
+      {
+        "step": 12,
+        "tool": "index_novelty_methods",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r8",
+        "step_note": "Index exact passages and table cells in the retrieved Methods."
+      },
+      {
+        "step": 13,
+        "tool": "select_novelty_fields",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r9",
+        "step_note": "Compare the uniquely supported Methods fields."
+      },
+      {
+        "step": 14,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 2575,
+        "output_tokens": 357,
+        "cost_usd": 0.008006,
+        "model": "[withheld]",
+        "step_note": "Writing the final report."
+      },
+      {
+        "step": 15,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3894,
+        "output_tokens": 14,
+        "cost_usd": 0.00158,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 16,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 2970,
+        "output_tokens": 223,
+        "cost_usd": 0.007724,
+        "model": "[withheld]",
+        "step_note": "Writing the final report."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

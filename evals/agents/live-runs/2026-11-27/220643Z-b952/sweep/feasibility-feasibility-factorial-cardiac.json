@@ -1,0 +1,135 @@
+{
+  "suite": "feasibility",
+  "case": "feasibility-factorial-cardiac",
+  "passed": true,
+  "metrics": {
+    "arithmetic_and_calendar_match": true,
+    "missing_inputs": 0,
+    "expected_verdict": "constrained"
+  },
+  "omission": null,
+  "run": {
+    "id": "66fcff1336f73ac5",
+    "parent": null,
+    "agent": "feasibility_planner",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.003488,
+    "tree_cost_usd": 0.003488,
+    "validation_errors": [
+      "Attempt 1, receipts: read and cite cost_lookup for a lab estimate."
+    ],
+    "final_draft": {
+      "headline": "The confirmed schedule has resource constraints.",
+      "verdict": "constrained",
+      "open_questions": [],
+      "findings": [
+        {
+          "text": "Echo volume exceeds the scanner capacity of a scheduled day.",
+          "agent": "feasibility_planner",
+          "receipts": [
+            "r2"
+          ]
+        }
+      ],
+      "next_action": "Reserve additional scanner days or revise the assessment schedule.",
+      "receipts": [
+        "r1",
+        "r2",
+        "r3"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 798,
+        "output_tokens": 32,
+        "cost_usd": 0.0003704,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "feasibility_inputs",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Read the saved design basis and confirmed local planning assumptions to assess study feasibility."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1193,
+        "output_tokens": 45,
+        "cost_usd": 0.0005492,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "feasibility_calc",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Calculate feasibility of the mouse study with 4 groups, 8 mice each, assays qpcr and western, local staffing and budget constraints."
+      },
+      {
+        "step": 5,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1645,
+        "output_tokens": 82,
+        "cost_usd": 0.0007892,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 6,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1793,
+        "output_tokens": 62,
+        "cost_usd": 0.0008164,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 7,
+        "tool": "cost_lookup",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Retrieve cost lookup for mouse study items in USD to confirm lab cost estimates."
+      },
+      {
+        "step": 8,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2067,
+        "output_tokens": 85,
+        "cost_usd": 0.0009628,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

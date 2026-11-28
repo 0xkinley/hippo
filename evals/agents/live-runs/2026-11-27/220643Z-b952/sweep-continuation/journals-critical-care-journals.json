@@ -1,0 +1,159 @@
+{
+  "suite": "journals",
+  "case": "critical-care-journals",
+  "passed": true,
+  "metrics": {
+    "verified_journals": 5,
+    "public_searches": 1
+  },
+  "omission": null,
+  "run": {
+    "id": "857e2b5a46ceb8be",
+    "parent": null,
+    "agent": "journal_matcher",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0024348,
+    "tree_cost_usd": 0.0024348,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "Journals that published comparable studies",
+      "status": "matched",
+      "journals": [
+        {
+          "journal": "Ann Palliat Med",
+          "pmid": "32921104",
+          "title": "Lactate level and unplanned readmission to the surgical intensive care unit: a retrospective cohort study.",
+          "reason": "PubMed indexes this observational human study under Intensive Care Units and Lactates.",
+          "article_type": "Original observational research",
+          "guideline": "Annals of Palliative Medicine lists the STROBE checklist for observational epidemiology.",
+          "word_limit": "Original Articles have no fixed main-text limit. Structured abstracts must contain 200–450 words.",
+          "policy_url": "https://apm.amegroups.org/pages/view/guidelines-for-authors",
+          "policy_checked": "2026",
+          "receipts": [
+            "r2"
+          ]
+        },
+        {
+          "journal": "BMC Surg",
+          "pmid": "37328824",
+          "title": "Intraoperative serum lactate levels as a prognostic predictor of outcome for emergency abdominal surgery: a retrospective study.",
+          "reason": "PubMed indexes this observational human study under Intensive Care Units and Lactates.",
+          "article_type": "Original observational research",
+          "guideline": "STROBE applies to this study. Check the journal’s instructions.",
+          "word_limit": "Journal word limit unverified.",
+          "policy_url": "",
+          "policy_checked": "",
+          "receipts": [
+            "r2"
+          ]
+        },
+        {
+          "journal": "Medicine (Baltimore)",
+          "pmid": "36197158",
+          "title": "Lactate dehydrogenase/albumin ratio as a prognostic factor in severe acute respiratory distress syndrome cases associated with COVID-19.",
+          "reason": "PubMed indexes this observational human study under Intensive Care Units and Lactates.",
+          "article_type": "Original observational research",
+          "guideline": "STROBE applies to this study. Check the journal’s instructions.",
+          "word_limit": "Journal word limit unverified.",
+          "policy_url": "",
+          "policy_checked": "",
+          "receipts": [
+            "r2"
+          ]
+        },
+        {
+          "journal": "Int J Med Inform",
+          "pmid": "36194993",
+          "title": "Decision support system and outcome prediction in a cohort of patients with necrotizing soft-tissue infections.",
+          "reason": "PubMed indexes this observational human study under Intensive Care Units and Lactates.",
+          "article_type": "Original observational research",
+          "guideline": "STROBE applies to this study. Check the journal’s instructions.",
+          "word_limit": "Journal word limit unverified.",
+          "policy_url": "",
+          "policy_checked": "",
+          "receipts": [
+            "r2"
+          ]
+        },
+        {
+          "journal": "Sci Rep",
+          "pmid": "38461349",
+          "title": "Uplift modeling to predict individual treatment effects of renal replacement therapy in sepsis-associated acute kidney injury patients.",
+          "reason": "PubMed indexes this observational human study under Intensive Care Units and Lactates.",
+          "article_type": "Original observational research",
+          "guideline": "STROBE applies to this study. Check the journal’s instructions.",
+          "word_limit": "Journal word limit unverified.",
+          "policy_url": "",
+          "policy_checked": "",
+          "receipts": [
+            "r2"
+          ]
+        }
+      ],
+      "receipts": [
+        "r1",
+        "r2"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 753,
+        "output_tokens": 27,
+        "cost_usd": 0.0003444,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "journal_search_profile",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Identify the most comparable anchor paper type for journal search"
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 887,
+        "output_tokens": 40,
+        "cost_usd": 0.0004188,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "search_journal_studies",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Search PubMed for journals publishing studies similar to the anchor original observational research article"
+      },
+      {
+        "step": 5,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1859,
+        "output_tokens": 580,
+        "cost_usd": 0.0016716,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

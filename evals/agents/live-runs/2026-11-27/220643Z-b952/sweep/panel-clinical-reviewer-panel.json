@@ -1,0 +1,10 @@
+{
+  "suite": "panel",
+  "case": "clinical-reviewer-panel",
+  "passed": false,
+  "metrics": {},
+  "omission": "suite_error",
+  "run": null,
+  "children": [],
+  "missing_children": []
+}

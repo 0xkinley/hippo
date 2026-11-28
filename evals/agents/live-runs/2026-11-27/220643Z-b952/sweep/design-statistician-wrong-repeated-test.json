@@ -1,0 +1,131 @@
+{
+  "suite": "design",
+  "case": "statistician-wrong-repeated-test",
+  "passed": true,
+  "metrics": {
+    "expected": [
+      "repeated_measures"
+    ],
+    "detected": [
+      "repeated_measures"
+    ],
+    "false_high": []
+  },
+  "omission": null,
+  "run": {
+    "id": "ae6c11ec6f19bb92",
+    "parent": null,
+    "agent": "statistician",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.002928,
+    "tree_cost_usd": 0.002928,
+    "validation_errors": [
+      "Attempt 1, receipts: cite exactly one verified power calculation."
+    ],
+    "final_draft": {
+      "headline": "Review of cardiac function study design for doxorubicin versus control with 16 animals",
+      "issues": [
+        {
+          "code": "repeated_measures",
+          "severity": "high",
+          "field": "primary_method",
+          "quote": "welch_t",
+          "observation": "The primary analysis method uses Welch's t-test without accounting for repeated measures (baseline and Day 10) within the same animal.",
+          "fix": "Prespecify a within-animal change contrast or a mixed model with animal-level correlation to properly analyze longitudinal data within animals.",
+          "receipts": [
+            "r1"
+          ]
+        }
+      ],
+      "receipts": [
+        "r1",
+        "r2"
+      ],
+      "power_status": "insufficient",
+      "sensitivity": [],
+      "reductions": []
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 862,
+        "output_tokens": 26,
+        "cost_usd": 0.0003864,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "inspect_study_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Inspecting the saved study design before locking."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1172,
+        "output_tokens": 90,
+        "cost_usd": 0.0006128,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "verified_design_power",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Calculate power for the two-group comparison of doxorubicin versus control on left ventricular ejection fraction change."
+      },
+      {
+        "step": 5,
+        "tool": "verified_design_power",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Check for sensitivity and reductions in sample size for doxorubicin versus control cardiac function study."
+      },
+      {
+        "step": 6,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1753,
+        "output_tokens": 138,
+        "cost_usd": 0.000922,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 7,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1957,
+        "output_tokens": 140,
+        "cost_usd": 0.0010068,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

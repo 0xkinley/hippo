@@ -1,0 +1,409 @@
+{
+  "suite": "novelty",
+  "case": "novelty-rehab-variation",
+  "passed": false,
+  "metrics": {
+    "expected": "novel",
+    "actual": null,
+    "citation": "PMID 39989369"
+  },
+  "omission": null,
+  "run": {
+    "id": "f10bae5fa14cedcc",
+    "parent": null,
+    "agent": "novelty_checker",
+    "status": "failed",
+    "reason": "The agent service could not finish this run. Retry when it is available.",
+    "cost_usd": 0.035634,
+    "tree_cost_usd": 0.035634,
+    "validation_errors": [
+      "Attempt 1, receipts: add an original europepmc_search search of the saved design.",
+      "Attempt 1, receipts: include a Europe PMC original search with preprints enabled.",
+      "Attempt 1, variation 1.query: include the exact proposed value.",
+      "Attempt 1, variation 1.receipts: cite its own completed search and copy its exact query."
+    ],
+    "final_draft": {
+      "headline": "Association between cardiac rehabilitation participation and return to driving among US Medicare beneficiaries: novelty check",
+      "verdict": "novel",
+      "closest_studies": [
+        {
+          "citation": "PMID 39989369",
+          "differences": [
+            "outcome"
+          ],
+          "receipts": [
+            "r6",
+            "r9",
+            "r10"
+          ]
+        }
+      ],
+      "variations": [
+        {
+          "field": "outcome",
+          "value": "inpatient hospitalizations, ED visits, and expenditures",
+          "query": "CR participants AND Nonparticipants AND inpatient hospitalizations OR emergency department OR expenditures",
+          "search_result": "records_to_review",
+          "receipts": [
+            "r3",
+            "r8"
+          ]
+        }
+      ],
+      "findings": [
+        {
+          "text": "No prior studies have tested the association of CR participation with return to driving among US Medicare fee-for-service beneficiaries. The closest identified study (PMID 39989369) examined outcomes of inpatient hospitalizations, ED visits, and expenditures, but not return to driving.",
+          "agent": "novelty_checker",
+          "receipts": [
+            "r3",
+            "r6",
+            "r9",
+            "r10"
+          ]
+        },
+        {
+          "text": "The exposure, comparator, timing, and population are a close match, but the outcome differs (return to driving vs. healthcare utilization measures).",
+          "agent": "novelty_checker",
+          "receipts": [
+            "r9",
+            "r10"
+          ]
+        },
+        {
+          "text": "Clinical trials and PubMed literature searches did not identify any records matching the proposed outcome of return to driving post-cardiac rehabilitation.",
+          "agent": "novelty_checker",
+          "receipts": [
+            "r2",
+            "r3",
+            "r4",
+            "r5",
+            "r8"
+          ]
+        }
+      ],
+      "next_action": "Confirm that the novel outcome (return to driving) is not reported in potentially relevant unpublished sources or large datasets. Consider a scoping review if required by policy.",
+      "receipts": [
+        "r1",
+        "r2",
+        "r3",
+        "r4",
+        "r5",
+        "r6",
+        "r8",
+        "r9",
+        "r10"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1480,
+        "output_tokens": 29,
+        "cost_usd": 0.0006384,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "novelty_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Extracting the saved study design fields for a novelty check."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1652,
+        "output_tokens": 197,
+        "cost_usd": 0.000976,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Searching PubMed for studies on CR participants and Nonparticipants for novelty checking."
+      },
+      {
+        "step": 5,
+        "tool": "europepmc_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Searching Europe PMC for studies on CR participants and Nonparticipants including preprints for novelty checking."
+      },
+      {
+        "step": 6,
+        "tool": "trials_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "step_note": "Searching ClinicalTrials.gov for registered trials on CR participants and Nonparticipants for novelty checking."
+      },
+      {
+        "step": 7,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "step_note": "Searching PubMed for studies on CR participants alone for additional context."
+      },
+      {
+        "step": 8,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2198,
+        "output_tokens": 47,
+        "cost_usd": 0.0009544,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 9,
+        "tool": "read_full_text",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r6",
+        "step_note": "Reading methods section of near-match PMID 39989369 for detailed design comparison."
+      },
+      {
+        "step": 10,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2438,
+        "output_tokens": 110,
+        "cost_usd": 0.0011512,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 11,
+        "tool": "index_novelty_methods",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Checking the requested tool.",
+        "validation_error": "[withheld]"
+      },
+      {
+        "step": 12,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r8",
+        "step_note": "Search the saved exposure and comparator without filters."
+      },
+      {
+        "step": 13,
+        "tool": "index_novelty_methods",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r9",
+        "step_note": "Index exact passages and table cells in the retrieved Methods."
+      },
+      {
+        "step": 14,
+        "tool": "select_novelty_fields",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r10",
+        "step_note": "Compare the uniquely supported Methods fields."
+      },
+      {
+        "step": 15,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 2665,
+        "output_tokens": 370,
+        "cost_usd": 0.00829,
+        "model": "[withheld]",
+        "step_note": "Writing the final report."
+      },
+      {
+        "step": 16,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3986,
+        "output_tokens": 135,
+        "cost_usd": 0.0018104,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 17,
+        "tool": "europepmc_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r11",
+        "step_note": "Include a Europe PMC original search with preprints enabled of the saved design for completeness."
+      },
+      {
+        "step": 18,
+        "tool": "search_novelty_variation",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r12",
+        "step_note": "Search PubMed for a variation of the outcome to inpatient hospitalizations, ED visits, and expenditures with the exact query to confirm no matching study."
+      },
+      {
+        "step": 19,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 4386,
+        "output_tokens": 136,
+        "cost_usd": 0.001972,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 20,
+        "tool": "europepmc_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r13",
+        "step_note": "Include an original Europe PMC search with preprints of the saved design for completeness."
+      },
+      {
+        "step": 21,
+        "tool": "search_novelty_variation",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r14",
+        "step_note": "Search PubMed for a variation of the outcome to exact phrase inpatient hospitalizations, ED visits, and expenditures with the exact query to confirm no matching study."
+      },
+      {
+        "step": 22,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 4788,
+        "output_tokens": 146,
+        "cost_usd": 0.0021488,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 23,
+        "tool": "europepmc_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r15",
+        "step_note": "Run an original Europe PMC search including preprints for the saved design with the novel outcome 'return to driving'."
+      },
+      {
+        "step": 24,
+        "tool": "search_novelty_variation",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r16",
+        "step_note": "Search PubMed for the exact phrase 'CR participants AND Nonparticipants AND inpatient hospitalizations, ED visits, and expenditures' to confirm no matching study."
+      },
+      {
+        "step": 25,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 5159,
+        "output_tokens": 148,
+        "cost_usd": 0.0023004,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 26,
+        "tool": "europepmc_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r17",
+        "step_note": "Conduct an original Europe PMC search including preprints for the saved design with outcome 'return to driving' as added for receipts completeness."
+      },
+      {
+        "step": 27,
+        "tool": "europepmc_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r18",
+        "step_note": "Conduct an original Europe PMC search including preprints for the variation outcome 'inpatient hospitalizations, ED visits, and expenditures' for receipts completeness."
+      },
+      {
+        "step": 28,
+        "tool": null,
+        "status": "error",
+        "model_tier": "fast",
+        "input_tokens": 30289,
+        "output_tokens": 2048,
+        "cost_usd": 0.0153924,
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

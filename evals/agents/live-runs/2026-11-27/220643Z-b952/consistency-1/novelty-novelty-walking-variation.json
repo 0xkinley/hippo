@@ -1,0 +1,438 @@
+{
+  "suite": "novelty",
+  "case": "novelty-walking-variation",
+  "passed": false,
+  "metrics": {
+    "expected": "novel",
+    "actual": null,
+    "citation": "PMID 42047187"
+  },
+  "omission": null,
+  "run": {
+    "id": "3d42720a231aa104",
+    "parent": null,
+    "agent": "novelty_checker",
+    "status": "failed",
+    "reason": "The final report still had validation errors after two repairs.",
+    "cost_usd": 0.0458132,
+    "tree_cost_usd": 0.0458132,
+    "validation_errors": [
+      "Evidence collection: closest study: call select_novelty_fields with index=r8. Automatic readings are already included. For each remaining reported field select its exact server address. Use empty selections for genuinely unreported fields. For longer prose use compare_novelty_methods with exact quote and location.",
+      "Attempt 1, closest study 1: differences must be [] from r14.",
+      "Attempt 1, Missing Methods details or a different sample size cannot establish novelty.",
+      "[withheld]",
+      "Attempt 2, Missing Methods details or a different sample size cannot establish novelty.",
+      "Attempt 3, receipts: add an original europepmc_search search of the saved design.",
+      "Attempt 3, receipts: add an original pubmed_search search of the saved design.",
+      "Attempt 3, receipts: add an original trials_search search of the saved design.",
+      "Attempt 3, receipts: include a Europe PMC original search with preprints enabled.",
+      "Attempt 3, closest study 1: differences must be [] from r14.",
+      "Attempt 3, Missing Methods details or a different sample size cannot establish novelty.",
+      "Attempt 3, variation 1.receipts: cite its own completed search and copy its exact query.",
+      "Attempt 3, variation 2.query: include the exact proposed value.",
+      "Attempt 3, variation 2.receipts: cite its own completed search and copy its exact query."
+    ],
+    "final_draft": {
+      "headline": "Effect of slow versus normal pace during postoperative recovery on incident CVD: novel design assessment",
+      "verdict": "novel",
+      "closest_studies": [
+        {
+          "citation": "PMID 42047187",
+          "differences": [
+            "timing"
+          ],
+          "receipts": [
+            "r5",
+            "r6",
+            "r8",
+            "r14"
+          ]
+        }
+      ],
+      "variations": [
+        {
+          "field": "timing",
+          "value": "preoperative",
+          "query": "slow pace AND normal pace AND incident CVD AND free from CVD at baseline AND preoperative",
+          "search_result": "no_records_returned",
+          "receipts": [
+            "r2",
+            "r3",
+            "r4"
+          ]
+        },
+        {
+          "field": "timing",
+          "value": "general population",
+          "query": "slow pace AND normal pace AND incident CVD AND free from CVD at baseline",
+          "search_result": "records_to_review",
+          "receipts": [
+            "r5"
+          ]
+        }
+      ],
+      "findings": [
+        {
+          "text": "No studies were found assessing the effect of slow versus normal walking pace on incident CVD specifically during postoperative recovery in individuals free from CVD at baseline. The closest study (PMID 42047187) examined walking pace and incident CVD for the general CVD-free population, with no mention of the postoperative context.",
+          "agent": "novelty_checker",
+          "receipts": [
+            "r2",
+            "r3",
+            "r4",
+            "r5",
+            "r6",
+            "r8",
+            "r14"
+          ]
+        }
+      ],
+      "next_action": "A study focused on postoperative recovery is supported as novel; review reference PMID 42047187 for context and test the effect of walking pace in the postoperative setting, as this timing has not yet been reported.",
+      "receipts": [
+        "r1",
+        "r2",
+        "r3",
+        "r4",
+        "r5",
+        "r6",
+        "r8",
+        "r14"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1480,
+        "output_tokens": 25,
+        "cost_usd": 0.000632,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "novelty_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Retrieve saved design fields for novelty check."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1641,
+        "output_tokens": 223,
+        "cost_usd": 0.0010132,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Search PubMed for this design combination in humans."
+      },
+      {
+        "step": 5,
+        "tool": "europepmc_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Search Europe PMC including preprints for this design combination."
+      },
+      {
+        "step": 6,
+        "tool": "trials_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "step_note": "Search ClinicalTrials.gov for registered studies matching this design."
+      },
+      {
+        "step": 7,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "step_note": "Search PubMed for broader query slow pace AND normal pace with no filters."
+      },
+      {
+        "step": 8,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2229,
+        "output_tokens": 49,
+        "cost_usd": 0.00097,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 9,
+        "tool": "read_full_text",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r6",
+        "step_note": "Read methods section of the closest relevant PubMed paper on walking pace and CVD risk."
+      },
+      {
+        "step": 10,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2427,
+        "output_tokens": 45,
+        "cost_usd": 0.0010428,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 11,
+        "tool": "index_novelty_methods",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "policy_refusal": {
+          "rule": "long_digits",
+          "data_class": "user_text"
+        }
+      },
+      {
+        "step": 12,
+        "tool": "index_novelty_methods",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r8",
+        "step_note": "Index exact passages and table cells in the retrieved Methods."
+      },
+      {
+        "step": 13,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2864,
+        "output_tokens": 50,
+        "cost_usd": 0.0012256,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 14,
+        "tool": "select_novelty_fields",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Checking the requested tool.",
+        "validation_error": "[withheld]"
+      },
+      {
+        "step": 15,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2998,
+        "output_tokens": 50,
+        "cost_usd": 0.0012792,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 16,
+        "tool": "select_novelty_fields",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Checking the requested tool.",
+        "validation_error": "[withheld]"
+      },
+      {
+        "step": 17,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3132,
+        "output_tokens": 54,
+        "cost_usd": 0.0013392,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 18,
+        "tool": "select_novelty_fields",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Checking the requested tool.",
+        "validation_error": "[withheld]"
+      },
+      {
+        "step": 19,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3266,
+        "output_tokens": 152,
+        "cost_usd": 0.0015496,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 20,
+        "tool": "compare_novelty_methods",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Checking the requested tool.",
+        "validation_error": "[withheld]"
+      },
+      {
+        "step": 21,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3465,
+        "output_tokens": 53,
+        "cost_usd": 0.0014708,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 22,
+        "tool": "select_novelty_fields",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Checking the requested tool.",
+        "validation_error": "[withheld]"
+      },
+      {
+        "step": 23,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3599,
+        "output_tokens": 48,
+        "cost_usd": 0.0015164,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 24,
+        "tool": "select_novelty_fields",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r14",
+        "step_note": "Request all fields with automatic readings; no extra selections needed as only timing is unresolved and genuinely unreported."
+      },
+      {
+        "step": 25,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 4086,
+        "output_tokens": 14,
+        "cost_usd": 0.0016568,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 26,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 3258,
+        "output_tokens": 316,
+        "cost_usd": 0.009044,
+        "model": "[withheld]",
+        "step_note": "Writing the final report."
+      },
+      {
+        "step": 27,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 4427,
+        "output_tokens": 14,
+        "cost_usd": 0.0017932,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 28,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 3599,
+        "output_tokens": 286,
+        "cost_usd": 0.009486,
+        "model": "[withheld]",
+        "step_note": "Writing the final report."
+      },
+      {
+        "step": 29,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 4455,
+        "output_tokens": 14,
+        "cost_usd": 0.0018044,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 30,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 3627,
+        "output_tokens": 342,
+        "cost_usd": 0.00999,
+        "model": "[withheld]",
+        "step_note": "Writing the final report."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

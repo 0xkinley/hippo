@@ -1,0 +1,96 @@
+{
+  "suite": "design",
+  "case": "statistician-outcome-selection",
+  "passed": true,
+  "metrics": {
+    "expected": [
+      "selection_on_outcome"
+    ],
+    "detected": [
+      "selection_on_outcome"
+    ],
+    "false_high": []
+  },
+  "omission": null,
+  "run": {
+    "id": "1989ada2866d8d29",
+    "parent": null,
+    "agent": "statistician",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0012536,
+    "tree_cost_usd": 0.0012536,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "Review of study plan for admission marker predicting critical care transfer",
+      "issues": [
+        {
+          "code": "selection_on_outcome",
+          "severity": "high",
+          "field": "inclusion",
+          "quote": "Include only adults who experienced a transfer to critical care.",
+          "observation": "Eligibility is defined based on a subsequent outcome (transfer to critical care), which can bias the study results by selecting on outcome.",
+          "fix": "Define eligibility independently of subsequent outcomes or specify outcome-based sampling with an appropriate odds comparison.",
+          "receipts": [
+            "r1"
+          ]
+        }
+      ],
+      "receipts": [
+        "r1",
+        "r2"
+      ],
+      "power_status": "insufficient",
+      "sensitivity": [],
+      "reductions": []
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 862,
+        "output_tokens": 69,
+        "cost_usd": 0.0004552,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "inspect_study_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Inspect the saved study plan details before locking."
+      },
+      {
+        "step": 3,
+        "tool": "verified_design_power",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Calculate power for the verified study design with current parameters."
+      },
+      {
+        "step": 4,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1448,
+        "output_tokens": 137,
+        "cost_usd": 0.0007984,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

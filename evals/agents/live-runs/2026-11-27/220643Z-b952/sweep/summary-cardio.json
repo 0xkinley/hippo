@@ -1,0 +1,130 @@
+{
+  "suite": "summary",
+  "case": "cardio",
+  "passed": true,
+  "metrics": {},
+  "omission": null,
+  "run": {
+    "id": "77262a45c07e0412",
+    "parent": null,
+    "agent": "evo",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0014196,
+    "tree_cost_usd": 0.0023648,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "Summary of the saved analysis",
+      "findings": [
+        {
+          "text": "The project is a synthetic practice project investigating how doxorubicin and stress affect cardiac outcomes in mice.",
+          "receipts": [
+            "r1"
+          ],
+          "agent": "project_summariser"
+        }
+      ],
+      "conflicts": [],
+      "proposals": [],
+      "next_action": "You can request other sections of the project such as the research question, design, or protocol for more detailed information."
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1387,
+        "output_tokens": 44,
+        "cost_usd": 0.0006252,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "call_subagent",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Request summary of the research project overview"
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1618,
+        "output_tokens": 92,
+        "cost_usd": 0.0007944,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [
+    {
+      "id": "12de0699f0aabc46",
+      "parent": "77262a45c07e0412",
+      "agent": "project_summariser",
+      "status": "done",
+      "reason": "",
+      "cost_usd": 0.0009452,
+      "tree_cost_usd": 0.0009452,
+      "validation_errors": [],
+      "final_draft": {
+        "headline": "Summary of Current Research Project Overview",
+        "findings": [
+          {
+            "text": "The project is a synthetic practice project investigating how doxorubicin and stress affect cardiac outcomes in mice.",
+            "receipts": [
+              "r1"
+            ],
+            "agent": "project_summariser"
+          }
+        ],
+        "conflicts": [],
+        "proposals": [],
+        "next_action": "You can request other sections of the project such as the research question, design, or protocol for more detailed information."
+      },
+      "steps": [
+        {
+          "step": 1,
+          "tool": null,
+          "status": "done",
+          "model_tier": "fast",
+          "input_tokens": 851,
+          "output_tokens": 38,
+          "cost_usd": 0.0004012,
+          "model": "gpt-4.1-mini-2025-04-14",
+          "step_note": "Reviewing the available evidence."
+        },
+        {
+          "step": 2,
+          "tool": "get_project",
+          "status": "done",
+          "model_tier": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cost_usd": 0,
+          "receipt": "r1",
+          "step_note": "Retrieve the overview section of the current research project to summarise the research question and study type."
+        },
+        {
+          "step": 3,
+          "tool": null,
+          "status": "done",
+          "model_tier": "fast",
+          "input_tokens": 988,
+          "output_tokens": 93,
+          "cost_usd": 0.000544,
+          "model": "gpt-4.1-mini-2025-04-14",
+          "step_note": "Reviewing the available evidence."
+        }
+      ]
+    }
+  ],
+  "missing_children": []
+}

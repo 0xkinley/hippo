@@ -1,0 +1,394 @@
+{
+  "suite": "novelty",
+  "case": "novelty-coffee",
+  "passed": true,
+  "metrics": {
+    "expected": "already_tested",
+    "actual": "already_tested",
+    "citation": "PMID 34784347"
+  },
+  "omission": null,
+  "run": {
+    "id": "6a628bb47b3cd173",
+    "parent": null,
+    "agent": "novelty_checker",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.047674,
+    "tree_cost_usd": 0.047674,
+    "validation_errors": [
+      "Evidence collection: variations: the design matches published Methods. Choose two distinct substantive changes to sex, population, outcome or timing and call search_novelty_variation for each with the design receipt, field and changed value.",
+      "[withheld]",
+      "Attempt 1, headline: number [withheld] not found in cited receipts r3, r5, r6, r8, r9, r10, r11, r12, r13, r1.",
+      "Attempt 1, finding 1.text: number [withheld] not found in cited receipts r3, r5, r6, r8, r9, r10, r11, r12, r13, r1.",
+      "Attempt 1, finding 2.text: number [withheld] not found in cited receipts r3, r5, r6, r8, r9, r10, r11, r12, r13, r1.",
+      "Attempt 1, finding 2.text: number [withheld] not found in cited receipts r3, r5, r6, r8, r9, r10, r11, r12, r13, r1.",
+      "Attempt 1, next_action: number [withheld] not found in cited receipts r3, r5, r6, r8, r9, r10, r11, r12, r13, r1.",
+      "Attempt 1, next_action: number [withheld] not found in cited receipts r3, r5, r6, r8, r9, r10, r11, r12, r13, r1.",
+      "Attempt 1, receipts: add an original trials_search search of the saved design.",
+      "[withheld]"
+    ],
+    "final_draft": {
+      "headline": "Effect of Ground Coffee Versus Decaffeinated Coffee on Incident Stroke Risk: Already Studied in UK Biobank Cohort",
+      "verdict": "already_tested",
+      "closest_studies": [
+        {
+          "citation": "PMID 34784347",
+          "differences": [],
+          "receipts": [
+            "r3",
+            "r5",
+            "r6",
+            "r8",
+            "r9"
+          ]
+        }
+      ],
+      "variations": [
+        {
+          "field": "sex",
+          "value": "male only",
+          "query": "Ground coffee AND male only",
+          "search_result": "no_records_returned",
+          "receipts": [
+            "r10"
+          ]
+        },
+        {
+          "field": "population",
+          "value": "at least 60 years old at baseline",
+          "query": "Ground coffee AND at least 60 years old at baseline",
+          "search_result": "no_records_returned",
+          "receipts": [
+            "r11"
+          ]
+        },
+        {
+          "field": "outcome",
+          "value": "incident stroke or dementia",
+          "query": "Ground coffee AND incident stroke or dementia",
+          "search_result": "records_to_review",
+          "receipts": [
+            "r12"
+          ]
+        }
+      ],
+      "findings": [
+        {
+          "text": "The comparison between ground coffee and decaffeinated coffee for incident stroke risk, in a population at least 50 years old with timing as the first event of stroke or dementia, has already been tested in PMID 34784347.",
+          "agent": "novelty_checker",
+          "receipts": [
+            "r3",
+            "r5",
+            "r6",
+            "r8",
+            "r9"
+          ]
+        },
+        {
+          "text": "No studies addressed design variations focusing on male only sex or a population aged at least 60 years at baseline.",
+          "agent": "novelty_checker",
+          "receipts": [
+            "r10",
+            "r11"
+          ]
+        },
+        {
+          "text": "Records for the combined outcome (incident stroke or dementia) refer back to the same published study (PMID 34784347).",
+          "agent": "novelty_checker",
+          "receipts": [
+            "r12"
+          ]
+        },
+        {
+          "text": "No relevant trials were registered for this comparison and outcome in ClinicalTrials.gov.",
+          "agent": "novelty_checker",
+          "receipts": [
+            "r4"
+          ]
+        }
+      ],
+      "next_action": "Pursue sex- or older age-specific analyses, for which no existing studies were found (see receipts r10 and r11).",
+      "receipts": [
+        "r1",
+        "r3",
+        "r4",
+        "r5",
+        "r6",
+        "r8",
+        "r9",
+        "r10",
+        "r11",
+        "r12"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1480,
+        "output_tokens": 31,
+        "cost_usd": 0.0006416,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "novelty_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Retrieve the saved study design fields and correlated exposures for a novelty check."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1660,
+        "output_tokens": 287,
+        "cost_usd": 0.0011232,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "[withheld]"
+      },
+      {
+        "step": 5,
+        "tool": "europepmc_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "[withheld]"
+      },
+      {
+        "step": 6,
+        "tool": "trials_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "step_note": "[withheld]"
+      },
+      {
+        "step": 7,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "step_note": "Search PubMed for a broader query on ground coffee and decaffeinated coffee"
+      },
+      {
+        "step": 8,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2438,
+        "output_tokens": 45,
+        "cost_usd": 0.0010472,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 9,
+        "tool": "read_full_text",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r6",
+        "step_note": "Read methods section of PMID 34784347 for details on study design"
+      },
+      {
+        "step": 10,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2640,
+        "output_tokens": 54,
+        "cost_usd": 0.0011424,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 11,
+        "tool": "index_novelty_methods",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Checking the requested tool.",
+        "validation_error": "[withheld]"
+      },
+      {
+        "step": 12,
+        "tool": "index_novelty_methods",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r8",
+        "step_note": "Index exact passages and table cells in the retrieved Methods."
+      },
+      {
+        "step": 13,
+        "tool": "select_novelty_fields",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r9",
+        "step_note": "Compare the uniquely supported Methods fields."
+      },
+      {
+        "step": 14,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3548,
+        "output_tokens": 215,
+        "cost_usd": 0.0017632,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 15,
+        "tool": "search_novelty_variation",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r10",
+        "step_note": "Check novelty for design variation with male only sex instead of unspecified."
+      },
+      {
+        "step": 16,
+        "tool": "search_novelty_variation",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r11",
+        "step_note": "[withheld]"
+      },
+      {
+        "step": 17,
+        "tool": "search_novelty_variation",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r12",
+        "step_note": "Check novelty for design variation with combined outcome incident stroke or dementia."
+      },
+      {
+        "step": 18,
+        "tool": "search_novelty_variation",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r13",
+        "step_note": "Check novelty for design variation with timing as first event of stroke only."
+      },
+      {
+        "step": 19,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 4314,
+        "output_tokens": 14,
+        "cost_usd": 0.001748,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 20,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 3183,
+        "output_tokens": 634,
+        "cost_usd": 0.011438,
+        "model": "[withheld]",
+        "step_note": "Writing the final report."
+      },
+      {
+        "step": 21,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 5125,
+        "output_tokens": 14,
+        "cost_usd": 0.0020724,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 22,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 4010,
+        "output_tokens": 694,
+        "cost_usd": 0.013572,
+        "model": "[withheld]",
+        "step_note": "Writing the final report."
+      },
+      {
+        "step": 23,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 4889,
+        "output_tokens": 14,
+        "cost_usd": 0.001978,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 24,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 3774,
+        "output_tokens": 450,
+        "cost_usd": 0.011148,
+        "model": "[withheld]",
+        "step_note": "Writing the final report."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

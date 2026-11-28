@@ -1,0 +1,94 @@
+{
+  "suite": "design",
+  "case": "devils_advocate-wrong-repeated-test",
+  "passed": true,
+  "metrics": {
+    "expected": [
+      "repeated_measures"
+    ],
+    "detected": [
+      "repeated_measures"
+    ],
+    "false_high": []
+  },
+  "omission": null,
+  "run": {
+    "id": "aceaed7d6fe44820",
+    "parent": null,
+    "agent": "devils_advocate",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.00795,
+    "tree_cost_usd": 0.00795,
+    "validation_errors": [
+      "Attempt 1, issues 1.observation: number 2 not found in cited receipts r1."
+    ],
+    "final_draft": {
+      "headline": "Critical flaw in repeated measures analysis for left ventricular ejection fraction study",
+      "issues": [
+        {
+          "code": "repeated_measures",
+          "severity": "high",
+          "field": "primary_method",
+          "quote": "welch_t",
+          "observation": "A Welch t-test is planned for the primary outcome, but this does not account for baseline and Day 10 repeated measures in the same animals, risking spurious inference due to ignoring within-animal correlation.",
+          "fix": "Prespecify a within-animal change score analysis or a mixed model that appropriately accounts for repeated measures on each animal.",
+          "receipts": [
+            "r1"
+          ]
+        }
+      ],
+      "receipts": [
+        "r1"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 656,
+        "output_tokens": 33,
+        "cost_usd": 0.001576,
+        "model": "gpt-4.1-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "inspect_study_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Reviewing the saved study design to identify methodological and operational risks before plan lock."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 980,
+        "output_tokens": 125,
+        "cost_usd": 0.00296,
+        "model": "gpt-4.1-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 1175,
+        "output_tokens": 133,
+        "cost_usd": 0.003414,
+        "model": "gpt-4.1-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

@@ -1,0 +1,36 @@
+{
+  "suite": "extraction",
+  "case": "ef-visit-12",
+  "passed": false,
+  "metrics": {
+    "fields_correct": 0,
+    "fields_scored": 6,
+    "complete_contrast": false
+  },
+  "omission": null,
+  "run": {
+    "id": "e705b1841c70945d",
+    "parent": null,
+    "agent": "evo",
+    "status": "failed",
+    "reason": "The agent service could not finish this run. Retry when it is available.",
+    "cost_usd": 0.0063344,
+    "tree_cost_usd": 0.0063344,
+    "validation_errors": [],
+    "final_draft": null,
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "error",
+        "model_tier": "fast",
+        "input_tokens": 7644,
+        "output_tokens": 2048,
+        "cost_usd": 0.0063344,
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

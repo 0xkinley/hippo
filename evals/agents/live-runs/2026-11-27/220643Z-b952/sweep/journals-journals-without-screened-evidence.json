@@ -1,0 +1,10 @@
+{
+  "suite": "journals",
+  "case": "journals-without-screened-evidence",
+  "passed": false,
+  "metrics": {},
+  "omission": "not_run",
+  "run": null,
+  "children": [],
+  "missing_children": []
+}

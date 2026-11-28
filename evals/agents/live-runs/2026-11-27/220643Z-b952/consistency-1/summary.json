@@ -1,0 +1,91 @@
+{
+  "requests": 185,
+  "provider_reports": 185,
+  "pending": 0,
+  "unknown": 0,
+  "input_tokens": 434936,
+  "output_tokens": 30808,
+  "cached_tokens": 77824,
+  "provider_cost_nano_usd": 576948800,
+  "unknown_max_nano_usd": 0,
+  "budget_usd": 2.0,
+  "peak_reserved_or_spent_usd": 0.6099284,
+  "upper_bound_usd": 0.5769488,
+  "provider_cost_usd": 0.5769488,
+  "unknown_max_usd": 0.0,
+  "suites": {
+    "novelty": {
+      "requests": 101,
+      "provider_reports": 101,
+      "pending": 0,
+      "unknown": 0,
+      "input_tokens": 299828,
+      "output_tokens": 13768,
+      "cached_tokens": 54016,
+      "provider_cost_nano_usd": 271590400,
+      "unknown_max_nano_usd": 0
+    },
+    "extraction": {
+      "requests": 84,
+      "provider_reports": 84,
+      "pending": 0,
+      "unknown": 0,
+      "input_tokens": 135108,
+      "output_tokens": 17040,
+      "cached_tokens": 23808,
+      "provider_cost_nano_usd": 305358400,
+      "unknown_max_nano_usd": 0
+    }
+  },
+  "models": {
+    "gpt-4.1-mini": {
+      "requests": 129,
+      "provider_reports": 129,
+      "pending": 0,
+      "unknown": 0,
+      "input_tokens": 286837,
+      "output_tokens": 8922,
+      "cached_tokens": 77824,
+      "provider_cost_nano_usd": 105662800,
+      "unknown_max_nano_usd": 0
+    },
+    "gpt-4.1": {
+      "requests": 56,
+      "provider_reports": 56,
+      "pending": 0,
+      "unknown": 0,
+      "input_tokens": 148099,
+      "output_tokens": 21886,
+      "cached_tokens": 0,
+      "provider_cost_nano_usd": 471286000,
+      "unknown_max_nano_usd": 0
+    }
+  },
+  "passed": [
+    "novelty-daniel-cardio",
+    "novelty-rehab",
+    "novelty-rehab-variation",
+    "novelty-empagliflozin",
+    "novelty-empagliflozin-variation",
+    "novelty-coffee",
+    "novelty-coffee-variation",
+    "novelty-walking",
+    "novelty-sleep",
+    "novelty-sleep-variation",
+    "ef-visit-1",
+    "ef-visit-2",
+    "ef-visit-3",
+    "ef-visit-4",
+    "ef-visit-5",
+    "ef-visit-6",
+    "ef-visit-7",
+    "ef-visit-8",
+    "ef-visit-9",
+    "ef-visit-10",
+    "ef-visit-11",
+    "ef-visit-12"
+  ],
+  "failed": [
+    "novelty-walking-variation"
+  ]
+}

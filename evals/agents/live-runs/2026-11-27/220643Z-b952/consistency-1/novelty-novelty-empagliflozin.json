@@ -1,0 +1,299 @@
+{
+  "suite": "novelty",
+  "case": "novelty-empagliflozin",
+  "passed": true,
+  "metrics": {
+    "expected": "already_tested",
+    "actual": "already_tested",
+    "citation": "PMID 30955357"
+  },
+  "omission": null,
+  "run": {
+    "id": "7ef030ddcfb93e9c",
+    "parent": null,
+    "agent": "novelty_checker",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0189468,
+    "tree_cost_usd": 0.0189468,
+    "validation_errors": [
+      "Evidence collection: variations: the design matches published Methods. Choose two distinct substantive changes to sex, population, outcome or timing and call search_novelty_variation for each with the design receipt, field and changed value."
+    ],
+    "final_draft": {
+      "headline": "Empagliflozin vs Sitagliptin for Heart Failure Diagnosis After Cohort Entry in T2D: Previously Studied",
+      "verdict": "already_tested",
+      "closest_studies": [
+        {
+          "citation": "PMID 30955357",
+          "differences": [],
+          "receipts": [
+            "r8"
+          ]
+        }
+      ],
+      "variations": [
+        {
+          "field": "sex",
+          "value": "male patients only",
+          "query": "empagliflozin AND male patients only",
+          "search_result": "no_records_returned",
+          "receipts": [
+            "r9"
+          ]
+        },
+        {
+          "field": "timing",
+          "value": "within 7 days after cohort entry",
+          "query": "empagliflozin AND within 7 days after cohort entry",
+          "search_result": "no_records_returned",
+          "receipts": [
+            "r10"
+          ]
+        }
+      ],
+      "findings": [
+        {
+          "text": "A study (PMID 30955357) has already evaluated empagliflozin versus sitagliptin in T2D patients (≥18 years) for heart failure discharge diagnosis in the primary position on the day after cohort entry. All primary study design fields match.",
+          "agent": "novelty_checker",
+          "receipts": [
+            "r8"
+          ]
+        },
+        {
+          "text": "No studies were found for the variations of restricting sex to male patients only or changing timing to within 7 days after cohort entry, suggesting these are novel directions.",
+          "agent": "novelty_checker",
+          "receipts": [
+            "r9",
+            "r10"
+          ]
+        }
+      ],
+      "next_action": "Consider exploring substantive variations, such as male-only cohorts or different post-cohort timing windows, as these have not yet been reported. If additional novelty is needed, further review of unavailable full texts, preprints, or registered trials may be warranted.",
+      "receipts": [
+        "r1",
+        "r2",
+        "r3",
+        "r4",
+        "r5",
+        "r6",
+        "r7",
+        "r8",
+        "r9",
+        "r10"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1480,
+        "output_tokens": 28,
+        "cost_usd": 0.0006368,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "novelty_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Retrieve the saved study design fields to start novelty check."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1673,
+        "output_tokens": 305,
+        "cost_usd": 0.0011572,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Search PubMed for studies on empagliflozin vs sitagliptin in T2D patients for heart failure discharge diagnosis after cohort entry."
+      },
+      {
+        "step": 5,
+        "tool": "europepmc_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Search Europe PMC including preprints for the specified study design."
+      },
+      {
+        "step": 6,
+        "tool": "trials_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "step_note": "Search clinical trials register for trials on empagliflozin vs sitagliptin in T2D patients for heart failure discharge diagnosis."
+      },
+      {
+        "step": 7,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "step_note": "Search PubMed for the broader query empagliflozin AND sitagliptin without filters."
+      },
+      {
+        "step": 8,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2477,
+        "output_tokens": 47,
+        "cost_usd": 0.001066,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 9,
+        "tool": "read_full_text",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r6",
+        "step_note": "Read Methods section of PMID 30955357 for detailed comparison with study design."
+      },
+      {
+        "step": 10,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2663,
+        "output_tokens": 42,
+        "cost_usd": 0.0011324,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 11,
+        "tool": "index_novelty_methods",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r7",
+        "step_note": "Index the Methods section text for uniqueness assessment compared to saved design."
+      },
+      {
+        "step": 12,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3001,
+        "output_tokens": 87,
+        "cost_usd": 0.0013396,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 13,
+        "tool": "select_novelty_fields",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r8",
+        "step_note": "Select exact indexed fields to compare with saved design."
+      },
+      {
+        "step": 14,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3630,
+        "output_tokens": 14,
+        "cost_usd": 0.0014744,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 15,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3684,
+        "output_tokens": 118,
+        "cost_usd": 0.0016624,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 16,
+        "tool": "search_novelty_variation",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r9",
+        "step_note": "Check novelty for changing sex to male patients only in the design."
+      },
+      {
+        "step": 17,
+        "tool": "search_novelty_variation",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r10",
+        "step_note": "Check novelty for changing timing to within 7 days after cohort entry in the design."
+      },
+      {
+        "step": 18,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 4029,
+        "output_tokens": 14,
+        "cost_usd": 0.001634,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 19,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 2958,
+        "output_tokens": 366,
+        "cost_usd": 0.008844,
+        "model": "[withheld]",
+        "step_note": "Writing the final report."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

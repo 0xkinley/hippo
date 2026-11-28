@@ -1,0 +1,81 @@
+{
+  "suite": "design",
+  "case": "devils_advocate-outcome-selection",
+  "passed": true,
+  "metrics": {
+    "expected": [
+      "selection_on_outcome"
+    ],
+    "detected": [
+      "selection_on_outcome"
+    ],
+    "false_high": []
+  },
+  "omission": null,
+  "run": {
+    "id": "c347f02141fc9927",
+    "parent": null,
+    "agent": "devils_advocate",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.004504,
+    "tree_cost_usd": 0.004504,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "Critical risk of selection on outcome in study eligibility criteria.",
+      "issues": [
+        {
+          "code": "selection_on_outcome",
+          "severity": "high",
+          "field": "inclusion",
+          "quote": "Include only adults who experienced a transfer to critical care.",
+          "observation": "Eligibility is defined based on the outcome (transfer to critical care), which induces bias and makes findings uninterpretable as the exposure–outcome relationship cannot be assessed.",
+          "fix": "Define eligibility independently of subsequent outcomes, or specify outcome-based sampling and an appropriate odds comparison.",
+          "receipts": [
+            "r1"
+          ]
+        }
+      ],
+      "receipts": [
+        "r1"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 656,
+        "output_tokens": 30,
+        "cost_usd": 0.001552,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "inspect_study_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Reviewing the saved study design plan for documented risks before lock."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 984,
+        "output_tokens": 123,
+        "cost_usd": 0.002952,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

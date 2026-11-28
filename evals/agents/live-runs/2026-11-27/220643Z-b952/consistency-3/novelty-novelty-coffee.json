@@ -1,0 +1,325 @@
+{
+  "suite": "novelty",
+  "case": "novelty-coffee",
+  "passed": false,
+  "metrics": {
+    "expected": "already_tested",
+    "actual": null,
+    "citation": "PMID 34784347"
+  },
+  "omission": null,
+  "run": {
+    "id": "7513d83c4d632ab4",
+    "parent": null,
+    "agent": "novelty_checker",
+    "status": "failed",
+    "reason": "The agent service could not finish this run. Retry when it is available.",
+    "cost_usd": 0.0701108,
+    "tree_cost_usd": 0.0701108,
+    "validation_errors": [
+      "Evidence collection: variations: the design matches published Methods. Choose two distinct substantive changes to sex, population, outcome or timing and call search_novelty_variation for each with the design receipt, field and changed value.",
+      "Attempt 1, headline: number [withheld] not found in cited receipts r6, r7, r8, r9, r10, r1, r2, r3, r4, r5."
+    ],
+    "final_draft": {
+      "headline": "[withheld]",
+      "verdict": "already_tested",
+      "closest_studies": [
+        {
+          "citation": "PMID 34784347",
+          "differences": [],
+          "receipts": [
+            "r6",
+            "r7",
+            "r8"
+          ]
+        }
+      ],
+      "variations": [
+        {
+          "field": "sex",
+          "value": "male only",
+          "query": "Ground coffee AND male only",
+          "search_result": "no_records_returned",
+          "receipts": [
+            "r9"
+          ]
+        },
+        {
+          "field": "outcome",
+          "value": "incident dementia only",
+          "query": "Ground coffee AND incident dementia only",
+          "search_result": "no_records_returned",
+          "receipts": [
+            "r10"
+          ]
+        }
+      ],
+      "findings": [
+        {
+          "text": "A large cohort study (PMID 34784347) directly tested the effect of ground coffee vs decaffeinated coffee on incident stroke in adults at least 50 years old at baseline, reporting outcomes at 'first event of stroke or dementia' and including the planned exposures, comparator, population and timing.",
+          "agent": "novelty_checker",
+          "receipts": [
+            "r6",
+            "r7",
+            "r8"
+          ]
+        },
+        {
+          "text": "Restricting the analysis to 'male only' or changing the outcome to 'incident dementia only' returned no relevant studies, indicating these substantive variations have not yet been tested.",
+          "agent": "novelty_checker",
+          "receipts": [
+            "r9",
+            "r10"
+          ]
+        }
+      ],
+      "next_action": "Original design is already tested; novel research could address unexamined groups (e.g., 'male only') or outcomes ('incident dementia only').",
+      "receipts": [
+        "r1",
+        "r2",
+        "r3",
+        "r4",
+        "r5",
+        "r6",
+        "r7",
+        "r8",
+        "r9",
+        "r10"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1480,
+        "output_tokens": 28,
+        "cost_usd": 0.0006368,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "novelty_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Retrieve saved design fields and exposures for novelty status check."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1654,
+        "output_tokens": 284,
+        "cost_usd": 0.001116,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "[withheld]"
+      },
+      {
+        "step": 5,
+        "tool": "europepmc_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "[withheld]"
+      },
+      {
+        "step": 6,
+        "tool": "trials_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "step_note": "[withheld]"
+      },
+      {
+        "step": 7,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "step_note": "Search PubMed for broader studies on ground coffee and decaffeinated coffee."
+      },
+      {
+        "step": 8,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2422,
+        "output_tokens": 50,
+        "cost_usd": 0.0010488,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 9,
+        "tool": "read_full_text",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r6",
+        "step_note": "Read methods section of the cohort study on coffee and tea consumption and risk of stroke, dementia."
+      },
+      {
+        "step": 10,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2632,
+        "output_tokens": 42,
+        "cost_usd": 0.00112,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 11,
+        "tool": "index_novelty_methods",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r7",
+        "step_note": "Index methods fields from cohort study text to compare with saved design."
+      },
+      {
+        "step": 12,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2947,
+        "output_tokens": 89,
+        "cost_usd": 0.0013212,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 13,
+        "tool": "select_novelty_fields",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r8",
+        "step_note": "Select fields of interest matching saved design for detailed novelty comparison."
+      },
+      {
+        "step": 14,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3537,
+        "output_tokens": 14,
+        "cost_usd": 0.0014372,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 15,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3607,
+        "output_tokens": 104,
+        "cost_usd": 0.0016092,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 16,
+        "tool": "search_novelty_variation",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r9",
+        "step_note": "Check novelty for variation in sex to male only."
+      },
+      {
+        "step": 17,
+        "tool": "search_novelty_variation",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r10",
+        "step_note": "Check novelty for variation in outcome to incident dementia only."
+      },
+      {
+        "step": 18,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3924,
+        "output_tokens": 14,
+        "cost_usd": 0.001592,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 19,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 2867,
+        "output_tokens": 458,
+        "cost_usd": 0.009398,
+        "model": "[withheld]",
+        "step_note": "Writing the final report."
+      },
+      {
+        "step": 20,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 4358,
+        "output_tokens": 14,
+        "cost_usd": 0.0017656,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 21,
+        "tool": null,
+        "status": "error",
+        "model_tier": "strong",
+        "input_tokens": 16341,
+        "output_tokens": 2048,
+        "cost_usd": 0.049066,
+        "step_note": "Writing the final report."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

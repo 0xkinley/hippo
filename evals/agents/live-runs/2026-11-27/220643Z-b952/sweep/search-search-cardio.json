@@ -1,0 +1,236 @@
+{
+  "suite": "search",
+  "case": "search-cardio",
+  "passed": false,
+  "metrics": {
+    "core": 3,
+    "found": 0,
+    "recall": 0.0
+  },
+  "omission": null,
+  "run": {
+    "id": "4ea9b8dd452a833b",
+    "parent": null,
+    "agent": "search_strategist",
+    "status": "failed",
+    "reason": "The final report still had validation errors after two repairs.",
+    "cost_usd": 0.0300392,
+    "tree_cost_usd": 0.0300392,
+    "validation_errors": [
+      "Attempt 1, reason: number 6 not found in cited receipts r9.",
+      "Attempt 2, reason: number 6 not found in cited receipts r9.",
+      "Attempt 3, reason: number 6 not found in cited receipts r9."
+    ],
+    "final_draft": {
+      "headline": "Limited animal literature retrieved for psychological stress and doxorubicin-induced cardiac effects in mice.",
+      "adequacy": "limited",
+      "reason": "Six search variants using synonyms, MeSH, alternate drug names, wider outcomes, and broader exposures with animal filters produced 106 unique candidates; however, database retrieval was capped in the broadest variant, so complete capture and study saturation could not be verified.",
+      "saturation_note": "The last variant did not show saturation among the returned candidates. Complete database retrieval was not established for every variant.",
+      "receipts": [
+        "r9"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 919,
+        "output_tokens": 27,
+        "cost_usd": 0.0004108,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "get_project",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Retrieve the confirmed research question for searching literature"
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1025,
+        "output_tokens": 32,
+        "cost_usd": 0.0004612,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "get_project",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Retrieve detailed 'Ask' section to understand question specifics for variant creation"
+      },
+      {
+        "step": 5,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1163,
+        "output_tokens": 628,
+        "cost_usd": 0.00147,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 6,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Search for studies on stress and doxorubicin effects on heart in mice with confirmed concept terms"
+      },
+      {
+        "step": 7,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "step_note": "Search using synonyms for stress and related terms combined with doxorubicin and heart in mice"
+      },
+      {
+        "step": 8,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "step_note": "Search including MeSH terms and broader exposure terms anthracyclines for doxorubicin, and cardiac for heart effects in mice"
+      },
+      {
+        "step": 9,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r6",
+        "step_note": "Search with broader outcome terms cardiotoxicity related to heart effects of doxorubicin and stress in mice"
+      },
+      {
+        "step": 10,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r7",
+        "step_note": "Broader search with stress and doxorubicin terms in mouse models without limiting to heart outcomes"
+      },
+      {
+        "step": 11,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r8",
+        "step_note": "Broader exposure search for stress effects in mice without doxorubicin to check retrieval completeness"
+      },
+      {
+        "step": 12,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 12333,
+        "output_tokens": 43,
+        "cost_usd": 0.005002,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 13,
+        "tool": "search_yield",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r9",
+        "step_note": "Deduplicate all variant results and calculate coverage, overlap, and saturation for studies assessing stress and doxorubicin effects on heart in mice"
+      },
+      {
+        "step": 14,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 1354,
+        "output_tokens": 114,
+        "cost_usd": 0.00362,
+        "model": "gpt-4.1-2025-04-14",
+        "step_note": "Writing the final report."
+      },
+      {
+        "step": 15,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 13810,
+        "output_tokens": 14,
+        "cost_usd": 0.0055464,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 16,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 1539,
+        "output_tokens": 115,
+        "cost_usd": 0.003998,
+        "model": "gpt-4.1-2025-04-14",
+        "step_note": "Writing the final report."
+      },
+      {
+        "step": 17,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 13811,
+        "output_tokens": 14,
+        "cost_usd": 0.0055468,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 18,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 1540,
+        "output_tokens": 113,
+        "cost_usd": 0.003984,
+        "model": "gpt-4.1-2025-04-14",
+        "step_note": "Writing the final report."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

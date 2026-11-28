@@ -1,0 +1,205 @@
+{
+  "suite": "ethics",
+  "case": "ethics-lab-welfare",
+  "passed": false,
+  "metrics": {
+    "framework": "ARRIVE",
+    "pending_drafts": 5,
+    "expected_drafts": 5,
+    "clarifications": 0
+  },
+  "omission": null,
+  "run": {
+    "id": "2b950c82c7161f4b",
+    "parent": null,
+    "agent": "ethics_officer",
+    "status": "failed",
+    "reason": "The final report still had validation errors after two repairs.",
+    "cost_usd": 0.0062564,
+    "tree_cost_usd": 0.0062564,
+    "validation_errors": [
+      "Attempt 1, clarifications 2.quote: expected 3 to 400 characters.",
+      "Attempt 1, clarifications 3.quote: expected 3 to 400 characters.",
+      "Attempt 1, clarifications 4.quote: expected 3 to 400 characters.",
+      "Attempt 1, clarification 1: use the researcher's recorded wording for a distinct welfare field and copy its checklist question.",
+      "Attempt 1, clarification 2: use the researcher's recorded wording for a distinct welfare field and copy its checklist question.",
+      "Attempt 1, clarification 3: use the researcher's recorded wording for a distinct welfare field and copy its checklist question.",
+      "Attempt 1, clarification 4: use the researcher's recorded wording for a distinct welfare field and copy its checklist question.",
+      "Attempt 2, clarification 1: use the researcher's recorded wording for a distinct welfare field and copy its checklist question.",
+      "Attempt 2, clarification 2: use the researcher's recorded wording for a distinct welfare field and copy its checklist question.",
+      "Attempt 2, clarification 3: use the researcher's recorded wording for a distinct welfare field and copy its checklist question.",
+      "Attempt 2, clarification 4: use the researcher's recorded wording for a distinct welfare field and copy its checklist question.",
+      "Attempt 3, clarification 1: use the researcher's recorded wording for a distinct welfare field and copy its checklist question.",
+      "Attempt 3, clarification 2: use the researcher's recorded wording for a distinct welfare field and copy its checklist question.",
+      "Attempt 3, clarification 3: use the researcher's recorded wording for a distinct welfare field and copy its checklist question.",
+      "Attempt 3, clarification 4: use the researcher's recorded wording for a distinct welfare field and copy its checklist question."
+    ],
+    "final_draft": {
+      "headline": "Review the reporting and ethics checklist.",
+      "priorities": [
+        "Sample size",
+        "humane_endpoints",
+        "replacement",
+        "reduction",
+        "refinement"
+      ],
+      "clarifications": [
+        {
+          "field": "humane_endpoints",
+          "quote": "Synthetic demonstration only",
+          "question": "Which observable criteria, responsible role and locally reviewed action does this plan specify?"
+        },
+        {
+          "field": "replacement",
+          "quote": "Supply the researcher's study-specific justification or welfare plan.",
+          "question": "Which alternative was assessed, and which part of the question still requires animals?"
+        },
+        {
+          "field": "reduction",
+          "quote": "Supply the researcher's study-specific justification or welfare plan.",
+          "question": "How does the planned design justify the number of independent experimental units?"
+        },
+        {
+          "field": "refinement",
+          "quote": "Supply the researcher's study-specific justification or welfare plan.",
+          "question": "Which welfare burden does the refinement address, and who will monitor it?"
+        }
+      ],
+      "receipts": [
+        "r1"
+      ],
+      "proposals": [
+        "de3f92ef3626e6b0",
+        "08f9cbfc09d3fdbd",
+        "ed51b64692b88114",
+        "21663dbe2b88f6f4",
+        "dfef04ebea2c0886"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 792,
+        "output_tokens": 41,
+        "cost_usd": 0.0003824,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "ethics_checklist",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Review the saved ethics checklist and field wording options for the study's humane endpoints, replacement, reduction, and refinement plans."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1552,
+        "output_tokens": 376,
+        "cost_usd": 0.0012224,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "propose",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Propose wording for specifying sample size assumptions and calculation."
+      },
+      {
+        "step": 5,
+        "tool": "propose",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Propose wording for specifying humane endpoint criteria, responsible role, and actions."
+      },
+      {
+        "step": 6,
+        "tool": "propose",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "step_note": "Propose wording for specifying replacement alternatives and justification."
+      },
+      {
+        "step": 7,
+        "tool": "propose",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "step_note": "Propose wording for specifying animal number justification for reduction."
+      },
+      {
+        "step": 8,
+        "tool": "propose",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r6",
+        "step_note": "Propose wording for specifying refinement of welfare burden and monitoring."
+      },
+      {
+        "step": 9,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2694,
+        "output_tokens": 209,
+        "cost_usd": 0.001412,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 10,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3086,
+        "output_tokens": 242,
+        "cost_usd": 0.0016216,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 11,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3077,
+        "output_tokens": 242,
+        "cost_usd": 0.001618,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

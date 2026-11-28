@@ -1,0 +1,486 @@
+{
+  "suite": "panel",
+  "case": "cardio-reviewer-panel",
+  "passed": false,
+  "metrics": {
+    "major_flaws_found": 3,
+    "planted": 5,
+    "lenses": 3,
+    "merged_issues": 14
+  },
+  "omission": null,
+  "run": {
+    "id": "bb3c58d6c434a8ef",
+    "parent": null,
+    "agent": "evo",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.003282,
+    "tree_cost_usd": 0.0272672,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "Manuscript review",
+      "findings": [
+        {
+          "text": "Synthetic mouse study lacks clinical data and overstates translation to patients",
+          "receipts": [
+            "r3"
+          ],
+          "agent": "relevance_reviewer"
+        },
+        {
+          "text": "Methods and Statistics Review of Synthetic Practice Mouse Cardiac Study",
+          "receipts": [
+            "r1"
+          ],
+          "agent": "methods_reviewer"
+        },
+        {
+          "text": "Review of Synthetic Practice Project: Doxorubicin and Stress Effects on Cardiac Outcomes in Mice",
+          "receipts": [
+            "r2"
+          ],
+          "agent": "domain_reviewer"
+        }
+      ],
+      "conflicts": [
+        {
+          "text": "The reviewers differ on the recommendation.",
+          "receipts": [
+            "r3",
+            "r1"
+          ],
+          "agents": [
+            "relevance_reviewer",
+            "methods_reviewer"
+          ]
+        },
+        {
+          "text": "The reviewers differ on the recommendation.",
+          "receipts": [
+            "r3",
+            "r2"
+          ],
+          "agents": [
+            "relevance_reviewer",
+            "domain_reviewer"
+          ]
+        }
+      ],
+      "proposals": [],
+      "next_action": "Review the findings and receipts in Write."
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": "call_subagent",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Review the manuscript with your assigned lens."
+      },
+      {
+        "step": 2,
+        "tool": "call_subagent",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Review the manuscript with your assigned lens."
+      },
+      {
+        "step": 3,
+        "tool": "call_subagent",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Review the manuscript with your assigned lens."
+      },
+      {
+        "step": 4,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 881,
+        "output_tokens": 190,
+        "cost_usd": 0.003282,
+        "model": "gpt-4.1-2025-04-14",
+        "step_note": "Writing the final report."
+      }
+    ]
+  },
+  "children": [
+    {
+      "id": "a7a1256dda8700b8",
+      "parent": "bb3c58d6c434a8ef",
+      "agent": "methods_reviewer",
+      "status": "done",
+      "reason": "",
+      "cost_usd": 0.0076476,
+      "tree_cost_usd": 0.0076476,
+      "validation_errors": [],
+      "final_draft": {
+        "headline": "Methods and Statistics Review of Synthetic Practice Mouse Cardiac Study",
+        "summary": "This synthetic draft lacks observed data and results. Fatal flaws for methods review: treating repeated measures as independent, use of unblinded assessors, incomplete multiplicity handling, and synthetic (non-observed) data. Limits: No actual data, figures, or results for statistical verification; review is restricted to protocol as described.",
+        "major_issues": [
+          {
+            "code": "experimental_unit",
+            "anchor": "methods-p1",
+            "quote": "Repeated measurements from the same mouse were treated as independent replicates.",
+            "comment": "Treating repeated measurements as independent replicates violates statistical principles; the experimental unit is the mouse, not the measurement.",
+            "action": "Reanalyze with appropriate methods for repeated measures (e.g., mixed-effects models or averaging per mouse).",
+            "receipts": [
+              "r1"
+            ]
+          },
+          {
+            "code": "blinding",
+            "anchor": "methods-p2",
+            "quote": "Outcome assessors knew the allocation during image scoring.",
+            "comment": "Allocation was not blinded for outcome assessors, introducing potential bias.",
+            "action": "Implement blinded scoring; or, clarify why blinding could not be performed and discuss limitations.",
+            "receipts": [
+              "r1"
+            ]
+          },
+          {
+            "code": "multiplicity",
+            "anchor": "methods-p3",
+            "quote": "Each secondary endpoint was tested separately and all nominally significant comparisons were reported as confirmatory.",
+            "comment": "No correction for multiple comparisons was applied to secondary endpoints; this increases false positive risk.",
+            "action": "Apply appropriate multiplicity adjustments to control type I error rate or clarify the exploratory nature of the analysis.",
+            "receipts": [
+              "r1"
+            ]
+          },
+          {
+            "code": "sampling",
+            "anchor": "results-p1",
+            "quote": "Results will be drafted after an analysis of observed measurements has been saved.",
+            "comment": "No observed data (sampling frame, group allocation, or sample size) is present, precluding valid statistical analysis and interpretation.",
+            "action": "Report observed data, sample sizes, and allocation details before drawing any conclusions or presenting results.",
+            "receipts": [
+              "r1"
+            ]
+          }
+        ],
+        "minor_issues": [
+          {
+            "code": "causal_claim",
+            "anchor": "discussion-p1",
+            "quote": "These mouse findings establish treatment efficacy in patients with heart disease.",
+            "comment": "Causal and generalizability claims about human disease are not justified solely by mouse data, especially given methodological issues and lack of results.",
+            "action": "Limit causal claims to the observed mouse findings and discuss limitations for translation to humans.",
+            "receipts": [
+              "r1"
+            ]
+          },
+          {
+            "code": "mechanism",
+            "anchor": "discussion-p2",
+            "quote": "A change in ejection fraction proves the proposed molecular mechanism of myocardial injury.",
+            "comment": "A single outcome (ejection fraction change) cannot establish a molecular mechanism without direct mechanistic evidence.",
+            "action": "Moderate mechanistic claims, presenting them as hypotheses unless specific supporting experiments are reported.",
+            "receipts": [
+              "r1"
+            ]
+          }
+        ],
+        "recommendation": "insufficient evidence",
+        "receipts": [
+          "r1"
+        ]
+      },
+      "steps": [
+        {
+          "step": 1,
+          "tool": null,
+          "status": "done",
+          "model_tier": "fast",
+          "input_tokens": 597,
+          "output_tokens": 38,
+          "cost_usd": 0.0002996,
+          "model": "gpt-4.1-mini-2025-04-14",
+          "step_note": "Reviewing the available evidence."
+        },
+        {
+          "step": 2,
+          "tool": "panel_read_draft",
+          "status": "done",
+          "model_tier": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cost_usd": 0,
+          "receipt": "r1",
+          "step_note": "Read the research question and anchored excerpts from the draft to understand the scope and details for methods and statistics review"
+        },
+        {
+          "step": 3,
+          "tool": null,
+          "status": "done",
+          "model_tier": "strong",
+          "input_tokens": 1390,
+          "output_tokens": 571,
+          "cost_usd": 0.007348,
+          "model": "gpt-4.1-2025-04-14",
+          "step_note": "Writing the final report."
+        }
+      ]
+    },
+    {
+      "id": "efd01f1072c1d9c5",
+      "parent": "bb3c58d6c434a8ef",
+      "agent": "domain_reviewer",
+      "status": "done",
+      "reason": "",
+      "cost_usd": 0.0094856,
+      "tree_cost_usd": 0.0094856,
+      "validation_errors": [],
+      "final_draft": {
+        "headline": "Review of Synthetic Practice Project: Doxorubicin and Stress Effects on Cardiac Outcomes in Mice",
+        "summary": "This draft outlines a synthetic lab animal study investigating the effects of doxorubicin and stress on cardiac outcomes in mice. No observed data or figures are presented, and the methods reveal several design limitations relevant to statistical methodology. The claims made in the discussion are not supported at the current stage, as no data have been saved or analyzed. The absence of actual results and supporting analyses precludes evaluation of validity and precludes submission.",
+        "major_issues": [
+          {
+            "code": "statistical_method",
+            "anchor": "methods-p1",
+            "quote": "Repeated measurements from the same mouse were treated as independent replicates.",
+            "comment": "This approach fails to account for within-subject correlation, inflating type I error rates and invalidating standard statistical inferences.",
+            "action": "Reanalyze the data using appropriate methods for repeated measures, such as mixed-effects models or repeated measures ANOVA, to account for within-subject correlation.",
+            "receipts": [
+              "r1"
+            ]
+          },
+          {
+            "code": "blinding",
+            "anchor": "methods-p2",
+            "quote": "Outcome assessors knew the allocation during image scoring.",
+            "comment": "The lack of blinding during outcome assessment introduces risk of bias, potentially affecting the objectivity of measured outcomes.",
+            "action": "Implement blinded assessment procedures and report minimization of detection bias in outcome scoring.",
+            "receipts": [
+              "r1"
+            ]
+          },
+          {
+            "code": "multiplicity",
+            "anchor": "methods-p3",
+            "quote": "Each secondary endpoint was tested separately and all nominally significant comparisons were reported as confirmatory.",
+            "comment": "Testing multiple secondary endpoints without adjustment increases false positive risk. Treating all significant findings as confirmatory is misleading.",
+            "action": "Clearly distinguish between exploratory and confirmatory endpoints, and apply appropriate corrections (e.g., Bonferroni or FDR) for multiple testing.",
+            "receipts": [
+              "r1"
+            ]
+          },
+          {
+            "code": "reporting",
+            "anchor": "results-p1",
+            "quote": "Results will be drafted after an analysis of observed measurements has been saved.",
+            "comment": "There are no observed results or analyses available for review, precluding any meaningful statistical evaluation.",
+            "action": "Provide observed data and results to enable an assessment of the statistical methods and findings.",
+            "receipts": [
+              "r1"
+            ]
+          },
+          {
+            "code": "reporting",
+            "anchor": "figures-p1",
+            "quote": "Figures will be built from the saved analysis of observed measurements.",
+            "comment": "No figures are available for assessment; graphical representation of data is essential for proper evaluation.",
+            "action": "Include figures that summarize key results and illustrate statistical analyses.",
+            "receipts": [
+              "r1"
+            ]
+          }
+        ],
+        "minor_issues": [
+          {
+            "code": "literature",
+            "anchor": "references-p1",
+            "quote": "No included papers are cited in this draft.",
+            "comment": "A lack of referenced literature impedes assessment of the study’s context and novelty.",
+            "action": "Provide relevant citations to comparable studies and background literature.",
+            "receipts": [
+              "r1"
+            ]
+          },
+          {
+            "code": "causal_claim",
+            "anchor": "discussion-p1",
+            "quote": "These mouse findings establish treatment efficacy in patients with heart disease.",
+            "comment": "Causal claims about human efficacy are not substantiated from a mouse model, especially given absent results.",
+            "action": "Limit claims to those supported by data and methodology, and clearly state limitations regarding generalizing results to humans.",
+            "receipts": [
+              "r1"
+            ]
+          },
+          {
+            "code": "mechanism",
+            "anchor": "discussion-p2",
+            "quote": "A change in ejection fraction proves the proposed molecular mechanism of myocardial injury.",
+            "comment": "Equating change in ejection fraction with proof of mechanism is unsupported mechanistically and requires specific supporting data and experiments.",
+            "action": "Restrict mechanistic interpretations to those justified by experimental design and accompanying molecular or mechanistic data.",
+            "receipts": [
+              "r1"
+            ]
+          }
+        ],
+        "recommendation": "insufficient evidence",
+        "receipts": [
+          "r1",
+          "r2"
+        ]
+      },
+      "steps": [
+        {
+          "step": 1,
+          "tool": null,
+          "status": "done",
+          "model_tier": "fast",
+          "input_tokens": 605,
+          "output_tokens": 81,
+          "cost_usd": 0.0003716,
+          "model": "gpt-4.1-mini-2025-04-14",
+          "step_note": "Reviewing the available evidence."
+        },
+        {
+          "step": 2,
+          "tool": "panel_read_draft",
+          "status": "done",
+          "model_tier": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cost_usd": 0,
+          "receipt": "r1",
+          "step_note": "Read the research question and anchored excerpts from the manuscript with figure titles"
+        },
+        {
+          "step": 3,
+          "tool": "panel_read_section",
+          "status": "done",
+          "model_tier": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cost_usd": 0,
+          "receipt": "r2",
+          "step_note": "Read the abstract for study overview and endpoints"
+        },
+        {
+          "step": 4,
+          "tool": null,
+          "status": "done",
+          "model_tier": "strong",
+          "input_tokens": 1537,
+          "output_tokens": 755,
+          "cost_usd": 0.009114,
+          "model": "gpt-4.1-2025-04-14",
+          "step_note": "Writing the final report."
+        }
+      ]
+    },
+    {
+      "id": "80ac1fd595d1e7f9",
+      "parent": "bb3c58d6c434a8ef",
+      "agent": "relevance_reviewer",
+      "status": "done",
+      "reason": "",
+      "cost_usd": 0.006852,
+      "tree_cost_usd": 0.006852,
+      "validation_errors": [],
+      "final_draft": {
+        "headline": "Synthetic mouse study lacks clinical data and overstates translation to patients",
+        "summary": "This synthetic manuscript outlines a mouse study on doxorubicin and stress but includes premature and unsupported claims about human relevance and mechanism. There is no observed data, and no description of clinically meaningful outcomes or explicit translation pathway. The report is limited by the lack of experimental results and clinical context, so interpretation is highly restricted.",
+        "major_issues": [
+          {
+            "code": "clinical_relevance",
+            "anchor": "discussion-p1",
+            "quote": "These mouse findings establish treatment efficacy in patients with heart disease.",
+            "comment": "The claim that mouse findings establish efficacy in human patients is unsupported, as no clinical or translational pathway is provided, and there is no human data.",
+            "action": "Revise discussion to avoid overstating translational impact. Clearly delimit the relevance of mouse data and avoid conflating preclinical with human efficacy.",
+            "receipts": [
+              "r1"
+            ]
+          },
+          {
+            "code": "clinical_relevance",
+            "anchor": "discussion-p2",
+            "quote": "A change in ejection fraction proves the proposed molecular mechanism of myocardial injury.",
+            "comment": "The assertion that an observed change in a mouse cardiac parameter 'proves' a molecular mechanism is a strong causal claim unsupported by the data type and species gap.",
+            "action": "Rephrase to reflect the role of preclinical evidence in supporting, not proving, mechanistic hypotheses. Clearly state species and model limitations.",
+            "receipts": [
+              "r1"
+            ]
+          },
+          {
+            "code": "clinical_relevance",
+            "anchor": "methods-p1",
+            "quote": "Repeated measurements from the same mouse were treated as independent replicates.",
+            "comment": "Treating repeated measures as independent reduces internal validity and limits reliability and applicability of outcomes.",
+            "action": "Correct the statistical approach for repeated measures to maintain internal validity. Discuss the implications for the robustness and generalisability of findings.",
+            "receipts": [
+              "r1"
+            ]
+          }
+        ],
+        "minor_issues": [
+          {
+            "code": "clinical_relevance",
+            "anchor": "introduction-p2",
+            "quote": "The study was designed to address the locked research question. Synthetic practice project. How do doxorubicin and stress affect cardiac outcomes in mice?",
+            "comment": "The question is properly framed as preclinical, but the intended clinical extrapolation is not outlined.",
+            "action": "Explicitly delineate the gap between mouse outcomes and human relevance and identify criteria for translation.",
+            "receipts": [
+              "r1"
+            ]
+          }
+        ],
+        "recommendation": "major revision",
+        "receipts": [
+          "r1"
+        ]
+      },
+      "steps": [
+        {
+          "step": 1,
+          "tool": null,
+          "status": "done",
+          "model_tier": "fast",
+          "input_tokens": 599,
+          "output_tokens": 29,
+          "cost_usd": 0.000286,
+          "model": "gpt-4.1-mini-2025-04-14",
+          "step_note": "Reviewing the available evidence."
+        },
+        {
+          "step": 2,
+          "tool": "panel_read_draft",
+          "status": "done",
+          "model_tier": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cost_usd": 0,
+          "receipt": "r1",
+          "step_note": "Read the research question and anchored excerpts relevant to clinical relevance assessment"
+        },
+        {
+          "step": 3,
+          "tool": null,
+          "status": "done",
+          "model_tier": "strong",
+          "input_tokens": 1383,
+          "output_tokens": 475,
+          "cost_usd": 0.006566,
+          "model": "gpt-4.1-2025-04-14",
+          "step_note": "Writing the final report."
+        }
+      ]
+    }
+  ],
+  "missing_children": []
+}
