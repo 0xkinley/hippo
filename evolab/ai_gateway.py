@@ -49,6 +49,18 @@ class InvalidAIOutput(ValueError):
 
 DEFAULT_MODEL = "gpt-4.1-mini"
 OPENAI_URL = "https://api.openai.com/v1/responses"
+# OpenAI data residency: an in-region project key must use its regional host. Europe stores and
+# processes requests in-region with zero data retention for eligible models.
+OPENAI_REGION_URLS = {"eu": "https://eu.api.openai.com/v1/responses", "us": "https://us.api.openai.com/v1/responses"}
+
+
+def openai_url():
+    region = os.getenv("EVOLAB_OPENAI_REGION", "").strip().lower()
+    if not region:
+        return OPENAI_URL
+    if region not in OPENAI_REGION_URLS:
+        raise GatewayRefused("openai_region", "Configure a supported OpenAI data-residency region.")
+    return OPENAI_REGION_URLS[region]
 OFF_MESSAGE = "AI is turned off for this workspace."
 DAILY_MESSAGE = "Hippo has done a lot of AI work today. The rest of hippo still works. AI features return tomorrow."
 MONTHLY_MESSAGE = "Hippo has done a lot of AI work this month. The rest of hippo still works. AI features return next month."
@@ -487,7 +499,7 @@ def status(send=None):
         if send is None:
             _credentials(provider)
             _rates(provider, model, False)
-        if provider == "azure_openai":
+        if provider in ("azure_openai", "openai"):
             _endpoint(provider, "responses")
     except GatewayRefused as exc:
         return {"available": False, "model": model, "reason": str(exc)}
@@ -504,7 +516,7 @@ def _endpoint(provider, wire):
         from .evoscientist import DEFAULT_URL, local_connection
         base = local_connection(_model(provider), os.getenv("EVOLAB_OLLAMA_URL", DEFAULT_URL))["url"]
         return base + ("/api/generate" if wire == "generate" else "/api/chat")
-    return OPENAI_URL
+    return openai_url()
 
 
 def _decimal(name, default):

@@ -13,6 +13,7 @@ LITERATURE = frozenset({"eutils.ncbi.nlm.nih.gov", "pubmed.ncbi.nlm.nih.gov", "w
                         "clinicaltrials.gov", "www.informatics.jax.org", "www.ebi.ac.uk"})
 OPENML = frozenset({"www.openml.org", "api.openml.org"})
 ZENODO = frozenset({"zenodo.org", "sandbox.zenodo.org"})
+OPENAI_HOSTS = {"": "api.openai.com", "eu": "eu.api.openai.com", "us": "us.api.openai.com"}
 _PURPOSES = {"literature", "openml", "publication", "certificates", "openai", "azure_openai", "dev_ollama"}
 _PUBLIC_HEADERS = {"user-agent": {"EvoLab", "EvoLab literature review"}}
 _PUBLICATION = ContextVar("evolab_publication_origin", default=None)
@@ -122,7 +123,9 @@ def _permitted(request, parts, purpose, azure_endpoint, cert_issuer):
                 (method == "PUT" and re.fullmatch(r"/api/files/[a-zA-Z0-9_-]+/[a-zA-Z0-9_.-]+", path)
                  and path.rsplit("/", 1)[-1] not in {".", ".."}))
     if purpose == "openai":
-        return host == "api.openai.com" and method == "POST" and path == "/v1/responses" and not parts.query
+        # Only the host for the configured data-residency region (or the global host when unset).
+        expected = OPENAI_HOSTS.get(os.getenv("EVOLAB_OPENAI_REGION", "").strip().lower())
+        return host == expected and method == "POST" and path == "/v1/responses" and not parts.query
     if purpose == "azure_openai":
         return (azure_endpoint and azure_endpoint.rstrip("/").lower() == "https://" + host
                 and re.fullmatch(r"[a-z0-9-]+\.(?:openai\.azure\.com|services\.ai\.azure\.com)", host)
