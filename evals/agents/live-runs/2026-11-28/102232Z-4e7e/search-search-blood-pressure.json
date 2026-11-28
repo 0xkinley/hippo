@@ -1,0 +1,219 @@
+{
+  "suite": "search",
+  "case": "search-blood-pressure",
+  "passed": true,
+  "metrics": {
+    "core": 3,
+    "found": 3,
+    "recall": 1.0,
+    "core_found": [
+      true,
+      true,
+      true
+    ]
+  },
+  "omission": null,
+  "run": {
+    "id": "e22c133b9037e60e",
+    "parent": null,
+    "agent": "search_strategist",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0205944,
+    "tree_cost_usd": 0.0205944,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "Evidence on intensive blood pressure management and cardiovascular outcomes: adequate candidate coverage, with some retrieval limitations",
+      "adequacy": "limited",
+      "reason": "The search variants yielded 405 unique candidate records covering intensive blood pressure management and its effects on cardiovascular outcomes, using primary study title phrases and key synonyms. However, retrieval was capped and not fully saturated for all variants, especially where only ranked or partial results were available. Some relevant studies might not have been surfaced due to variant capping and the lack of a broader range of search synonyms for all possible study labels.",
+      "saturation_note": "The last variant did not show saturation among the returned candidates. Complete database retrieval was not established for every variant.",
+      "receipts": [
+        "r8"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1228,
+        "output_tokens": 31,
+        "cost_usd": 0.0005408,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "get_project",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Retrieve the confirmed question to identify key concepts for literature search."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1335,
+        "output_tokens": 35,
+        "cost_usd": 0.00059,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "get_project",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Retrieve the Ask section to clarify the main exposure and outcome concepts for the question."
+      },
+      {
+        "step": 5,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1472,
+        "output_tokens": 272,
+        "cost_usd": 0.001024,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 6,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "pubmed_query": "\"intensive blood pressure management\" OR \"intensive blood pressure control\" OR \"aggressive blood pressure lowering\" OR \"tight blood pressure control\" OR \"intensive antihypertensive treatment\"",
+        "europe_pmc_query": "\"intensive blood pressure management\" OR \"intensive blood pressure control\" OR \"aggressive blood pressure lowering\" OR \"tight blood pressure control\" OR \"intensive antihypertensive treatment\"",
+        "filters": [],
+        "step_note": "Search variants for intensive blood pressure management exposure."
+      },
+      {
+        "step": 7,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "pubmed_query": "\"cardiovascular outcomes\" OR \"cardiovascular events\" OR \"cardiovascular morbidity\" OR \"cardiovascular mortality\" OR \"major cardiovascular events\"",
+        "europe_pmc_query": "\"cardiovascular outcomes\" OR \"cardiovascular events\" OR \"cardiovascular morbidity\" OR \"cardiovascular mortality\" OR \"major cardiovascular events\"",
+        "filters": [],
+        "step_note": "Search variants for cardiovascular outcomes as outcome concept."
+      },
+      {
+        "step": 8,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 5641,
+        "output_tokens": 477,
+        "cost_usd": 0.0030196,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 9,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "pubmed_query": "(\"intensive blood pressure management\" OR \"intensive blood pressure control\" OR \"aggressive blood pressure lowering\" OR \"tight blood pressure control\" OR \"intensive antihypertensive treatment\") AND (\"cardiovascular outcomes\" OR \"cardiovascular events\" OR \"cardiovascular morbidity\" OR \"cardiovascular mortality\" OR \"major cardiovascular events\")",
+        "europe_pmc_query": "(\"intensive blood pressure management\" OR \"intensive blood pressure control\" OR \"aggressive blood pressure lowering\" OR \"tight blood pressure control\" OR \"intensive antihypertensive treatment\") AND (\"cardiovascular outcomes\" OR \"cardiovascular events\" OR \"cardiovascular morbidity\" OR \"cardiovascular mortality\" OR \"major cardiovascular events\")",
+        "filters": [],
+        "step_note": "Search combined intensive blood pressure management and cardiovascular outcomes."
+      },
+      {
+        "step": 10,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r6",
+        "pubmed_query": "\"intensive versus standard blood pressure control\" OR \"intensive versus standard antihypertensive treatment\" OR \"intensive versus standard blood pressure management\"",
+        "europe_pmc_query": "\"intensive versus standard blood pressure control\" OR \"intensive versus standard antihypertensive treatment\" OR \"intensive versus standard blood pressure management\"",
+        "filters": [],
+        "step_note": "Search focused comparison variant intensive versus standard blood pressure control."
+      },
+      {
+        "step": 11,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r7",
+        "pubmed_query": "(\"tight blood pressure control\" OR \"intensive antihypertensive treatment\") AND (\"major cardiovascular events\" OR \"cardiovascular mortality\" OR \"cardiovascular morbidity\")",
+        "europe_pmc_query": "(\"tight blood pressure control\" OR \"intensive antihypertensive treatment\") AND (\"major cardiovascular events\" OR \"cardiovascular mortality\" OR \"cardiovascular morbidity\")",
+        "filters": [],
+        "step_note": "Search alternative phrasing with tight blood pressure control and major cardiovascular events."
+      },
+      {
+        "step": 12,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 12007,
+        "output_tokens": 35,
+        "cost_usd": 0.0048588,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 13,
+        "tool": "search_yield",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r8",
+        "step_note": "Assess search results coverage and gaps after 5 variants on intensive blood pressure management and cardiovascular outcomes."
+      },
+      {
+        "step": 14,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 14627,
+        "output_tokens": 14,
+        "cost_usd": 0.0058732,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 15,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 1764,
+        "output_tokens": 145,
+        "cost_usd": 0.004688,
+        "model": "[withheld]",
+        "step_note": "Writing the final report."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

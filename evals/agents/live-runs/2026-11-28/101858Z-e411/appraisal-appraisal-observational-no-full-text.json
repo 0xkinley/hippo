@@ -1,0 +1,174 @@
+{
+  "suite": "appraisal",
+  "case": "appraisal-observational-no-full-text",
+  "passed": false,
+  "metrics": {
+    "framework": "Newcastle–Ottawa",
+    "overall_risk": "high",
+    "domains_correct": 2,
+    "domains_scored": 3,
+    "unavailable_unassessed": true,
+    "observed_risks": [
+      "low",
+      "high",
+      "low"
+    ],
+    "risk_ok": [
+      true,
+      true,
+      false
+    ],
+    "location_ok": [
+      true,
+      true,
+      false
+    ],
+    "evidence_ok": [
+      true,
+      true,
+      true
+    ]
+  },
+  "omission": null,
+  "run": {
+    "id": "f22c3eea6cb7f286",
+    "parent": null,
+    "agent": "quality_appraiser",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0039988,
+    "tree_cost_usd": 0.0039988,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "Review the source-linked bias judgements.",
+      "receipts": [
+        "r6"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1008,
+        "output_tokens": 28,
+        "cost_usd": 0.000448,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "appraisal_sources",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "List included papers and bias framework applicability."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1148,
+        "output_tokens": 93,
+        "cost_usd": 0.000608,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "read_appraisal_source",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Read Methods and abstract for risk of bias appraisal of PMID 99123452"
+      },
+      {
+        "step": 5,
+        "tool": "read_appraisal_source",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Read Methods and abstract for risk of bias appraisal of PMID 99123453"
+      },
+      {
+        "step": 6,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1508,
+        "output_tokens": 220,
+        "cost_usd": 0.0009552,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 7,
+        "tool": "assess_bias",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Assess risk of bias for Newcastle-Ottawa domains in PMID 99123452 based on abstract and saved extraction.",
+        "validation_error": "judgements: address every domain for this paper's study design."
+      },
+      {
+        "step": 8,
+        "tool": "assess_bias",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "step_note": "No risk of bias assessment for PMID 99123453 as no evidence is available and the paper is to be left unassessed."
+      },
+      {
+        "step": 9,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1724,
+        "output_tokens": 196,
+        "cost_usd": 0.0010032,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 10,
+        "tool": "assess_bias",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r6",
+        "step_note": "Assess bias for Newcastle–Ottawa domains in PMID 99123452 using abstract and saved extraction."
+      },
+      {
+        "step": 11,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2341,
+        "output_tokens": 30,
+        "cost_usd": 0.0009844,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}
