@@ -5,7 +5,7 @@ import time
 import unittest
 from unittest.mock import patch
 
-from evolab import lab_workflow, lifecycle, manuscript, manuscript_text, project_agent
+from evolab import journey_changes, lab_workflow, lifecycle, manuscript, manuscript_text, project_agent
 from evolab.storage import Store, read_json, write_json
 from lab_demo import GROUPS, OUTCOME, files, prepare
 
@@ -39,6 +39,30 @@ class ManuscriptTests(unittest.TestCase):
 
     def edit(self, state, key, **options):
         return manuscript.save(self.store, self.project, {"revision": state["draft"]["revision"], "section": key, **options})
+
+    def test_post_data_disclosure_survives_methods_edits_and_invalidates_an_earlier_draft(self):
+        original = self.start()
+        project_id = self.project["id"]
+        payload = {"action": "legacy_brief", "stage": "frame", "fingerprint": self.version["fingerprint"]}
+        with self.assertRaisesRegex(ValueError, "HARKing"):
+            journey_changes.apply(self.store, project_id, payload)
+        self.assertEqual(manuscript.state(self.store, self.project)["draft"]["id"], original["draft"]["id"])
+
+        reason = "Check PMID 123 (https://example.invalid/source) when recording the eligibility definitions."
+        project = journey_changes.apply(self.store, project_id, {**payload, "reason": reason})
+        self.assertEqual(project_agent.notebook(self.store, project)[0]["result"], reason)
+        self.assertFalse(manuscript.state(self.store, project)["draft"]["current"])
+        with self.assertRaisesRegex(ValueError, "changed after real data"):
+            manuscript.for_export(self.store, project)
+
+        regenerated = manuscript.generate(self.store, project, {
+            "run_id": self.analysis["id"], "revision": original["draft"]["revision"],
+        })
+        self.assertNotEqual(regenerated["draft"]["id"], original["draft"]["id"])
+        disclosure, = manuscript_text.post_data_disclosures(journey_changes.post_data_changes(project))
+        self.assertIn(disclosure, [row["text"] for row in section(regenerated, "methods")["paragraphs"]])
+        edited = self.edit(regenerated, "methods", text="The authors checked the locked protocol.")
+        self.assertIn(disclosure, [row["text"] for row in section(edited, "methods")["paragraphs"]])
 
     def test_evo_write_guidance_follows_the_first_unaccepted_section(self):
         def guidance():

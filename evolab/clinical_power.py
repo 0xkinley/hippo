@@ -71,6 +71,16 @@ def sources(store, project, *, include_boundaries=False):
     return options
 
 
+def sources_current(power, options):
+    available = {paper["pmid"]: paper for paper in options}
+    for receipt in (power or {}).get("refs", {}).values():
+        if receipt.get("kind") == "know":
+            paper = available.get(receipt["pmid"], {})
+            if receipt["digest"] != paper.get("digest") or receipt["passage"] not in paper.get("passages", ()):
+                return False
+    return True
+
+
 def _fraction(value, label):
     if type(value) not in (float, int) or not 0 < value < 1:
         raise ValueError(f"Enter {label} between 0% and 100%.")

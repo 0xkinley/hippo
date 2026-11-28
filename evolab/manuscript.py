@@ -1,6 +1,6 @@
 """Versioned, provenance-checked drafts based on saved analyses."""
 
-from collections import defaultdict, deque
+from collections import Counter, defaultdict, deque
 from contextlib import ExitStack
 from hashlib import sha256
 from importlib.metadata import PackageNotFoundError, version as package_version
@@ -9,7 +9,8 @@ import re
 import sys
 from uuid import uuid4
 
-from . import (ai_gateway, openai_review, clinical_design, clinical_manuscript, design_workflow, evidence, experiment_design, lab_workflow,
+from . import (ai_gateway, openai_review, clinical_design, clinical_manuscript, design_workflow, evidence, experiment_design,
+               journey, journey_changes, journey_history, lab_workflow,
                lifecycle, manuscript_text as text, orthology, study_types)
 from . import hosting, request_jobs
 from .storage import file_lock, read_json, utc_now, write_json
@@ -106,7 +107,11 @@ def state(store, project):
     reviews = {}
     if draft:
         from .agents import claim_gate, panel
-        draft["current"] = draft["fingerprint"] == version["fingerprint"] and draft["review_id"] == project.get("review_id")
+        draft["current"] = (draft["fingerprint"] == version["fingerprint"] and draft["review_id"] == project.get("review_id")
+                            and _same_evidence_source(draft, journey.evidence_source(store, project))
+                            and _has_methods_disclosures(project, draft))
+        if not draft["current"]:
+            draft["publication_ready"] = False
         sections = claim_gate.status(store, project, draft)
         claim_gate.apply_status(draft, sections)
         _disclosure(draft, all(s["status"] == "accepted" for s in draft["sections"]))
@@ -300,13 +305,40 @@ def _evidence_rows(store, project, records):
     return sorted((row for row in rows if row["pmid"] in records and evidence.usable(row)), key=lambda row: row["pmid"])
 
 
+def _methods_disclosures(project):
+    return text.post_data_disclosures(journey_changes.post_data_changes(project))
+
+
+def _has_methods_disclosures(project, draft):
+    present = Counter(row["text"] for row in _section(draft, "methods")["paragraphs"])
+    return Counter(_methods_disclosures(project)) <= present
+
+
+def _same_evidence_source(draft, source):
+    fingerprint = (source or {}).get("fingerprint")
+    return "journey_source" not in draft or (draft["journey_source"] or {}).get("fingerprint") == fingerprint
+
+
+def _matched_simulation(store, project, result):
+    if result["data_kind"] != "real":
+        return None
+    forecasts = {item["forecast_id"] for item in result.get("comparisons", ()) if item.get("eligible")}
+    if not forecasts:
+        return None
+    return next((run for run in reversed(journey.simulations(store, project))
+                 if run["fingerprint"] == result["design_fingerprint"] and run.get("scenario", {}).get("preregistered")
+                 and {p.get("forecast_id") for p in run["predictions"].values()} & forecasts), None)
+
+
 def _pinned(store, project, draft):
     versions = _versions(store, project)
     version = versions[-1] if versions else None
     if not version or draft["fingerprint"] != version["fingerprint"]:
         raise ValueError("The locked design changed. Start a new draft for the current analysis.")
-    if draft["review_id"] != project.get("review_id"):
+    if draft["review_id"] != project.get("review_id") or not _same_evidence_source(draft, journey.evidence_source(store, project)):
         raise ValueError("The evidence review changed. Start a new draft against the current review.")
+    if not _has_methods_disclosures(project, draft):
+        raise ValueError("Study planning changed after real data were analysed. Start a new draft to disclose the changes in Methods.")
     choice = next((row for row in _runs(project, version) if row["id"] == draft["run_id"]), None)
     if not choice:
         raise ValueError("The saved analysis is unavailable.")
@@ -358,11 +390,14 @@ def generate(store, project, payload):
         choice = next((row for row in _runs(project, version) if row["id"] == run_id), None)
         if not choice:
             raise ValueError("Choose a saved analysis from the current locked study.")
+        evidence_source = journey.evidence_source(store, project)
         previous = _current(folder)
         if previous:
             _require_revision(previous, payload.get("revision"))
             if (previous["run_id"] == run_id and previous["fingerprint"] == version["fingerprint"] and
-                    previous["review_id"] == project.get("review_id") and not payload.get("new_draft")):
+                    previous["review_id"] == project.get("review_id") and _has_methods_disclosures(project, previous)
+                    and _same_evidence_source(previous, evidence_source)
+                    and not payload.get("new_draft")):
                 return state(store, project)
         digest, result = _analysis(store, project, choice)
         records = text.sources(store, project)
@@ -373,10 +408,12 @@ def generate(store, project, payload):
                 {**item, "evidence": [entry for entry in item["evidence"] if entry.get("id") in records]}
                 for item in translation["outcomes"]]}
         details = {} if clinical else _housing(store)
+        changes = journey_changes.post_data_changes(project)
         if clinical:
             from . import clinical_assets
             software = clinical_assets.software(result["source"]["code_version"])
-            paragraphs = clinical_manuscript.draft_text(version, result, records, rows, versions, software)
+            paragraphs = clinical_manuscript.draft_text(version, result, records, rows, versions, software,
+                                                        post_data_changes=changes)
             title, figures, outlines = project["question"], clinical_manuscript.figure_plan(result), clinical_manuscript.OUTLINES
             review_verdict, publication_note = clinical_manuscript.publication_review(version, result)
             reporting = {"reporting_checklist": "STROBE", "strobe": clinical_manuscript.checklist(version, result),
@@ -385,7 +422,8 @@ def generate(store, project, payload):
                 {"label": slot["label"], "marker": slot["marker"]} for slot in clinical_manuscript.protected_results(result)]
         else:
             software = _software()
-            paragraphs = text.draft_text(version, result, records, rows, translation, versions, software, details)
+            paragraphs = text.draft_text(version, result, records, rows, translation, versions, software, details,
+                                         post_data_changes=changes, simulation=_matched_simulation(store, project, result))
             title, figures, outlines = version["design"]["title"], text.figure_plan(result), OUTLINES
             reporting = {"arrive": version["design"].get("arrive", [])}
             review_verdict = result.get("reviewer", {}).get("verdict", "reject")
@@ -395,6 +433,7 @@ def generate(store, project, payload):
                  "study_type": project.get("study_type", study_types.DEFAULT), **reporting,
                  "version": version["version"], "fingerprint": version["fingerprint"], "run_id": run_id,
                  "review_id": project.get("review_id"), "citation_style": style, "analysis_digest": digest,
+                 "journey_source": evidence_source,
                  "evidence_digest": experiment_design._hash(rows),
                  "source_records": [{key: item[key] for key in ("pmid", "title", "digest")} for item in records.values()],
                  "figures": figures, "methods_details": details,
@@ -405,6 +444,8 @@ def generate(store, project, payload):
                                "read_only": key == "references" or result["data_kind"] != "real" and key in {"figures", "results", "abstract"}}
                               for key, title in text.LAYOUT]}
         _refresh(draft, records, result, _project_text(version, rows))
+        if evidence_source:
+            journey_history.archive(store, project, expected=evidence_source["fingerprint"])
         _persist(store, project, folder, draft)
         write_json(folder / "current.json", {"id": draft["id"]})
     return state(store, project)
@@ -478,6 +519,9 @@ def save(store, project, payload):
         if (section["id"] == "methods" and draft.get("study_type") == study_types.CLINICAL
                 and (receipt := clinical_manuscript.attestation_paragraph(analysis)) and receipt not in values):
             values.append(receipt)
+        if key == "methods":
+            missing = Counter(_methods_disclosures(project)) - Counter(values)
+            values.extend(missing.elements())
         if edited and values != original:
             _archive(section)
             section.update(paragraphs=_replace_paragraphs(section, values), status="draft")
@@ -707,6 +751,8 @@ def polish(store, project, payload, *, send=None):
                 (row for row in section["paragraphs"] if row["id"] == payload.get("paragraph_id")), None)
             if mode == "paragraph" and paragraph is None:
                 raise ValueError("Save the paragraph before polishing it.")
+            if key == "methods" and paragraph["text"] in _methods_disclosures(project):
+                raise ValueError("The recorded planning amendment disclosure is kept as written.")
             try:
                 owner.enter_context(file_lock(folder / "worker.lock"))
             except BlockingIOError as error:

@@ -106,14 +106,30 @@ def start_proposal(store, project, payload):
 
 
 def save_design(store, project, payload, locking):
+    from . import journey
+
     _finished_review(store, project["id"])
     folder, rows = current_evidence(store, project)
+    know_folder = lifecycle.evidence_dir(store, project)
     estimate = design_power(store, project, payload) if payload.get("power_inputs") is not None else None
+    forecast = estimate and estimate["inputs"]["mode"] != "manual"
+    basis = journey.evidence_source(store, project) if forecast else None
     operation = experiment_design.lock if locking else experiment_design.save
     records = virtual_mouse.records(folder, rows, include_calibration=False)["quantitative"]
     publications = {r["pmid"]: r for r in know_job.included_sources(store, project)}
-    saved = operation(store, project["id"], payload, design_context(folder, rows), rows, power_result=estimate,
-                      recheck=lambda: current_evidence(store, lifecycle.load(store, project["id"]))[1])
+
+    def recheck():
+        current = lifecycle.load(store, project["id"])
+        current_folder, current_rows = current_evidence(store, current)
+        current_matrix = design_context(current_folder, current_rows, full_text_folder=lifecycle.evidence_dir(store, current))
+        experiment_design._gap(current_matrix, payload["design"].get("plan_id"), current_rows)
+        current_source = journey.evidence_source(store, current) if forecast else None
+        if forecast and (current_rows != rows or (basis or {}).get("fingerprint") != (current_source or {}).get("fingerprint")):
+            raise ValueError("The evidence changed during the power calculation. Recalculate with the current evidence.")
+        return current_rows
+
+    saved = operation(store, project["id"], payload, design_context(folder, rows, full_text_folder=know_folder),
+                      rows, power_result=estimate, recheck=recheck)
     return _design_overlaps(saved, records, publications)
 
 

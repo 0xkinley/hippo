@@ -103,9 +103,9 @@ function designInput(key, labelText, value, type = "text") {
     escapeHTML(value ?? "") + '"></label>';
 }
 
-function designText(key, labelText, value, maxLength) {
+function designText(key, labelText, value, maxLength, required = false) {
   return '<label>' + escapeHTML(labelText) + '<textarea name="' + key + '" rows="2"' +
-    (maxLength ? ' maxlength="' + maxLength + '"' : '') + '>' +
+    (maxLength ? ' maxlength="' + maxLength + '"' : '') + (required ? ' required' : '') + '>' +
     escapeHTML(value ?? "") + '</textarea></label>';
 }
 
@@ -186,13 +186,14 @@ function designOutcomes(d) {
     designInput("reference_control","Reference gene or loading control, if applicable",d.reference_control) + '</details>';
 }
 
-function designReview(d, state, pmids) {
+function designReview(d, state, pmids, requireReason = false) {
   return designSampleSize(d) + designLimits(d,true) +
     designPowerFields(d) + '<p role="status" data-design-power-note></p>' + designAnalysis(d) + designBasis(d) +
     '<details class="lc-disclosure"><summary>Supporting citations</summary>' +
     pmids.map(id => '<label><input type="checkbox" name="design_pmid" value="' + escapeHTML(id) + '"' +
       (d.pmids.includes(id) ? ' checked' : '') + '> PMID ' + escapeHTML(id) + '</label>').join("") + '</details>' +
-    (state.versions.length ? designText("reason","Reason for changing the locked design",state.draft?.candidate_id === d.candidate_id ? state.draft_reason : "") : '');
+    (state.versions.length ? designText("reason","Reason for changing the locked design",
+      state.draft?.candidate_id === d.candidate_id ? state.draft_reason : "", 1000, requireReason) : '');
 }
 
 function designGroupMap(count, layout) {
@@ -206,7 +207,8 @@ function designGroupMap(count, layout) {
 function designEditor(p, d, state, gapPapers) {
   const version = state.versions.findLast(v => v.design === d);
   const origin = state.draft === d ? 'Saved draft' : version ? 'Revising version ' + version.version : 'Proposed design';
-  const fields = [designQuestion(d), designGroups(d), designOutcomes(d), designReview(d,state,gapPapers || d.pmids)];
+  const fields = [designQuestion(d), designGroups(d), designOutcomes(d),
+    designReview(d,state,gapPapers || d.pmids,p.journey?.guard?.required)];
   return '<section class="panel m2-builder" aria-labelledby="m2-title"><form id="m2-design-form" data-active-page="question">' +
     '<header class="m2-builder-head" tabindex="-1"><div class="m2-builder-intro"><span class="m2-editor-state">' + origin +
     '</span><h2 id="m2-title">Design editor</h2><a class="m2-gap-link" href="' + lcHref(p.id,"know/" + encodeURIComponent(d.plan_id)) +
@@ -276,31 +278,36 @@ function readStudyDesign(form, base) {
   return data;
 }
 
-function lockedDesignView(p, state) {
-  if (!state.versions.length) return "";
-  const last = state.versions.at(-1);
+function labDesignVersion(version, open = false) {
+  const {design} = version;
   const date = value => new Date(value).toLocaleString("en-GB", {
     day:"numeric", month:"short", hour:"2-digit", minute:"2-digit", hourCycle:"h23",
   });
+  return '<details class="lc-disclosure"' + (open ? ' open' : '') + '><summary>Version ' + version.version + ' · ' +
+    escapeHTML(design.title) + '</summary><p>' + escapeHTML(design.question) + '</p><p>' +
+    escapeHTML(designLayouts[design.layout]) + ' · ' + escapeHTML(design.arms.map(arm => arm.name).join(", ")) + '</p><p>' +
+    escapeHTML([design.primary_outcome, ...design.time_points].join(" · ")) + '</p><p>' +
+    (design.n_per_group ? escapeHTML(design.n_per_group + " per group · " + design.sample_size_source) : 'Sample size pending a power calculation.') +
+    '</p><p>Locked ' + escapeHTML(date(version.locked_at)) + '</p>' +
+    (version.reason ? '<p>Protocol deviation · ' + escapeHTML(version.reason) + '</p>' : '') +
+    designBasis(design) + designAnalysis(design) + designLimits(design) +
+    '<details class="lc-disclosure"><summary>Nerd mode</summary>' +
+    '<p class="lc-source-text">Fingerprint · ' + escapeHTML(version.fingerprint) + '</p>' +
+    '<pre class="m2-raw">' + escapeHTML(JSON.stringify(design,null,2)) + '</pre></details></details>';
+}
+
+function lockedDesignView(p, state) {
+  if (!state.versions.length) return "";
+  const last = state.versions.at(-1);
   return '<section class="panel m2-locked-card"><div class="panel-body">' +
     '<h2>' + escapeHTML(last.design.title) + '</h2>' +
     '<p>' + escapeHTML([last.design.primary_outcome, ...last.design.time_points].join(" · ")) + '</p>' +
     designPriorEvidence(state.overlaps?.versions?.at(-1)) + designSampleSize(last.design) +
-    '<div class="split-line"><a class="primary" data-design-simulate href="' + lcHref(p.id,"simulate") + '">Open simulation</a>' +
+    '<div class="split-line">' + (p.journey ? '' : '<a class="primary" data-design-simulate href="' + lcHref(p.id,"simulate") + '">Open simulation</a>') +
     '<button type="button" class="secondary" data-design-revise>' +
-    (state.draft?.candidate_id === last.design.candidate_id ? 'Continue saved revision' : 'Revise latest version') + '</button></div>' +
+    (state.draft?.candidate_id === last.design.candidate_id ? 'Continue saved revision' : 'Edit (creates version ' + (last.version + 1) + ')') + '</button></div>' +
     '<details class="lc-disclosure"><summary>Show the protocol and earlier versions</summary>' +
-    [...state.versions].reverse().map(v => '<details class="lc-disclosure"><summary>Version ' + v.version + ' · ' +
-      escapeHTML(v.design.title) + '</summary><p>' + escapeHTML(v.design.question) + '</p><p>' +
-      escapeHTML(designLayouts[v.design.layout]) + ' · ' + escapeHTML(v.design.arms.map(a => a.name).join(", ")) + '</p><p>' +
-      escapeHTML(v.design.time_points.join(" · ")) + '</p><p>' +
-      (v.design.n_per_group ? escapeHTML(v.design.n_per_group + " per group · " + v.design.sample_size_source) : 'Sample size pending a power calculation.') +
-      '</p><p>Locked ' + escapeHTML(date(v.locked_at)) + '</p>' + (v.reason ? '<p>Protocol deviation · ' + escapeHTML(v.reason) + '</p>' : '') +
-      designBasis(v.design) + designAnalysis(v.design) + designLimits(v.design) +
-      '<details class="lc-disclosure"><summary>Nerd mode</summary>' +
-      '<p class="lc-source-text">Fingerprint · ' + escapeHTML(v.fingerprint) + '</p>' +
-      '<pre class="m2-raw">' + escapeHTML(JSON.stringify(v.design,null,2)) +
-      '</pre></details></details>').join("") + '</details></div></section>';
+    [...state.versions].reverse().map(v => labDesignVersion(v)).join("") + '</details></div></section>';
 }
 
 function designComparisonCard(p, selectedGap, busy, feedback, primary = true) {
@@ -367,6 +374,12 @@ async function openDesignStage(p, live, requestedPlan) {
   function render() {
     if (!live()) return;
     const selectedGap = gaps.find(g => g.id === selected);
+    const source = p.journey?.started_from?.design?.find(item => item.stage === "know");
+    if (selectedGap || !source) {
+      const back = content.querySelector(".lc-stage-hero [data-stage-back]");
+      if (back) back.href = lcHref(p.id, selectedGap ? "know/" + encodeURIComponent(selectedGap.id) : "know");
+      host.dataset.knowBack = selectedGap?.id || "";
+    }
     host.dataset.agentGap = selectedGap?.id || "";
     const visible = state.candidates.filter(c => c.plan_id === selected);
     const chooser = visible.length ? lcPanel("Candidate designs", '<div class="m2-candidates">' +
@@ -383,7 +396,8 @@ async function openDesignStage(p, live, requestedPlan) {
     const context = designComparisonCard(p,selectedGap,busy,feedback || state.notice || "",!locked && !editing);
     content.querySelector(".lc-header h1").textContent = locked && !editing ? "Your study design is locked." :
       selectedGap ? "Plan what your study will test." : "Choose what your study should test.";
-    host.innerHTML = editor + (editing ? '' : locked) + context + chooser + (editing ? locked : '');
+    host.innerHTML = (editing && p.journey?.guard?.required ? lcJourneyWarning(p) : '') +
+      editor + (editing ? '' : locked) + context + chooser + (editing ? locked : '');
     if (editing && forms.has(formKey(editing))) {
       host.querySelector("#m2-design-form").replaceWith(forms.get(formKey(editing)));
     }
@@ -569,9 +583,10 @@ async function openDesignStage(p, live, requestedPlan) {
         saved.tabIndex = -1;
         if (action !== "review") saved.focus();
       }
+      if (p.journey) void refreshLifecycleJourney(p, "design", live);
     } catch (error) {
       errorLine.textContent = error.message;
-      if (error.message === "Describe why the design changed after locking.") {
+      if (form.elements.reason && /reason|describe why/i.test(error.message)) {
         setBusy(false);
         showDesignPage(form,"review");
         form.elements.reason?.focus();

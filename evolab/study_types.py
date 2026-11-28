@@ -8,6 +8,8 @@ _STAGES = {
             "output": "Confirmed question and search terms"},
     "know": {"name": "Know", "help": "Review the published evidence and find comparisons to investigate.",
              "output": "Evidence map and research opportunities"},
+    "frame": {"name": "Frame", "help": "Choose which gap to study and turn it into a study brief.",
+              "output": "Locked study brief"},
     "design": {"name": "Design", "help": "Choose the experiment that can answer your question.",
                "output": "Experiment design"},
     "simulate": {"name": "Simulate", "help": "Explore the range of outcomes before running an experiment.",

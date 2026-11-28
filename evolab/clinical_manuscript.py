@@ -23,10 +23,10 @@ def attestation_paragraph(analysis):
     return f'Researcher attestation recorded {receipt["time"]} for the locked protocol. “{receipt["text"]}”'
 
 
-def methods(version, previous_versions, software, analysis):
+def methods(version, previous_versions, software, analysis, *, post_data_changes=()):
     protocol = version["protocol"]
     outcome_selected = version.get("analysis_plan", {}).get("sampling") == "outcome_selected"
-    sampling = "Records were selected by outcome." if outcome_selected else "The protocol defines a retrospective cohort."
+    sampling = "The protocol specifies selecting records by outcome." if outcome_selected else "The protocol defines a retrospective cohort."
     quantitative = [f"{field['label']} ({field['unit'] or field['type']})" for field in version.get("collection_fields", ())]
     exposure = f"Exposure ({protocol['exposed_label']})" if protocol.get("exposed_label") else "Exposure"
     comparison_group = (f"Comparison group ({protocol['comparison_label']})"
@@ -52,25 +52,29 @@ def methods(version, previous_versions, software, analysis):
                                        ("ethics_approval", "Approval or waiver reference"), ("ethics_date", "Approval date"),
                                        ("consent_status", "Consent status"), ("consent_waiver", "Waiver details"))),
     ]
-    comparison = analysis.get("comparison", {})
-    adjusted = comparison.get("adjusted") or {}
-    terms = [comparison.get("test", {}).get("method"),
-             adjusted.get("method") if text._number(adjusted.get("estimate")) else None,
-             *(item.get("method") for item in analysis.get("paired", ()) if text._number(item.get("estimate")))]
-    if any(item.get("method") == "Wilson score interval" for item in analysis.get("incidence", {}).values()):
-        terms.insert(0, "Wilson score intervals for observed group event proportions")
-    terms = list(dict.fromkeys(term for term in terms if term))
-    if terms and analysis["data_kind"] == "real":
-        methods_report.insert(-1, "The saved analysis used " + ", ".join(terms) + ".")
-    if analysis["data_kind"] == "real" and text._number(adjusted.get("estimate")) and adjusted.get("confounders"):
-        labels = ", ".join(item["label"] for item in adjusted["confounders"])
-        methods_report.insert(-1, f"The logistic model adjusted for {labels} in {adjusted['n']} complete records.")
-    if receipt := attestation_paragraph(analysis):
-        methods_report.append(receipt)
+    if analysis and analysis["data_kind"] == "real":
+        comparison = analysis.get("comparison", {})
+        adjusted = comparison.get("adjusted") or {}
+        terms = [comparison.get("test", {}).get("method"),
+                 adjusted.get("method") if text._number(adjusted.get("estimate")) else None,
+                 *(item.get("method") for item in analysis.get("paired", ()) if text._number(item.get("estimate")))]
+        if any(item.get("method") == "Wilson score interval" for item in analysis.get("incidence", {}).values()):
+            terms.insert(0, "Wilson score intervals for observed group event proportions")
+        terms = list(dict.fromkeys(term for term in terms if term))
+        if terms:
+            methods_report.insert(-1, "The saved analysis used " + ", ".join(terms) + ".")
+        if text._number(adjusted.get("estimate")) and adjusted.get("confounders"):
+            labels = ", ".join(item["label"] for item in adjusted["confounders"])
+            methods_report.insert(-1, f"The logistic model adjusted for {labels} in {adjusted['n']} complete records.")
+        if receipt := attestation_paragraph(analysis):
+            methods_report.append(receipt)
     amendments = [item for item in previous_versions if item.get("reason")]
     if amendments:
-        methods_report.extend(f"Protocol amendment {item['version']}. {item['reason']}" for item in amendments)
-    methods_report.append("Analysis software. " + ", ".join(f"{name} {value}" for name, value in software.items()) + ".")
+        methods_report.extend(f"Protocol amendment {item['version']}. {text._deviation_reason(item['reason'])}."
+                              for item in amendments)
+    methods_report.extend(text.post_data_disclosures(post_data_changes))
+    if software:
+        methods_report.append("Analysis software. " + ", ".join(f"{name} {value}" for name, value in software.items()) + ".")
     return methods_report
 
 
@@ -221,9 +225,9 @@ def _results(analysis, group_rates):
     return paragraphs
 
 
-def draft_text(version, analysis, records, rows, previous_versions, software):
+def draft_text(version, analysis, records, rows, previous_versions, software, *, post_data_changes=()):
     findings = list(text._paper_findings(rows, records))
-    introduction = list(dict.fromkeys(text._evidence_text(pmid, finding) for pmid, finding in findings[:5]))
+    introduction = text.introduction(findings)
     introduction.append("This chart review examined the exposure, outcome and follow-up defined in the locked protocol.")
     discussion = [
         "Retrospective records may differ in how exposures and outcomes were documented. Interpret estimates as observational associations.",
@@ -263,7 +267,7 @@ def draft_text(version, analysis, records, rows, previous_versions, software):
                     if figure_plan(analysis) else [text.PRACTICE_FIGURES if analysis["data_kind"] != "real" else
                                                   "The saved analysis has no chart-review figure."]),
         "results": results,
-        "methods": methods(version, previous_versions, software, analysis),
+        "methods": methods(version, previous_versions, software, analysis, post_data_changes=post_data_changes),
         "introduction": introduction,
         "discussion": discussion,
         "abstract": abstract,

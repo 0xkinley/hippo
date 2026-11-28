@@ -370,6 +370,7 @@ def _external_record(identifier, item):
 
 def apply(store, project_id, run_id):
     """Human-reviewed candidate import. Never set an inclusion, refetch a query or start a paid job."""
+    from .. import journey_history
     from . import runtime
     folder = lifecycle.project_dir(store, project_id)
     run = runtime.load_run(store, project_id, run_id)
@@ -414,7 +415,8 @@ def apply(store, project_id, run_id):
                     approved["runs"].append(run_id)
                     write_json(path, approved)
                 # Reconcile even after a retry interrupted between the two file writes.
-                if snapshot:
+                if snapshot and any(record["pmid"] not in existing for record in approved["records"]):
+                    journey_history.archive(store, project)
                     pubmed_review.merge_approved(review, snapshot)
                     write_json(snapshot_path, snapshot)
                 return {"added": added, "review_id": project["review_id"],

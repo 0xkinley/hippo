@@ -391,6 +391,7 @@ async function openWriteStage(project, live, requestedRun) {
       content.querySelector(".lc-stage-hero h1").textContent = "Start with the results, then write the paper.";
       const message = view.querySelector("[data-write-downloads] .panel-body > p");
       if (message) message.textContent = "Exports are marked as drafts until you accept every section.";
+      if (project.journey) void refreshLifecycleJourney(project, "write", viewing);
     }
     const downloads = view.querySelector("[data-write-downloads]");
     // Preserve author form entries and tab-only result fields during background checks.
@@ -484,6 +485,7 @@ async function openWriteStage(project, live, requestedRun) {
         status.textContent = success;
         paint(path === "generate" || path === "accept");
         void mountEvo(project, "write", viewing);
+        if (project.journey) void refreshLifecycleJourney(project, "write", viewing);
       } else {
         status.textContent = success;
         const message = view.querySelector("[data-write-package-result]");

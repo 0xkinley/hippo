@@ -531,9 +531,9 @@ def serve(store, port, *, hosting_options=None):
             if not parts:
                 if method == "POST":
                     project = lifecycle.create(self.store, payload.get("question"), payload.get("study_type", study_types.DEFAULT))
-                    self.json_response(lifecycle.present(project), HTTPStatus.CREATED)
+                    self.json_response(lifecycle.present(self.store, project), HTTPStatus.CREATED)
                 else:
-                    self.json_response([lifecycle.present(project) for project in lifecycle.projects(self.store)])
+                    self.json_response([lifecycle.present(self.store, project) for project in lifecycle.projects(self.store)])
                 return
             if parts == ["study-types"] and method == "GET":
                 self.json_response(study_types.onboarding())
@@ -547,7 +547,19 @@ def serve(store, port, *, hosting_options=None):
             project = lifecycle.load(self.store, identifier)
             folder = lifecycle.project_dir(self.store, identifier)
             if not action and method == "GET":
-                result = lifecycle.present(project)
+                result = lifecycle.present(self.store, project)
+            elif action == ["journey"] and method == "POST":
+                from . import journey_changes
+
+                result = lifecycle.present(self.store, journey_changes.apply(self.store, identifier, payload))
+            elif action[:2] == ["journey", "preview"] and len(action) == 3 and method == "GET":
+                from . import journey_paper
+
+                result = journey_paper.preview(self.store, project, action[2])
+            elif action[:3] == ["journey", "history", "know"] and len(action) == 4 and method == "GET":
+                from . import journey_history
+
+                result = journey_history.evidence_map(self.store, project, action[3])
             elif action == ["ai-log"] and method == "GET":
                 result = ai_gateway.project_activity(self.store.root, identifier)
             elif action[:1] == ["evo"] and len(action) <= 2 and method == "GET":
@@ -583,21 +595,23 @@ def serve(store, port, *, hosting_options=None):
                 else:
                     raise FileNotFoundError(self.path)
             elif len(action) == 2 and action[0] == "stage" and method == "POST":
-                result = lifecycle.present(lifecycle.update_stage(self.store, identifier, action[1], payload, manual=True))
+                project = lifecycle.update_stage(self.store, identifier, action[1], payload, manual=True)
+                result = lifecycle.present(self.store, project)
             elif action == ["ask", "draft"] and method == "POST":
                 self.process("Drafting the research question", partial(lifecycle.propose, self.store, identifier))
                 return
             elif action == ["ask", "query"] and method == "POST":
                 result = {"query": lifecycle.build_query(payload.get("fields"), project)}
             elif action == ["ask", "confirm"] and method == "POST":
-                result = lifecycle.present(lifecycle.confirm(self.store, identifier, payload))
+                result = lifecycle.present(self.store, lifecycle.confirm(self.store, identifier, payload))
             elif action == ["ask", "rerun"] and method == "POST":
                 from . import know_job
 
                 self.json_response(know_job.start(self.store, identifier, rerun=payload), HTTPStatus.ACCEPTED)
                 return
             elif action == ["pieces"] and method == "POST":
-                result = lifecycle.present(lifecycle.add_piece(self.store, identifier, payload.get("kind"), payload.get("id")))
+                project = lifecycle.add_piece(self.store, identifier, payload.get("kind"), payload.get("id"))
+                result = lifecycle.present(self.store, project)
             elif len(action) == 2 and action[0] == "screening" and method == "POST":
                 from . import know_job
 
@@ -696,7 +710,7 @@ def serve(store, port, *, hosting_options=None):
                 self.process("Extracting sample sizes from the full text", partial(evidence.full_text_sample_size, self.store, project, payload))
                 return
             elif action == ["gap", "full-text"] and method == "POST":
-                from . import evidence, full_text_evidence, know_job
+                from . import evidence, full_text_evidence, journey_history, know_job
 
                 with file_lock(folder / "project.lock", blocking=True):
                     current = lifecycle.load(self.store, identifier)
@@ -706,6 +720,7 @@ def serve(store, port, *, hosting_options=None):
                     included = {row["pmid"]: row["digest"] for row in know_job.included_sources(self.store, current)}
                     rows = evidence.current_rows(know_folder, included)
                     report = evidence.gap_map(rows, included_pmids=included)
+                    journey_history.archive(self.store, current)
                     result = full_text_evidence.save(know_folder, report, rows, payload)
             elif action in (["evidence"], ["findings"], ["gap"], ["gap", "phrase"], ["gap", "plan"]) or (len(action) == 2 and action[0] == "evidence"):
                 from . import evidence, full_text_evidence, know_job, opportunity_plan, screening

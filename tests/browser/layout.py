@@ -29,6 +29,9 @@ def run(args, temp):
         stack.enter_context(patch.dict(os.environ, {"EVOLAB_AI_PROVIDER": "off", "MPLCONFIGDIR": str(temp / "mpl")}, clear=True))
         network = stack.enter_context(patch.object(egress, "open", side_effect=AssertionError("Unexpected network request")))
         lab = eval_panel.seed(store, "cardio")
+        lab = lifecycle.load(store, lab["id"])
+        lab["stages"].pop("frame", None)  # Exercise the existing-workspace migration.
+        write_json(lifecycle.project_dir(store, lab["id"]) / "project.json", lab)
         chart, _ = design_demos.seed(store, "clinical")
         # A recorded nested run exercises real summary, step and receipt controls.
         replay = json.loads((source / "docs/reviews/milestone-7/clinical-search.json").read_text())

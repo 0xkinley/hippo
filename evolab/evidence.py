@@ -351,7 +351,7 @@ def _sample_passages(sections):
 
 def full_text_sample_size(store, project, payload):
     """Save attributed passages separately from the sample size supported by the abstract."""
-    from . import know_job, lifecycle
+    from . import journey_history, know_job, lifecycle
     from .agents import literature
     from .agents.contracts import ToolContext
 
@@ -382,10 +382,14 @@ def full_text_sample_size(store, project, payload):
     pmcid, sections = literature.article_sections(ToolContext(store, saved), pmid, measurement=True)
     result = {"pmcid": pmcid, "passages": list(islice(_sample_passages(sections), 12))}
     with file_lock(lifecycle.project_dir(store, project["id"]) / "project.lock", blocking=True):
-        current()
+        saved = current()
         with file_lock(folder / "evidence.lock", blocking=True):
             rows = load_rows(folder)
-            checked(rows)["full_text_sample"] = result
+            row = checked(rows)
+            if row.get("full_text_sample"):
+                return row["full_text_sample"]
+            journey_history.archive(store, saved)
+            row["full_text_sample"] = result
             write_json(folder / "evidence.json", {"rows": rows})
     return result
 

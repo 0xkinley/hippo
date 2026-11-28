@@ -534,6 +534,7 @@ async function openSimulationStage(p, live, showReceipts = false) {
             stampStageDone("simulate");
           }
           mountEvo(p, "simulate", live);
+          if (p.journey) void refreshLifecycleJourney(p, "simulate", live);
         }
       } catch (problem) {
         if (live() && request === sequence) error.textContent = problem.message;
@@ -553,6 +554,7 @@ async function openSimulationStage(p, live, showReceipts = false) {
     feedback.textContent = "";
     try {
       await api(base + "/measurement", readMeasurement(measurement));
+      if (p.journey) void refreshLifecycleJourney(p, "simulate", live);
       const updated = await api(base);
       if (!live()) return;
       state = {...updated, id: p.id};

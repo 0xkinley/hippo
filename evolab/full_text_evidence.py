@@ -66,7 +66,11 @@ def save(folder, report, rows, payload):
 
 def apply(report, folder, rows):
     """Attach current citations and remove resolved gaps while keeping abstract counts and directions."""
-    records = _load(folder)
+    return apply_records(report, _load(folder), rows)
+
+
+def apply_records(report, records, rows):
+    """Apply the supplied citation records to the evidence map."""
     if not records:
         return report
 

@@ -6,7 +6,7 @@ import math
 from contextlib import contextmanager
 from copy import deepcopy
 
-from . import evidence, lifecycle, openai_review, opportunity_plan
+from . import evidence, journey_changes, lifecycle, openai_review, opportunity_plan
 from .storage import file_lock, utc_now, write_json
 
 DESIGN_SEND = None
@@ -91,7 +91,7 @@ def _gap(matrix, plan_id, rows):
     for i, row in enumerate(matrix["rows"]):
         for j, cell in enumerate(row["cells"]):
             review = cell.get("review", {})
-            if review.get("plan_id") == plan_id and cell["count"] == 0:
+            if review.get("plan_id") == plan_id and cell["count"] == 0 and not cell.get("gap_resolved"):
                 gap = {key: row.get(key, "") for key in evidence.CONTEXT}
                 gap.update(row=i, col=j, endpoint=matrix["columns"][j], plan_id=plan_id)
                 if review.get("reason"):
@@ -451,17 +451,22 @@ def _same_protocol(previous, current):
             and all(previous.get(key) == current.get(key) for key in fields))
 
 
-def _compose(raw, saved, gap, refs, power_result, clear_power):
+def _compose(raw, saved, gap, refs, power_result, clear_power, source_basis):
     design = _validate(raw, gap, refs)
-    originals = [saved.get("draft"), *[v["design"] for v in reversed(saved["versions"])], *saved["candidates"]]
-    original = next((d for d in originals if d and d.get("candidate_id") == raw.get("candidate_id")
-                     and d["plan_id"] == gap["plan_id"]), None)
+    originals = [(saved.get("draft"), saved.get("draft_journey_based_on")),
+                 *((version["design"], version.get("journey_based_on")) for version in reversed(saved["versions"])),
+                 *((candidate, None) for candidate in saved["candidates"])]
+    original, original_basis = next(((d, basis) for d, basis in originals if d and
+               d.get("candidate_id") == raw.get("candidate_id") and d["plan_id"] == gap["plan_id"]), (None, None))
     if not original:
         raise ValueError("Choose one of the proposals for this gap, then edit it.")
     design.update(candidate_id=original["candidate_id"], strategy=original["strategy"], original_by=original["original_by"],
                   by="Checked by researcher", power=None, n_per_group=None, sample_size_source="")
     if not clear_power and power_result is None and _power_basis(original) == _power_basis(design):
-        power_result = original["power"]
+        previous_power = original["power"]
+        mode = (previous_power or {}).get("inputs", {}).get("mode")
+        if mode not in ("forecast", "conservative") or original_basis == source_basis:
+            power_result = previous_power
     if power_result is not None:
         n = power_result.get("n_per_group")
         source = power_result.get("source") or power_result.get("effect_source")
@@ -484,31 +489,50 @@ def _modify(store, identifier, payload, matrix, rows, *, locking, power_result, 
         project = lifecycle.load(store, identifier)
         saved = _verified(project)
         _revision(saved, payload)
-        design = _compose(raw, saved, gap, refs, power_result, clear_power)
+        source = journey_changes.source_fields(store, project)
+        design = _compose(raw, saved, gap, refs, power_result, clear_power, source["journey_based_on"])
         versions = saved["versions"]
-        previous = versions[-1]["design"] if versions else None
+        previous_version = versions[-1] if versions else None
+        previous = previous_version["design"] if previous_version else None
         draft = saved.get("draft") or {}
         previous_reason = saved.get("draft_reason", "") if draft.get("candidate_id") == design["candidate_id"] else ""
         reason = lifecycle.text_field(payload.get("reason", previous_reason), "Reason for deviation", 1000)
         changed = not _same_protocol(previous, design)
+        if previous_version and "journey_based_on" in previous_version:
+            changed |= previous_version["journey_based_on"] != source["journey_based_on"]
+        post_data = False
+        if previous and changed:
+            saved_reason = reason if saved.get("draft_post_data") and _same_protocol(draft or None, design) else ""
+            post_data = journey_changes.require_reason(project, payload.get("reason", saved_reason) and reason)
         if previous and changed and not reason:
             raise ValueError("Describe why the design changed after locking.")
         if locking:
             if changed:
                 from .agents import design_gate
                 design_gate.enforce(store, project, design)
+                journey_changes.archive_source(store, project, source)
                 entry = {"version": len(versions) + 1, "design": design, "locked_at": utc_now(),
-                         "reason": reason if previous else "", "parent": versions[-1]["fingerprint"] if previous else None}
-                versions.append({**entry, "fingerprint": _hash(entry)})
+                         "reason": reason if previous else "", "parent": previous_version["fingerprint"] if previous else None,
+                         **source}
+                fingerprint = _hash(entry)
+                versions.append({**entry, "fingerprint": fingerprint})
+                journey_changes.record_amendment(project, "lock_design", reason, previous_version,
+                                                 post_data=post_data, result_fingerprint=fingerprint)
                 project["stages"]["simulate"] = {"status": "not started",
                     "summary": f"Review predictions and power for locked design version {entry['version']}."}
                 project["stages"]["analyse"] = {"status": "not started",
                     "summary": f"Bring in measurements for locked design version {entry['version']}."}
                 project["stages"]["write"] = {"status": "not started",
                     "summary": f"Analyse measurements for locked design version {entry['version']} before drafting."}
-            saved.update(draft=None, draft_reason="", notice="")
+            journey_changes.archive_draft(saved, saved.get("draft_reason", ""))
+            saved.update(draft=None, draft_reason="", draft_post_data=False, notice="")
+            saved.pop("draft_journey_based_on", None)
         else:
-            saved.update(draft=design, draft_reason=reason if previous and changed else "", notice="")
+            if not _same_protocol(draft or None, design) or reason != previous_reason:
+                journey_changes.archive_draft(saved, saved.get("draft_reason", ""))
+                journey_changes.record_amendment(project, "save_design", reason, previous_version, post_data=post_data)
+            saved.update(draft=design, draft_reason=reason if previous and changed else "",
+                         draft_post_data=post_data, notice="", draft_journey_based_on=source["journey_based_on"])
         return _commit(folder, project, saved)
 
 

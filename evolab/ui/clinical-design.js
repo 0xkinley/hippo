@@ -345,8 +345,9 @@ async function openClinicalDesign(p, live) {
       escapeHTML(clinicalProtocolChoices.ethics_status[latest.protocol.ethics_status]) + ' · Consent · ' +
       escapeHTML(clinicalProtocolChoices.consent_status[latest.protocol.consent_status]) + '.</p>';
     const locked = latest ? lcPanel("Locked protocol versions", (!editing ? '<div class="cd-actions"><button type="button" class="primary" ' +
-      'data-cd-amend>Start amendment</button></div>' : '') + history + (!editing ? clinicalChecklist(state.checklist || []) : '')) : '';
-    host.innerHTML = status + (editing ? lcPanel(amendment ? "Amend your protocol" : "Chart-review protocol", note + prefill + ask + notice +
+      'data-cd-amend>Edit (creates version ' + (latest.version + 1) + ')</button></div>' : '') + history + (!editing ? clinicalChecklist(state.checklist || []) : '')) : '';
+    const warning = amendment && p.journey?.guard?.required ? lcJourneyWarning(p) : '';
+    host.innerHTML = status + warning + (editing ? lcPanel(amendment ? "Amend your protocol" : "Chart-review protocol", note + prefill + ask + notice +
       '<p class="cd-help">Enter study-level definitions and approval details.</p>' + clinicalProtocolEditor(state, protocol, amendment)) :
       lockedSummary) + locked + (!editing && latest ? clinicalPreparation(p, latest) : '');
     const form = host.querySelector("#clinical-protocol-form");
@@ -369,6 +370,11 @@ async function openClinicalDesign(p, live) {
     const protocol = Object.fromEntries(clinicalProtocolSections.flatMap(section => section.fields.map(([name]) => [name, fields.get(name) || ""])));
     const dialog = host.querySelector(".cd-lock-dialog");
     if (dialog.open) dialog.close();
+    if (amendment && p.journey?.guard?.required && !fields.get("amendment_reason")?.trim()) {
+      feedback("Describe why you are changing the protocol after seeing the results.");
+      form.elements.amendment_reason.focus();
+      return;
+    }
     if (powerChanged) {
       feedback("Calculate with the changed sample size inputs, or discard those changes before saving.");
       return;
@@ -395,6 +401,7 @@ async function openClinicalDesign(p, live) {
       }
       if (locking) stampStageDone("design");
       render(locking ? "Protocol locked." : requestedLock ? "Draft saved for pre-lock review." : "Draft saved.");
+      if (p.journey) void refreshLifecycleJourney(p, "design", live);
     } catch (error) {
       if (live()) feedback(error.message);
     } finally {

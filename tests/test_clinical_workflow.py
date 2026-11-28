@@ -126,8 +126,15 @@ class ClinicalWorkflowHTTPTests(unittest.TestCase):
         self.result(self.route + "/clinical/result/" + analysis["id"], expected=400)
         self.result(self.route + export, expected=400)
         write_json(path, original)
-        self.lock({**APPROVED, "outcome_window": "Within three days of the index admission."},
-                  reason="Check a shorter predefined window.")
+        change = {**APPROVED, "outcome_window": "Within three days of the index admission."}
+        state = self.result(self.route + "/design")
+        context = {key: state[key] for key in ("revision", "review_id", "question_fingerprint")}
+        error = self.result(self.route + "/design/lock", {**context, "protocol": change}, expected=400)
+        self.assertIn("HARKing", error["error"])
+        self.assertEqual(self.result(self.route + "/design")["versions"], state["versions"])
+        self.lock(change, reason="Check a shorter predefined window.")
+        historical = self.result(self.route + "/clinical/result/" + analysis["id"])
+        self.assertEqual(historical["source"]["design_fingerprint"], version["fingerprint"])
         self.result(endpoint, {"package": package, "attested": True}, expected=400)
         self.result(self.route + export, expected=400)
         self.assertEqual(self.result(self.route + "/write")["runs"], [])

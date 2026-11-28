@@ -99,6 +99,7 @@ async function main() {
     ['Privacy notice','/privacy','#ai-provider-notice'],
     ['Pilot terms','/terms','.policy-page']
   ];
+  if (capture !== 'before') cases.splice(4, 0, ['Frame','research/' + lab + '/frame','.lc-started-from']);
   try {
     await verifyGuard(browser);
     if (capture !== 'before') await verifyApiRecovery(browser, origin);
@@ -136,7 +137,7 @@ async function main() {
       for (const [label,hash,selector] of cases) {
         await page.goto(origin + (hash.startsWith('/') ? hash : '/#' + hash));
         await page.locator(selector).first().waitFor({state:'attached'});
-        if (hash.startsWith('research/')) await page.locator('[data-agent-panel]').waitFor();
+        if (hash.startsWith('research/') && label !== 'Frame') await page.locator('[data-agent-panel]').waitFor();
         await page.evaluate(async () => { await document.fonts.ready; await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))); });
         if (!hash.startsWith('/')) assert.equal(await page.locator('html').getAttribute('data-theme'),theme);
         if (label === 'Home' && capture !== 'before') {
@@ -147,6 +148,27 @@ async function main() {
           });
         }
         await check(label);
+        if (capture !== 'before' && width === 375 && hash.startsWith('research/')) {
+          await page.locator('.lc-paper-meter').waitFor();
+          if (label !== 'Project') {
+            await page.locator('.lc-started-from').waitFor();
+            await page.locator('.lc-next').waitFor();
+            assert.equal(await page.locator('.lc-next').evaluate(bar => getComputedStyle(bar).position), 'sticky');
+          }
+          assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 375,
+            'Journey controls must fit at 375px in ' + theme + ' on ' + label);
+        }
+        if (capture !== 'before' && label === 'Ask' && await page.getByRole('button', {name:/Edit \(creates version/}).count()) {
+          await page.getByRole('button', {name:/Edit \(creates version/}).click();
+          await check('Edit next question version');
+        }
+        if (capture !== 'before' && label === 'Frame') {
+          await page.getByText('Designed before Frame existed.', {exact:true}).waitFor();
+          const create = page.locator('.lc-journey-action summary');
+          await create.click();
+          await check('Legacy brief draft controls');
+          await create.click();
+        }
         if (label === 'Know') {
           for (const issue of await checkOpportunityCards(page)) errors.push(width + ' ' + theme + ' Know: ' + issue);
         }
@@ -164,6 +186,11 @@ async function main() {
             await heading.evaluate(el => { el.textContent = 'LongProjectIdentifier'.repeat(8); });
             await check('Long unbroken project title');
             await heading.evaluate((el, title) => { el.textContent = title; }, original);
+            const part = page.locator('.lc-paper-meter [data-state="ready"] button').first();
+            await part.click();
+            await page.locator('.lc-paper-dialog:modal [data-paper-text] section').first().waitFor();
+            await check('Paper preview dialog');
+            await page.keyboard.press('Escape');
           }
           const notebook = page.locator('.evo-card details').filter({has:page.locator('[data-evo-notebook]')}).locator('summary');
           await notebook.click();

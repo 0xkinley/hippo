@@ -32,16 +32,26 @@ function hasWriteAnalysis(p) {
 }
 
 function nextStage(p) {
+  const kept = key => p.journey?.staleness?.[key]?.decision?.action === "keep";
+  if (p.journey) {
+    const next = Object.keys(lcStages(p)).find(key =>
+      p.stages[key]?.status === "needs attention" && !kept(key));
+    if (next) return next;
+  }
   if (p.study_type === "clinical_retrospective" && p.confirmed_at) {
     const lock = p.clinical_design?.versions?.at(-1);
     if (p.clinical_design?.draft) return "design";
-    if (!lock) return p.stages.know.status === "done" || p.stages.design.status === "in progress" ? "design" : "know";
+    if (!lock) {
+      if (p.journey?.artifacts?.know && !p.journey.artifacts.frame && p.stages.design.status === "not started") return "frame";
+      return p.stages.know.status === "done" || p.stages.design.status === "in progress" ? "design" : "know";
+    }
     if (p.stages.write.status === "done" && p.stages.analyse.status === "done") return undefined;
     return hasWriteAnalysis(p) ? "write" : "analyse";
   }
   if (p.demo && hasWriteAnalysis(p)) return p.stages.write?.status === "done" ? undefined : "write";
   const dataStarted = ["in progress", "done"].includes(p.stages.analyse?.status);
-  return Object.keys(lcStages(p)).find(key => p.stages[key].status !== "done" &&
+  return Object.keys(lcStages(p)).find(key => p.stages[key].status !== "done" && !kept(key) &&
+    (key !== "frame" || !p.journey || p.stages.know.status === "done" && p.stages.design.status === "not started") &&
     (key !== "simulate" || p.study_flow.simulate && !dataStarted));
 }
 
@@ -145,11 +155,14 @@ document.querySelector("#question-form").addEventListener("submit", async event 
 
 function lcHeader(p, title, route = "project", caption = p.question) {
   const stage = route === "screening" ? "know" : route;
-  const name = lcStages(p)[stage]?.name;
-  const projectLink = '<a href="' + lcHref(p.id) + '">Project</a>';
+  const stages = lcStages(p), name = stages[stage]?.name;
+  const projectLink = '<a href="' + lcHref(p.id) + '"' + (route === "ask" ? ' data-stage-back>Back to Project' : '>Project') + '</a>';
+  const previous = route === "screening" ? null : lcPreviousStage(p, stage);
+  const back = previous ? '<a class="lc-stage-back" data-stage-back href="' + escapeHTML(previous.href) + '">' +
+    uiIcon("arrow-left") + 'Back to ' + escapeHTML(previous.name) + '</a>' : '';
   return '<header class="lc-header lc-stage-hero" data-stage="' + (name ? stage : "project") + '">' +
     '<div class="lc-crumb"><a href="#home">My projects</a>' +
-    (name ? ' <span aria-hidden="true">/</span> ' + projectLink : '') + '</div>' +
+    (name ? ' <span aria-hidden="true">/</span> ' + projectLink : '') + back + '</div>' +
     '<div class="lc-hero-text"><div class="lc-stage-mark">' + stageSticker(name ? stage : "project", p.study_type) +
     '<span>' + escapeHTML(name || p.study_flow.name) + '</span>' +
     (name ? '<span data-stage-stamp>' + lcStageStamp(stage, p.stages[stage].status) + '</span>' : '') +
@@ -160,6 +173,7 @@ function lcHeader(p, title, route = "project", caption = p.question) {
 
 const stageStickers = {
   project:uiIcon("folder", 24), ask:uiIcon("message-circle-question", 24), know:uiIcon("book-open", 24),
+  frame:uiIcon("target", 24),
   design:uiIcon("pencil-ruler", 24), simulate:uiIcon("rat", 24), analyse:uiIcon("chart-column", 24), write:uiIcon("pen-line", 24),
 };
 
@@ -170,7 +184,7 @@ function stageSticker(stage, studyType) {
 
 function lcStageStamp(stage, status, animate = false) {
   if (status !== "done") return "";
-  const stamps = {ask:"Confirmed", know:"Review complete", design:"Locked", simulate:"Simulation saved", analyse:"Analysed", write:"Draft ready"};
+  const stamps = {ask:"Confirmed", know:"Review complete", frame:"Done", design:"Locked", simulate:"Simulation saved", analyse:"Analysed", write:"Draft ready"};
   return '<span class="lc-stage-stamp' + (animate ? ' lc-stamp-in' : '') + '">' + stamps[stage] + '</span>';
 }
 
@@ -214,9 +228,10 @@ function journeyView(p, summary = {}) {
     const accessible = !coming && (key === "ask" || key === "know" && p.confirmed_at ||
       key === "design" && designReady ||
       key === "simulate" && (clinical ? p.confirmed_at : design) || key === "analyse" && (clinical ? chart : design) ||
-      key === "write" && hasWriteAnalysis(p));
+      key === "write" && hasWriteAnalysis(p) || lcJourneyVisited(p, key));
     const current = key === next && !coming;
     const status = coming ? "Coming soon" : p.stages[key].status === "done" ? "Done" :
+      p.stages[key].status === "needs attention" ? "Needs attention" :
       current ? "Current step" : accessible ? "Ready" : "Up next";
     const text = stageSticker(key, p.study_type) + '<span>' + escapeHTML(name) + '</span><small>' + status + '</small>';
     const node = accessible ? '<a href="' + lcHref(p.id, key) + '"' + (current ? ' aria-current="step"' : '') +
@@ -242,6 +257,7 @@ function journeyView(p, summary = {}) {
   return lcHeader(p, p.question, "project", progress) +
     (p.demo ? '<p class="lab-stamp" data-source="synthetic">SYNTHETIC · practice project</p>' : '') +
     '<section class="lc-level-map" data-evo-anchor aria-label="Project stages"><ol>' + cards + '</ol></section>' +
+    lcPaperMeter(p) +
     (design ? '<div data-run-kit></div>' : clinical && chart ? clinicalPreparation(p, chart) : '') +
     (receipts || plan ? '<section class="lc-project-receipts" aria-label="Project findings and design">' + receipts + plan + '</section>' : '') +
     pieces + aiLogDrawer() + '<p><a class="quiet" href="#privacy/' + encodeURIComponent(p.id) + '">Project data controls</a></p>';
@@ -275,6 +291,337 @@ function aiLogView(entries) {
   }).join('') + '</ol>';
 }
 
+function lcJourneyHref(p, route) {
+  const parts = String(route || "").split("/");
+  if (!parts[0] || !Object.hasOwn(lcStages(p), parts[0]) && !["history", "screening"].includes(parts[0])) return lcHref(p.id);
+  return lcHref(p.id, parts.map(encodeURIComponent).join("/"));
+}
+
+function lcJourneyVisited(p, stage) {
+  if (!p.journey) return false;
+  if (p.journey.history?.[stage]?.length || (p.stages[stage]?.status || "not started") !== "not started") return true;
+  const clinical = p.study_type === "clinical_retrospective";
+  const saved = p.journey.artifacts || {};
+  return Boolean({ask:true, know:p.confirmed_at, frame:saved.know,
+    design:p.study_flow.design_available && (saved.frame || (clinical ? p.confirmed_at : saved.know)),
+    simulate:clinical ? p.confirmed_at : saved.design, analyse:saved.design, write:saved.analyse}[stage]);
+}
+
+function lcPreviousStage(p, stage) {
+  const stages = lcStages(p), ordered = Object.keys(stages);
+  if (!stages[stage] || stage === "ask") return null;
+  const skipSimulation = stage === "analyse" && p.study_type !== "clinical_retrospective" &&
+    (!p.study_flow.simulate || p.stages.simulate?.status === "not started");
+  const prior = stage === "design" && p.journey && !p.journey.started_from?.design?.some(source => source.stage === "frame") ? "know" :
+    ordered.slice(0, ordered.indexOf(stage)).filter(key => key !== "simulate" || !skipSimulation).at(-1);
+  if (!stages[prior]) return null;
+  const receipt = p.journey?.started_from?.[stage]?.find(item => item.stage === prior);
+  return {href:lcJourneyHref(p, receipt?.href || prior), name:prior === "know" ? "Evidence" : stages[prior].name};
+}
+
+function lcJourneyDate(timestamp) {
+  if (!timestamp) return "";
+  const date = new Date(timestamp);
+  return Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString(undefined, {day:"numeric", month:"short", year:"numeric"});
+}
+
+function lcArtifactLabel(artifact) {
+  return artifact.label || (artifact.data_kind === "synthetic" ? "SYNTHETIC · practice data" : "");
+}
+
+function lcJourneyNav(p, stage) {
+  const steps = Object.entries(lcStages(p)).map(([key, item]) => {
+    const stale = p.stages[key]?.status === "needs attention";
+    const text = escapeHTML(item.name) + (stale ? '<span class="sr-only"> needs attention</span>' : '');
+    return '<li' + (stale ? ' data-needs-attention' : '') + '>' + (lcJourneyVisited(p, key) || key === stage || key === "ask" ?
+      '<a href="' + lcHref(p.id, key) + '"' + (key === stage ? ' aria-current="step"' : '') + '>' + text + '</a>' :
+      '<span>' + text + '</span>') + '</li>';
+  }).join("");
+  return '<nav class="lc-journey-nav" aria-label="Project stages"><ol>' + steps + '</ol></nav>';
+}
+
+function lcStartedFrom(p, stage) {
+  const inputs = p.journey.started_from?.[stage] || [];
+  const details = inputs.map(source => {
+    const line = [source.title + ' v' + source.version, lcArtifactLabel(source), lcJourneyDate(source.created), source.by || "unverified"].filter(Boolean);
+    return '<li><a href="' + escapeHTML(lcJourneyHref(p, source.href || source.stage)) + '">' + escapeHTML(line[0]) + '</a>' +
+      (line.length > 1 ? '<small>' + escapeHTML(line.slice(1).join(" · ")) + '</small>' : '') + '</li>';
+  }).join("");
+  return '<section class="lc-started-from" aria-label="Started from"><h2>Started from…</h2>' + (details ? '<ul>' + details + '</ul>' :
+    '<p>' + escapeHTML(stage === "ask" ? p.question : "Open the previous stage to check what is ready to carry forward.") + '</p>') + '</section>';
+}
+
+function lcPaperMeter(p) {
+  const paper = p.journey?.paper;
+  if (!paper?.parts?.length) return "";
+  const parts = paper.parts.map(part => {
+    const title = escapeHTML(part.title);
+    const caption = part.state === "ready" ? "Source ready" : part.state === "stale" ? "Needs update" : "Waiting for source";
+    const status = '<small>' + caption + '</small>';
+    return '<li data-stage="' + escapeHTML(part.stage) + '" data-state="' + escapeHTML(part.state) + '">' +
+      (part.state === "empty" ? '<span>' + title + status + '</span>' :
+        '<button type="button" data-lc="paper-preview" data-paper-stage="' + escapeHTML(part.stage) + '" data-paper-title="' + title +
+        '">' + title + status + '</button>') + '</li>';
+  }).join("");
+  return '<section class="lc-paper-meter" aria-label="Closer to your paper"><header><h2>Closer to your paper</h2><p>' +
+    paper.ready + ' of ' + paper.total + ' parts of your paper have their source ready</p></header><ol>' + parts + '</ol></section>';
+}
+
+async function lcOpenPaperPreview(p, button) {
+  const dialog = content.querySelector("[data-paper-dialog]");
+  if (!dialog) return;
+  const title = dialog.querySelector("h2"), body = dialog.querySelector("[data-paper-text]");
+  const request = Symbol();
+  body.paperRequest = request;
+  title.textContent = button.dataset.paperTitle;
+  body.textContent = "Loading the draft preview…";
+  dialog.showModal();
+  try {
+    const result = await api(lcPath(p.id, "/journey/preview/" + encodeURIComponent(button.dataset.paperStage)));
+    if (!dialog.isConnected || !dialog.open || body.paperRequest !== request) return;
+    body.innerHTML = result.sections?.length ? result.sections.map(section => '<section><h3>' + escapeHTML(section.title) +
+      '</h3>' + section.paragraphs.map(part => '<div>' + escapeHTML(part.text) +
+        '<small class="lc-by">' + escapeHTML(part.by) + '</small></div>').join("") + '</section>').join("") :
+      '<p>' + escapeHTML(result.reason || "There is no manuscript text to preview yet.") + '</p>';
+  } catch (error) { if (dialog.isConnected && body.paperRequest === request) body.textContent = error.message; }
+}
+
+const lcJourneyNextText = {
+  ask:"Know searches for papers and datasets using the question and search terms you confirmed.",
+  know:"Frame is where you choose which gap to turn into a study brief.",
+  frame:"Design turns the study brief into a study plan with an outcome, groups and timing.",
+  design:"Simulate uses the locked design to explore possible outcomes before you collect measurements.",
+  simulate:"Analyse compares your measurements using the locked study plan.",
+  analyse:"Write starts from the saved analysis and its linked evidence and methods.",
+  write:"Choose a download format for the accepted manuscript.",
+};
+
+function lcGoAhead(p, stage, backHref) {
+  const handoff = p.journey.handoffs?.[stage];
+  if (!handoff) return "";
+  const artifact = p.journey.artifacts?.[stage];
+  const what = artifact ? artifact.title + ' v' + artifact.version : p.stages[stage]?.summary || "";
+  const next = handoff.next_stage;
+  const separateTab = stage === "analyse" && next === "write" && p.study_type === "clinical_retrospective";
+  const why = stage === "design" && next === "analyse" ? "The locked protocol sets up data collection and the planned analysis." :
+    lcJourneyNextText[stage] + (separateTab ? " Write opens in a new tab so you can keep this analysis open." : "");
+  const previous = lcPreviousStage(p, stage) || {href:lcHref(p.id), name:"Project"};
+  const label = escapeHTML(handoff.next_label);
+  const missing = handoff.missing?.length ? '<ul class="lc-next-missing" id="lc-next-missing">' + handoff.missing.map(reason =>
+    '<li>' + escapeHTML(reason) + '</li>').join("") + '</ul>' : '';
+  const action = !handoff.ready ? '<button class="primary" type="button" disabled' +
+    (missing ? ' aria-describedby="lc-next-missing"' : '') + '>' + label + '</button>' :
+    next ? '<a class="primary" href="' + escapeHTML(lcJourneyHref(p, handoff.href || next)) + '"' +
+      (separateTab ? ' target="_blank" rel="noopener noreferrer"' : '') + '>' + label + '</a>' :
+      '<button class="primary" type="button" data-lc="show-exports">' + label + '</button>';
+  return '<section class="lc-next" aria-label="Go ahead"><div class="lc-next-source">' +
+    (what ? '<strong>' + escapeHTML(what) + '</strong>' : '<strong>Finish this stage</strong>') +
+    (artifact && lcArtifactLabel(artifact) ? '<small>' + escapeHTML(lcArtifactLabel(artifact)) + '</small>' : '') +
+    (artifact?.summary && artifact.summary !== artifact.title ? '<p>' + escapeHTML(artifact.summary) + '</p>' : '') +
+    '</div><div class="lc-next-step"><p>' + escapeHTML(why) + '</p>' + missing + '</div><div class="lc-next-actions">' + action +
+    '<a class="lc-stage-back" data-stage-back href="' + escapeHTML(backHref || previous.href) + '">' + uiIcon("arrow-left") +
+    'Back to ' + escapeHTML(previous.name) + '</a></div></section>';
+}
+
+function lcJourneyHistoryRows(p, versions) {
+  return '<ol class="lc-list">' + versions.map(version => {
+    const earlier = [lcArtifactLabel(version), lcJourneyDate(version.created), version.by || "unverified"].filter(Boolean).join(" · ");
+    const descendants = version.downstream?.map(item =>
+      '<a href="' + escapeHTML(lcJourneyHref(p, item.href || item.stage)) + '">' +
+      escapeHTML((lcStages(p)[item.stage]?.name || item.title) + ' v' + item.version) + '</a>').join(", ");
+    return '<li><a href="' + escapeHTML(lcJourneyHref(p, version.href)) + '"><strong>' +
+      escapeHTML(version.title + ' v' + version.version) + '</strong></a><p>' + escapeHTML(earlier) + '</p>' +
+      (version.summary && version.summary !== version.title ? '<p>' + escapeHTML(version.summary) + '</p>' : '') +
+      (version.reason ? '<p>Reason for change · ' + escapeHTML(version.reason) + '</p>' : '') +
+      (descendants ? '<p>Used by ' + descendants + '</p>' : '') + '</li>';
+  }).join("") + '</ol>';
+}
+
+function lcJourneyHistory(p, stage) {
+  const versions = p.journey.history?.[stage] || [];
+  return '<details class="lc-disclosure lc-journey-history"><summary>Version history</summary>' +
+    (versions.length ? lcJourneyHistoryRows(p, versions) : '<p>No saved versions yet.</p>') + '</details>';
+}
+
+function lcJourneyWarning(p) {
+  if (!p.journey?.guard?.required) return "";
+  return '<p class="lc-journey-warning" role="note">' + escapeHTML(p.journey.guard.warning) + ' ' +
+    tip("HARKing means deciding what you expected to find after looking at the results. The paper shows when the plan changed and why.") + '</p>';
+}
+
+function lcJourneyAction(p, stage, action, buttonLabel, explanation, stale) {
+  const artifact = p.journey.artifacts?.design;
+  const needsReason = action === "keep" || p.journey.guard?.required;
+  return '<details class="lc-disclosure lc-journey-action"><summary>' + buttonLabel + '</summary><p>' + explanation + '</p>' +
+    (action === "keep" ? '' : lcJourneyWarning(p)) + '<form data-journey-action="' + action + '" data-journey-stage="' + stage +
+    '" data-fingerprint="' + escapeHTML(artifact?.fingerprint || "") + '" data-upstream-fingerprint="' +
+    escapeHTML(stale?.new_fingerprint || "") + '"><label>Reason for this choice' + (needsReason ? '' : ' (optional)') +
+    '<textarea name="reason" rows="2" maxlength="1000"' + (needsReason ? ' required' : '') + '></textarea></label>' +
+    '<div data-journey-find-plan></div><button class="secondary" type="submit">' + buttonLabel + '</button>' +
+    '<p class="form-error" role="alert"></p></form></details>';
+}
+
+function lcJourneyChanges(p, stage) {
+  const stale = p.journey.staleness?.[stage];
+  if (!stale?.stale) return "";
+  const decision = stale.decision;
+  const kept = decision?.action === "keep";
+  const resolved = decision?.action === "update" || decision?.action === "restart";
+  const change = '<p>' + escapeHTML(stale.because) + '</p>' + (stale.old || stale.new ?
+    '<dl><dt>Used</dt><dd>' + escapeHTML(stale.old || "Earlier version") + '</dd><dt>Available now</dt><dd>' +
+    escapeHTML(stale.new || "Waiting for a current output") + '</dd></dl>' : '');
+  const designChoices = stage === "design" ?
+    (kept ? '<p>The locked design still uses the earlier version.' + (decision?.reason ? ' ' + escapeHTML(decision.reason) : '') + '</p>' :
+      resolved ? '<p>A new draft is open. The locked design stays in your history.</p>' : '') +
+    lcJourneyAction(p, stage, "keep", "Keep as is", "Keep using the earlier source and record why.", stale) +
+    lcJourneyAction(p, stage, "update", "Update from the new version", "Use the newer source and carry your design into a new draft.", stale) +
+    lcJourneyAction(p, stage, "restart", "Start this stage again", "Start a fresh draft and keep the locked design in version history.", stale) : '';
+  return '<section class="lc-journey-change panel" aria-label="What changed"><h2>Needs attention</h2>' + change + designChoices + '</section>';
+}
+
+function lcFrameBackbone(p) {
+  const migrated = p.stages.frame?.status === "done" && !p.journey.artifacts?.frame;
+  const draft = p.study_brief?.draft;
+  const draftFields = draft ? Object.entries(p.study_flow.question_fields).filter(([key]) => draft.question?.[key]).map(([key, label]) =>
+    '<dt>' + escapeHTML(label) + '</dt><dd>' + escapeHTML(draft.question[key]) + '</dd>').join("") : '';
+  const body = (migrated ? '<p>Designed before Frame existed.</p>' : '<p>The evidence map is the starting point for a study brief.</p>') +
+    (draft ? '<section class="lc-frame-draft"><h3>Draft study brief</h3><p>' + escapeHTML(draft.title) + '</p><p class="lc-by">' +
+      escapeHTML(draft.by || "unverified") + '</p><dl>' + draftFields + '<dt>Primary outcome</dt><dd>' + escapeHTML(draft.primary_outcome) +
+      '</dd></dl><p>The brief can be reviewed and locked when the Frame editor is available.</p></section>' : migrated ?
+      lcJourneyAction(p, "frame", "legacy_brief", "Create a brief from this design", "Copy the saved design into a draft study brief for later review.") :
+      '<p>The study brief editor is coming in a later session.</p>') +
+    '<p><a class="secondary" href="' + lcHref(p.id, "design") + '">' +
+    (migrated ? 'Review the locked design' : 'Open the existing Design workflow') + '</a></p>';
+  return lcHeader(p, "Choose which gap your study will answer.", "frame") + lcPanel("Study brief", body);
+}
+
+function lcShowExports() {
+  const downloads = content.querySelector("[data-write-downloads]");
+  if (!downloads) return;
+  downloads.scrollIntoView({block:"start"});
+  downloads.querySelector("[data-write-export]")?.focus({preventScroll:true});
+}
+
+async function lcChooseNewPlan(p, form) {
+  const map = await api(lcPath(p.id, "/gap"));
+  if (!form.isConnected) return;
+  const groups = designChoices(map.matrix);
+  const options = Object.values(groups).flat().filter(gap => !gap.resolved);
+  const place = form.querySelector("[data-journey-find-plan]");
+  place.innerHTML = options.length ? '<label>Current comparison<select name="plan_id" required><option value="">Choose a comparison</option>' +
+    options.map(gap => '<option value="' + escapeHTML(gap.id) + '">' + escapeHTML(gap.endpoint + ' · ' + contextLine(gap.row)) +
+      '</option>').join("") + '</select></label>' : '<p><a href="' + lcHref(p.id, "know") + '">Review the comparisons in Know</a></p>';
+  place.querySelector("select")?.focus();
+}
+
+async function lcSubmitJourneyAction(form, p) {
+  const hash = location.hash;
+  const {journeyAction, journeyStage, fingerprint, upstreamFingerprint} = form.dataset;
+  const button = form.querySelector('[type="submit"]'), feedback = form.querySelector(".form-error");
+  button.disabled = true;
+  feedback.textContent = "";
+  try {
+    const planId = form.elements.plan_id?.value;
+    await api(lcPath(p.id, "/journey"), {action:journeyAction, stage:journeyStage, reason:form.elements.reason.value.trim(),
+      fingerprint:fingerprint || null, upstream_fingerprint:upstreamFingerprint || null, ...(planId ? {plan_id:planId} : {})});
+    if (location.hash === hash) {
+      const target = lcHref(p.id, journeyStage);
+      if (journeyAction !== "keep" && hash !== target) location.hash = target;
+      else await openLifecycle(p.id, journeyStage);
+    }
+  } catch (error) {
+    if (location.hash !== hash) return;
+    feedback.textContent = error.message;
+    if (error.message === "Choose a current comparison from Know to start this design draft." && !form.elements.plan_id) {
+      try { await lcChooseNewPlan(p, form); }
+      catch (problem) { if (form.isConnected) feedback.textContent = problem.message; }
+    }
+  } finally { button.disabled = false; }
+}
+
+function mountLifecycleJourney(p, stage) {
+  if (!p.journey) return;
+  const header = content.querySelector(".lc-stage-hero");
+  if (!header) return;
+  content.querySelector("[data-journey-header]")?.remove();
+  content.querySelector("[data-journey-footer]")?.remove();
+  if (lcStages(p)[stage]) {
+    let stageBody = content.querySelector(":scope > .lc-stage-scroll");
+    if (!stageBody) {
+      stageBody = document.createElement("div");
+      stageBody.className = "lc-stage-scroll";
+      for (const node of [...content.children]) if (node.tagName !== "DIALOG") stageBody.append(node);
+      content.prepend(stageBody);
+    }
+    header.insertAdjacentHTML("afterend", '<div data-journey-header data-evo-anchor>' + lcJourneyNav(p, stage) + lcStartedFrom(p, stage) +
+      lcPaperMeter(p) + lcJourneyChanges(p, stage) + '</div>');
+    stageBody.insertAdjacentHTML("beforeend", '<div data-journey-footer>' + lcJourneyHistory(p, stage) + '</div>');
+    content.querySelector(".lc-next")?.remove();
+    const plan = stage === "design" && content.querySelector("#m2-design-stage")?.dataset.knowBack;
+    content.insertAdjacentHTML("beforeend", lcGoAhead(p, stage, plan ? lcJourneyHref(p, "know/" + plan) : ""));
+  }
+  if (!content.querySelector("[data-paper-dialog]")) content.insertAdjacentHTML("beforeend",
+    '<dialog class="lc-paper-dialog" data-paper-dialog aria-labelledby="lc-paper-title"><header class="dialog-head">' +
+    '<h2 id="lc-paper-title"></h2><form method="dialog"><button class="secondary">Close</button></form></header>' +
+    '<p>Draft preview · finalise in Write</p><div data-paper-text aria-live="polite"></div></dialog>');
+}
+
+async function refreshLifecycleJourney(p, stage, live) {
+  if (!p.journey || !live()) return;
+  try {
+    const current = await api(lcPath(p.id));
+    if (!live()) return;
+    lifecycleProject = current;
+    mountLifecycleJourney(current, stage);
+  } catch {
+    // The stage remains open, including its saved work, if the journey refresh fails.
+  }
+}
+
+function lcSavedEvidenceMap(report) {
+  const matrix = report?.matrix;
+  if (!matrix?.rows.length) return '<p>This saved evidence map has no extracted comparisons.</p>';
+  return listed(matrix.rows, row => '<details class="lc-disclosure"><summary>' +
+    escapeHTML([row.species, contextLine(row)].filter(Boolean).join(" · ")) + '</summary>' +
+    listed(row.cells, (cell, index) => {
+      const details = cell.count ? cell.count + (cell.count === 1 ? ' paper' : ' papers') + ' · ' + label(cell.direction) :
+        cell.gap_resolved ? 'Reported in full text' : 'No direct evidence';
+      return '<strong>' + escapeHTML(matrix.columns[index]) + '</strong><p>' + escapeHTML(details) + '</p>' +
+        (cell.review?.reason ? '<p>' + escapeHTML(cell.review.reason) + '</p>' : '') +
+        citationChips(cell.count ? cell.pmids : cell.review?.related_pmids || []);
+    }, 'No saved outcomes for this comparison.') + '</details>', 'No saved comparisons.');
+}
+
+function lcHistoryPage(p, stage, fingerprint, evidenceMap, error) {
+  const version = p.journey.history?.[stage]?.find(entry => entry.fingerprint === fingerprint);
+  const name = lcStages(p)[stage]?.name;
+  const versionedDesign = (p.clinical_design || p.experiment_design)?.versions?.find(entry => entry.fingerprint === fingerprint);
+  const details = stage === "know" ? (error ? '<p>' + escapeHTML(error) + '</p>' : lcSavedEvidenceMap(evidenceMap)) :
+    stage === "design" && versionedDesign ? (versionedDesign.protocol ? clinicalProtocolVersion(versionedDesign, true) :
+      labDesignVersion(versionedDesign, true)) : '';
+  return lcHeader(p, name ? name + " version history" : "Project version history") + lcPanel("Saved version",
+    (version ? lcJourneyHistoryRows(p, [{...version, href:stage}]) : '<p>This version could not be opened.</p>') +
+    details +
+    '<p><a class="secondary" href="' + lcJourneyHref(p, stage) + '">' + (name ? 'Open ' + escapeHTML(name) : 'Back to Project') + '</a></p>');
+}
+
+function lcAskVersion(p, source, title) {
+  const fields = Object.entries(p.study_flow.question_fields).filter(([key]) => source.fields?.[key]).map(([key, label]) =>
+    '<dt>' + escapeHTML(label) + '</dt><dd>' + escapeHTML(source.fields[key]) + '</dd>').join("");
+  return '<section class="lc-ask-version"><h3>' + escapeHTML(title) + '</h3>' +
+    (source.by ? '<p class="lc-by">' + escapeHTML(source.by) + '</p>' : '') +
+    '<dl>' + fields + '<dt>Exact PubMed query</dt><dd class="lc-source-text">' + escapeHTML(source.query) + '</dd></dl></section>';
+}
+
+function lcArchivedAsk(p, version) {
+  const entry = p.search_history?.find(item => String(item.version) === version);
+  return lcHeader(p, "Earlier question and search terms", "ask") + lcPanel("Saved version",
+    (entry ? lcAskVersion(p, entry, 'Search version ' + entry.version) + '<p><a href="' +
+      lcJourneyHref(p, "screening/" + entry.review_id) + '">Review its saved screening decisions</a></p>' :
+      '<p>This question version could not be opened.</p>') +
+    '<a class="secondary" href="' + lcHref(p.id, "ask") + '">Back to the current question</a>');
+}
+
 function askView(p, job) {
   const locked = ["running", "stopping"].includes(job.status);
   const rerun = job.status !== "idle" && !locked;
@@ -293,16 +640,20 @@ function askView(p, job) {
   const history = p.search_history?.length ? '<details class="lc-disclosure"><summary>Previous searches</summary><ul class="lc-list">' +
     p.search_history.slice().reverse().map(entry => '<li><a href="' + lcHref(p.id, "screening/" + entry.review_id) +
       '">Search version ' + entry.version + '</a><p>' + escapeHTML(entry.query) + '</p></li>').join("") + '</ul></details>' : '';
+  const versioned = !locked && p.confirmed_at && p.journey;
+  const version = p.search_version || 1;
   return lcHeader(p, "Shape the study question.", "ask") + lcPanel("Question and search terms",
     '<p>' + (locked ? 'Pause the active search in Know before using different terms.' : rerun ?
       'A new search version keeps the previous search and its evidence in this project.' :
       'Fill in what you know. Leave unknown details blank.') + '</p>' +
-    (p.confirmed_at ? '<p>Search version ' + (p.search_version || 1) + '</p>' : '') +
+    (versioned ? lcAskVersion(p, {fields:p.question_structured, query:p.query, by:p.question_by}, 'Search version ' + version) +
+      '<button type="button" class="secondary" data-lc="edit-question">Edit (creates version ' + (version + 1) + ')</button>' :
+      p.confirmed_at ? '<p>Search version ' + version + '</p>' : '') +
     (correction ? '<p>Hippo separated the stated exposures from the outcome. Check the suggestion before searching again.</p>' : '') +
-    (by ? '<p class="lc-by">' + escapeHTML(by) + '</p>' : '') +
+    (by && !versioned ? '<p class="lc-by">' + escapeHTML(by) + '</p>' : '') +
     (draft.reason ? '<p>' + escapeHTML(draft.reason) + '</p>' : '') +
     (!p.confirmed_at ? '<div class="split-line"><button type="button" class="secondary" data-lc="draft">Suggest fields with AI</button></div>' : '') +
-    '<form id="lc-ask" data-rerun="' + rerun + '"><div class="lc-fields">' + primary.map(field).join("") + '</div>' + outcomeOption +
+    '<form id="lc-ask" data-rerun="' + rerun + '"' + (versioned ? ' hidden' : '') + '><div class="lc-fields">' + primary.map(field).join("") + '</div>' + outcomeOption +
     (extras.length ? '<details class="lc-disclosure"><summary>Add detail</summary><div class="lc-fields">' +
       extras.map(field).join("") + '</div></details>' : '') +
     '<details class="lc-query lc-disclosure" data-ask-query><summary>Show search query</summary><label>Exact PubMed query' +
@@ -541,6 +892,7 @@ async function changeInclusion(button, p) {
 
 async function openLifecycle(id, stage) {
   const token = ++lifecycleLoad, hash = location.hash;
+  const routeParts = hash.split("/");
   clearTimeout(knowTimer);
   const live = () => token === lifecycleLoad && hash === location.hash;
   content.innerHTML = '<p class="loading" role="status">Opening research project…</p>';
@@ -550,7 +902,14 @@ async function openLifecycle(id, stage) {
     if (!live()) return;
     lifecycleProject = p;
     knowJob = job;
-    if (stage === 'ask') content.innerHTML = askView(p, job);
+    if (stage === "history" && p.journey) {
+      const [sourceStage, fingerprint] = routeParts.slice(3);
+      const archived = sourceStage === "know" && p.journey.history.know.some(item => item.fingerprint === fingerprint) ?
+        await api(path + "/journey/history/know/" + encodeURIComponent(fingerprint)).catch(error => ({error:error.message})) : {};
+      if (live()) content.innerHTML = lcHistoryPage(p, sourceStage, fingerprint, archived.map, archived.error);
+    }
+    else if (stage === 'ask') content.innerHTML = routeParts[3] ? lcArchivedAsk(p, routeParts[3]) : askView(p, job);
+    else if (stage === "frame" && p.journey) content.innerHTML = lcFrameBackbone(p);
     else if (stage === 'screening' && p.review_id) {
       const archived = p.search_history?.find(entry => entry.review_id === hash.split("/")[3]);
       const review = await api("/api/research/review-plans/" + encodeURIComponent(archived?.review_id || p.review_id) + "/pubmed");
@@ -604,8 +963,12 @@ async function openLifecycle(id, stage) {
     if (live()) {
       if (p.demo) content.querySelector(".lc-crumb")?.insertAdjacentHTML("beforeend",
         '<a class="quiet" href="#tour">Back to the practice tour</a>');
-      mountEvo(p, stage, live);
+      if (!["frame", "history"].includes(stage) && !(stage === "ask" && routeParts[3])) mountEvo(p, stage, live);
       if (content.querySelector("[data-run-kit]")) mountRunKit(p, live);
+      const journeyStage = stage === "screening" && !routeParts[3] ? "know" :
+        routeParts[3] && (stage === "ask" || stage === "screening") ? null : stage;
+      mountLifecycleJourney(p, journeyStage);
+      if (stage === "write" && routeParts[3] === "export") lcShowExports();
     }
   } catch (error) {
     if (live()) content.innerHTML = '<p class="form-error" role="alert">' + escapeHTML(error.message) + '</p><a href="#home">Back to my research</a>';
@@ -628,7 +991,10 @@ function pollKnow(p, live) {
       if (["running","stopping"].includes(job.status)) pollKnow(p, live);
       else {
         await loadMap(p, live);
-        if (live()) mountEvo(p, "know", live);
+        if (live()) {
+          mountEvo(p, "know", live);
+          void refreshLifecycleJourney(p, "know", live);
+        }
       }
     } catch (error) {
       if (live()) {
@@ -1180,6 +1546,10 @@ function cellDetail(map, rows, i, j, partial = false) {
     ' this comparison in this review.' : cell.gap_resolved ? 'Reported in full text.' :
     cell.full_text?.length ? 'Full-text evidence saved. The exact visit still needs verification.' :
     review.visit_alias ? 'This may be an already reported visit.' : 'No direct evidence in this review.';
+  const design = ranked && !partial && review.plan_id && (!lifecycleProject?.journey || ids.length) &&
+    lifecycleProject?.study_type !== "clinical_retrospective" && lifecycleProject?.study_flow?.design_available ?
+    '<p><a class="primary" href="' + lcHref(lifecycleProject.id, "design/" + encodeURIComponent(review.plan_id)) + '">' +
+    (review.visit_alias ? 'Review this comparison in Design' : lifecycleProject?.journey ? 'Use this comparison in the existing Design workflow' : 'Design a study for this comparison') + '</a></p>' : '';
   return (ranked ? '<span class="lc-tier' + (review.visit_alias ? '' : ' lc-technical') + ' tier-' + tier + '">' +
     (review.visit_alias ? 'Check visit labels' : reviewTiers[tier]) +
     '</span>' : '') + '<h3>' + escapeHTML(endpoint) + '</h3><p>' +
@@ -1187,9 +1557,7 @@ function cellDetail(map, rows, i, j, partial = false) {
     (review.plan_id ? '<p class="lc-technical">Comparison ID <code>' + escapeHTML(review.plan_id) + '</code></p>' : '') +
     (!cell.gap_resolved && review.reason ? '<p>' + escapeHTML(review.reason) + '</p>' : '') +
     fullTextReceipt(cell.full_text) + (cell.gap_resolved && !cell.count ? '' : citations) + plan +
-    (ranked && !partial && review.plan_id && lifecycleProject?.study_type !== "clinical_retrospective" && lifecycleProject?.study_flow?.design_available ? '<p><a class="primary" href="' +
-      lcHref(lifecycleProject.id, "design/" + review.plan_id) + '">' +
-      (review.visit_alias ? 'Review this comparison in Design' : 'Design a study for this comparison') + '</a></p>' : '') +
+    design +
     (index >= 0 ? '<button type="button" class="secondary" data-gap-phrase="' + index +
       '">Describe this evidence gap with AI</button><p role="status"></p>' : '') +
     (index >= 0 && review.plan_id && ids.length ? fullTextEditor(index, review.plan_id, ids, row.time_point) : '') +
@@ -1398,6 +1766,15 @@ document.addEventListener("click", async event => {
       form.elements.outcomes.value = button.value;
       form.elements.outcomes.dispatchEvent(new Event("input", {bubbles:true}));
       form.elements.outcomes.focus();
+    } else if (action === "edit-question") {
+      const form = content.querySelector("#lc-ask");
+      form.hidden = false;
+      button.hidden = true;
+      form.querySelector("input")?.focus();
+    } else if (action === "paper-preview") {
+      await lcOpenPaperPreview(p, button);
+    } else if (action === "show-exports") {
+      lcShowExports();
     } else if (action === "start" || action === "stop") {
       button.textContent = action === "start" ? "Starting…" : "Stopping…";
       await api(path + "/know/" + action, {});
@@ -1457,6 +1834,12 @@ document.addEventListener("input", event => {
 
 document.addEventListener("submit", async event => {
   const form = event.target;
+  if (form.dataset.journeyAction) {
+    event.preventDefault();
+    const p = selectedLifecycle();
+    if (p) await lcSubmitJourneyAction(form, p);
+    return;
+  }
   if (!["lc-ask","lc-correction","lc-full-text","lc-piece"].includes(form.id)) return;
   event.preventDefault();
   const p = selectedLifecycle();
@@ -1498,6 +1881,7 @@ document.addEventListener("submit", async event => {
         updateJobPanel(p, job);
         await loadMap(p, () => location.hash === hash);
         if (location.hash !== hash) return;
+        void refreshLifecycleJourney(p, "know", () => location.hash === hash);
         const edit = [...document.querySelectorAll('#lc-results [data-lc="edit"]')].find(el => el.dataset.pmid === form.dataset.pmid);
         if (edit) {
           edit.closest(".lc-source-group").open = true;
@@ -1515,7 +1899,10 @@ document.addEventListener("submit", async event => {
         const href = lcHref(p.id, "know/" + encodeURIComponent(form.dataset.planId));
         if (hash === href) {
           await loadMap(p, () => location.hash === hash);
-          if (location.hash === hash) openComparisonById(form.dataset.planId);
+          if (location.hash === hash) {
+            openComparisonById(form.dataset.planId);
+            void refreshLifecycleJourney(p, "know", () => location.hash === hash);
+          }
         } else location.hash = href;
       }
     } else {

@@ -253,9 +253,11 @@ def _allocation_receipts(path):
 
 
 def notebook(store, project):
+    from . import journey_changes
     from .agents import proposals
     notes = _notebook_path(store, project)
-    entries = [*_entries(notes)[-20:], *_allocation_receipts(notes.with_name(ALLOCATION_RECEIPTS))[-20:]]
+    entries = [*_entries(notes)[-20:], *_allocation_receipts(notes.with_name(ALLOCATION_RECEIPTS))[-20:],
+               *journey_changes.notebook_notes(project)[-20:]]
     return [proposals.display_note(store, project["id"], note)
             for note in reversed(sorted(entries, key=lambda item: item["at"])[-20:])]
 

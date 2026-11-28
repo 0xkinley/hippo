@@ -58,9 +58,12 @@ def state(store, project, min_cell=5):
 def manuscript_result(store, project, run):
     from . import clinical_analysis, clinical_results
 
-    locked = _selected(project, run["fingerprint"])
     if run not in project.get("clinical_runs", []):
         raise ValueError("Choose a saved chart-review analysis.")
+    locked = next((version for version in clinical_design._verified(project)["versions"]
+                   if version["fingerprint"] == run["fingerprint"]), None)
+    if not locked:
+        raise ValueError("This analysis has no verified locked protocol.")
     saved = read_json(_run_path(store, project, run["id"]))
     if experiment_design._hash(saved) != run["digest"]:
         raise ValueError("This analysis failed its integrity check. Re-run the locked analysis.")

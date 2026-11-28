@@ -133,7 +133,10 @@ async function openClinicalExpected(p, live) {
     try {
       state = await api(base + "/match", {...Object.fromEntries(fields), checked:fields.has("checked"),
         fingerprint:state.fingerprint, rate_id:form.dataset.rate, remove});
-      if (live()) render(remove ? "Match removed." : "Rate linked. Run Analyse again to use the updated comparison.");
+      if (live()) {
+        render(remove ? "Match removed." : "Rate linked. Run Analyse again to use the updated comparison.");
+        if (p.journey) void refreshLifecycleJourney(p, "simulate", live);
+      }
     } catch (error) {
       if (live()) form.querySelector(".form-error").textContent = error.message;
     } finally { form.inert = false; }
@@ -610,6 +613,7 @@ async function openClinicalAnalyse(p, live, selectedRun) {
       results.innerHTML = '<h2 tabindex="-1">Saved results</h2>' + chartResults(p, saved);
       if (exact) results.append(exact);
       if (saved.data_kind === "real") stampStageDone("analyse");
+      if (p.journey) void refreshLifecycleJourney(p, "analyse", live);
       status.textContent = "Aggregate results saved. You can open Write or forget the records in this tab.";
       results.querySelector("h2").focus();
     });

@@ -35,6 +35,12 @@ def evidence_dir(store, project):
 def _load_project(path):
     project = read_json(path)
     project.setdefault("study_type", study_types.DEFAULT)
+    if "frame" not in project["stages"]:
+        from . import journey
+
+        legacy = not (project.get("study_brief") or {}).get("versions") and bool(journey.design_versions(project))
+        project["stages"]["frame"] = {"status": "done" if legacy else "not started",
+                                      "summary": "Designed before Frame existed" if legacy else ""}
     return project
 
 
@@ -60,8 +66,18 @@ def create(store, question, study_type=study_types.DEFAULT):
     return project
 
 
-def present(project):
-    data = {**project, "study_flow": study_types.project_flow(project)}
+def present(store, project):
+    from . import journey, journey_changes, journey_paper
+
+    flow = study_types.project_flow(project)
+    connection = journey.present(store, project)
+    connection["paper"] = journey_paper.meter(project, connection)
+    connection["guard"] = journey_changes.guard(project)
+    stages = {stage: project["stages"][stage] for stage in flow["stages"]}
+    for stage, state in connection["staleness"].items():
+        if state["stale"]:
+            stages[stage] = {**stages[stage], "status": "needs attention", "summary": state["because"]}
+    data = {**project, "stages": stages, "study_flow": flow, "journey": connection}
     if fields := project.get("question_structured"):
         corrected = _split_exposures(project, fields)
         if corrected != fields:
@@ -83,6 +99,8 @@ def update_stage(store, identifier, stage, payload, *, manual=False):
             raise ValueError("Use Analyse to update the analysis stage.")
         if manual and stage == "write":
             raise ValueError("Review and accept the manuscript sections in Write.")
+        if manual and stage == "frame":
+            raise ValueError("Use a study brief to update Frame.")
         if manual and stage == "design" and project["study_type"] == study_types.CLINICAL:
             raise ValueError("Use the chart-review protocol to update Design.")
         if manual and stage in ("design", "simulate"):
@@ -195,16 +213,19 @@ def save_search(store, project, payload, *, rerun=False):
             raise ValueError("Your search terms changed in another view. Reopen Ask and review the active version.")
         if not expected or not (previous / "know-job.json").is_file():
             raise ValueError("Run the first evidence search from Know before creating another version.")
-        history.append({"version": version, "review_id": expected, "query": project["query"],
-                        "fields": project["question_structured"], "confirmed_at": project["confirmed_at"],
-                        "by": project["question_by"], "status": project["stages"]["know"]["status"]})
-        version += 1
     elif unchanged:
         return project
     elif payload.get("review_id", project["review_id"]) != project["review_id"]:
         raise ValueError("Your search terms changed in another view. Reopen Ask and review the active version.")
     elif (previous / "know-job.json").is_file():
         raise ValueError("This search already uses its saved terms. Choose Re-run search with these terms to create another version.")
+
+    new_version = bool(project["confirmed_at"])
+    if new_version:
+        history.append({"version": version, "review_id": project["review_id"], "query": project["query"],
+                        "fields": project["question_structured"], "confirmed_at": project["confirmed_at"],
+                        "by": project["question_by"], "status": project["stages"]["know"]["status"]})
+        version += 1
 
     plan = review_plan.draft(store, {"question": project["question"], "terms": query}, research_project=project["id"],
                              search_version=version if version > 1 else None)
@@ -213,7 +234,7 @@ def save_search(store, project, payload, *, rerun=False):
                    question_by=("Drafted by " + by + " · checked by researcher")
                    if openai_review.is_author(by) else "checked by researcher")
     project["stages"]["ask"] = {"status": "done", "summary": "Structured question and PubMed terms confirmed."}
-    if rerun:
+    if new_version:
         project.update(search_version=version, search_history=history)
         project["stages"]["know"] = {"status": "not started", "summary": "Ready to search with the confirmed terms."}
         if project["stages"]["simulate"]["status"] == "done":

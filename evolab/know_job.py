@@ -148,6 +148,8 @@ def _reconcile(store, project, folder, **changes):
 def set_inclusion(store, identifier, pmid, *, digest, include=None, note="", expected_review=None,
                   manual_status=None, previous_status=None):
     """Save a screening exception and reconcile the local queue without starting a search."""
+    from . import journey_history
+
     project = lifecycle.load(store, identifier)
     folder = lifecycle.evidence_dir(store, project)
     project_folder = lifecycle.project_dir(store, identifier)
@@ -159,6 +161,7 @@ def set_inclusion(store, identifier, pmid, *, digest, include=None, note="", exp
                 raise ValueError("This search is no longer active. Reopen Know to edit the current review.")
             if not project.get("confirmed_at") or not review_id:
                 raise ValueError("Confirm the research question before editing screening decisions.")
+            journey_history.archive(store, project)
             if manual_status is None:
                 screening.set_inclusion(store, review_id, pmid, digest=digest, include=include, note=note)
             else:
@@ -176,6 +179,8 @@ def set_inclusion(store, identifier, pmid, *, digest, include=None, note="", exp
 
 
 def correct_evidence(store, identifier, pmid, edits, *, review_id, digest):
+    from . import journey_history
+
     project_folder = lifecycle.project_dir(store, identifier)
     with file_lock(project_folder / "project.lock", blocking=True):
         project = lifecycle.load(store, identifier)
@@ -184,6 +189,7 @@ def correct_evidence(store, identifier, pmid, edits, *, review_id, digest):
         if not any(r["pmid"] == pmid and r["digest"] == digest for r in included_sources(store, project)):
             raise ValueError("The included paper changed. Reload its evidence before editing.")
         folder = lifecycle.evidence_dir(store, project)
+        journey_history.archive(store, project)
         row = evidence.correct(folder, pmid, edits, expected_digest=digest)
         if _read_job(folder)["status"] not in ACTIVE | {"idle"}:
             _reconcile(store, project, folder)

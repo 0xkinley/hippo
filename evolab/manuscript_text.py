@@ -268,7 +268,38 @@ METHOD_REASON = {
 }
 
 
-def _methods(version, analysis, deviations, software, details):
+def _deviation_reason(value):
+    # Reasons are authored by the researcher. Preserve the words without interpreting
+    # markup or citation syntax as manuscript evidence.
+    plain = " ".join(value.split()).translate(str.maketrans("[]<>()：:", "［］‹›（）∶∶"))
+    plain = re.sub(r"\bPMID\b", "PubMed ID", plain, flags=re.I)
+    return re.sub(r"\bet al\.", "et al．", plain, flags=re.I).rstrip(". ")
+
+
+def post_data_disclosures(changes):
+    actions = {
+        "legacy_brief": "A study brief was drafted from the earlier locked design",
+        "update": "A design amendment draft was started from updated study inputs",
+        "restart": "A fresh design draft was started",
+        "save_design": "A design amendment draft was saved",
+        "lock_design": "An amended design was locked",
+    }
+    return [f"{actions[item['action']]} after real data from a locked design had been analysed. "
+            f"The researcher's stated reason was “{_deviation_reason(item['reason'])}”."
+            for item in changes]
+
+
+def simulation_methods(run):
+    if run.get("data_kind") != virtual_mouse.STAMP:
+        return []
+    power = run.get("power", {})
+    probability = power.get("scenario_power")
+    if _number(probability) and 0 <= probability <= 1 and power.get("message"):
+        return [virtual_mouse.STAMP + ". " + power["message"]]
+    return []
+
+
+def _methods(version, analysis, deviations, software, details, *, post_data_changes=(), simulation=None):
     design = version["design"]
     fields = ("species", "strain", "sex", "age", "experimental_unit")
     animals = ", ".join(f"{key.replace('_', ' ')} {design.get(key) or 'to be confirmed'}" for key in fields)
@@ -290,7 +321,7 @@ def _methods(version, analysis, deviations, software, details):
                            f"{row['alpha']} and {row['multiplicity'].lower()}. {reason}")
         if row.get("longitudinal"):
             description.append(f"The planned secondary trajectory used {row['longitudinal']['test']}.")
-    for outcome in analysis["outcomes"]:
+    for outcome in analysis["outcomes"] if analysis is not None else ():
         if transformation := outcome["methods"].get("transformation"):
             description.append(transformation)
         if analysis["data_kind"] == "real":
@@ -298,10 +329,14 @@ def _methods(version, analysis, deviations, software, details):
                 description.append(f"An observation for {outcome['outcome']} in {exclusion['group']} at "
                                    f"{exclusion['time_point']} was excluded for the recorded reason "
                                    f"“{exclusion['exclude_reason']}”.")
-    description.extend(f"Recorded design deviation in version {item['version']} was {item['reason'].rstrip('.')}."
+    description.extend(f"Recorded design deviation in version {item['version']} was {_deviation_reason(item['reason'])}."
                        for item in deviations if item.get("reason"))
-    description.append("The writing workflow recorded these software versions for reproducibility: " +
-                       ", ".join(f"{name} {value}" for name, value in software.items()) + ".")
+    description.extend(post_data_disclosures(post_data_changes))
+    if simulation:
+        description.extend(simulation_methods(simulation))
+    if software:
+        description.append("The writing workflow recorded these software versions for reproducibility: " +
+                           ", ".join(f"{name} {value}" for name, value in software.items()) + ".")
     for key in METHOD_FIELDS:
         description.append(method_details(field=key, value=details.get(key, "")))
     return description
@@ -330,6 +365,20 @@ def _evidence_text(pmid, finding):
                  "unclear": "an unclear direction"}[finding["direction"]]
     return (f"The included study reported {direction} for {finding['endpoint']} with "
             f"{finding['intervention']}{control}{temporal} [PMID {pmid}].")
+
+
+def introduction(findings):
+    return list(dict.fromkeys(_evidence_text(pmid, finding) for pmid, finding in findings[:5]))
+
+
+def simulation_discussion(analysis, forecast_ids=None):
+    if analysis["data_kind"] != "real":
+        return []
+    return [f"The measured {item['outcome']} effect for {item['group']} was "
+            f"{item['position']} the range from the pre-experiment simulation (SIMULATED)."
+            for item in analysis.get("comparisons", ())
+            if item.get("eligible") and item.get("position") in {"inside", "below", "above"}
+            and (forecast_ids is None or item.get("forecast_id") in forecast_ids)]
 
 
 def _discussion(analysis, findings, translation, design):
@@ -363,11 +412,7 @@ def _discussion(analysis, findings, translation, design):
                 output.append(f"The human translation check for {item['outcome']} found "
                               f"{record['consistency'].lower().rstrip('.')} [PMID {record['id']}]. "
                               "The direction alone does not establish translation across species.")
-    if observed:
-        for comparison in analysis.get("comparisons", ()):
-            if comparison.get("eligible") and comparison.get("position") in {"inside", "below", "above"}:
-                output.append(f"The measured {comparison['outcome']} effect for {comparison['group']} was "
-                              f"{comparison['position']} the range from the pre-experiment simulation (SIMULATED).")
+    output.extend(simulation_discussion(analysis))
     limitations = [item["message"] for item in analysis["reviewer"].get("findings", ())
                    if item.get("code") != "simulation_only_claim"]
     if observed and limitations:
@@ -407,12 +452,12 @@ def _mean_direction(outcome, finding, design):
             if contrast.startswith(("Same ", "Opposite ")) else "")
 
 
-def draft_text(version, analysis, records, rows, translation, deviations, software, details):
+def draft_text(version, analysis, records, rows, translation, deviations, software, details, *, post_data_changes=(), simulation=None):
     design = version["design"]
     relevant = list(_paper_findings(rows, records))
     figures = figure_plan(analysis)
     results = _results(analysis)
-    intro = list(dict.fromkeys(_evidence_text(pmid, finding) for pmid, finding in relevant[:5]))
+    intro = introduction(relevant)
     gap = design.get("gap") or {}
     if gap.get("reason"):
         intro.append("The design recorded the following evidence gap. " + gap["reason"])
@@ -422,7 +467,8 @@ def draft_text(version, analysis, records, rows, translation, deviations, softwa
         "figures": ["The figure panels show individual observations and the group summaries prespecified in the design."]
         if figures else [PRACTICE_FIGURES if analysis["data_kind"] != "real" else "No outcome could be plotted from this saved analysis."],
         "results": results,
-        "methods": _methods(version, analysis, deviations, software, details),
+        "methods": _methods(version, analysis, deviations, software, details, post_data_changes=post_data_changes,
+                            simulation=simulation),
         "introduction": intro,
         "discussion": discussion,
         "abstract": _abstract(design, analysis),

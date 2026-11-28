@@ -2,7 +2,7 @@
 
 from datetime import datetime, timezone
 
-from . import clinical_power, clinical_schema, experiment_design, lifecycle, study_types
+from . import clinical_power, clinical_schema, experiment_design, journey_changes, lifecycle, study_types
 from .clinical_protocol import FIELDS, GROUP_LABEL_FIELDS, _dated, observed_allowed
 from .storage import file_lock, utc_now, write_json
 
@@ -183,16 +183,29 @@ def save(store, project_id, payload, *, locking=False):
         if analysis["sampling"] == "outcome_selected" and inputs is not None:
             raise ValueError("Remove the cohort sample-size estimate before saving an outcome-selected protocol.")
         sources = clinical_power.sources(store, project)
-        if previous and protocol == previous["protocol"] and inputs == previous["power_inputs"]:
+        source = journey_changes.source_fields(store, project)
+        rebound = bool(previous and (previous.get("review_id") != project.get("review_id")
+                       or previous.get("question_fingerprint") != question_fingerprint
+                       or ("journey_based_on" in previous and previous["journey_based_on"] != source["journey_based_on"])))
+        if (previous and not rebound and protocol == previous["protocol"] and inputs == previous["power_inputs"]
+                and clinical_power.sources_current(previous["power"], sources)):
             power = previous["power"]
         else:
             power = clinical_power.estimate(inputs, sources) if inputs is not None else None
         inputs = power["inputs"] if power else None
-        changed = (previous is None or protocol != previous["protocol"] or power != previous["power"]
+        changed = (previous is None or rebound or protocol != previous["protocol"] or power != previous["power"]
                    or collection != previous.get("collection_fields", [])
                    or analysis != clinical_schema.analysis_settings(previous.get("analysis_plan", {}))
                    or time_to_event != previous.get("time_to_event", False))
         reason = lifecycle.text_field(payload.get("reason", (draft or {}).get("reason", "")), "Reason for amendment", 1000)
+        draft_changed = (draft is None or protocol != draft["protocol"] or power != draft.get("power")
+                         or draft.get("question_fingerprint") != question_fingerprint
+                         or any(value != draft.get(field) for field, value in settings.items())
+                         or reason != draft.get("reason", ""))
+        post_data = False
+        if previous and changed:
+            saved_reason = reason if saved.get("draft_post_data") and not draft_changed else ""
+            post_data = journey_changes.require_reason(project, payload.get("reason", saved_reason) and reason)
         if previous and changed and not reason:
             raise ValueError("Describe the reason for changing the locked protocol.")
 
@@ -201,24 +214,33 @@ def save(store, project_id, payload, *, locking=False):
                 from .agents import design_gate
                 design_gate.enforce(store, project, {"protocol": protocol, "power": power,
                                                      "power_inputs": inputs, **settings})
+                journey_changes.archive_source(store, project, source)
                 version = {"version": len(versions) + 1, "parent": previous["fingerprint"] if previous else None,
                            "locked_at": utc_now(), "reason": reason if previous else "", "protocol": protocol,
                            "power": power, "power_inputs": inputs, "by": "Checked by researcher",
                            "review_id": project.get("review_id"), "question_fingerprint": question_fingerprint,
-                           "know_status": project["stages"]["know"]["status"], **settings}
-                versions.append({**version, "fingerprint": experiment_design._hash(version)})
+                           "know_status": project["stages"]["know"]["status"], **settings, **source}
+                fingerprint = experiment_design._hash(version)
+                versions.append({**version, "fingerprint": fingerprint})
+                journey_changes.record_amendment(project, "lock_design", reason, previous,
+                                                 post_data=post_data, result_fingerprint=fingerprint)
                 if previous:
                     for stage in ("analyse", "write"):
                         project["stages"][stage] = {"status": "not started", "summary": "Use the current protocol version."}
             elif draft is None:
                 return _present(project, saved, sources)
-            saved["draft"] = None
+            journey_changes.archive_draft(saved, (draft or {}).get("reason", ""))
+            saved.update(draft=None, draft_post_data=False)
             project["stages"]["design"] = {"status": "done",
                                            "summary": f"Chart-review protocol version {versions[-1]['version']} locked."}
         else:
+            if draft_changed:
+                journey_changes.archive_draft(saved, (draft or {}).get("reason", ""))
+                journey_changes.record_amendment(project, "save_design", reason, previous, post_data=post_data)
             saved["draft"] = {"protocol": protocol, "power": power, "power_inputs": inputs,
                               "reason": reason if previous and changed else "", "updated_at": utc_now(),
                               "question_fingerprint": question_fingerprint, **settings}
+            saved["draft_post_data"] = post_data
             project["stages"]["design"] = {"status": "in progress", "summary": "Chart-review protocol draft saved."}
         saved["revision"] += 1
         project["clinical_design"] = saved
