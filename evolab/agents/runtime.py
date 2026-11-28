@@ -41,6 +41,7 @@ class AgentSpec:
     validate_output: Callable | None = None
     synthesis_tier: str | None = None
     prepare_synthesis: Callable | None = None
+    prepare_on_start: bool = False
     synthesize_after: tuple = ()
     synthesis_schema: Callable | None = None
     synthesis_evidence: Callable | None = None
@@ -51,6 +52,7 @@ class AgentSpec:
 
     def __post_init__(self):
         if (self.model_tier not in {"fast", "strong"} or self.synthesis_tier not in {None, "strong"} or not self.name or
+                (self.prepare_on_start and (not self.synthesis_tier or not self.prepare_synthesis)) or
                 (self.synthesize_after and (not self.synthesis_tier or not self.prepare_synthesis or
                                             not set(self.synthesize_after) <= set(self.tools))) or
                 any(type(n) is not int or n < 0 for n in (self.max_steps, self.max_tool_calls)) or
@@ -363,6 +365,7 @@ class _Loop:
         self.repairs = 0
         self.feedback = None
         self.synthesizing = False
+        self.prepared_attempts = set()
         self.invalid_turn = False
 
     def child(self, name, goal):
@@ -615,7 +618,7 @@ class _Loop:
         prepare = self.run.spec.prepare_synthesis
         if prepare is None:
             return True
-        attempted = set()
+        attempted = self.prepared_attempts if self.run.spec.prepare_on_start else set()
         while True:
             self.run.boundary()
             try:
@@ -684,7 +687,8 @@ class _Loop:
         self.repairs += 1
         run.warn("The answer needed a repair to its format or evidence.")
         # Collection can resume after a premature final. Each new final is still written on the synthesis tier.
-        self.synthesizing = False
+        self.synthesizing = bool(self.synthesizing and run.spec.prepare_on_start and run.spec.synthesize_when
+                                 and run.spec.synthesize_when(self.receipts, run.spec.max_steps - run.steps))
 
     def turn(self):
         run = self.run
@@ -834,8 +838,14 @@ class _Loop:
     def execute_loop(self):
         run = self.run
         required = (run.record.get("launch") or {}).get("required_reviews", [])
+        prepare = run.spec.prepare_on_start
         while True:
             try:
+                if prepare:
+                    prepare = False
+                    ready = self.ready_to_write()
+                    self.synthesizing = bool(ready and run.spec.synthesize_when
+                                             and run.spec.synthesize_when(self.receipts, run.spec.max_steps - run.steps))
                 if required:
                     calls = [{"name": "call_subagent", "arguments": {"name": name, "goal": task,
                               "step_note": task}} for name, task in required]

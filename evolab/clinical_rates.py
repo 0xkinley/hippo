@@ -1,6 +1,7 @@
 """Local published event counts and researcher-checked comparison matches."""
 
 from . import clinical_design, clinical_power, clinical_schema, experiment_design, lifecycle, study_types, trial_results
+from .public_errors import PublicValidationError
 from .storage import file_lock, utc_now, write_json
 
 
@@ -73,16 +74,20 @@ def state(store, project):
         protocol = {key: fields[key] for key in ("exposure", "comparison", "outcome", "outcome_window")}
         protocol["group_labels"] = clinical_schema.group_labels(fields)
     return {"rates": rates, "matches": _matches(project, locked, rates),
-            "fingerprint": locked["fingerprint"] if locked else None, "protocol": protocol}
+            "fingerprint": locked["fingerprint"] if locked else None, "protocol": protocol,
+            "protocol_notice": clinical_design.collection_blocker(store, project) if locked else ""}
 
 
-def save_match(store, identifier, payload):
-    folder = lifecycle.project_dir(store, identifier)
-    with file_lock(folder / "project.lock", blocking=True):
-        project = lifecycle.load(store, identifier)
+def save_match(store, project_id, payload):
+    folder = lifecycle.project_dir(store, project_id)
+    with (file_lock(folder / "project.lock", blocking=True),
+          file_lock(lifecycle.evidence_dir(store, lifecycle.load(store, project_id)) / "evidence.lock", blocking=True)):
+        project = lifecycle.load(store, project_id)
         locked = _locked(project)
         if not locked or payload.get("fingerprint") != locked["fingerprint"]:
             raise ValueError("Open Expected results with the current locked protocol.")
+        if blocker := clinical_design.collection_blocker(store, project):
+            raise PublicValidationError(blocker)
         rates = catalog(store, project)
         identifier = payload.get("rate_id")
         if not any(rate["id"] == identifier for rate in rates):

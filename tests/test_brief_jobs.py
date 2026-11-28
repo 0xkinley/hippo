@@ -15,8 +15,7 @@ import test_lifecycle
 
 
 def brief_replay(method, url, payload, timeout):
-    saved = [row for row in payload["input"] if row.get("type") == "function_call_output"]
-    if not saved:
+    if brief_writer.INPUT in {tool["name"] for tool in payload.get("tools", ())}:
         return {"status": "completed", "model": "brief-fixture", "output": [
             {"type": "function_call", "name": brief_writer.INPUT, "call_id": "read_brief_context",
              "arguments": json.dumps({"step_note": "Read the selected gap and saved evidence."})}],
@@ -79,6 +78,10 @@ class BriefJobTests(unittest.TestCase):
 
         def send(*args):
             self.contexts.append(ai_gateway.current_scope())
+            payload = args[2]
+            self.assertFalse(payload.get("tools"))
+            self.assertIn(brief_writer.INPUT, json.dumps(payload["input"]))
+            self.assertIn("Light and recall", json.dumps(payload["input"]))
             return brief_replay(*args)
         self.send = self.enterContext(patch.object(brief_jobs, "BRIEF_SEND", side_effect=send))
 

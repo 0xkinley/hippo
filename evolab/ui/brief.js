@@ -6,11 +6,17 @@ const briefRoutes = {
 };
 const briefStandards = ["ARRIVE 2.0", "STROBE", "CONSORT", "PRISMA", "SPIRIT"];
 
-function briefFields(project) {
+function briefQuestionFields(project, state = {}) {
+  const fields = project.study_flow.question_fields;
+  return state.lens === "public_health" ? {...fields, population:"Population", exposure:"Exposure or policy",
+    comparison:"Comparison group or setting", setting:"Setting", population_scale:"Population scale"} : fields;
+}
+
+function briefFields(project, state) {
   return [
     {title:"Study question", fields:[
       ["title", "Brief title", "text", 120], ["route", "Study route", "route"],
-      ...Object.entries(project.study_flow.question_fields).map(([field, label]) => ["question." + field, label, "text", 300]),
+      ...Object.entries(briefQuestionFields(project, state)).map(([field, label]) => ["question." + field, label, "text", 300]),
       ["hypothesis", "What you expect to find", "area"], ["what_it_can_show", "What this study can show", "area"],
     ]},
     {title:"Outcomes and measurements", fields:[
@@ -146,9 +152,9 @@ function briefInput(description, item, state) {
   return '<label>' + label + help + mark + field + '</label>';
 }
 
-function briefRead(form, project) {
+function briefRead(form, project, state) {
   const values = {};
-  for (const [path, , type] of briefFields(project).flatMap(section => section.fields)) {
+  for (const [path, , type] of briefFields(project, state).flatMap(section => section.fields)) {
     const control = form.elements.namedItem(path);
     const text = control?.value?.trim() || "";
     let value;
@@ -189,7 +195,9 @@ function briefCatalogResource(value) {
 }
 
 function briefRows(project, item, state, others = []) {
-  const fields = briefFields(project).flatMap(section => section.fields);
+  const question = item.brief.question || {};
+  const lens = item.based_on?.lens || ("setting" in question || "population_scale" in question ? "public_health" : state.lens);
+  const fields = briefFields(project, {lens}).flatMap(section => section.fields);
   return '<dl class="brief-facts">' + fields.filter(([path]) => path !== "title").map(([path, label, type]) => {
     const value = briefGet(item.brief, path);
     const shown = briefReadOnlyValue(value, path === "data_or_resources_needed" && item.brief.route === "public_data" ? "catalog" : type, state);
@@ -231,7 +239,7 @@ function briefReasonField(guard, label, saved = "") {
 function briefCombine(project, state) {
   const options = (state.variants || []).filter(item => item.id !== state.draft.variant_id);
   if (!options.length) return "";
-  const fields = briefFields(project).flatMap(section => section.fields).map(([path, label]) => [path, label]);
+  const fields = briefFields(project, state).flatMap(section => section.fields).map(([path, label]) => [path, label]);
   return '<details class="lc-disclosure" data-brief-combine><summary>Combine with another alternative</summary>' +
     '<form class="brief-form" data-brief-form="combine"><label>Copy from' +
     briefSelect(options.map(item => [item.id, item.brief.title || "Untitled study brief"]), options[0].id, ' name="variant_id"') + '</label>' +
@@ -243,7 +251,7 @@ function briefCombine(project, state) {
 function briefEditor(project, state, preview = false) {
   const item = state.draft;
   return lcPanel("Edit your study brief", '<p class="lc-by">' + escapeHTML(item.by || "Unverified") + '</p>' +
-    '<form class="brief-form" data-brief-form="edit">' + briefFields(project).map((section, index) =>
+    '<form class="brief-form" data-brief-form="edit">' + briefFields(project, state).map((section, index) =>
       '<details class="lc-disclosure"' + (index ? '' : ' open') + '><summary>' + section.title + '</summary><div class="brief-editor-fields">' +
       section.fields.map(description => briefInput(description, item, state)).join("") + '</div></details>').join("") +
     (!item.amendment_post_data ? briefReasonField(state.guard, "Reason for changing the brief", item.pending_reason) : '') +
@@ -301,6 +309,7 @@ function briefRequestView(project, state, showFallback) {
     '<button type="button" class="secondary" data-brief-action="start">Start a new draft for this comparison</button>' :
     !state.draft && !showFallback ? '<button type="button" class="secondary" data-brief-action="start">Start with an editable form</button>' : '';
   return '<div data-brief-options>' + lcPanel("Draft study briefs", '<p>Explore different ways to answer the question. Pick one to edit, or start from the saved comparison.</p>' +
+    (state.lens === "public_health" ? '<p>Consider whose outcomes matter, where the study applies, and whether survey, registry or other public data can answer the question.</p>' : '') +
     '<div class="frame-actions">' +
     (state.selection ? generation : '') + manual + '</div>' +
     (attempts === 0 ? '<p>You’ve used today’s brief requests for this comparison.</p>' : '') + options) + '</div>';
@@ -375,7 +384,10 @@ function openBriefStage(project, live, requested = "") {
     const noBrief = !view.selection && !view.draft && !view.active;
     const last = view.active || view.versions?.at(-1);
     const archived = last ? briefLocked(project, view, last) : "";
-    body.innerHTML = briefStepGuide(project, view, step) + (noBrief ? lcPanel("Choose a comparison first",
+    const lensNote = view.lens && view.display_lens && view.lens !== view.display_lens ?
+      '<p>This brief keeps the checks from the ' + (view.lens === "public_health" ? 'public health' : 'clinical or lab') +
+      ' lens used to draft it.</p>' : '';
+    body.innerHTML = briefStepGuide(project, view, step) + lensNote + (noBrief ? lcPanel("Choose a comparison first",
       '<p>Check the gaps and choose a comparison before drafting your study brief.</p><a class="primary" href="' +
       lcHref(project.id, "frame/shortlist") + '">Open the shortlist</a>') : '') +
       (view.draft && view.inputs_changed ? '<p class="lc-journey-warning">Study inputs have changed. Check the selected comparison again before locking this brief.</p>' : '') +
@@ -396,7 +408,7 @@ function openBriefStage(project, live, requested = "") {
   function editorSnapshot() {
     const form = body.querySelector('[data-brief-form="edit"]');
     const item = editingItem();
-    return form && item ? {id:item.id, brief:briefRead(form, project), reason:form.elements.namedItem("reason")?.value.trim() || "",
+    return form && item ? {id:item.id, brief:briefRead(form, project, state), reason:form.elements.namedItem("reason")?.value.trim() || "",
       sections:[...form.querySelectorAll(":scope > details")].map(item => item.open)} : null;
   }
 
@@ -549,7 +561,7 @@ function openBriefStage(project, live, requested = "") {
     const reason = fields.get("reason")?.trim() || "";
     if (form.dataset.briefForm === "edit") {
       if (event.submitter?.value === "review") review();
-      else void change("edit", {brief:briefRead(form, project), reason}, "draft");
+      else void change("edit", {brief:briefRead(form, project, state), reason}, "draft");
     } else if (form.dataset.briefForm === "start") {
       void change("start", {variant_id:fields.get("variant_id"), reason}, "draft");
     } else if (form.dataset.briefForm === "combine") {
@@ -589,7 +601,8 @@ function briefDesignSource(project, state, saved) {
   if (!source) return recorded;
   const link = lcHref(project.id, "frame/brief/" + encodeURIComponent(source.fingerprint));
   const notes = state.brief_prefill?.notes || {};
-  const labels = {population:"Population",primary_outcome:"Primary outcome",study_period:"Study period",power:"Planning the sample size",
+  const labels = {population:"Population",setting:"Setting",population_scale:"Population scale",
+    primary_outcome:"Primary outcome",study_period:"Study period",power:"Planning the sample size",
     approvals:"Approvals to arrange",known_pitfalls:"Pitfalls to review",secondary_analyses:"Secondary analyses",confounders:"Confounders"};
   return '<div class="brief-design-source">' + recorded + '<h3>' + (differs ? 'Available now · ' : 'Started from ') +
     '<a href="' + link + '">study brief v' + escapeHTML(source.version) +
@@ -609,13 +622,17 @@ function briefDesignGate(project) {
 
 function openBriefTabularDesign(project, state) {
   const question = state.brief.question || {};
-  const detail = Object.entries(project.study_flow.question_fields).filter(([key]) => question[key])
-    .map(([key, label]) => label + ": " + question[key]).join(". ");
+  let plannerQuestion = state.brief.title;
+  for (const [key, label] of Object.entries(briefQuestionFields(project, state.brief))) {
+    if (!question[key]) continue;
+    const next = plannerQuestion + ". " + label + ": " + question[key];
+    if (next.length <= 500) plannerQuestion = next;
+  }
   content.innerHTML = lcHeader(project, "Plan your data analysis.", "design") + lcPanel("Study brief", briefDesignSource(project, state) +
     '<p>The tabular planner carries over the question fields. Design and save your data analysis in that planner.</p>' +
     '<div class="frame-actions"><button type="button" class="primary" data-brief-tabular>Open the tabular planner</button></div>');
   content.querySelector("[data-brief-tabular]").addEventListener("click", () =>
-    void openResearch({...project, question:[state.brief.title, detail].filter(Boolean).join(". ")}));
+    void openResearch({...project, question:plannerQuestion}));
 }
 
 function briefMarkDesignFields(host, fields) {

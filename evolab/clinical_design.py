@@ -137,6 +137,17 @@ def locked_version(project):
     return versions[-1]
 
 
+def collection_blocker(store, project):
+    """Keep the framed protocol and new clinical work on the same journey decision."""
+    if not (project.get("study_brief") or {}).get("versions"):
+        return ""
+    from . import journey
+
+    if journey.handoff(store, project, "design")["ready"]:
+        return ""
+    return "Review what changed in Design before adding records or linking published rates."
+
+
 def _protocol(raw, locking, label_defaults):
     if not isinstance(raw, dict) or set(raw) - FIELDS.keys():
         raise ValueError("Provide the chart-review protocol fields.")

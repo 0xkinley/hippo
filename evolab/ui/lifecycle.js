@@ -310,8 +310,9 @@ function lcJourneyVisited(p, stage) {
 function lcPreviousStage(p, stage) {
   const stages = lcStages(p), ordered = Object.keys(stages);
   if (!stages[stage] || stage === "ask") return null;
-  const skipSimulation = stage === "analyse" && p.study_type !== "clinical_retrospective" &&
-    (!p.study_flow.simulate || p.stages.simulate?.status === "not started");
+  const clinical = p.study_type === "clinical_retrospective";
+  const skipSimulation = stage === "analyse" && (clinical ?
+    p.journey && !p.journey.artifacts?.simulate : !p.study_flow.simulate || p.stages.simulate?.status === "not started");
   const prior = stage === "design" && p.journey && !p.journey.artifacts?.frame &&
     ["done", "in progress"].includes(p.stages.design?.status) && !p.journey.started_from?.design?.some(source => source.stage === "frame") ? "know" :
     ordered.slice(0, ordered.indexOf(stage)).filter(key => key !== "simulate" || !skipSimulation).at(-1);
@@ -604,6 +605,22 @@ function lcHistoryPage(p, stage, fingerprint, evidenceMap, error) {
     (version ? lcJourneyHistoryRows(p, [{...version, href:stage}]) : '<p>This version could not be opened.</p>') +
     details +
     '<p><a class="secondary" href="' + lcJourneyHref(p, stage) + '">' + (name ? 'Open ' + escapeHTML(name) : 'Back to Project') + '</a></p>');
+}
+
+function lcClinicalAnalysisJourney(p, runId) {
+  const journey = p.journey;
+  if (!runId || !journey || journey.artifacts?.analyse?.id === runId) return p;
+  const saved = journey.history?.analyse?.find(entry => entry.id === runId);
+  if (!saved) return p;
+  const design = journey.history.design.filter(entry => saved.based_on.includes(entry.fingerprint));
+  const current = saved.based_on.includes(journey.artifacts.design?.fingerprint);
+  const handoff = {...journey.handoffs.analyse, href:"write/" + runId};
+  if (!current) {
+    handoff.ready = false;
+    handoff.missing = ["Open the current analysis to start or continue your manuscript."];
+  }
+  return {...p, journey:{...journey, started_from:{...journey.started_from, analyse:design},
+    artifacts:{...journey.artifacts, analyse:saved}, handoffs:{...journey.handoffs, analyse:handoff}}};
 }
 
 function lcAskVersion(p, source, title) {
@@ -974,11 +991,13 @@ async function openLifecycle(id, stage) {
     if (live()) {
       if (p.demo) content.querySelector(".lc-crumb")?.insertAdjacentHTML("beforeend",
         '<a class="quiet" href="#tour">Back to the practice tour</a>');
-      if (!["frame", "history"].includes(stage) && !(stage === "ask" && routeParts[3])) mountEvo(p, stage, live);
+      const journeyProject = stage === "analyse" && p.study_type === "clinical_retrospective" ?
+        lcClinicalAnalysisJourney(p, routeParts[3]) : p;
+      if (journeyProject === p && !["frame", "history"].includes(stage) && !(stage === "ask" && routeParts[3])) mountEvo(p, stage, live);
       if (content.querySelector("[data-run-kit]")) mountRunKit(p, live);
       const journeyStage = stage === "screening" && !routeParts[3] ? "know" :
         routeParts[3] && (stage === "ask" || stage === "screening") ? null : stage;
-      mountLifecycleJourney(p, journeyStage);
+      mountLifecycleJourney(journeyProject, journeyStage);
       if (stage === "write" && routeParts[3] === "export") lcShowExports();
     }
   } catch (error) {

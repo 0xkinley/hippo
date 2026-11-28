@@ -11,8 +11,8 @@ function chartLinks(p, links) {
 
 function clinicalPreparation(p, locked) {
   return lcPanel("Prepare your chart review", '<p>Protocol version ' + locked.version + ' defines the form and analysis.</p>' +
-    '<div class="chart-actions"><a class="primary" href="' + lcHref(p.id, "analyse") + '">Open data collection</a>' +
-    '<a class="secondary" href="' + lcHref(p.id, "simulate") + '">Expected results</a></div>' +
+    '<div class="chart-actions">' + (p.journey ? '' : '<a class="primary" href="' + lcHref(p.id, "analyse") + '">Open data collection</a>') +
+    '<a class="secondary" href="' + lcHref(p.id, "simulate") + '">Review published rates</a></div>' +
     '<details class="lc-disclosure"><summary>Protocol, chart pull and ethics</summary>' +
     chartLinks(p, [["protocol", "Locked protocol"], ["chart-pull", "Chart-pull checklist"], ["ethics", "Ethics draft"]]) +
     (typeof runKitEthicsReviewButton === "function" ? runKitEthicsReviewButton(p.id) : "") + '</details>');
@@ -116,14 +116,17 @@ async function openClinicalExpected(p, live) {
   content.innerHTML = lcHeader(p, "What rates did published studies report?", "simulate") + '<div id="chart-rates"></div>';
   const host = content.querySelector("#chart-rates");
   function render(message = "") {
-    const matches = state.protocol && state.rates.length ? '<h3>Check comparisons against your protocol</h3><ul class="lc-list">' +
+    const matches = state.protocol && !state.protocol_notice && state.rates.length ? '<h3>Check comparisons against your protocol</h3><ul class="lc-list">' +
       state.rates.map(row => '<li><strong>' + escapeHTML(row.title) + ' · ' + row.events + ' of ' + row.total + '</strong>' +
         chartMatchForm(row, state.matches.find(item => item.id === row.id), state.protocol) + '</li>').join("") + '</ul>' : '';
-    host.innerHTML = lcPanel("Published outcomes", '<p>Use the counts as context for your study. Verify that each rate reflects a comparable group, outcome and follow-up.</p>' +
+    const canCollect = state.fingerprint && !state.protocol_notice;
+    const action = canCollect && p.journey ? '' : '<a class="primary" href="' + lcHref(p.id, canCollect ? "analyse" : "design") + '">' +
+      (canCollect ? 'Open data collection' : 'Open Design') + '</a>';
+    const notice = state.protocol_notice ? '<p role="status">' + escapeHTML(state.protocol_notice) + '</p>' :
+      !state.protocol ? '<p>Lock a protocol in Design to link a published rate to one of your groups.</p>' : '';
+    host.innerHTML = lcPanel("Published outcomes", '<p>Published rates are optional context. Check the group, outcome and follow-up before using one.</p>' +
       '<p role="status" tabindex="-1" data-chart-message>' + escapeHTML(message) + '</p>' + chartRatesView(state) + matches +
-      '<div class="chart-actions"><a class="secondary" href="' + lcHref(p.id, "know") + '">Review sources in Know</a>' +
-      '<a class="primary" href="' + lcHref(p.id, state.fingerprint ? "analyse" : "design") + '">' +
-      (state.fingerprint ? 'Open data collection' : 'Open Design') + '</a></div>');
+      notice + '<div class="chart-actions"><a class="secondary" href="' + lcHref(p.id, "know") + '">Review sources in Know</a>' + action + '</div>');
     if (message) host.querySelector("[data-chart-message]").focus();
   }
   async function save(form, remove) {
@@ -167,6 +170,12 @@ function chartRunLabel(run) {
   return (run.data_kind === "synthetic" ? "Synthetic practice" : "Observed chart review") + " · " + date;
 }
 
+function chartSavedRuns(p, runs) {
+  return runs.length ? lcPanel("Saved analyses", '<ul class="lc-list">' +
+    runs.map(run => '<li><a href="' + lcHref(p.id, "analyse/" + encodeURIComponent(run.id)) + '">' +
+      escapeHTML(chartRunLabel(run)) + '</a></li>').join("") + '</ul>') : '';
+}
+
 const chartEngineHelp = "The browser analysis engine could not start or ran out of memory. Use a current version of Chrome, Edge, Firefox or Safari with WebAssembly and Web Workers enabled. Your records stay in this tab.";
 
 function chartCollection(p, state) {
@@ -175,6 +184,7 @@ function chartCollection(p, state) {
     escapeHTML(state.schema.outcome) + ' · ' + escapeHTML(state.schema.outcome_window) + '</p>' +
     '<p>hippo never stores patient records. Keep this file on your hospital computer and choose it again to re-run.</p>' +
     '<p><a href="/#data-flow/' + encodeURIComponent(p.id) + '" target="_blank" rel="noopener">Where your data goes (opens in a new tab)</a></p>' +
+    '<p><a href="' + lcHref(p.id, "simulate") + '" target="_blank" rel="noopener noreferrer">Review optional published rates (opens in a new tab)</a></p>' +
     chartLinks(p, [["csv", "CSV template"], ["xlsx", "Excel template"], ["codebook", "Codebook"], ["forms", "Google Forms layout"]]) +
     '<fieldset data-chart-controls disabled><legend>Data source</legend>' +
     '<label>Which records will you use?<select name="data_kind" data-chart-kind>' +
@@ -219,7 +229,7 @@ function chartPreview(review) {
       '<p>Apply a correction or choose a corrected file and check it again.</p>') + '</section>';
 }
 
-function chartResults(p, result, saved = true) {
+function chartResults(p, result, saved = true, canWrite = saved) {
   const groups = chartGroups.map(key => escapeHTML(result.group_labels[key]));
   const comparison = result.comparison;
   const effect = (label, value) => value?.estimate != null || value?.unbounded?.estimate ? '<li class="mono"><strong>' + label + '</strong> ' +
@@ -289,7 +299,7 @@ function chartResults(p, result, saved = true) {
       context.map(line => '<p>' + escapeHTML(line) + '</p>').join("") + '</details>' : ''), escapeHTML(result.group_labels[row.group]),
       row.events + ' of ' + row.total, escapeHTML(chartRate(row.rate)), escapeHTML(row.relationship)];
   });
-  return lcPanel("Patient outcomes", '<p class="chart-stamp"' + (saved && result.id ? ' data-agent-analysis="' + escapeHTML(result.id) + '"' : '') + ' data-kind="' + result.data_kind + '">' + escapeHTML(result.data_label) + '</p>' +
+  return lcPanel("Patient outcomes", '<p class="chart-stamp"' + (canWrite && result.id ? ' data-agent-analysis="' + escapeHTML(result.id) + '"' : '') + ' data-kind="' + result.data_kind + '">' + escapeHTML(result.data_label) + '</p>' +
     '<p><strong>' + escapeHTML(result.outcome) + '</strong> · ' + escapeHTML(result.outcome_window) + '</p>' +
     (result.suppression_notice ? '<p>' + escapeHTML(result.suppression_notice) + '</p>' : '') +
     (saved && result.flow.submitted === 'not reported' ?
@@ -297,7 +307,7 @@ function chartResults(p, result, saved = true) {
     (result.incidence_notice ? '<p>' + escapeHTML(result.incidence_notice) + '</p>' : '') +
     chartTable(["Group", "Event count", "Observed event proportion", "95% Wilson CI"], rates, [1, 2, 3]) +
     '<p>Interpret group proportions in light of follow-up. Use the event-free curve when follow-up varies and time-to-event was planned.</p>' + stats +
-    (saved ? '<p><a class="primary" href="' + lcHref(p.id, "write/" + result.id) + '"' +
+    (canWrite ? '<p><a class="primary" href="' + lcHref(p.id, "write/" + result.id) + '"' +
       (privateEffects && result.data_kind === "real" ? ' target="_blank" rel="noopener noreferrer">Open Write in a new tab' :
         '>' + (result.data_kind === "synthetic" ? 'Open practice manuscript' : 'Open Write')) + '</a></p>' : '')) +
     lcPanel("Table 1 · Patient characteristics", chartTable(["Characteristic", ...chartGroups.map(key => result.group_labels[key])], t1, [1, 2])) +
@@ -385,11 +395,26 @@ let closeChartSession = null;
 async function openClinicalAnalyse(p, live, selectedRun) {
   closeChartSession?.();
   const base = chartBase(p);
+  const latest = p.clinical_design?.versions?.at(-1);
+  const earlier = latest && selectedRun && p.clinical_runs?.find(run => run.id === selectedRun && run.fingerprint !== latest.fingerprint);
+  if (earlier) {
+    const saved = await api(base + "/result/" + encodeURIComponent(selectedRun));
+    if (live()) content.innerHTML = lcHeader(p, "Earlier chart-review analysis", "analyse") +
+      lcPanel("Saved analysis", '<p>This analysis used an earlier locked protocol.</p>' +
+        '<a class="secondary" href="' + lcHref(p.id, "analyse") + '">Open the current analysis</a>') +
+      chartResults(p, saved, true, false);
+    return;
+  }
   const state = await api(base);
   if (!live()) return;
   if (!state.available) {
     content.innerHTML = lcHeader(p, "Collect and analyse chart records", "analyse") + lcPanel("Data collection",
-      '<p>' + escapeHTML(state.reason) + '</p><a class="primary" href="' + lcHref(p.id, "design") + '">Open Design</a>');
+      '<p>' + escapeHTML(state.reason) + '</p><a class="primary" href="' + lcHref(p.id, "design") + '">Open Design</a>') +
+      chartSavedRuns(p, state.runs);
+    if (state.runs.some(run => run.id === selectedRun)) {
+      const saved = await api(base + "/result/" + encodeURIComponent(selectedRun));
+      if (live()) content.insertAdjacentHTML("beforeend", chartResults(p, saved, true, false));
+    }
     return;
   }
   content.innerHTML = lcHeader(p, "Collect and analyse chart records", "analyse") +
@@ -471,9 +496,7 @@ async function openClinicalAnalyse(p, live, selectedRun) {
     }
   }
   function showRuns() {
-    savedList.innerHTML = state.runs.length ? lcPanel("Saved analyses", '<ul class="lc-list">' +
-      state.runs.map(run => '<li><a href="' + lcHref(p.id, "analyse/" + run.id) + '">' +
-        escapeHTML(chartRunLabel(run)) + '</a></li>').join("") + '</ul>') : '';
+    savedList.innerHTML = chartSavedRuns(p, state.runs);
   }
   function showCheck(review) {
     hasInput = true;

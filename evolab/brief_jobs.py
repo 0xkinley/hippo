@@ -85,7 +85,7 @@ def start(store, project_id, user, data):
         state = study_brief.state(store, project)
         if data["revision"] != state["revision"]:
             raise PublicValidationError("The study brief changed. Reload Frame before asking for suggestions.")
-        context = study_brief.context(store, project)
+        context = study_brief.working_context(store, project)
         if not context:
             raise PublicValidationError("Choose a current opportunity before asking for study briefs.")
         if state["active"]:

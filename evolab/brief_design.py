@@ -132,7 +132,8 @@ def prefill(version, study_type):
     measurement = "\n".join(dict.fromkeys(value for key in ("name", "definition", "measurement", "timing")
                                          if (value := primary[key])))
     notes = {"power": _power_note(target), "approvals": approvals,
-             "known_pitfalls": pitfalls}
+             "known_pitfalls": pitfalls, "setting": question.get("setting", ""),
+             "population_scale": question.get("population_scale", "")}
     warnings = []
     if approvals:
         warnings.append("Confirm approvals and any consent waiver before using records or starting the study.")
@@ -191,5 +192,6 @@ def present(store, project):
         return {"brief": None, "brief_prefill": None}
     brief = version["brief"]
     return {"brief": {"fingerprint": version["fingerprint"], "version": version["n"], "title": brief["title"],
-                      "route": brief["route"], "builder": builder(version), "question": brief["question"]},
+                      "route": brief["route"], "builder": builder(version), "question": brief["question"],
+                      "lens": version["based_on"].get("lens")},
             "brief_prefill": prefill(version, project["study_type"])}

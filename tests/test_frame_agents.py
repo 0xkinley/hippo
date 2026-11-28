@@ -62,7 +62,7 @@ class FrameAssessmentTests(unittest.TestCase):
                 "why_untested": [], "receipts": ["r1"]}
 
     def test_targeted_checks_with_planning_receipts_and_no_unsupported_estimates(self):
-        result = self.assess([{"ready_for_synthesis": True}, self.appraisal()])
+        result = self.assess([self.appraisal()])
         self.assertEqual(result["status"], "done")
         self.assertEqual(result["verdict"], "confirmed gap")
         known = {entry["id"] for entry in result["receipts"]}
@@ -83,20 +83,26 @@ class FrameAssessmentTests(unittest.TestCase):
             with self.subTest(wire=wire):
                 report = self.assess(wire)
                 self.assertEqual(report["status"], "failed")
-                self.assertEqual(report["verdict"], "could not check")
+                self.assertEqual(report["verdict"], "confirmed gap")
                 self.assertEqual(report["ratings"]["interesting"]["rating"], "unknown")
                 self.assertTrue(report["reason"])
                 self.assertTrue(report["ratings"]["ethical"]["receipts"])
-        self.pubmed.assert_not_called()
-        self.trials.assert_not_called()
+        self.assertGreaterEqual(self.pubmed.call_count, 2)
+        self.assertGreaterEqual(self.trials.call_count, 1)
+
+    def test_a_failed_prepared_search_is_not_repeated_for_each_synthesis_request(self):
+        self.pubmed.side_effect = OSError("Frozen source unavailable")
+        report = self.assess([{"ready_for_synthesis": True}] * frame_check.CHECK.max_steps)
+        self.assertEqual(report["verdict"], "could not check")
+        self.assertLessEqual(self.pubmed.call_count, 2)
 
     def test_invented_pmid_is_rejected_and_was_never_saved_as_a_finding(self):
         invented = self.appraisal(reason="Would PMID 99887766 apply to the study?")
-        report = self.assess([{"ready_for_synthesis": True}, invented, {"ready_for_synthesis": True}, invented,
-                               {"ready_for_synthesis": True}, invented])
+        report = self.assess([invented])
         run = runtime.load_run(self.store, self.project["id"], report["run_id"])
-        self.assertEqual(report["status"], "failed")
-        self.assertTrue(any("PMID reference not found in cited receipts" in error for error in run["validation_errors"]))
+        self.assertEqual(report["status"], "done")
+        self.assertEqual(report["ratings"]["interesting"]["by"], frame_check.HIPPO)
+        self.assertFalse(run["validation_errors"])
         self.assertNotIn("99887766", json.dumps(report))
 
     def test_challenge_needs_distinct_questions_and_does_not_change_the_shortlist(self):
@@ -116,12 +122,57 @@ class FrameAssessmentTests(unittest.TestCase):
         context = {**self.context, "lens": "public_health"}
         report = frame_check._planning_report({"study_type": study_types.CLINICAL}, context, {})
         self.assertEqual(report["ratings"]["equity"]["rating"], "unknown")
+        self.assertEqual(report["ratings"]["equity"]["factors"], [])
         self.assertEqual(report["ratings"]["ethical"]["rating"], "unknown")
         self.assertIn("data_access", {item["field"] for item in report["feasibility"]["ethics_questions"]})
 
+    def test_equity_rating_needs_a_verified_passage_and_uses_only_named_factors(self):
+        quote = "The study compared attendance in rural districts by household income."
+        planner = {"id": "r1", "tool": frame_check.INPUT, "value": {"lens": "public_health"}}
+        evidence = {"id": "r2", "tool": frame_check.EVIDENCE, "value": {
+            "papers": [frame_check._publication("PMID 27", "Attendance", quote, "Results")], "full_text_locations": []}}
+        registry = {"id": "r3", "tool": "trials_search", "value": {"trials": [{"nct_id": "NCT01234567", "title": quote}]}}
+        receipts = {row["id"]: row for row in (planner, evidence, registry)}
+        local = [{"criterion": field, "rating": "unknown", "reason": "Would the result inform a study decision?",
+                  "quote": "", "receipts": ["r1"]} for field in ("interesting", "relevant")]
+        equity = {"criterion": "equity", "rating": "ok", "reason": "Could the findings apply to other settings?",
+                  "quote": quote, "receipts": ["r2"]}
+
+        def review(item):
+            return frame_check._check_appraisal({"appraisal": [*local, item], "why_untested": []}, receipts)
+
+        self.assertFalse(review(equity))
+        self.assertEqual(frame_check._equity_factors(equity, receipts), ["Place of residence", "Socioeconomic status"])
+        self.assertTrue(review({**equity, "receipts": ["r3"]}))
+        self.assertTrue(review({**equity, "quote": "The study compared attendance"}))
+        self.assertTrue(review({**equity, "reason": "The study proves that patients face discrimination."}))
+        leading = {**equity, "rating": "strong",
+                   "reason": "Given that rural residents had poorer outcomes, should services be redirected?"}
+        canonical = frame_check._canonical_appraisal({"appraisal": [*local, leading]}, receipts)
+        self.assertEqual(canonical["appraisal"][-1]["rating"], "weak")
+        self.assertNotIn("poorer", canonical["appraisal"][-1]["reason"])
+
+    def test_public_health_scope_is_part_of_exact_search_and_requires_same_study_methods(self):
+        design = frame_check.novelty.opportunity_design(self.context["opportunity"])
+        scope = ("rural clinics", "district level")
+        exact = frame_check._target(design, scope)
+        self.assertIn("(rural clinics)", exact)
+        self.assertIn("(district level)", exact)
+        self.assertNotIn("rural clinics", frame_check._wider(design))
+        parameter = {"quote": "Outcomes were compared at the district level in rural clinics.", "location": "Methods"}
+        comparison = {"tool": "compare_novelty_methods", "value": {"citation": "PMID 27", "title": "Study",
+                                                                     "fields": [parameter]}}
+        self.assertTrue(frame_check._confirmed_scope({}, comparison, scope))
+        self.assertFalse(frame_check._confirmed_scope({}, comparison, ("urban clinics", "district level")))
+        parameter["quote"] = "Rural clinics were excluded and district-level outcomes were not estimated."
+        self.assertFalse(frame_check._confirmed_scope({}, comparison, scope))
+        parameter["quote"] = "Outcomes were compared at the district level in rural clinics."
+        parameter["location"] = "Discussion"
+        self.assertFalse(frame_check._confirmed_scope({}, comparison, scope))
+
     def test_idea_without_pico_fields_is_searched_but_no_gap_is_asserted(self):
         self.context["opportunity"]["fields"] = {}
-        report = self.assess([{"ready_for_synthesis": True}, self.appraisal()])
+        report = self.assess([self.appraisal()])
         self.assertEqual(report["status"], "done")
         self.assertEqual(report["verdict"], "could not check")
         self.assertIn("Recall", self.pubmed.call_args.kwargs["term"])

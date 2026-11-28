@@ -3,7 +3,7 @@
 const frameSteps = {shortlist:"Shortlist", check:"Check the gaps", compare:"Compare"};
 const frameCriteria = {
   feasible:"Feasible", interesting:"Interesting", novel:"Novel", ethical:"Ethical", relevant:"Relevant",
-  certainty:"Certainty of existing evidence", equity:"Equity",
+  certainty:"Certainty of existing evidence", equity:"Equity (PROGRESS-Plus)",
 };
 const frameGrades = {strong:"Strong", ok:"OK", weak:"Weak", unknown:"Unknown"};
 const frameVerdicts = {
@@ -64,9 +64,9 @@ function framePinStatus(item) {
 }
 
 function frameComparisonContext(item) {
-  const {exposure, comparison, time_frame, population, species, strain, sex} = item.fields || {};
+  const {exposure, comparison, time_frame, population, species, strain, sex, setting, population_scale} = item.fields || {};
   const populationDetails = [population, species, strain, sex].filter(Boolean);
-  return [exposure, comparison ? "vs " + comparison : "", time_frame, ...new Set(populationDetails)]
+  return [exposure, comparison ? "vs " + comparison : "", time_frame, ...new Set(populationDetails), setting, population_scale]
     .filter(Boolean).join(" · ");
 }
 
@@ -104,13 +104,21 @@ function frameSelected(state, ref) {
   return (typeof state.selection === "string" ? state.selection : state.selection?.ref) === ref;
 }
 
-function frameIdeaForm(project) {
-  const fields = Object.entries(project.study_flow.question_fields).map(([name, label]) => '<label>' + escapeHTML(label) +
+function frameQuestionFields(project, lens) {
+  if (lens !== "public_health") return project.study_flow.question_fields;
+  return {population:"People or population", exposure:"Exposure or policy", comparison:"Comparison group or setting",
+    outcomes:"Health outcomes", time_frame:"Time frame", setting:"Setting", population_scale:"Population scale"};
+}
+
+function frameIdeaForm(project, lens) {
+  const publicHealth = lens === "public_health";
+  const fields = Object.entries(frameQuestionFields(project, lens)).map(([name, label]) => '<label>' + escapeHTML(label) +
     '<input name="field-' + escapeHTML(name) + '" maxlength="300"></label>').join("");
   return '<details class="frame-idea lc-disclosure"><summary>Add my own idea</summary>' +
     '<form data-frame-form="idea"><label>What would you like to study?<textarea name="title" rows="3" maxlength="500" required></textarea></label>' +
-    '<details class="lc-disclosure"><summary>Add population, exposure, comparison or outcome ' +
-    tip("These optional fields describe who, what and when you want to study. Researchers often call this PICO or PECO.") +
+    '<details class="lc-disclosure"><summary>' + (publicHealth ? 'Add population details (PECO) ' : 'Add population, exposure, comparison or outcome ') +
+    tip(publicHealth ? "PECO means population, exposure, comparison and outcome. Add the setting and population scale to say where and at what level the study applies." :
+      "These optional fields describe who, what and when you want to study. Researchers often call this PICO or PECO.") +
     '</summary><div class="frame-fields">' + fields + '</div></details>' +
     '<button class="primary" type="submit">Add to the shortlist</button></form></details>';
 }
@@ -129,7 +137,7 @@ function frameShortlistView(project, state, requestedPlan) {
   return focused + lcPanel('Shortlist', '<div class="frame-section-head"><p>Choose up to five comparisons to check. Park any you want to keep for later.</p>' +
     '<span class="frame-marker">' + state.pins.length + ' of 5 pinned</span></div>' +
     '<div class="frame-items">' + (state.pins.length ? state.pins.map(item => frameItemCard(item, "pinned", state)).join("") :
-      '<p>Pin a suggestion or add your own study idea.</p>') + '</div>' + frameIdeaForm(project) +
+      '<p>Pin a suggestion or add your own study idea.</p>') + '</div>' + frameIdeaForm(project, state.lens) +
     '<div class="frame-actions">' + frameAction("goto-check", "Go ahead: check the gaps", {primary:true, disabled:!state.pins.length}) + '</div>') +
     lcPanel('Suggestions from the evidence map', (!state.ready ? '<p>Complete the search and evidence review in Know to get suggestions.</p>' :
       state.total ? '<p>These comparisons use the order and supporting papers from Know.</p>' :
@@ -158,10 +166,14 @@ function frameRating(check, key, ref, editable = false) {
   const rating = check?.ratings?.[key];
   if (!rating) return '<p class="frame-context">Awaiting a check.</p>';
   const override = check.overrides?.[key];
+  const factors = key === "equity" && rating.factors?.length ?
+    '<p><strong>Factors named in the cited excerpt</strong> ' + rating.factors.map(escapeHTML).join(" · ") + '</p>' +
+    '<p class="frame-context">A factor mentioned in a source is a starting point for checking who is represented and whether outcomes or access differ.</p>' : '';
   return '<p class="frame-rating" data-rating="' + escapeHTML(rating.rating) + '"><strong>' +
     escapeHTML(frameGrades[rating.rating] || "Unknown") + '</strong></p><p>' + escapeHTML(rating.reason) + '</p>' +
     '<p class="lc-by">' + escapeHTML(rating.by || check.by || "Unverified") + '</p>' +
-    frameReceipts(check.receipts, rating.receipts || []) +
+    (rating.excerpt_by ? '<p class="lc-by">Excerpt selected by ' + escapeHTML(rating.excerpt_by) + '</p>' : '') +
+    factors + frameReceipts(check.receipts, rating.receipts || []) +
     (override ? '<div class="frame-judgement"><strong>Researcher judgement · ' + escapeHTML(frameGrades[override.rating] || "Unknown") +
       '</strong><p>' + escapeHTML(override.reason) + '</p></div>' : '') + (editable ? frameRatingControl(check, key, ref) : '');
 }
@@ -194,6 +206,10 @@ function frameCriterionKeys(state) {
   return Object.keys(frameCriteria).filter(key => key !== "equity" || state.lens === "public_health");
 }
 
+function frameEquityHelp() {
+  return " " + tip("PROGRESS-Plus helps you consider differences by where people live, race or ethnicity, culture or language, work, gender or sex, religion, education, economic resources, social connections and other factors such as age or disability.");
+}
+
 function frameCheckCard(item, check, state) {
   const current = !framePinStatus(item) && !check?.stale;
   const untested = check?.why_untested || [];
@@ -205,6 +221,7 @@ function frameCheckCard(item, check, state) {
       escapeHTML(entry.reason) + '</p><p class="lc-by">' + escapeHTML(entry.by || check.by || "Unverified") + '</p>' +
       frameReceipts(check.receipts, entry.receipts || []) + '</li>').join("") + '</ul></div>' : '') +
     (check ? '<dl class="frame-ratings">' + frameCriterionKeys(state).map(key => '<div data-frame-rating="' + key + '"><dt>' + frameCriteria[key] +
+      (key === "equity" ? frameEquityHelp() : "") +
       '</dt><dd>' + frameRating(check, key, item.ref, current) + (key === "ethical" ? frameEthicsQuestions(check) : '') +
       '</dd></div>').join("") + '</dl><h4>Quick feasibility</h4>' +
       frameFeasibility(check) : '') + '</article>';
@@ -221,7 +238,8 @@ function frameCheckView(state) {
   const checkable = state.pins.some(item => !framePinStatus(item));
   const cards = state.pins.map(item => frameCheckCard(item, state.checks?.[item.ref], state));
   return lcPanel('Check the gaps', '<p>Search for the exact comparisons and review how feasible and worthwhile each study may be. ' +
-    'An empty evidence-map cell is a reason to check.</p><p>FINER ' +
+    'An empty evidence-map cell is a reason to check.</p>' + (state.lens === "public_health" ?
+      '<p>Look for differences in health burden or access, and check which groups and settings the evidence covers.</p>' : '') + '<p>FINER ' +
     tip("FINER stands for Feasible, Interesting, Novel, Ethical and Relevant.") +
     ' <span class="frame-context">· Certainty is an informal summary of the saved evidence.</span></p>' +
     '<div class="frame-actions">' + frameAction("check", "Check the gaps", {primary:true, disabled:!checkable || state.job?.status === "running"}) +
@@ -274,7 +292,9 @@ function frameCompareView(state) {
       '<div class="frame-compare-title">' + frameItemHeader(item, "p") +
       (state.checks?.[item.ref]?.stale ? '<p class="frame-marker">Earlier gap check</p>' : '') +
       (challenge?.stale ? '<p class="frame-marker">Earlier challenge</p>' : '') + '</div>' + rows.map(([title,html]) =>
-        '<div class="frame-compare-row" data-frame-row="' + escapeHTML(title) + '"><strong>' + title + '</strong>' + html + '</div>').join("") +
+      '<div class="frame-compare-row" data-frame-row="' + escapeHTML(title) + '"><strong>' + escapeHTML(title) + '</strong>' +
+      (title === frameCriteria.equity ? frameEquityHelp() : "") +
+      html + '</div>').join("") +
       '<div class="frame-compare-row">' + frameChallenge(challenge) + '<div class="frame-actions">' +
       frameAction("challenge", "Challenge this", {ref:item.ref, disabled:Boolean(framePinStatus(item) || !canChallenge)}) +
       frameChooseButton(state, item) + '</div></div></article>';
@@ -298,10 +318,14 @@ function frameJobView(job, project) {
 }
 
 function frameLensView(state) {
-  return '<form class="frame-lens" data-frame-form="lens"><label>Review lens<select name="lens"><option value="clinical_lab"' +
-    (state.lens !== "public_health" ? ' selected' : '') + '>Clinical / lab</option><option value="public_health"' +
-    (state.lens === "public_health" ? ' selected' : '') + '>Public health</option></select></label>' +
-    '<button class="secondary" type="submit">Use this lens</button></form>';
+  const publicHealth = state.lens === "public_health";
+  return '<form class="frame-lens" data-frame-form="lens"><label>Review lens<select name="lens" aria-describedby="frame-lens-description"><option value="clinical_lab"' +
+    (!publicHealth ? ' selected' : '') + '>Clinical / lab</option><option value="public_health"' +
+    (publicHealth ? ' selected' : '') + '>Public health</option></select></label>' +
+    '<button class="secondary" type="submit">Use this lens</button><p class="frame-context" id="frame-lens-description">' +
+    (publicHealth ? "Focus on population health, who is represented, and what the findings could mean for policy or services." :
+      "Focus on patient or animal outcomes, study design and how an exposure might affect them.") +
+    ' Each lens keeps separate checks. Saved briefs keep the checks they started from.</p></form>';
 }
 
 function frameSwapView(state, candidate) {
@@ -450,7 +474,7 @@ function openFrameStage(project, live, requestedStep, requestedPlan) {
         location.hash = lcHref(project.id, "frame/brief");
         return;
       }
-      paint({preserve:["/check", "/challenge", "/suggest"].includes(endpoint)});
+      paint({preserve:payload.action === "lens" || ["/check", "/challenge", "/suggest"].includes(endpoint)});
       if (focusAfter) host.querySelector('[aria-current="step"] button')?.focus({preventScroll:true});
     } catch (problem) {
       if (active()) (dialog.open ? dialogError : error).textContent = problem.message;

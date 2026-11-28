@@ -1,0 +1,103 @@
+{
+  "label_provenance": "Developer-reviewed closed-corpus reference labels derived from reported Methods and saved public sources. Independent researcher approval is pending.",
+  "scope": "Finite, frozen source set. A gap means this source set did not answer the comparison. Benchmark authors froze the labels separately from the provider responses. Corpus excerpts are not a systematic literature review.",
+  "reference_corpus": "novelty-corpus.json",
+  "results": {
+    "daniel-cardio": "DOX did not cause a significant reduction of ejection fraction (EF)"
+  },
+  "projects": {
+    "cardio": {
+      "question": "Does cardiac function recover after doxorubicin exposure in mice?",
+      "study_type": "lab_animal",
+      "lens": "clinical_lab",
+      "case_for_brief": "cardio-exact",
+      "route": "animal_experiment",
+      "outcomes": ["EF", "Exercise tolerance", "Time to activity recovery"],
+      "planned_changes": {"sex": "Female", "time_frame": "Day 56"},
+      "primary_timing": "Day 56"
+    },
+    "chart": {
+      "question": "How does medication exposure relate to hospitalization in adults with diabetes?",
+      "study_type": "clinical_retrospective",
+      "lens": "clinical_lab",
+      "case_for_brief": "chart-outcome",
+      "route": "chart_review",
+      "outcomes": ["All-cause readmission", "Time to readmission", "Urgent outpatient encounters"],
+      "planned_changes": {},
+      "primary_timing": "During follow-up"
+    },
+    "population": {
+      "question": "How is body mass index associated with diabetes status in women in the public Pima dataset?",
+      "study_type": "clinical_retrospective",
+      "lens": "public_health",
+      "case_for_brief": "population-open-data",
+      "route": "public_data",
+      "outcomes": ["Recorded diabetes status", "Fasting glucose", "Measured insulin"],
+      "planned_changes": {"setting": "Public Pima diabetes dataset", "population_scale": "Community cohort"},
+      "primary_timing": "At the recorded assessment",
+      "catalog_id": 37
+    }
+  },
+  "cases": [
+    {
+      "id": "cardio-exact", "project": "cardio", "source": "daniel-cardio",
+      "fields": {"species": "mice", "strain": "C57BL/6 N", "sex": "Male", "exposure": "DOX", "comparison": "saline", "outcomes": "EF", "time_frame": "day 27"},
+      "label": "already answered",
+      "reason": "Reported Methods match the planned model, exposure, comparator, outcome and visit. The same article reports an observed result for EF in Figure 2B (PMID 42977987)."
+    },
+    {
+      "id": "cardio-later", "project": "cardio", "source": "daniel-cardio",
+      "fields": {"species": "mice", "strain": "C57BL/6 N", "sex": "Female", "exposure": "DOX", "comparison": "saline", "outcomes": "ejection fraction", "time_frame": "Follow-up after recovery"},
+      "label": "partly answered",
+      "reason": "PMID 42977987 covers this exposure and endpoint, but its Methods describe male mice and day 27."
+    },
+    {
+      "id": "cardio-outcome", "project": "cardio", "source": "daniel-cardio",
+      "fields": {"species": "mice", "exposure": "DOX", "comparison": "saline", "outcomes": "exercise tolerance", "time_frame": "Follow-up after recovery"},
+      "label": "confirmed gap",
+      "reason": "The frozen Methods and Results for PMID 42977987 concern cardiac function, without an exercise tolerance endpoint."
+    },
+    {
+      "id": "cardio-underspecified", "project": "cardio", "source": "daniel-cardio",
+      "fields": {"species": "mice", "exposure": "DOX", "outcomes": "ejection fraction"},
+      "label": "could not check",
+      "reason": "A comparator is unspecified, so a publication match cannot settle a specific comparison."
+    },
+    {
+      "id": "chart-methods", "project": "chart", "source": "empagliflozin",
+      "fields": {"population": "T2D patients ≥18 years", "exposure": "empagliflozin", "comparison": "sitagliptin", "outcomes": "heart failure discharge diagnosis in the primary position", "time_frame": "day after cohort entry"},
+      "label": "partly answered",
+      "reason": "Matching Methods are available for PMID 30955357. The frozen corpus does not include a Results passage reporting the exact endpoint phrase."
+    },
+    {
+      "id": "chart-comparator", "project": "chart", "source": "empagliflozin",
+      "fields": {"population": "T2D patients ≥18 years", "exposure": "empagliflozin", "comparison": "metformin", "outcomes": "heart failure discharge diagnosis in the primary position", "time_frame": "day after cohort entry"},
+      "label": "partly answered",
+      "reason": "PMID 30955357 assessed the same outcome and exposure, with sitagliptin as comparator."
+    },
+    {
+      "id": "chart-outcome", "project": "chart", "source": "empagliflozin",
+      "fields": {"population": "T2D patients ≥18 years", "exposure": "empagliflozin", "comparison": "sitagliptin", "outcomes": "all-cause readmission", "time_frame": "During follow-up"},
+      "label": "confirmed gap",
+      "reason": "The benchmark corpus does not report all-cause readmission for this comparison. PMID 30955357 uses a primary discharge diagnosis of heart failure."
+    },
+    {
+      "id": "population-methods", "project": "population", "source": "sleep",
+      "fields": {"population": "38 to 71 years of age", "exposure": "moderate short sleep", "comparison": "normal sleep duration", "outcomes": "incident T2D", "time_frame": "September 30, 2021"},
+      "label": "partly answered",
+      "reason": "Matching Methods are available for PMID 38441893. The frozen corpus includes no matching Results passage."
+    },
+    {
+      "id": "population-setting", "project": "population", "source": "sleep",
+      "fields": {"population": "38 to 71 years of age", "exposure": "moderate short sleep", "comparison": "normal sleep duration", "outcomes": "incident T2D", "time_frame": "September 30, 2021", "setting": "Rural primary care"},
+      "label": "partly answered",
+      "reason": "The exposure and outcome in PMID 38441893 relate to the question. Its saved Methods do not establish rural primary care as the study setting."
+    },
+    {
+      "id": "population-open-data", "project": "population", "source": "sleep",
+      "fields": {"population": "Women in the public Pima cohort", "exposure": "Higher body mass index", "comparison": "Lower body mass index", "outcomes": "Recorded diabetes status", "time_frame": "At the recorded assessment", "setting": "Public Pima diabetes dataset", "population_scale": "Community cohort"},
+      "label": "confirmed gap",
+      "reason": "The loaded papers do not evaluate these groups in the public Pima dataset. The OpenML catalog establishes a candidate data source, not a published result."
+    }
+  ]
+}

@@ -67,3 +67,39 @@ The full suites passed with 753 Python tests and 177 Node tests. Every changed J
 - The isolated session patch also passed 752 Python tests and 172 Node tests against the committed base. The working-tree totals include pre-existing tests outside this commit.
 
 The separate tabular planner receives the research question for public-data and researcher-data routes. Lab and chart Design carry signed brief fingerprints through their versioned workflows. Public dataset suggestions link to candidates already present in Know's OpenML catalog results and identify the population and variable fit as items for the researcher to check.
+
+## Session 4 · Clinical and public health polish
+
+Clinical projects carry the exact locked brief into the chart-review protocol. Published rates provide optional context before collection. The relevant rates and Write links open in separate tabs from the analysis workspace so the researcher can keep their working records open. Reopening Frame pauses new rate matches, analysis saves and manuscript starts until Design has a current protocol or an explicit Keep decision. Earlier aggregates remain available with their own protocol and without starting a new chart worker.
+
+The public health lens adds PECO wording, study setting and population scale. The Equity row shows PROGRESS-Plus factors named in cited passages and asks what differences need checking. A demographic mention is limited evidence for an equity appraisal. Each lens keeps its own signed checks and researcher judgements. A draft or locked brief keeps the lens and evidence it started from. [Cochrane PROGRESS-Plus framework](https://methods.cochrane.org/equity/projects/evidence-equity/progress-plus)
+
+### Independent reviews
+
+- **Integrity** found that a question could contain an unsupported disparity, a Methods passage could name a population it excluded, and AI could fill a setting or scale by borrowing unrelated details. Equity now uses a neutral question with the exact source excerpt and attribution. Scope matching requires affirmative Methods evidence. The brief copies setting and scale from the saved opportunity. Archived analyses load their saved aggregates directly.
+- **Statistics** found that equity text could overstate what a descriptive excerpt establishes, an optional published rate could stall collection, and a stale clinical protocol could still start a manuscript through its API. Descriptive equity evidence is marked limited or unknown. Collection follows the protocol handoff, and Write checks that same decision before making a new draft. The analysis, multiplicity, interval and suppression algorithms are shared with the earlier clinical flow.
+- **Researcher UX** found paths that could close a researcher’s working chart tab, misleading provenance on earlier analyses and a legacy back-link regression. The rates and Write links keep the collection tab open. Earlier results identify their own protocol and stay readable. The Frame lens switch explains which checks carry forward, preserves applicable form edits, and fits phone widths. Tabular planner prefills stay within its question limit.
+- **Tests** checked the three saved-project fixtures and flagged gaps in coverage for excluded populations, unsupported equity claims, stale optional rates, stale manuscript starts, and archive requests. Regressions reject excluded scope and presupposed disparities, keep optional rates from blocking collection, require the clinical protocol decision for writing and fetch only the requested aggregate when opening an archive.
+
+### Evaluation
+
+The Frame runner saves three new projects, a per-case verdict and timing, and the checked and signed outputs. It uses frozen public-source excerpts and a closed search corpus. The ten reference labels are developer-reviewed. Independent researcher agreement and search recall on open literature remain unmeasured. The cardio check uses the published Daniel comparison as a positive control, then checks the locked design after scripted researcher edits to sex and timing. [Daniel et al., Methods and Results](https://pmc.ncbi.nlm.nih.gov/articles/PMC13729437/)
+
+| Run | Gap matches | Traceable alternatives and locks | Cardio repeat control |
+|---|---:|---|---|
+| Offline replay | 10/10 | Three distinct alternatives and a locked brief on all three demos | Positive control detected and edited signed design did not match |
+| Live baseline | 0/10 | The initial appraisals ran out of turns or returned invalid text. The writer sometimes drafted before reading its source. No briefs locked. | Unavailable |
+| Live after evidence preparation | 10/10 | Cardio locked with two alternatives, population locked with three, chart drafts failed validation | Same published comparison detected and edited signed design did not match |
+| Live after writer instructions and route constraints | 10/10 | Chart locked with three alternatives, population locked with two, cardio drafts failed validation | The gap check matched the reference label. A new locked-design check was unavailable. |
+
+Successful live locks took 11–15 seconds across the repaired runs. The stopwatch includes the selected comparison’s gap check, generation and scripted edits through lock. Timing excludes the earlier literature review and human deliberation. Offline replay met all its gates. The stricter live gate of three accepted alternatives per demo in one run remains unmet. The live runs used the existing approved key and spent **$0.5868852** in total under the **$2.00** cap.
+
+The first live run showed why supplying the right tools was insufficient. Frame now prepares the targeted searches and supporting receipts before synthesis, and the writer reads the selected comparison before its first model request. Identical failed prepared lookups are tracked within a run. Unsupported appraisal claims become attributed local questions. The brief writer keeps the established evidence and numerical checks.
+
+### Verification
+
+Verification used a private temporary copy of `.evolab` at port 8798. Browser walkthroughs used synthetic fixtures and blocked external requests. The chart journey followed a signed Frame brief into Design, opened saved optional rates separately and ran a synthetic analysis in the browser. Write opened in another tab and generated a practice draft from that analysis. Both Paper and Dark fit at 375 px. The lab walkthrough used a signed brief, a saved simulation scenario and a separate synthetic practice analysis to reach Write at 375 px in Dark. The saved scenario indicated that the fixture evidence was insufficient to generate a simulated cohort.
+
+The public health walkthrough switched lenses, saved two PECO comparisons, showed the PROGRESS-Plus row in Check and Compare, and handed the setting and scale into the tabular planner. The signed brief survived a later display-lens switch. Paper and Dark fit at 375 px. Browser fixture checks left the equity rows empty, and the focused offline tests verified the cited-factor projection and its unsupported-claim fallback.
+
+The full suites passed with 765 Python tests and 179 Node tests. Chrome passed 96 page, viewport and theme combinations. JavaScript syntax was checked on each changed script.

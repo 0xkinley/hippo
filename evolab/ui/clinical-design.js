@@ -323,6 +323,11 @@ async function openClinicalDesign(p, live) {
     openBriefTabularDesign(p, state);
     return;
   }
+  if (!state.brief && !state.draft && !state.versions.length &&
+      (p.journey?.artifacts?.know || p.frame_selection?.ref || p.study_brief?.versions?.length)) {
+    content.innerHTML = lcHeader(p, "Design your chart review", "design") + briefDesignGate(p);
+    return;
+  }
   let amendment = Boolean(state.draft && state.versions.length);
   let power, powerInputs, powerChanged, busy = false;
   content.innerHTML = lcHeader(p, "Design your chart review", "design") + '<div id="clinical-design-stage"></div>';
@@ -346,7 +351,7 @@ async function openClinicalDesign(p, live) {
       '<button type="button" class="quiet" data-cd-save-know>Save draft and open Know</button></div>' : '';
     const prefill = !state.brief && !draft && state.prefill && Object.values(protocol).some(Boolean) ?
       '<p class="cd-note">Some fields start with text from your confirmed question in Ask. Refine them for the records you will review.</p>' : '';
-    const ask = state.can_lock ? '' : '<p class="cd-note">Confirm your research question in <a href="' +
+    const ask = state.can_lock || p.confirmed_at ? '' : '<p class="cd-note">Confirm your research question in <a href="' +
       lcHref(p.id, "ask") + '">Ask</a> before locking.</p>';
     const notice = state.notice ? '<p class="cd-note">' + escapeHTML(state.notice) + '</p>' : '';
     const history = latest ? state.versions.toReversed().map(entry => clinicalProtocolVersion(entry, !editing && entry === latest)).join("") : '';
@@ -373,7 +378,8 @@ async function openClinicalDesign(p, live) {
     if (form) {
       clinicalLoadPowerSources(form, powerInputs, state.power_sources || []);
       if (state.brief && (!draft || draft.brief_fingerprint === state.brief.fingerprint)) {
-        briefMarkDesignFields(form, state.brief_prefill?.fields);
+        const fields = Object.entries(state.brief_prefill?.fields || {}).filter(([key, value]) => protocol[key] === value);
+        briefMarkDesignFields(form, Object.fromEntries(fields));
       }
     }
     review.controls();

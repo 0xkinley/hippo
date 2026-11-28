@@ -77,6 +77,36 @@ test("Expected results uses short matching labels and keeps the group definition
   assert.match(ctx.chartRatesView({rates:[rate], matches:[match], protocol}), /Checked for High marker/);
 });
 
+test("an earlier result opens read-only and leaves the current collection worker stopped", async () => {
+  const requests = [];
+  const original = ctx.chartResults;
+  ctx.closeChartSession = null;
+  ctx.content = {innerHTML:""};
+  ctx.lcHeader = (_, title) => '<h1>' + title + '</h1>';
+  ctx.api = async path => {
+    requests.push(path);
+    return path.endsWith("/clinical") ? {fingerprint:"current", available:true, runs:[]} : {id:"earlier"};
+  };
+  ctx.chartResults = (_, result, saved, canWrite) => {
+    assert.equal(result.id, "earlier");
+    assert.equal(saved, true);
+    assert.equal(canWrite, false);
+    return '<section>Saved aggregate</section>';
+  };
+  try {
+    const project = {id:"test", clinical_runs:[{id:"earlier", fingerprint:"older"}],
+      clinical_design:{versions:[{fingerprint:"current"}]}};
+    await ctx.openClinicalAnalyse(project, () => true, "earlier");
+    assert.deepEqual(requests, ["/project/test/clinical/result/earlier"]);
+    assert.match(ctx.content.innerHTML, /Earlier chart-review analysis/);
+    assert.match(ctx.content.innerHTML, /Open the current analysis/);
+    assert.match(ctx.content.innerHTML, /Saved aggregate/);
+    assert.doesNotMatch(ctx.content.innerHTML, /chart-engine|chart-controls|data-chart-demo/);
+  } finally {
+    ctx.chartResults = original;
+  }
+});
+
 test("observed collection requires a locked decision and tab attestation, and synthetic practice stays available", () => {
   const project = {id:"test"};
   const state = {locked:{protocol:{ethics_committee:"Board <B>", ethics_approval:"IRB-1", ethics_date:"2025-01-01"}},

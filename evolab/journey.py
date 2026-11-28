@@ -412,6 +412,11 @@ def _staleness(store, project, history, current, reviews, versions):
                 if power and not clinical_power.sources_current(power, clinical_power.sources(store, project)):
                     status = _changed("know", None, current.get("know"),
                                       because="A published rate used to plan the sample size changed or is no longer included.")
+            if (stage == "design" and _clinical(project) and not versions[-1].get("brief_fingerprint") and
+                    current.get("frame") and not stale["frame"]["stale"]):
+                earlier = next((index[key] for key in artifact["based_on"] if key in index), None)
+                status = _changed("frame", earlier, current["frame"],
+                                  because="The chart-review protocol was locked before this study brief.")
             if stage == "simulate" and not status["stale"]:
                 if _clinical(project) and not artifact["sources_current"]:
                     status = _changed("know", None, current.get("know"), because="A matched published rate is no longer in the evidence review.")
@@ -462,13 +467,14 @@ def _handoffs(project, current, stale):
         missing = [] if artifact else [_MISSING[stage]]
         if stage == "design" and clinical:
             next_stage, next_label = "analyse", "Go ahead: collect data"
-        if stage == "simulate" and clinical and not artifact:
+        optional_rates = stage == "simulate" and clinical
+        if optional_rates:
             missing = [] if current.get("design") else [_MISSING["design"]]
             if stale["design"]["stale"] and stale["design"].get("decision", {}).get("action") != "keep":
                 missing.append(stale["design"]["because"])
         if stage == "write" and artifact and not artifact["accepts"]:
             missing = [_MISSING[stage]]
-        if stale[stage]["stale"] and stale[stage].get("decision", {}).get("action") != "keep":
+        if not optional_rates and stale[stage]["stale"] and stale[stage].get("decision", {}).get("action") != "keep":
             missing.append(stale[stage]["because"])
         href = next_stage
         if stage == "analyse" and artifact:
@@ -506,6 +512,8 @@ def _link_history(project, current, stale, history):
                 artifact["href"] = f"history/know/{artifact['fingerprint']}"
             elif stage == "frame":
                 artifact["href"] = f"frame/brief/{artifact['fingerprint']}"
+            elif stage == "analyse" and _clinical(project):
+                artifact["href"] = f"analyse/{artifact['id']}"
             elif archived or stage in ("simulate", "analyse", "write") and stale[stage]["stale"]:
                 if stage == "ask":
                     artifact["href"] = f"ask/{artifact['version']}"

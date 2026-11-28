@@ -39,6 +39,11 @@ def state(store, project, min_cell=5):
     if not locked:
         return {"available": False, "reason": "Lock the chart-review protocol in Design to start practice or analyse records.",
                 "fingerprint": None, "runs": []}
+    runs = [entry for entry in reversed(project.get("clinical_runs", []))
+            if entry["fingerprint"] == locked["fingerprint"]]
+    rates = clinical_rates.state(store, project)
+    if rates["protocol_notice"]:
+        return {"available": False, "reason": rates["protocol_notice"], "fingerprint": locked["fingerprint"], "runs": runs}
     folder = _folder(store, project)
     salt_file = folder / "clinical-salt.json"
     with file_lock(folder / "project.lock", blocking=True):
@@ -47,12 +52,10 @@ def state(store, project, min_cell=5):
         salt = read_json(salt_file)
     if not isinstance(salt, str) or not re.fullmatch(r"[0-9a-f]{64}", salt):
         raise ValueError("The project's dataset fingerprint key is unavailable.")
-    runs = [entry for entry in reversed(project.get("clinical_runs", []))
-            if entry["fingerprint"] == locked["fingerprint"]]
     return {"available": True, "locked": locked, "fingerprint": locked["fingerprint"],
             "protocol_version": locked["version"], "schema": clinical_schema.describe(locked),
             "salt": salt, "min_cell": min_cell, "observed_allowed": clinical_design.observed_allowed(locked),
-            "attestation_text": ATTESTATION, "literature": clinical_rates.state(store, project)["matches"], "runs": runs}
+            "attestation_text": ATTESTATION, "literature": rates["matches"], "runs": runs}
 
 
 def manuscript_result(store, project, run):
@@ -95,9 +98,12 @@ def save_result(store, project, payload, *, min_cell, account):
         raise ValueError("Submit only the browser's aggregate result package and attestation choice.")
     package = payload["package"]
     folder = _folder(store, project)
-    with file_lock(folder / "project.lock", blocking=True):
+    with (file_lock(folder / "project.lock", blocking=True),
+          file_lock(lifecycle.evidence_dir(store, lifecycle.load(store, project["id"])) / "evidence.lock", blocking=True)):
         current = lifecycle.load(store, project["id"])
         locked = _selected(current, package.get("protocol_fingerprint"))
+        if blocker := clinical_design.collection_blocker(store, current):
+            raise PublicValidationError(blocker)
         real = package.get("data_kind") == "real"
         if real and (not clinical_design.observed_allowed(locked) or not payload["attested"]):
             raise ValueError("Observed records require a locked ethics approval or waiver and your attestation.")
@@ -107,7 +113,7 @@ def save_result(store, project, payload, *, min_cell, account):
             clinical_results.validate_package(package, locked, min_cell)
         except (ValueError, TypeError, KeyError, IndexError, OverflowError, RecursionError):
             raise PublicValidationError("The package does not match the locked aggregate schema or its small-cell rules.") from None
-        matches = clinical_rates.state(store, current)["matches"]
+        matches = clinical_rates._matches(current, locked, clinical_rates.catalog(store, current))
         user_hash = account if re.fullmatch(r"[a-f0-9]{64}", account) else hashlib.sha256(account.encode()).hexdigest()
         identifier = experiment_design._hash([package, matches, user_hash if real else None])[:16]
         path = _run_path(store, current, identifier)

@@ -133,7 +133,8 @@ test('Frame compares original ratings and researcher judgement with safe cited p
   const state = {pins:[item('one'), item('two')], lens:'public_health', checks:{}, challenges:{}};
   state.checks.one = {by:'Fixture reviewer', verdict:'already answered', stale:true, verdict_reason:'Saved publication',
     receipts:[{id:'r1', sources:[{source:'NCT01234567', quote:'<saved passage>'}]}], verdict_receipts:['r1'],
-    ratings:{equity:{rating:'unknown', reason:'Representation was unclear.', receipts:['r1'], by:'Fixture reviewer'}},
+    ratings:{equity:{rating:'unknown', reason:'Representation was unclear.', receipts:['r1'], by:'Fixture reviewer',
+      factors:['Place of residence', 'Socioeconomic status']}},
     overrides:{equity:{rating:'ok', reason:'Check the registry fields.'}}};
   const html = ui.frameCompareView(state);
   assert.match(html, /Already studied/);
@@ -142,7 +143,23 @@ test('Frame compares original ratings and researcher judgement with safe cited p
   assert.match(html, /https:\/\/clinicaltrials\.gov\/study\/NCT01234567/);
   assert.match(html, /&lt;saved passage&gt;/);
   assert.match(html, /Researcher judgement · OK/);
+  assert.match(html, /Equity \(PROGRESS-Plus\)/);
+  assert.match(html, /Place of residence · Socioeconomic status/);
   assert.match(html, /Representation was unclear\./);
   assert.doesNotMatch(html, /total score|overall score/i);
   assert.match(html, /data-frame-action="choose" data-frame-ref="one" disabled/);
+});
+
+test('Switching Frame lenses changes question prompts and shows equity only for public health', () => {
+  const project = {id:'fixture', study_flow:{question_fields:{population:'Population', species:'Species'}}};
+  const state = {pins:[item('district')], parked:[], recommendations:[], ready:true, total:0, checks:{district:{
+    ratings:{equity:{rating:'unknown', reason:'More evidence is needed.', receipts:[]}}}}};
+  const publicState = {...state, lens:'public_health'};
+  const publicView = ui.frameShortlistView(project, publicState);
+  assert.match(publicView, /Exposure or policy/);
+  assert.match(publicView, /name="field-setting"/);
+  assert.match(publicView, /name="field-population_scale"/);
+  assert.match(ui.frameCheckView(publicState), /Equity \(PROGRESS-Plus\)/);
+  assert.doesNotMatch(ui.frameCheckView(state), /PROGRESS-Plus/);
+  assert.doesNotMatch(ui.frameShortlistView(project, state), /name="field-setting"/);
 });

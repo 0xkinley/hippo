@@ -133,6 +133,37 @@ class FrameJobTests(unittest.TestCase):
         self.assertTrue(response["checks"][ref]["stale"])
         self.assertEqual(response["job"]["status"], "failed")
 
+    def test_switching_back_restores_the_exact_report_and_judgement_for_that_lens(self):
+        first = self.add("Compare follow-up attendance", 0)
+        ref = first["pins"][0]["ref"]
+
+        def switch(lens):
+            status, state = self.request(payload={"action": "lens", "revision": self.request()[1]["revision"], "lens": lens})
+            self.assertEqual(status, 200)
+            return state
+
+        def check(state):
+            self.assertEqual(self.request("/check", {"revision": state["revision"]})[0], 202)
+            self.pending.pop()()
+            return self.request()[1]["checks"][ref]
+
+        with patch("evolab.agents.frame_check.run", side_effect=check_report):
+            original = check(first)
+            switched = switch("public_health")
+            self.assertTrue(switched["checks"][ref]["stale"])
+            population = check(switched)
+            self.assertNotEqual(original["fingerprint"], population["fingerprint"])
+        restored = switch("clinical_lab")["checks"][ref]
+        self.assertEqual(restored["fingerprint"], original["fingerprint"])
+        self.assertFalse(restored["stale"])
+        payload = {"ref": ref, "fingerprint": original["fingerprint"], "criterion": "novel", "rating": "weak",
+                   "reason": "Review the specific comparison in the published source."}
+        status, judged = self.request("/override", payload)
+        self.assertEqual(status, 200)
+        self.assertEqual(judged["checks"][ref]["overrides"]["novel"]["rating"], "weak")
+        self.assertEqual(switch("public_health")["checks"][ref], population)
+        self.assertEqual(switch("clinical_lab")["checks"][ref], judged["checks"][ref])
+
     def test_http_replays_check_and_challenge_in_explicit_project_scope(self):
         first = {"action": "idea", "revision": 0, "title": "A different light exposure schedule",
                  "fields": {"species": "mouse", "exposure": "light exposure", "outcomes": "recall",

@@ -36,15 +36,17 @@ async function mountEvo(project, stage, live) {
   }
   if (token !== evoLoad || !live() || !header.isConnected) return;
   const current = content.querySelector(".evo-card");
-  const suggestion = JSON.stringify(state.next);
+  const next = stage === "analyse" && project.study_type === "clinical_retrospective" && state.next.stage === "write" ?
+    {...state.next, stage:null, reason:state.next.reason + " Use Go ahead to keep your records open in this tab."} : state.next;
+  const suggestion = JSON.stringify(next);
   if (current?.dataset.suggestion === suggestion) {
     void mountAgentFeed(project, page, live, current);
     return;
   }
-  if (current) current.outerHTML = evoView(state.next, state.notebook, stage);
+  if (current) current.outerHTML = evoView(next, state.notebook, stage);
   else {
     const position = content.querySelector("[data-evo-anchor]") || header;
-    position.insertAdjacentHTML("afterend", evoView(state.next, state.notebook, stage));
+    position.insertAdjacentHTML("afterend", evoView(next, state.notebook, stage));
   }
   const card = content.querySelector(".evo-card");
   card.dataset.suggestion = suggestion;

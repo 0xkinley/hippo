@@ -8,6 +8,7 @@ MAX_PINS = 5
 MAX_SUGGESTED_PINS = 3
 RECOMMENDATIONS = 10
 LENSES = ("clinical_lab", "public_health")
+POPULATION_FIELDS = {"setting": "Setting", "population_scale": "Population scale"}
 PRIORITIES = {"explore": 0, "check": 1, "defer": 2}
 _ACTIONS = {
     "pin": {"ref"}, "park": {"ref"}, "swap": {"ref", "replace"},
@@ -188,10 +189,12 @@ def _add(shortlist, item, replace=None):
     shortlist["pins"].append(prior or item)
 
 
-def _idea(project, payload):
+def _idea(project, payload, lens):
     title = lifecycle.text_field(payload.get("title"), "Your research idea", 500, 5)
     fields = payload.get("fields", {})
     available = study_types.for_project(project)["question_fields"]
+    if lens == "public_health":
+        available = {**available, **POPULATION_FIELDS}
     if not isinstance(fields, dict) or set(fields) - available.keys():
         raise ValueError("Use the question fields for this type of study.")
     fields = {key: lifecycle.text_field(value, available[key], 300) for key, value in fields.items()}
@@ -278,7 +281,7 @@ def apply(store, project_id, payload):
         elif action == "park":
             _move_to_parked(shortlist, ref)
         elif action == "idea":
-            _add(shortlist, _idea(project, payload), payload.get("replace"))
+            _add(shortlist, _idea(project, payload, shortlist["lens"]), payload.get("replace"))
         elif action == "note":
             item = _find(shortlist["pins"], ref) or _find(shortlist["parked"], ref)
             if not item:
@@ -288,6 +291,8 @@ def apply(store, project_id, payload):
             lens = payload.get("lens")
             if lens not in LENSES:
                 raise ValueError("Choose a supported Frame lens.")
+            if lens == shortlist["lens"]:
+                return _project_state(project, shortlist, snapshot, candidates)
             shortlist["lens"] = lens
         _write(store, project, shortlist)
         return _project_state(project, shortlist, snapshot, candidates)
@@ -352,10 +357,15 @@ def _idea_receipts(idea, rows):
     return result
 
 
-def context(store, project, ref):
+def context(store, project, ref, *, lens=None):
     """Bind a background check to one pinned item, source map and lens."""
     snapshot, candidates = _view(store, project)
-    current = _project_state(project, _shortlist(store, project), snapshot, candidates)
+    shortlist = _shortlist(store, project)
+    if lens is not None:
+        if lens not in LENSES:
+            raise ValueError("Choose a supported Frame lens.")
+        shortlist["lens"] = lens
+    current = _project_state(project, shortlist, snapshot, candidates)
     opportunity = _find(current["pins"], ref)
     if not opportunity or opportunity["status"] not in ("current", "researcher"):
         raise ValueError("Pin a current opportunity or add your own idea before starting a check.")

@@ -381,11 +381,13 @@ def generate(store, project, payload):
     folder = _location(store, project)
     identifier = project["id"]
     style = _style(payload.get("citation_style", "vancouver"))
-    with file_lock(folder.parent / "project.lock", blocking=True), file_lock(folder / "state.lock", blocking=True):
+    with file_lock(folder.parent / "project.lock", blocking=True), file_lock(folder / "state.lock", blocking=True), ExitStack() as locks:
         project = lifecycle.load(store, identifier)
+        clinical = project.get("study_type") == study_types.CLINICAL
+        if clinical:
+            locks.enter_context(file_lock(lifecycle.evidence_dir(store, project) / "evidence.lock", blocking=True))
         versions = _versions(store, project)
         version = versions[-1] if versions else None
-        clinical = project.get("study_type") == study_types.CLINICAL
         run_id = payload.get("run_id")
         choice = next((row for row in _runs(project, version) if row["id"] == run_id), None)
         if not choice:
@@ -399,6 +401,8 @@ def generate(store, project, payload):
                     and _same_evidence_source(previous, evidence_source)
                     and not payload.get("new_draft")):
                 return state(store, project)
+        if clinical and (blocker := clinical_design.collection_blocker(store, project)):
+            raise ValueError(blocker)
         digest, result = _analysis(store, project, choice)
         records = text.sources(store, project)
         rows = _evidence_rows(store, project, records)

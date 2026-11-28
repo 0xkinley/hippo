@@ -28,10 +28,32 @@ def _saved(folder, action, ref):
     path = folder / ("checks" if action == "check" else "challenges") / f"{ref}.json"
     record = read_json(path) if path.is_file() else None
     if record:
-        signed = {key: value for key, value in record.items() if key not in {"fingerprint", "history", "overrides"}}
-        if record.get("fingerprint") != _hash(signed) or record.get("opportunity_ref") != ref:
-            raise PublicValidationError("A saved gap check failed its fingerprint check.")
+        _verify_result(record, ref)
     return path, record
+
+
+def _verify_result(record, ref):
+    signed = {key: value for key, value in record.items() if key not in {"fingerprint", "history", "overrides"}}
+    if record.get("fingerprint") != _hash(signed) or record.get("opportunity_ref") != ref:
+        raise PublicValidationError("A saved gap check failed its fingerprint check.")
+
+
+def _matching_result(record, ref, inputs_fingerprint):
+    if record is None or inputs_fingerprint is None:
+        return None
+    if record["inputs_fingerprint"] == inputs_fingerprint:
+        return record
+    for previous in reversed(record.get("history", ())):
+        if previous.get("inputs_fingerprint") == inputs_fingerprint:
+            _verify_result(previous, ref)
+            return previous
+    return None
+
+
+def current_result(store, project, action, ref, inputs_fingerprint):
+    """Return the newest signed check or challenge for these exact inputs."""
+    _, record = _saved(_folder(store, project["id"]), action, ref)
+    return _matching_result(record, ref, inputs_fingerprint)
 
 
 def _job(store, folder, *, launching=False):
@@ -78,7 +100,8 @@ def view(store, project, *, state=None):
         for action, key in (("check", "checks"), ("challenge", "challenges")):
             _, check = _saved(folder, action, ref)
             if check:
-                results[key][ref] = _public_result(item, check)
+                current = _matching_result(check, ref, item.get("inputs_fingerprint"))
+                results[key][ref] = _public_result(item, current or check)
     return {**state, **results, "job": _job(store, folder), "guard": journey_changes.guard(project)}
 
 
@@ -93,11 +116,13 @@ def _store_result(store, project_id, action, ref, fingerprint, report):
         if current["inputs_fingerprint"] != fingerprint:
             return False
         path, old = _saved(folder, action, ref)
-        record = {**report, "opportunity_ref": ref, "inputs_fingerprint": fingerprint, "created": utc_now()}
+        record = {**report, "opportunity_ref": ref, "inputs_fingerprint": fingerprint,
+                  "lens": current["lens"], "created": utc_now()}
         record["fingerprint"] = _hash(record)
         if old:
             record["history"] = [*old.get("history", ()), {key: value for key, value in old.items() if key != "history"}]
-        record["overrides"] = (old or {}).get("overrides", {}) if old and old["inputs_fingerprint"] == fingerprint else {}
+        previous = _matching_result(old, ref, fingerprint)
+        record["overrides"] = (previous or {}).get("overrides", {})
         write_json(path, record)
         return True
 
@@ -210,14 +235,15 @@ def override(store, project_id, data):
     with file_lock(folder.parent / "project.lock", blocking=True):
         project = lifecycle.load(store, project_id)
         context = frame.context(store, project, ref)
-        path, check = _saved(folder, "check", ref)
-        if (not check or check["fingerprint"] != fingerprint or check["inputs_fingerprint"] != context["inputs_fingerprint"]
-                or criterion not in check["ratings"]):
+        path, latest = _saved(folder, "check", ref)
+        check = _matching_result(latest, ref, context["inputs_fingerprint"])
+        if not check or check["fingerprint"] != fingerprint or criterion not in check["ratings"]:
             raise PublicValidationError("The gap check changed. Review the current rating before adding your judgement.")
-        previous = check["overrides"].get(criterion)
+        overrides = check.setdefault("overrides", {})
+        previous = overrides.get(criterion)
         if not previous or previous["rating"] != rating or previous["reason"] != reason:
             history = [*previous.get("history", ()), {key: value for key, value in previous.items() if key != "history"}] if previous else []
-            check["overrides"][criterion] = {"rating": rating, "reason": reason, "by": "Researcher judgement",
-                                             "created": utc_now(), "history": history}
-            write_json(path, check)
+            overrides[criterion] = {"rating": rating, "reason": reason, "by": "Researcher judgement",
+                                    "created": utc_now(), "history": history}
+            write_json(path, latest)
     return view(store, lifecycle.load(store, project_id))

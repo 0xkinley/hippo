@@ -2,6 +2,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from evolab import brief_design
 from evolab import design_workflow, frame, frame_jobs, hosting, journey, journey_changes, lifecycle, manuscript_text, study_brief
 from evolab.storage import Store, write_json
 from test_journey import ask, complete_search, locked_lab
@@ -264,6 +265,30 @@ class StudyBriefTests(unittest.TestCase):
             study_brief.publish_suggestions(self.store, self.identifier, [alternative(), alternative("user_data")],
                                              by="Fixture model", binding=old["based_on"], revision=old["revision"])
         self.assertEqual(self.state()["draft"], old["draft"])
+
+    def test_switching_lens_keeps_the_public_health_brief_and_its_appraisal(self):
+        self.shortlist("lens", lens="public_health")
+        shortlist = self.shortlist("idea", title="Population outcomes across settings", fields={
+            "population": "Adults", "setting": "Community services", "population_scale": "Regional",
+            "exposure": "Receiving outreach", "comparison": "Usual referrals", "outcomes": "Participation"})
+        self.ref = shortlist["pins"][-1]["ref"]
+        self.shortlist("choose", ref=self.ref)
+        self.report("check", verdict="confirmed gap")
+        draft = self.brief("start")["draft"]["brief"]
+        self.assertEqual(draft["question"]["setting"], "Community services")
+        self.assertEqual(draft["question"]["population_scale"], "Regional")
+        draft.update(route="user_data", primary_outcome=alternative()["primary_outcome"],
+                     smallest_meaningful_difference={"unknown": True})
+        self.brief("edit", brief=draft)
+        self.shortlist("lens", lens="clinical_lab")
+        self.assertEqual((self.state()["lens"], self.state()["display_lens"]), ("public_health", "clinical_lab"))
+        self.assertFalse(self.state()["inputs_changed"])
+        version = self.brief("lock", confirm=True)["active"]
+        self.report("check", verdict="already answered")
+        current = study_brief.locked(self.store, self.project())
+        self.assertEqual(current, version)
+        self.assertTrue(journey.handoff(self.store, self.project(), "frame")["ready"])
+        self.assertEqual(brief_design.present(self.store, self.project())["brief_prefill"]["notes"]["setting"], "Community services")
 
     def test_real_data_guard_and_legacy_draft(self):
         project, design = locked_lab(self.store, self.project())

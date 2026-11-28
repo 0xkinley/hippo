@@ -154,6 +154,23 @@ class FrameShortlistTests(unittest.TestCase):
         self.assertNotIn("study_brief", lifecycle.load(self.store, self.project["id"]))
         self.assertEqual(read_json(frame.folder(self.store, self.project) / "shortlist.json")["lens"], "public_health")
 
+    def test_public_health_setting_and_population_scale_survive_lens_switches(self):
+        fields = {"population": "Working-age adults", "setting": "Rural district clinics", "population_scale": "District"}
+        with self.assertRaisesRegex(ValueError, "question fields"):
+            self.action("idea", title="Compare attendance", fields=fields)
+        public_health = self.action("lens", lens="public_health")
+        self.assertEqual(self.action("lens", lens="public_health")["revision"], public_health["revision"])
+        item = self.action("idea", title="Compare attendance", fields=fields)["pins"][0]
+        self.assertEqual(item["fields"], fields)
+        ref = item["ref"]
+        self.action("lens", lens="clinical_lab")
+        project = lifecycle.load(self.store, self.project["id"])
+        context = frame.context(self.store, project, ref, lens="public_health")
+        self.assertEqual(context["lens"], "public_health")
+        self.assertEqual(context["opportunity"]["inputs_fingerprint"], item["inputs_fingerprint"])
+        self.assertEqual(context["opportunity"]["fields"], fields)
+        self.assertEqual(self.view()["lens"], "clinical_lab")
+
     def test_researcher_idea_reads_matching_saved_sources_without_using_other_visits(self):
         fields = {"species": "mouse", "exposure": "Light exposure", "comparison": "Control",
                   "outcomes": "Recall score", "time_frame": "Day 14"}

@@ -102,7 +102,11 @@ def normalize(project, value):
     if "\n" in value.get("title", "") or "\r" in value.get("title", ""):
         _error("Keep the study brief title on one line.")
     brief.update({key: _texts(value.get(key, []), limit, key.replace("_", " ")) for key, limit in LIST_FIELDS.items()})
-    brief["question"] = _structured(value.get("question", {}), study_types.for_project(project)["question_fields"], "Question")
+    question = value.get("question", {})
+    fields = study_types.for_project(project)["question_fields"]
+    if isinstance(question, dict):
+        fields = (*fields, *(key for key in frame.POPULATION_FIELDS if key in question))
+    brief["question"] = _structured(question, fields, "Question")
     brief["primary_outcome"] = _structured(value.get("primary_outcome", {}), PRIMARY_FIELDS, "Primary outcome")
     brief["smallest_meaningful_difference"] = _difference(value.get("smallest_meaningful_difference", {}))
     brief["route"] = _options(value.get("route", ""), ROUTES, "study route")
@@ -205,13 +209,6 @@ def validate_suggestions(project, variants, receipts):
     return variants
 
 
-def _current_report(folder, action, ref, fingerprint):
-    _, record = frame_jobs._saved(folder, action, ref)
-    if record and record["inputs_fingerprint"] == fingerprint:
-        return record
-    return None
-
-
 def report_receipt_id(label, report, identifier):
     return f"{label}:{report['fingerprint']}:{identifier}"
 
@@ -226,24 +223,32 @@ def _report_receipts(report, label):
             yield {**base, **source, "id": f"{base['id']}:{index}"}
 
 
-def context(store, project):
+def context(store, project, *, basis=None):
     """Return the selected gap and current signed evidence for one brief-writing request."""
     selection = project.get("frame_selection") or {}
     ref = selection.get("ref")
     if not ref:
         return None
+    lens = (basis or {}).get("lens")
     try:
-        source = frame.context(store, project, ref)
+        source = frame.context(store, project, ref, lens=lens)
+        earlier_inputs = (basis or {}).get("inputs_fingerprint")
+        if earlier_inputs and lens is None and source["inputs_fingerprint"] != earlier_inputs:
+            other = next(item for item in frame.LENSES if item != source["lens"])
+            previous = frame.context(store, project, ref, lens=other)
+            if previous["inputs_fingerprint"] == earlier_inputs:
+                source = previous
     except ValueError:
         return None
-    folder = frame.folder(store, project)
-    check = _current_report(folder, "check", ref, source["inputs_fingerprint"])
-    challenge = _current_report(folder, "challenge", ref, source["inputs_fingerprint"])
+    check = frame_jobs.current_result(store, project, "check", ref, source["inputs_fingerprint"])
+    challenge = frame_jobs.current_result(store, project, "challenge", ref, source["inputs_fingerprint"])
     based_on = {"search_version": project.get("search_version", 1), "opportunity_ref": ref,
                 "plan_id": source["opportunity"]["plan_id"], "evidence_fingerprint": source["evidence_fingerprint"],
                 "inputs_fingerprint": source["inputs_fingerprint"], "selection_revision": selection["revision"],
                 "check_fingerprint": check["fingerprint"] if check else None,
                 "challenge_fingerprint": challenge["fingerprint"] if challenge else None}
+    if basis is None or "lens" in basis:
+        based_on["lens"] = source["lens"]
     receipts = [{"id": f"know:{journey._hash(item)}", "source": "PMID " + str(item["id"]),
                  "title": item["title"], "quote": item["quote"], "tool": "frame_saved_evidence"}
                 for item in source["opportunity"]["receipts"]]
@@ -253,8 +258,21 @@ def context(store, project):
 
 
 def binding(store, project):
-    current = context(store, project)
+    current = working_context(store, project)
     return current["based_on"] if current else None
+
+
+def working_context(store, project):
+    """Keep an existing brief tied to the lens used to appraise it."""
+    saved = project.get("study_brief") or {}
+    versions = verified_versions(project)
+    record = saved.get("draft") or (versions[-1] if versions else {})
+    basis = record.get("based_on")
+    selected = project.get("frame_selection") or {}
+    if not isinstance(basis, dict) or (basis.get("opportunity_ref"), basis.get("selection_revision")) != (
+            selected.get("ref"), selected.get("revision")):
+        basis = None
+    return context(store, project, basis=basis)
 
 
 def verified_versions(project):
@@ -295,7 +313,7 @@ def _active(saved, versions, current):
 
 def locked(store, project, fingerprint=None):
     """Resolve the exact current user-approved source that is eligible for Design."""
-    current = _active(project.get("study_brief") or {}, verified_versions(project), context(store, project))
+    current = _active(project.get("study_brief") or {}, verified_versions(project), working_context(store, project))
     if not current or (fingerprint is not None and current["fingerprint"] != fingerprint):
         _error("Frame needs a current locked study brief before starting Design.")
     return current
@@ -311,7 +329,9 @@ def _fallback(project, current):
         return None
     fields = dict(project.get("question_structured") or {})
     fields.update({key: value for key, value in current["opportunity"]["fields"].items() if value})
-    allowed = study_types.for_project(project)["question_fields"]
+    allowed = tuple(study_types.for_project(project)["question_fields"])
+    if current["lens"] == "public_health":
+        allowed += tuple(frame.POPULATION_FIELDS)
     brief = {"title": current["opportunity"]["title"][:TEXT_FIELDS["title"]],
              "question": {key: value for key, value in fields.items() if key in allowed},
              "primary_outcome": {"name": fields.get("outcomes", ""), "timing": fields.get("time_frame", "")}}
@@ -386,7 +406,7 @@ def _merge_receipts(*sources):
 
 def state(store, project):
     saved = project.get("study_brief") or {}
-    current = context(store, project)
+    current = working_context(store, project)
     basis = (current or {}).get("based_on")
     versions = verified_versions(project)
     active = _active(saved, versions, current)
@@ -397,8 +417,10 @@ def state(store, project):
     receipts = _merge_receipts((current or {}).get("receipts", ()), *(item["receipts"] for item in variants),
                                (shown or {}).get("receipts", ()))
     check = active or {}
+    lens = (current or {}).get("lens")
     return {"revision": _revision(project, saved), "selection": basis["opportunity_ref"] if basis else None,
             "based_on": basis, "draft": draft, "variants": variants, "fallback": fallback,
+            "lens": lens, "display_lens": frame._shortlist(store, project)["lens"],
             "versions": versions, "active": active, "receipts": receipts,
             "inputs_changed": bool((draft and draft["based_on"] != basis) or (versions and not draft and not active)),
             "checks": _checks(project, current, shown["brief"] if shown else None,
@@ -429,7 +451,7 @@ def publish_suggestions(store, project_id, variants, *, by, binding, revision, r
         saved = project.setdefault("study_brief", {"versions": [], "draft": None})
         _require_revision(project, saved, revision)
         with file_lock(lifecycle.evidence_dir(store, project) / "evidence.lock", blocking=True):
-            current = context(store, project)
+            current = working_context(store, project)
             if not current or current["based_on"] != binding:
                 _error("Frame evidence changed before the suggestions finished. Review the current opportunity.")
             if _active(saved, verified_versions(project), current):
@@ -642,7 +664,7 @@ def apply(store, project_id, payload):
         _require_revision(project, saved, payload.get("revision"))
         saved.setdefault("revision", 0)
         with file_lock(lifecycle.evidence_dir(store, project) / "evidence.lock", blocking=True):
-            current = context(store, project)
+            current = working_context(store, project)
             if action == "lock":
                 _lock(store, project, saved, current, payload)
             elif action == "change_gap":

@@ -37,6 +37,35 @@ def _clinical_plan_step(project, page):
     return collection
 
 
+def _connected_clinical_step(store, project, page):
+    from . import journey
+
+    if page not in ("project", "design", "simulate", "analyse") or not (project.get("study_brief") or {}).get("versions"):
+        return None
+    connection = journey.present(store, project)
+    handoffs = connection["handoffs"]
+    design = connection["artifacts"].get("design")
+    if not design:
+        if page in ("simulate", "analyse"):
+            return _step("chart-protocol-first", "design", "Open Design", "Lock the chart-review protocol to use this stage.")
+        return None
+    if not handoffs["design"]["ready"]:
+        return _step("chart-review-protocol-source", "design" if page != "design" else None,
+                     "Review the chart-review protocol", handoffs["design"]["missing"][0])
+    if page in ("project", "analyse") and handoffs["analyse"]["ready"]:
+        artifact = connection["artifacts"]["analyse"]
+        practice = artifact["data_kind"] == "synthetic"
+        return _step("chart-manuscript", "write", "Open the practice manuscript" if practice else "Draft the manuscript",
+                     "Start with the saved analysis and its locked protocol.", section=artifact["id"])
+    handoff = handoffs["simulate"] if page == "simulate" else handoffs["design"]
+    if page == "analyse":
+        return _step("chart-use-protocol", None, "", "Collect data or practise with synthetic records using this locked protocol.")
+    if handoff["ready"]:
+        return _step("chart-collection", handoff["next_stage"], handoff["next_label"],
+                     "Use the study's locked protocol to collect and analyse records.")
+    return None
+
+
 def _overview_step(store, project):
     stages = project["stages"]
     workflow = study_types.for_project(project)
@@ -249,6 +278,10 @@ def suggest(store, project, page="project"):
         if len(pins) > 1:
             return _step("frame-compare", None, "", "Compare the reasons and sources, then choose the idea that fits your study.")
         return _step("frame-choose", None, "", "Review the saved check, then choose the idea if it fits your study.")
+    if project.get("study_type") == study_types.CLINICAL:
+        connected = _connected_clinical_step(store, project, page)
+        if connected:
+            return connected
     overview = _overview_step(store, project)
     if page == "project":
         return overview
