@@ -1,0 +1,212 @@
+{
+  "suite": "search",
+  "case": "search-cardio",
+  "passed": false,
+  "metrics": {
+    "core": 3,
+    "found": 2,
+    "recall": 0.6666666666666666
+  },
+  "omission": null,
+  "run": {
+    "id": "585eed035ce8ca45",
+    "parent": null,
+    "agent": "search_strategist",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0201656,
+    "tree_cost_usd": 0.0201656,
+    "validation_errors": [
+      "Evidence collection: A required evidence lookup returned no receipt. Inspect its tool error and choose the next source."
+    ],
+    "final_draft": {
+      "headline": "The literature broadly covers stress and doxorubicin-induced cardiac effects in mouse models, but focused evidence specifically on psychosocial stressors is sparse.",
+      "adequacy": "limited",
+      "reason": "Queries retrieved 222 unique candidate records, mostly concerning various types of stress in doxorubicin-treated mice. Primary coverage is robust for general and physical stress models, but direct studies on psychosocial or emotional stress and doxorubicin cardiotoxicity in mice are limited, as shown by low return in targeted variants.",
+      "saturation_note": "The last variant returned more previously retrieved candidates than new candidates. Complete database retrieval was not established for every variant.",
+      "receipts": [
+        "r10"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1064,
+        "output_tokens": 32,
+        "cost_usd": 0.0004768,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "get_project",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Retrieve project overview with research question and study type to identify confirmed question"
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1188,
+        "output_tokens": 706,
+        "cost_usd": 0.0016048,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Search for studies on stress and doxorubicin effects on heart in mice using confirmed concepts"
+      },
+      {
+        "step": 5,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Search for studies on stress and doxorubicin cardiotoxicity in mice"
+      },
+      {
+        "step": 6,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "step_note": "Search variant with focused stress terms and heart impact in mice treated with doxorubicin"
+      },
+      {
+        "step": 7,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "step_note": "Broad search for stress and doxorubicin effects on heart in mice"
+      },
+      {
+        "step": 8,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r6",
+        "step_note": "Focused search on psychosocial stress and doxorubicin cardiac effects in mice"
+      },
+      {
+        "step": 9,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 10637,
+        "output_tokens": 37,
+        "cost_usd": 0.004314,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 10,
+        "tool": "search_yield",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Combine and deduplicate search results for stress and doxorubicin effects on heart in mice from all variants",
+        "validation_error": "search_yield: the search has not saturated after 5 variants. Run another distinct search_variant and then search_yield."
+      },
+      {
+        "step": 11,
+        "tool": "search_yield",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Calculate the yield of the completed search variants.",
+        "validation_error": "search_yield: the search has not saturated after 5 variants. Run another distinct search_variant and then search_yield."
+      },
+      {
+        "step": 12,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 10803,
+        "output_tokens": 105,
+        "cost_usd": 0.0044892,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 13,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r9",
+        "step_note": "Focused search on psychosocial stress and doxorubicin cardiotoxicity in mice"
+      },
+      {
+        "step": 14,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 11733,
+        "output_tokens": 46,
+        "cost_usd": 0.0047668,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 15,
+        "tool": "search_yield",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r10",
+        "step_note": "Calculate deduplicated record set and per-variant hit counts for all performed literature search variants on stress and doxorubicin effects on heart in mice"
+      },
+      {
+        "step": 16,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 1709,
+        "output_tokens": 137,
+        "cost_usd": 0.004514,
+        "model": "gpt-4.1-2025-04-14",
+        "step_note": "Writing the final report."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

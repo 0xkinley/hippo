@@ -24,7 +24,7 @@
           "type": "function_call",
           "call_id": "call_search_2",
           "name": "search_variant",
-          "arguments": "{\"pubmed_query\": \"SGLT2 inhibitor AND reduced ejection fraction\", \"europe_pmc_query\": \"SGLT2 inhibitor AND reduced ejection fraction\", \"filters\": [], \"method\": \"confirmed concepts\", \"step_note\": \"Search the confirmed concepts.\"}"
+          "arguments": "{\"pubmed_query\": \"SGLT2 inhibitor AND reduced ejection fraction\", \"europe_pmc_query\": \"SGLT2 inhibitor AND reduced ejection fraction\", \"filters\": [], \"method\": \"confirmed concepts\", \"step_note\": \"Search the confirmed concepts.\", \"exposure_meanings\": [\"SGLT2 inhibitor\"]}"
         }
       ],
       "usage": {

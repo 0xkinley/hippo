@@ -34,7 +34,8 @@ class SignedEvidenceBoundary(unittest.TestCase):
         # selections. They never originate from a real patient or a request to a real provider.
         def variant(pubmed, europe):
             return _call("search_variant", "Checking a search variant.", method="confirmed concepts",
-                         pubmed_query=pubmed, europe_pmc_query=europe, filters=[])["output"][0]
+                         pubmed_query=pubmed, europe_pmc_query=europe, filters=[],
+                         exposure_meanings=["blood pressure"])["output"][0]
         batch = {"status":"completed", "model":"gpt-4.1-mini", "output":[
             variant(lab_marker, "blood pressure"), variant("heart rate", patient_marker),
             variant("treatment comparison", cell), variant("blood pressure", "blood pressure")],

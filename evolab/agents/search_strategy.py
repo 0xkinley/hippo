@@ -20,6 +20,23 @@ CORE_VARIANT = (
     "question. Leave out genes, pathways and other mechanisms unless the confirmed question names them."
 )
 PUBMED_CANDIDATES = 100
+MEANINGS_REQUIRED = (
+    "search_variant: on the first variant list exposure_meanings, each distinct meaning the exposure words "
+    "have in the biomedical literature as a short searchable phrase. For example stress can mean "
+    "'psychosocial stress' or 'oxidative stress'. List one phrase when the exposure is unambiguous.")
+
+
+def _tokens(text):
+    return {w for w in re.findall(r"[a-z0-9]+", text.casefold()) if len(w) >= 4}
+
+
+def unsearched_meanings(variants):
+    """Declared exposure meanings that no variant has searched with all of their distinctive words."""
+    meanings = (variants[0].get("exposure_meanings") or []) if variants else []
+    if len(meanings) < 2:
+        return []
+    searched = [_tokens(v["pubmed_query"] + " " + v["europe_pmc_query"]) for v in variants]
+    return [m for m in meanings if _tokens(m) and not any(_tokens(m) <= words for words in searched)]
 MAX_CANDIDATES = 6 * (PUBMED_CANDIDATES + 10)  # Six variants, including ten Europe PMC records each.
 
 
@@ -52,9 +69,13 @@ def search_variant(ctx, args):
     if len(previous) >= 6:
         raise validation.ReportProblems(["search_variant: six variants already ran. Call search_yield."])
     if not previous:
+        if not args.get("exposure_meanings"):
+            raise validation.ReportProblems([MEANINGS_REQUIRED])
         # Keep the opening variant free of separate filters, including indexing filters
         # that would omit newly published records. Preserve the actual concept blocks.
         args = {**args, "method": "confirmed concepts", "filters": []}
+    else:
+        args = {k: v for k, v in args.items() if k != "exposure_meanings"}
     query = (args["pubmed_query"], args["europe_pmc_query"])
     if any(query == (v["pubmed_query"], v["europe_pmc_query"]) for v in previous):
         raise validation.ReportProblems(["search_variant: this query already ran. Use a distinct query."])
@@ -101,6 +122,11 @@ def search_yield(ctx, args):
         seen.update(found)
     if len(seen) < 10 and not any(v["method"] in WIDENING for v in variants[1:]):
         raise validation.ReportProblems(["search_yield: the retrieved set remains small. Run search_variant with a broader query and a broader method before rating adequacy."])
+    missing = unsearched_meanings(variants)
+    if missing and len(variants) < 6:
+        raise validation.ReportProblems(["search_yield: run a focused search_variant for each listed exposure "
+            "meaning before calculating yield. Not yet searched: " + "; ".join(missing) + ". Use the meaning's "
+            "words in both queries and keep the other confirmed concepts."])
     last = queries[-1]
     saturated = last["unique_returned"] > 0 and last["overlap"] > last["new_records"]
     if saturated and _capped(last) and len(variants) < 6:
@@ -113,7 +139,8 @@ def search_yield(ctx, args):
         raise validation.ReportProblems([f"search_yield: the search has not saturated after {len(variants)} variants. Run another distinct search_variant and then search_yield."])
     return {"queries": queries, "variant_count": len(queries), "unique": len(seen),
             "pmids": sorted(ref for ref in seen if ref.isdecimal()), "other_sources": other,
-            "saturated": saturated, "capped_retrieval": any(_capped(v) for v in queries)}
+            "saturated": saturated, "capped_retrieval": any(_capped(v) for v in queries),
+            "unsearched_meanings": missing}
 
 
 def prepare_synthesis(receipts):
@@ -138,6 +165,8 @@ def _saturation_note(value):
         note = "The last variant did not show saturation among the returned candidates."
     if value["capped_retrieval"]:
         note += " Complete database retrieval was not established for every variant."
+    if value.get("unsearched_meanings"):
+        note += " Some meanings of the exposure were not searched separately."
     return note
 
 
@@ -155,22 +184,27 @@ def tool_definitions():
     criteria = {"pubmed_query": t.QUERY, "europe_pmc_query": t.QUERY, "filters": t.array(t.choice(*literature.FILTERS), 3),
                 "method": t.choice(*METHODS)}
     base = {k: criteria[k] for k in ("pubmed_query", "europe_pmc_query", "method")}
+    meanings = t.array(t.text(80, 3), 4, 1)
+    inputs = {**criteria, "exposure_meanings": meanings}
     count = {"type": "integer", "minimum": 0, "maximum": MAX_CANDIDATES}
     sources = t.obj({"source": t.text(8, 2), "reference": t.text(40, 1)})
     totals = dict.fromkeys(("pubmed_hits", "europe_pmc_hits"), {"type": ["integer", "null"], "minimum": 0})
-    variant = t.obj({**criteria, **totals, "pubmed_returned": count, "europe_pmc_returned": count,
+    variant_fields = {**inputs, **totals, "pubmed_returned": count, "europe_pmc_returned": count,
                      "pubmed": t.array(t.obj({"pmid": t.PMID, "title": t.text(2000), "year": t.text(4), "journal": t.text()})),
                      "pmids": t.array(t.PMID, PUBMED_CANDIDATES),
                      "europe_pmc": t.array(t.obj({"source": t.text(), "reference": t.text(), "pmcid": t.text(12),
-                                                  "title": t.text(2000), "preprint": {"type":"boolean"}}), 10)})
+                                                  "title": t.text(2000), "preprint": {"type":"boolean"}}), 10)}
+    variant = t.obj(variant_fields, required=[k for k in variant_fields if k != "exposure_meanings"])
     query_result = t.obj({**base, **totals, "filters": criteria["filters"], **dict.fromkeys(("pubmed_returned", "europe_pmc_returned", "unique_returned", "new_records", "overlap"), count)})
     summary = t.obj({"queries": t.array(query_result, 6, 3), "variant_count": {"type": "integer", "minimum": 3, "maximum": 6},
                      "unique": count,
                      "pmids": t.array(t.PMID, MAX_CANDIDATES), "other_sources": t.array(t.array(sources, 10), 6),
-                     "saturated": {"type":"boolean"}, "capped_retrieval": {"type":"boolean"}})
+                     "saturated": {"type":"boolean"}, "capped_retrieval": {"type":"boolean"},
+                     "unsearched_meanings": t.array(t.text(80, 3), 4)})
     return (t._tool("search_variant", "Search one distinct variant in PubMed and Europe PMC including preprints. "
-                    "Use method 'confirmed concepts' and no separate PubMed filters for the first variant.",
-                    criteria, variant, search_variant, t.PUBLIC, 4),
+                    "Use method 'confirmed concepts' and no separate PubMed filters for the first variant, and list "
+                    "exposure_meanings on it: every distinct meaning of the exposure words, one phrase each.",
+                    inputs, variant, search_variant, t.PUBLIC, 4, optional=("exposure_meanings",)),
             t._tool("search_yield", "Deduplicate actual variant results and calculate returned hits, overlap and saturation.",
                     {}, summary, search_yield, t.PUBLIC, .05))
 
@@ -189,7 +223,8 @@ def validate_final_problems(output, receipts, *, bound_note=True):
         report = record["value"]
         if len(report["queries"]) != len(variants):
             problems.append(f"receipts: recalculate {record['id']} after adding variants.")
-        if output["adequacy"] == "adequate" and (report["unique"] < 10 or not report["saturated"] or report["capped_retrieval"]):
+        if output["adequacy"] == "adequate" and (report["unique"] < 10 or not report["saturated"] or report["capped_retrieval"]
+                                               or report.get("unsearched_meanings")):
             problems.append(f"adequacy: {record['id']} shows a small, truncated or unsaturated search.")
         if bound_note and output["saturation_note"] != _saturation_note(report):
             problems.append(f"saturation_note: copy the verified saturation note supplied for {record['id']}.")
@@ -217,14 +252,15 @@ def synthesis_schema(schema, receipts):
 
 def make_spec():
     from .runtime import AgentSpec
-    return AgentSpec(name="search_strategist", version="5", model_tier="fast", synthesis_tier="strong", max_parallel=1,
+    return AgentSpec(name="search_strategist", version="6", model_tier="fast", synthesis_tier="strong", max_parallel=1,
         tools=("get_project", "search_variant", "search_yield","count_records"),
         instructions=("Find relevant literature for the confirmed question. Inspect the project question and Ask fields. "
             "If Ask has blank fields or an outcome that repeats the full question, identify the concepts from the question. "
             + CORE_VARIANT + " Run that first pair of queries before reading titles or planning narrower variants. "
             "Build three to six distinct variants. Call search_variant sequentially. Use database-appropriate syntax "
             "and keep the Europe PMC title and abstract terms usable for preprints. When an exposure word has several "
-            "plausible meanings, run a focused variant for each meaning using common phrases. When one meaning "
+            "plausible meanings, list each meaning in exposure_meanings on the first variant and run a focused variant "
+            "for each meaning using its words in both queries. When one meaning "
             "dominates the broad result list, search for the less represented meaning explicitly. Keep the other "
             "confirmed concepts in these focused variants. "
             "Use titles to find alternative names for the confirmed concepts, not new targets. An intervention variant "

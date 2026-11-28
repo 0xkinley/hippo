@@ -19,7 +19,16 @@ _CACHE = OrderedDict()
 _MUTEX = Lock()
 DAY = 24 * 3600
 ARTICLE = re.compile(r"(PMC)?([1-9][0-9]{0,8})")
-FILTERS = {"animals": "Animals[MeSH Terms]", "humans": "Humans[MeSH Terms]", "review": "Review[Publication Type]"}
+# MeSH indexing lags publication by weeks to months, so a MeSH-only species filter silently drops
+# the newest papers. Each species filter also matches common title and abstract words.
+FILTERS = {
+    "animals": ("(Animals[MeSH Terms] OR animal[tiab] OR animals[tiab] OR mice[tiab] OR mouse[tiab] OR murine[tiab] "
+                "OR rat[tiab] OR rats[tiab] OR rodent*[tiab] OR zebrafish[tiab] OR rabbit*[tiab] OR porcine[tiab] "
+                "OR canine[tiab])"),
+    "humans": ("(Humans[MeSH Terms] OR patient[tiab] OR patients[tiab] OR participant*[tiab] OR adult[tiab] "
+               "OR adults[tiab] OR children[tiab] OR women[tiab] OR men[tiab] OR people[tiab])"),
+    "review": "Review[Publication Type]",
+}
 
 
 def _cache(ctx, name, key, build, ttl=DAY):

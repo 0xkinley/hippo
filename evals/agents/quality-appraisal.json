@@ -57,7 +57,7 @@
       "overall_risk": "high",
       "domains": {
         "Selection": {"risk": "low", "location": "Abstract", "evidence": "consecutive"},
-        "Comparability": {"risk": "high", "location": "Abstract", "evidence": "unadjusted"},
+        "Comparability": {"risk": "high", "location": ["Abstract", "Saved extraction"], "evidence": "unadjusted"},
         "Outcome or exposure ascertainment": {
           "risk": "not assessable", "location": "Abstract and saved extraction", "evidence": ""
         }

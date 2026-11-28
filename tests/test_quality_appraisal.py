@@ -169,6 +169,19 @@ class QualityAppraisalTests(unittest.TestCase):
         self.assertEqual((item["location"], item["quote"]), ("Abstract", "unadjusted for baseline ‘severity’"))
         with self.assertRaisesRegex(ValueError, "Locations in this receipt: Abstract"):
             appraisal._quoted(ctx, {"receipt":"r2", "location":"Abstract", "quote":"adjusted for baseline severity"}, "62")
+        # Abstract-only evidence cannot support "unclear"; an undescribed domain is not assessable.
+        judgements = [
+            {"domain":"Selection","risk":"low","reason":"Consecutive admissions.","receipt":"r2","location":"Abstract",
+             "quote":"consecutive adult patients at admission"},
+            {"domain":"Comparability","risk":"high","reason":"Unadjusted comparison.","receipt":"r2","location":"Abstract",
+             "quote":"unadjusted for baseline"},
+            {"domain":"Outcome or exposure ascertainment","risk":"unclear","reason":"Ascertainment is not described.",
+             "receipt":"r2","location":"Abstract","quote":"The cohort included consecutive adult patients"}]
+        ctx = ToolContext(self.store, self.project, evidence={"r2":fallback})
+        with self.assertRaisesRegex(ValueError, "abstract-only evidence.*not assessable"):
+            appraisal.assess(ctx, {"pmid":"62", "judgements":judgements})
+        judgements[2].update(risk=appraisal.NOT_ASSESSABLE, location=appraisal.SAVED_SCOPE, quote="")
+        self.assertEqual(appraisal.assess(ctx, {"pmid":"62", "judgements":judgements})["risk"], "high")
         # Full-text receipts still require the cited location.
         full_text = {"tool":"read_full_text","arguments":{"pmid_or_pmcid":"62"},
                      "value":{"sections":[{"location":"Methods", "text":abstract, "cells":[]}]}}

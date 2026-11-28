@@ -110,14 +110,15 @@ class SearchStrategyTests(unittest.TestCase):
                 literature.pubmed_search(ctx, args)
                 with patch.object(literature, "europepmc_search", return_value={"total": 0, "papers": []}):
                     search_strategy.search_variant(ctx, {"pubmed_query": "cardiac", "europe_pmc_query": "cardiac",
-                                                         "method": "confirmed concepts", "filters": []})
+                                                         "method": "confirmed concepts", "filters": [],
+                                                         "exposure_meanings": ["cardiac"]})
         self.assertEqual([call.kwargs.get("sort") for call in get.call_args_list], [None, "relevance"])
 
     def test_search_executes_the_opening_core_query_without_separate_filters(self):
         ctx = ToolContext(self.store, self.project)
         query = {"pubmed_query": '("Drug Therapy"[MeSH Terms] OR treatment) AND (function OR recovery)',
                  "europe_pmc_query": "treatment AND (function OR recovery)",
-                 "method": "population filter", "filters": ["animals"]}
+                 "method": "population filter", "filters": ["animals"], "exposure_meanings": ["treatment"]}
         with patch.object(search_strategy.literature, "pubmed_search",
                           return_value={"papers": [], "pmids": [], "total": 0}) as pubmed:
             with patch.object(search_strategy.literature, "europepmc_search",
@@ -165,6 +166,39 @@ class SearchStrategyTests(unittest.TestCase):
         self.assertEqual(search_strategy.apply(self.store, self.pid, run["id"])["added"], 43)
         imported = read_json(self.review / "approved-searches.json")["records"]
         self.assertTrue(core.issubset(p["pmid"] for p in imported))
+
+    def test_each_declared_exposure_meaning_needs_its_own_variant(self):
+        ctx = ToolContext(self.store, self.project)
+        with patch.object(search_strategy.literature, "pubmed_search", return_value={"papers": [], "pmids": [], "total": 0}), \
+                patch.object(search_strategy.literature, "europepmc_search", return_value={"papers": [], "total": 0}):
+            with self.assertRaisesRegex(validation.ReportProblems, "exposure_meanings"):
+                search_strategy.search_variant(ctx, {"pubmed_query": "stress AND doxorubicin", "europe_pmc_query": "stress",
+                                                     "method": "confirmed concepts", "filters": []})
+        receipts = {}
+
+        def add(i, query, **extra):
+            value = {"pubmed_query": query, "europe_pmc_query": query, "method": "synonyms", "filters": [],
+                     "pubmed": [], "europe_pmc": [], "pubmed_hits": 20, "pubmed_returned": 20,
+                     "europe_pmc_hits": 0, "europe_pmc_returned": 0,
+                     "pmids": [str(n) for n in range(i * 20 + 1, i * 20 + 21)], **extra}
+            receipts[str(i)] = {"tool": "search_variant", "value": value}
+
+        add(0, "stress AND doxorubicin AND heart", exposure_meanings=["psychosocial stress", "oxidative stress"])
+        add(1, "(psychological stress OR psychosocial stress) AND doxorubicin")
+        add(2, "stress AND adriamycin AND cardiac")
+        with self.assertRaisesRegex(validation.ReportProblems, "Not yet searched: oxidative stress"):
+            search_strategy.search_yield(ToolContext(self.store, self.project, evidence=receipts), {})
+        add(3, "oxidative stress AND doxorubicin AND heart")
+        # Both meanings are now searched; the next gate is ordinary saturation.
+        with self.assertRaisesRegex(validation.ReportProblems, "not saturated"):
+            search_strategy.search_yield(ToolContext(self.store, self.project, evidence=receipts), {})
+        # With all six variants used, the yield is accepted and the gap is reported.
+        receipts.pop("3")
+        for i in range(3, 6):
+            add(i, f"stress AND doxorubicin variant {i}")
+        ledger = search_strategy.search_yield(ToolContext(self.store, self.project, evidence=receipts), {})
+        self.assertEqual(ledger["unsearched_meanings"], ["oxidative stress"])
+        self.assertIn("not searched separately", search_strategy._saturation_note(ledger))
 
     def test_overlap_in_a_truncated_last_query_requires_a_remaining_variant(self):
         receipts = {}

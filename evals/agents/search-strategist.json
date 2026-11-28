@@ -8,6 +8,8 @@
       "41542045",
       "35942624"
     ],
+    "same_study": [["42977987", "41542045"]],
+    "same_study_note": "PMID 41542045 is the Research Square preprint of the study published as PMID 42977987. Either record counts as finding that study.",
     "references": [
       "https://pubmed.ncbi.nlm.nih.gov/42977987/",
       "https://pubmed.ncbi.nlm.nih.gov/41542045/",

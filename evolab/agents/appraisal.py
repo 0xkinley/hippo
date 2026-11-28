@@ -187,11 +187,20 @@ def assess(ctx, args):
                     raise ValueError("A not-assessable judgement needs this paper's available fallback source and a reason.")
             else:
                 _quoted(ctx, item, pmid)
+                if item["risk"] == "unclear" and _source_receipt(ctx, item["receipt"], pmid)["basis"] == SAVED_SCOPE:
+                    # An abstract's silence does not show that the paper failed to report a method.
+                    problems.append(f"{location}.risk: with abstract-only evidence, report a domain the abstract or "
+                                    f"saved extraction does not describe as {NOT_ASSESSABLE}, not unclear.")
         except ValueError as exc:
             problems.append(f"{location}.quote: {exc}")
         if item["risk"] in ("high", "low") and re.search(r"\b(?:unreported|not (?:reported|described|stated|specified))\b",
                                                         item["reason"], re.I):
-            problems.append(f"{location}.risk: unreported methods require an unclear judgement.")
+            try:
+                fallback = _source_receipt(ctx, item["receipt"], pmid)["basis"] == SAVED_SCOPE
+            except ValueError:
+                fallback = False
+            needed = NOT_ASSESSABLE if fallback else "an unclear judgement"
+            problems.append(f"{location}.risk: unreported methods require {needed}.")
         try:
             validation.check_numbers(item["reason"], [{"value": item["quote"]}])
         except validation.ReportProblems as exc:
@@ -282,7 +291,7 @@ def receipt_report(draft, receipts):
 
 
 def make_spec():
-    return runtime.AgentSpec("quality_appraiser", "2",
+    return runtime.AgentSpec("quality_appraiser", "3",
         "Appraise included animal experiments and human observational studies. Page through appraisal_sources. "
         "Use read_appraisal_source by PMID for every included paper, including papers that need classification. "
         "Skip only papers marked Outside these frameworks. This tool reads Methods with automatic fallback to the "
@@ -292,10 +301,10 @@ def make_spec():
         "assess_bias requires classification with an exact source quote naming the design and population, plus the "
         "location and receipt. Then give an exact quote at each supported domain location. "
         "Use SYRCLE domains for animal experiments and Newcastle–Ottawa domains "
-        "for human observational studies. Explicitly distinguish an unreported method (unclear) from a reported "
-        "source of bias (high). Never infer the paper design from the project. Do not invent a NOS star score. "
-        "When using fallback evidence, assess what the abstract or saved extraction supports. For each unsupported "
-        "domain report not assessable, use the read_appraisal_source receipt with location Abstract and saved "
+        "for human observational studies. With full-text Methods, explicitly distinguish an unreported method "
+        "(unclear) from a reported source of bias (high). Unclear never applies to abstract-only evidence. Never infer the paper design from the project. Do not invent a NOS star score. "
+        "When using fallback evidence, assess what the abstract or saved extraction supports. For each domain they "
+        "do not describe report not assessable (never unclear), use the read_appraisal_source receipt with location Abstract and saved "
         "extraction, leave the quote empty, and explain the missing information. If the available evidence does "
         "not establish the study's eligibility or contains no information for any domain, leave the paper unassessed. "
         "If assess_bias returns a validation error, use its details to fix and resubmit the affected assessment "

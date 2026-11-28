@@ -50,6 +50,22 @@ class LiteratureReplay:
                                                    for pmid in ids]}}).encode()
 
 
+def core_studies(case):
+    """Group core PMIDs by study. A preprint and its journal version are two records of one study."""
+    grouped = [set(group) for group in case.get("same_study", [])]
+    listed = {pmid for group in grouped for pmid in group}
+    if not listed <= set(case["core_pmids"]):
+        raise ValueError(f"{case['case']}: same_study lists a PMID outside core_pmids.")
+    studies, seen = [], set()
+    for pmid in case["core_pmids"]:
+        if pmid in seen:
+            continue
+        study = next((group for group in grouped if pmid in group), {pmid})
+        studies.append(study)
+        seen |= study
+    return studies
+
+
 def run_cases(*, live=False, budget=2.0, case_results=None):
     if live and os.environ.get("CI", "").lower() not in ("", "false", "0"):
         raise ValueError("CI requires recorded responses.")
@@ -80,14 +96,17 @@ def run_cases(*, live=False, budget=2.0, case_results=None):
             output = run["output"]
             ledger = next((r["value"] for r in run["receipts"] if output and
                            r["tool"] == "search_yield" and r["id"] in output["receipts"]), {})
-            hits = set(case["core_pmids"]) & set(ledger.get("pmids", []))
-            recall = len(hits) / len(case["core_pmids"])
-            metrics = {"core": len(case["core_pmids"]), "found": len(hits), "recall": recall}
+            studies = core_studies(case)
+            retrieved = set(ledger.get("pmids", []))
+            found = [bool(study & retrieved) for study in studies]
+            recall = sum(found) / len(studies)
+            # core_found: one yes/no per core study in benchmark order, so a failure shows which study was missed.
+            metrics = {"core": len(studies), "found": sum(found), "recall": recall, "core_found": found}
             if run["status"] != "done":
                 # Diagnose retrieval separately when final validation prevents end-to-end credit.
                 latest = next((r["value"] for r in reversed(run["receipts"]) if r["tool"] == "search_yield"), None)
                 if latest is not None:
-                    metrics["yield_core_found"] = len(set(case["core_pmids"]) & set(latest["pmids"]))
+                    metrics["yield_core_found"] = sum(bool(study & set(latest["pmids"])) for study in studies)
             results.append({"case":case["case"], "passed": run["status"] == "done" and recall >= .8,
                             "run":run, "metrics":metrics})
             budget -= run["tree_cost_usd"]

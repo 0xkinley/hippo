@@ -44,17 +44,24 @@ def score(expected, studies, unavailable):
     assessed = {s["pmid"]: s for s in studies}
     cohort = assessed.get(expected["assessed_pmid"], {})
     judgements = {j["domain"]: j for j in cohort.get("judgements", [])}
-    correct = 0
+    correct, risk_ok, location_ok, evidence_ok, observed_risks = 0, [], [], [], []
     for domain, gold in expected["domains"].items():
-        observed = judgements.get(domain)
-        if (observed and observed["risk"] == gold["risk"] and observed["location"] == gold["location"]
-                and gold["evidence"] in observed["quote"].casefold()):
-            correct += 1
+        observed = judgements.get(domain) or {}
+        # A gold location may list several passages that hold the same verbatim sentence.
+        locations = gold["location"] if isinstance(gold["location"], list) else [gold["location"]]
+        checks = (observed.get("risk") == gold["risk"], observed.get("location") in locations,
+                  bool(observed) and gold["evidence"] in observed.get("quote", "").casefold())
+        risk_ok.append(checks[0]); location_ok.append(checks[1]); evidence_ok.append(checks[2])
+        observed_risks.append(observed.get("risk", "missing"))
+        correct += all(checks)
     control = expected["unassessed_pmid"]
     abstained = control in unavailable and control not in assessed
     measures = {"framework": cohort.get("framework"), "overall_risk": cohort.get("risk"),
                 "domains_correct": correct, "domains_scored": len(expected["domains"]),
-                "unavailable_unassessed": abstained}
+                "unavailable_unassessed": abstained,
+                # Per-domain diagnostics in benchmark order: labels and yes/no only, no quote text.
+                "observed_risks": observed_risks, "risk_ok": risk_ok, "location_ok": location_ok,
+                "evidence_ok": evidence_ok}
     passed = (set(assessed) == {expected["assessed_pmid"]} and cohort["framework"] == expected["framework"]
               and cohort["risk"] == expected["overall_risk"] and correct == len(expected["domains"]) and abstained)
     return passed, measures

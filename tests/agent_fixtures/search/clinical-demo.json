@@ -24,7 +24,7 @@
           "type": "function_call",
           "call_id": "call_search_2",
           "name": "search_variant",
-          "arguments": "{\"pubmed_query\": \"admission lactate AND ward AND intensive care transfer\", \"europe_pmc_query\": \"admission lactate AND ward AND intensive care transfer\", \"filters\": [], \"method\": \"confirmed concepts\", \"step_note\": \"Search the confirmed concepts.\"}"
+          "arguments": "{\"pubmed_query\": \"admission lactate AND ward AND intensive care transfer\", \"europe_pmc_query\": \"admission lactate AND ward AND intensive care transfer\", \"filters\": [], \"method\": \"confirmed concepts\", \"step_note\": \"Search the confirmed concepts.\", \"exposure_meanings\": [\"admission lactate\"]}"
         }
       ],
       "usage": {

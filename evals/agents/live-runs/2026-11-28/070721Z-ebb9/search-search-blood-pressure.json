@@ -1,0 +1,256 @@
+{
+  "suite": "search",
+  "case": "search-blood-pressure",
+  "passed": true,
+  "metrics": {
+    "core": 3,
+    "found": 3,
+    "recall": 1.0
+  },
+  "omission": null,
+  "run": {
+    "id": "289e79bcf0a8673e",
+    "parent": null,
+    "agent": "search_strategist",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.026706,
+    "tree_cost_usd": 0.026706,
+    "validation_errors": [
+      "Evidence collection: A required evidence lookup returned no receipt. Inspect its tool error and choose the next source."
+    ],
+    "final_draft": {
+      "headline": "Broad literature identified on intensive blood pressure management and cardiovascular outcomes; retrieval not fully saturated.",
+      "adequacy": "limited",
+      "reason": "A wide range of candidate records (325) were retrieved across six distinct search variants, targeting intensive blood pressure management and diverse cardiovascular endpoints. However, return limits, non-overlapping results, and incomplete database retrieval mean that the literature search did not reach saturation, and relevant studies may have been missed.",
+      "saturation_note": "The last variant did not show saturation among the returned candidates. Complete database retrieval was not established for every variant.",
+      "receipts": [
+        "r12"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1064,
+        "output_tokens": 35,
+        "cost_usd": 0.0004816,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "get_project",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Retrieve the confirmed research question and exposure/outcome concepts to guide the literature search."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1179,
+        "output_tokens": 500,
+        "cost_usd": 0.0012716,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Search literature on intensive blood pressure management and cardiovascular outcomes using confirmed concepts."
+      },
+      {
+        "step": 5,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Focused search on intensive blood pressure management and cardiovascular outcomes clinical events."
+      },
+      {
+        "step": 6,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "step_note": "Search using 'blood pressure control' with cardiovascular outcomes filtering by 'intensive'."
+      },
+      {
+        "step": 7,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "step_note": "Search with synonyms of intensive control and main cardiovascular outcomes."
+      },
+      {
+        "step": 8,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 8185,
+        "output_tokens": 34,
+        "cost_usd": 0.0033284,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 9,
+        "tool": "search_yield",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Calculate deduplicated hits and overlap for all intensive blood pressure management and cardiovascular outcomes searches.",
+        "validation_error": "[withheld]"
+      },
+      {
+        "step": 10,
+        "tool": "search_yield",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Calculate the yield of the completed search variants.",
+        "validation_error": "[withheld]"
+      },
+      {
+        "step": 11,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 8351,
+        "output_tokens": 123,
+        "cost_usd": 0.0035372,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 12,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r8",
+        "step_note": "Broader search with intensive blood pressure management and specific cardiovascular events myocardial infarction, stroke, heart disease."
+      },
+      {
+        "step": 13,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 10523,
+        "output_tokens": 33,
+        "cost_usd": 0.004262,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 14,
+        "tool": "search_yield",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Deduplicate and analyze the yield of all intensive blood pressure management vs cardiovascular outcomes searches.",
+        "validation_error": "search_yield: the last query repeated candidates but its results were truncated. Vary a core concept in the next search_variant. Use a common alias, a different meaning of an ambiguous exposure, or an explicit population or design from the question. Drop redundant constraints. Do not add genes or pathways from titles unless the question names them. Then recalculate yield."
+      },
+      {
+        "step": 15,
+        "tool": "search_yield",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Calculate the yield of the completed search variants.",
+        "validation_error": "search_yield: the last query repeated candidates but its results were truncated. Vary a core concept in the next search_variant. Use a common alias, a different meaning of an ambiguous exposure, or an explicit population or design from the question. Drop redundant constraints. Do not add genes or pathways from titles unless the question names them. Then recalculate yield."
+      },
+      {
+        "step": 16,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 10783,
+        "output_tokens": 100,
+        "cost_usd": 0.0044732,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 17,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r11",
+        "step_note": "Search using abbreviation BP management for intensive blood pressure management and cardiovascular outcomes."
+      },
+      {
+        "step": 18,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 12712,
+        "output_tokens": 37,
+        "cost_usd": 0.005144,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 19,
+        "tool": "search_yield",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r12",
+        "step_note": "Calculate deduplicated yield and overlap after multiple focused literature searches on intensive blood pressure management and cardiovascular outcomes."
+      },
+      {
+        "step": 20,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 1624,
+        "output_tokens": 120,
+        "cost_usd": 0.004208,
+        "model": "[withheld]",
+        "step_note": "Writing the final report."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

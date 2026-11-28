@@ -24,7 +24,7 @@
           "type": "function_call",
           "call_id": "call_search_2",
           "name": "search_variant",
-          "arguments": "{\"pubmed_query\": \"intensive AND systolic AND cardiovascular\", \"europe_pmc_query\": \"intensive AND systolic AND cardiovascular\", \"filters\": [], \"method\": \"confirmed concepts\", \"step_note\": \"Search the confirmed concepts.\"}"
+          "arguments": "{\"pubmed_query\": \"intensive AND systolic AND cardiovascular\", \"europe_pmc_query\": \"intensive AND systolic AND cardiovascular\", \"filters\": [], \"method\": \"confirmed concepts\", \"step_note\": \"Search the confirmed concepts.\", \"exposure_meanings\": [\"intensive blood pressure control\"]}"
         }
       ],
       "usage": {

@@ -24,7 +24,7 @@
           "type": "function_call",
           "call_id": "call_search_2",
           "name": "search_variant",
-          "arguments": "{\"pubmed_query\": \"doxorubicin AND stress AND mice\", \"europe_pmc_query\": \"doxorubicin AND stress AND mice\", \"filters\": [], \"method\": \"confirmed concepts\", \"step_note\": \"Search the confirmed concepts.\"}"
+          "arguments": "{\"pubmed_query\": \"doxorubicin AND stress AND mice\", \"europe_pmc_query\": \"doxorubicin AND stress AND mice\", \"filters\": [], \"method\": \"confirmed concepts\", \"step_note\": \"Search the confirmed concepts.\", \"exposure_meanings\": [\"stress\"]}"
         }
       ],
       "usage": {
