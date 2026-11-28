@@ -1,0 +1,187 @@
+{
+  "suite": "appraisal",
+  "case": "appraisal-observational-cohort",
+  "passed": true,
+  "metrics": {
+    "framework": "Newcastle–Ottawa",
+    "overall_risk": "high",
+    "domains_correct": 3,
+    "domains_scored": 3,
+    "unavailable_unassessed": true
+  },
+  "omission": null,
+  "run": {
+    "id": "a071a2e245ece2b5",
+    "parent": null,
+    "agent": "quality_appraiser",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0069716,
+    "tree_cost_usd": 0.0069716,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "Review the source-linked bias judgements.",
+      "receipts": [
+        "r5"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1164,
+        "output_tokens": 28,
+        "cost_usd": 0.0005104,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "appraisal_sources",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Listing included papers and their appraisal frameworks."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1306,
+        "output_tokens": 91,
+        "cost_usd": 0.000668,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "read_appraisal_source",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Reading Methods to classify for Synthetic cohort of adult admissions and readmission."
+      },
+      {
+        "step": 5,
+        "tool": "read_appraisal_source",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Reading Methods to classify for Synthetic follow-up study of adult readmission."
+      },
+      {
+        "step": 6,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1630,
+        "output_tokens": 241,
+        "cost_usd": 0.0010376,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 7,
+        "tool": "assess_bias",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Assessing risk of bias for Synthetic cohort of adult admissions and readmission with classification quote.",
+        "validation_error": "classification.quote: A judgement needs an exact quote from its cited location. Locations in this receipt: Methods / Recruitment, Methods / Analysis, Methods / Outcomes."
+      },
+      {
+        "step": 8,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1696,
+        "output_tokens": 250,
+        "cost_usd": 0.0010784,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 9,
+        "tool": "assess_bias",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "step_note": "Assessing risk of bias for Synthetic cohort of adult admissions and readmission using Methods section."
+      },
+      {
+        "step": 10,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2453,
+        "output_tokens": 192,
+        "cost_usd": 0.0012884,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 11,
+        "tool": "assess_bias",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Assessing risk of bias for Synthetic follow-up study of adult readmission with no full Methods available.",
+        "validation_error": "classification: supply the source receipt, location and exact quote showing this paper is an eligible animal experiment or human observational study. Leave the paper unassessed if its design and population cannot be verified."
+      },
+      {
+        "step": 12,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2527,
+        "output_tokens": 187,
+        "cost_usd": 0.00131,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 13,
+        "tool": "assess_bias",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Leaving Synthetic follow-up study of adult readmission unassessed due to lack of design and population verification.",
+        "validation_error": "classification: supply the source receipt, location and exact quote showing this paper is an eligible animal experiment or human observational study. Leave the paper unassessed if its design and population cannot be verified."
+      },
+      {
+        "step": 14,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2601,
+        "output_tokens": 24,
+        "cost_usd": 0.0010788,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

@@ -22,6 +22,29 @@ class LiteratureHttpTests(unittest.TestCase):
         self.assertEqual(opened.call_count, 2)
         wait.assert_called_once_with(literature_http.RETRY_DELAYS[0])
 
+    def test_a_timed_out_request_is_retried_through_the_real_egress_check(self):
+        # A first attempt mutates its Request (urllib adds a Host header). The retry
+        # must still pass the egress header policy rather than be blocked.
+        url = "https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=x&pageSize=10&format=json&resultType=lite"
+        attempts = []
+
+        def opener(*handlers):
+            class Opener:
+                def open(self, request, timeout):
+                    request.add_unredirected_header("Host", "www.ebi.ac.uk")
+                    attempts.append(request)
+                    if len(attempts) == 1:
+                        raise TimeoutError("timed out")
+                    return _Response(b"ok")
+            return Opener()
+
+        from evolab import ai_gateway
+        with patch.object(egress, "build_opener", opener), patch.object(literature_http, "sleep"), \
+                patch.object(ai_gateway, "check_search_term"):
+            self.assertEqual(literature_http.read(url), b"ok")
+        self.assertEqual(len(attempts), 2)
+        self.assertIsNot(attempts[0], attempts[1])
+
     def test_persistent_failure_reports_after_the_retries(self):
         with patch.object(egress, "open", side_effect=URLError("down")) as opened, patch.object(literature_http, "sleep"):
             with self.assertRaisesRegex(ValueError, "Could not reach the literature service"):

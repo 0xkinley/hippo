@@ -168,21 +168,19 @@ class SearchStrategyTests(unittest.TestCase):
 
     def test_overlap_in_a_truncated_last_query_requires_a_remaining_variant(self):
         receipts = {}
-        for i in range(5):
+        for i in range(6):
             query = f"distinct search {i}"
             value = {"pubmed_query": query, "europe_pmc_query": query, "method":"broader terms", "filters":[],
                      "pubmed": [{"pmid": str(n)} for n in range(1, 21)], "europe_pmc": [],
                      "pubmed_hits": 150, "pubmed_returned": 100, "europe_pmc_hits": 0, "europe_pmc_returned": 0,
                      "pmids": [str(n) for n in range(1, 101)]}
             receipts[str(i)] = {"tool": "search_variant", "value": value}
-            if 2 <= i < 4:
+            if 2 <= i < 5:
                 with self.assertRaisesRegex(validation.ReportProblems,
                                             "truncated.*Vary a core concept.*Do not add genes or pathways"):
                     search_strategy.search_yield(ToolContext(self.store, self.project, evidence=receipts), {})
-        # After five variants the yield is accepted and reported as capped instead of
-        # holding the search until the agent runs out of turns.
         ledger = search_strategy.search_yield(ToolContext(self.store, self.project, evidence=receipts), {})
-        self.assertEqual((ledger["variant_count"], ledger["unique"], ledger["capped_retrieval"]), (5, 100, True))
+        self.assertEqual((ledger["variant_count"], ledger["unique"], ledger["capped_retrieval"]), (6, 100, True))
 
     def test_human_import_includes_each_citation_once_and_respects_review_versions(self):
         replay = LiteratureReplay("cardio")

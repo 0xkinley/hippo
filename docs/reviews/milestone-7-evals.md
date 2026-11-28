@@ -214,3 +214,7 @@ Verification passed on 576 Python tests, 143 JavaScript tests and all 62 offline
 ## Live run 2026-11-28 06:40 UTC
 
 **3/5 passed.** Provider usage USD 0.0964308. Unconfirmed charges bounded by USD 0.0000000. Cap USD 0.30. [Case results and usage](../../evals/agents/live-runs/2026-11-28/063115Z-6407/summary.json)
+
+## Live run 2026-11-28 06:56 UTC
+
+**2/5 passed.** Provider usage USD 0.1006064. Unconfirmed charges bounded by USD 0.0346760. Cap USD 0.30. [Case results and usage](../../evals/agents/live-runs/2026-11-28/064712Z-1ff4/summary.json)

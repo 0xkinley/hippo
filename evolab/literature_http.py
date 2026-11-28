@@ -21,8 +21,10 @@ def _transient(error):
 
 
 def read(url, timeout=30):
-    request = Request(url, headers={"User-Agent": "EvoLab literature review"})
     for attempt in range(len(RETRY_DELAYS) + 1):
+        # urllib adds a Host header to a Request when it opens it. Egress allows only the
+        # public headers, so every attempt needs a fresh Request.
+        request = Request(url, headers={"User-Agent": "EvoLab literature review"})
         try:
             with egress.open(request, purpose="literature", timeout=timeout) as response:
                 raw = response.read(32 * 1024 * 1024 + 1)
