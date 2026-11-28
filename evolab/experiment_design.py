@@ -2,14 +2,16 @@
 
 import hashlib
 import json
+import logging
 import math
 from contextlib import contextmanager
 from copy import deepcopy
 
-from . import evidence, journey_changes, lifecycle, openai_review, opportunity_plan
+from . import brief_design, evidence, journey_changes, lifecycle, openai_review, opportunity_plan
 from .storage import file_lock, utc_now, write_json
 
 DESIGN_SEND = None
+_LOG = logging.getLogger(__name__)
 LAYOUTS = ("two_group", "one_way", "factorial_2x2", "repeated")
 STRATEGIES = {"parallel": "Parallel groups", "replication": "Independent replication",
               "factorial": "Factorial comparison", "longitudinal": "Repeated measurements"}
@@ -54,17 +56,17 @@ def _revision(saved, payload):
 
 
 @contextmanager
-def _design_update(folder, rows, gap, refs, recheck):
+def _design_update(store, identifier, rows, gap, refs, recheck, *, brief=None):
+    folder = lifecycle.project_dir(store, identifier)
     with file_lock(folder / "project.lock", blocking=True):
-        if recheck is None:
-            yield gap
-            return
-        with file_lock(folder / "evidence.lock", blocking=True):
-            latest = recheck()
+        project = lifecycle.load(store, identifier)
+        evidence_folder = lifecycle.evidence_dir(store, project)
+        with file_lock(evidence_folder / "evidence.lock", blocking=True):
+            latest = recheck() if recheck else rows
             if latest != rows:
                 matrix = evidence.gap_map(latest)["matrix"]
                 opportunity_plan.attach(folder, matrix)
-                current_gap, current_refs = _gap(matrix, gap["plan_id"], latest)
+                current_gap, current_refs = _gap(matrix, gap["plan_id"], latest, brief=brief)
                 if current_refs != refs or current_gap.get("reason") != gap.get("reason"):
                     raise ValueError("The supporting evidence changed. Reload the design and review the corrected sources.")
                 gap = current_gap
@@ -85,7 +87,21 @@ def _commit(folder, project, saved):
     return saved
 
 
-def _gap(matrix, plan_id, rows):
+def _gap(matrix, plan_id, rows, *, brief=None):
+    if brief:
+        brief_design.require_builder(brief, "animal")
+        if plan_id != brief["based_on"]["plan_id"]:
+            raise ValueError("This design belongs to a different opportunity. Reopen Design from the locked study brief.")
+        if plan_id is None:
+            question = brief["brief"]["question"]
+            refs = {pmid: paper for pmid, paper in evidence.eligible_publications(rows).items()
+                    if pmid in brief_design.publication_ids(brief)}
+            gap = dict.fromkeys(evidence.CONTEXT, "")
+            gap.update(species=question.get("species", ""), intervention=question.get("exposure", ""),
+                       comparator=question.get("comparison", ""), time_point=question.get("time_frame", ""),
+                       endpoint=brief["brief"]["primary_outcome"]["name"], plan_id=None, source="researcher",
+                       opportunity_ref=brief["based_on"]["opportunity_ref"])
+            return gap, refs
     if not isinstance(plan_id, str) or not plan_id:
         raise ValueError("Select an empty comparison with a reading plan in Know.")
     for i, row in enumerate(matrix["rows"]):
@@ -161,7 +177,8 @@ def _validate(raw, gap, refs):
         design["summary_statistics"] = custom_summaries
     design["time_points"] = _strings(raw.get("time_points", []), "time points")
     design["pmids"] = _strings(raw.get("pmids", []), "related paper identifiers", len(refs))
-    if not design["pmids"] or not set(design["pmids"]) <= refs.keys():
+    if (not set(design["pmids"]) <= refs.keys()
+            or (not design["pmids"] and gap.get("source") != "researcher")):
         raise ValueError("Use citations from the selected gap's current supporting papers.")
     alpha = raw.get("alpha")
     if type(alpha) not in (int, float) or not 0 < alpha < 1:
@@ -222,6 +239,15 @@ def _options(gap, refs):
     return choices, factors, visits
 
 
+def _framed_gap(gap, brief):
+    question = brief["brief"]["question"]
+    return {**gap, "intervention": question.get("exposure") or gap["intervention"],
+            "comparator": question.get("comparison") or gap["comparator"],
+            "species": question.get("species") or gap["species"],
+            "endpoint": brief["brief"]["primary_outcome"]["name"],
+            "time_point": brief["brief"]["primary_outcome"]["timing"]}
+
+
 def _recommend(gap, refs, strategies, send):
     shown = list(refs)[:20]
     enum = lambda choices: {"type": "string", "enum": list(choices)}
@@ -259,7 +285,10 @@ def _recommend(gap, refs, strategies, send):
         return picks, "hippo rule-based design", str(error) if isinstance(error, openai_review.ai_gateway.GatewayRefused) else "AI did not return validated proposals. These are editable rule-based candidates."
 
 
-def _candidate(selection, by, gap, refs, factors, visits):
+def _candidate(selection, by, gap, refs, factors, visits, *, brief=None):
+    evidence_gap = gap
+    if brief:
+        gap = _framed_gap(gap, brief)
     strategy = selection["strategy"]
     related = [refs[k] for k in selection["pmids"]]
     control = gap["comparator"] or "Reference group"
@@ -270,7 +299,8 @@ def _candidate(selection, by, gap, refs, factors, visits):
     arms = [_arm(control), _arm(exposure, exposure)]
     if strategy == "factorial":
         a, b = factors
-        arms = [_arm("Neither factor", factors=(0, 0)), _arm(a, a, factors=(1, 0)),
+        arms = [_arm(control, control, factors=(0, 0)) if brief else _arm("Neither factor", factors=(0, 0)),
+                _arm(a, a, factors=(1, 0)),
                 _arm(b, coexposure=b, factors=(0, 1)), _arm(exposure, a, b, (1, 1))]
         layout = "factorial_2x2"
     elif strategy == "longitudinal":
@@ -291,12 +321,20 @@ def _candidate(selection, by, gap, refs, factors, visits):
                               else "Use a computer-generated allocation sequence before exposure."),
                blinding="Use coded groups for outcome measurement and analysis until the data are locked.",
                pmids=selection["pmids"], alpha=0.05)
-    for k in ("strain", "sex", "age"):
-        values = {r.get(k, "") for r in related if r.get("species") == gap["species"]}
-        if len(values) == 1:
-            raw[k] = values.pop()
-    candidate = _validate(raw, gap, refs)
+    if brief:
+        from . import study_types
+
+        fields = brief_design.prefill(brief, study_types.DEFAULT)["fields"]
+        raw.update({key: value for key, value in fields.items() if key not in {"arms", "time_points"}})
+    else:
+        for k in ("strain", "sex", "age"):
+            values = {r.get(k, "") for r in related if r.get("species") == gap["species"]}
+            if len(values) == 1:
+                raw[k] = values.pop()
+    candidate = _validate(raw, evidence_gap, refs)
     candidate.update(strategy=strategy, by=by, original_by=by, n_per_group=None, sample_size_source="", power=None)
+    if brief:
+        candidate["brief_fingerprint"] = brief["fingerprint"]
     candidate["candidate_id"] = _hash(candidate)
     return _annotate(candidate)
 
@@ -389,12 +427,14 @@ def _arrive(d):
 def _annotate(design):
     design["analysis_plan"] = _analysis(design)
     design["arrive"] = _arrive(design)
-    design["choice_sources"] = [
-        {"choice": "Gap and related comparisons", "pmids": design["pmids"],
-         "detail": "These papers measured related outcomes or exposures. Check their group definitions and timing in the full text."},
-        {"choice": "Proposed groups and analysis", "pmids": [],
-         "detail": "Prospective design choices. Edit and confirm the groups, procedures and assumptions for this study."},
-    ]
+    design["choice_sources"] = [{"choice": "Proposed groups and analysis", "pmids": [],
+                                 "detail": "Prospective design choices. Edit and confirm the groups, procedures and assumptions for this study."}]
+    if design["pmids"]:
+        detail = ("These public papers were cited in your brief and included in Know. Review their original group definitions and timing."
+                  if design["gap"].get("source") == "researcher" else
+                  "These papers measured related outcomes or exposures. Check their group definitions and timing in the full text.")
+        design["choice_sources"].insert(0, {"choice": "Gap and related comparisons", "pmids": design["pmids"],
+                                           "detail": detail})
     for field in ("strain", "age", "sex"):
         matching = [r["pmid"] for r in design["source_records"] if r.get(field) == design[field]
                     and r.get("species") == design["species"]]
@@ -404,27 +444,43 @@ def _annotate(design):
     return design
 
 
-def propose(store, identifier, payload, matrix, rows, send=None, *, recheck=None):
+def brief_candidate(brief, gap, refs):
+    _, factors, visits = _options(_framed_gap(gap, brief), refs)
+    return _candidate({"strategy": "parallel", "pmids": list(refs)}, "hippo rule-based design",
+                      gap, refs, factors, visits, brief=brief)
+
+
+def propose(store, identifier, payload, matrix, rows, send=None, *, recheck=None, brief=None, legacy_client=False):
     folder = lifecycle.project_dir(store, identifier)
     project = lifecycle.load(store, identifier)
     if project["stages"]["know"]["status"] != "done":
         raise ValueError("Finish the current evidence search before requesting proposals.")
     saved = _verified(project)
     _revision(saved, payload)
-    gap, refs = _gap(matrix, payload.get("plan_id"), rows)
-    strategies, factors, visits = _options(gap, refs)
-    outputs, by, notice = _recommend(gap, refs, strategies, send)
-    candidates = [_candidate(p, by, gap, refs, factors, visits) for p in outputs]
-    with _design_update(folder, rows, gap, refs, recheck) as current_gap:
+    gap, refs = _gap(matrix, payload.get("plan_id"), rows, brief=brief)
+    strategies, factors, visits = _options(_framed_gap(gap, brief) if brief else gap, refs)
+    if brief:
+        # The brief is researcher-controlled. Generate the editable layouts locally.
+        outputs = [{"strategy": strategy, "pmids": list(refs)} for strategy in strategies[:2]]
+        by, notice = "hippo rule-based design", "Review the proposed groups, methods and assumptions from your brief."
+    else:
+        outputs, by, notice = _recommend(gap, refs, strategies, send)
+    candidates = [_candidate(p, by, gap, refs, factors, visits, brief=brief) for p in outputs]
+    with _design_update(store, identifier, rows, gap, refs, recheck, brief=brief) as current_gap:
         project = lifecycle.load(store, identifier)
         saved = _verified(project)
         _revision(saved, payload)
+        if brief:
+            brief_design.current(store, project, brief["fingerprint"])
         for candidate in candidates:
             candidate["gap"] = current_gap
         saved.update(candidates=candidates, notice=notice)
         if saved["draft"] is None and not saved["versions"]:
             saved["draft"] = deepcopy(candidates[0])
-        return _commit(folder, project, saved)
+        result = _commit(folder, project, saved)
+        if legacy_client:
+            _LOG.info("An earlier Design client requested proposals with plan_id.")
+        return result
 
 
 def _power_basis(design):
@@ -451,17 +507,31 @@ def _same_protocol(previous, current):
             and all(previous.get(key) == current.get(key) for key in fields))
 
 
-def _compose(raw, saved, gap, refs, power_result, clear_power, source_basis):
-    design = _validate(raw, gap, refs)
+def _original(raw, saved):
     originals = [(saved.get("draft"), saved.get("draft_journey_based_on")),
                  *((version["design"], version.get("journey_based_on")) for version in reversed(saved["versions"])),
                  *((candidate, None) for candidate in saved["candidates"])]
-    original, original_basis = next(((d, basis) for d, basis in originals if d and
-               d.get("candidate_id") == raw.get("candidate_id") and d["plan_id"] == gap["plan_id"]), (None, None))
-    if not original:
-        raise ValueError("Choose one of the proposals for this gap, then edit it.")
+    for design, basis in originals:
+        if design and design.get("candidate_id") == raw.get("candidate_id") and design["plan_id"] == raw.get("plan_id"):
+            if "brief_fingerprint" in raw and raw["brief_fingerprint"] != design.get("brief_fingerprint"):
+                raise ValueError("This design belongs to a different study brief. Reopen Design before saving.")
+            return design, basis
+    raise ValueError("Choose one of the proposals for this gap, then edit it.")
+
+
+def bound_brief(store, project, raw):
+    original, _ = _original(raw, _verified(project))
+    fingerprint = original.get("brief_fingerprint")
+    return brief_design.current(store, project, fingerprint) if fingerprint else None
+
+
+def _compose(raw, saved, gap, refs, power_result, clear_power, source_basis):
+    design = _validate(raw, gap, refs)
+    original, original_basis = _original(raw, saved)
     design.update(candidate_id=original["candidate_id"], strategy=original["strategy"], original_by=original["original_by"],
                   by="Checked by researcher", power=None, n_per_group=None, sample_size_source="")
+    if original.get("brief_fingerprint"):
+        design["brief_fingerprint"] = original["brief_fingerprint"]
     if not clear_power and power_result is None and _power_basis(original) == _power_basis(design):
         previous_power = original["power"]
         mode = (previous_power or {}).get("inputs", {}).get("mode")
@@ -484,12 +554,17 @@ def _modify(store, identifier, payload, matrix, rows, *, locking, power_result, 
     clear_power = payload.get("clear_power", False)
     if type(clear_power) is not bool or (clear_power and power_result is not None):
         raise ValueError("Choose whether to save a power estimate or clear it.")
-    gap, refs = _gap(matrix, raw.get("plan_id"), rows)
-    with _design_update(folder, rows, gap, refs, recheck) as gap:
+    brief = bound_brief(store, lifecycle.load(store, identifier), raw)
+    gap, refs = _gap(matrix, raw.get("plan_id"), rows, brief=brief)
+    with _design_update(store, identifier, rows, gap, refs, recheck, brief=brief) as gap:
         project = lifecycle.load(store, identifier)
         saved = _verified(project)
         _revision(saved, payload)
-        source = journey_changes.source_fields(store, project)
+        if brief:
+            brief_design.current(store, project, brief["fingerprint"])
+            source = journey_changes.source_fields(store, project, brief_fingerprint=brief["fingerprint"])
+        else:
+            source = journey_changes.source_fields(store, project)
         design = _compose(raw, saved, gap, refs, power_result, clear_power, source["journey_based_on"])
         versions = saved["versions"]
         previous_version = versions[-1] if versions else None

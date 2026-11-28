@@ -17,11 +17,15 @@ function frameAction(action, title, {ref = "", primary = false, disabled = false
     (disabled ? ' disabled' : '') + '>' + escapeHTML(title) + '</button>';
 }
 
-function frameStepsView(step, state) {
-  return '<nav aria-label="Steps in Frame"><ol class="frame-steps guide-steps">' + Object.entries(frameSteps).map(([key, title]) =>
+function frameStepsView(step, state, project) {
+  return '<nav aria-label="Steps in Frame"><ol class="frame-steps guide-steps' + (project ? ' brief-steps' : '') + '">' + Object.entries(frameSteps).map(([key, title]) =>
     '<li' + (key === step ? ' aria-current="step"' : '') + '><button type="button" data-frame-step="' + key + '"' +
     (key === "check" && !state.pins.length || key === "compare" && state.pins.length < 2 ? ' disabled' : '') +
-    '>' + escapeHTML(title) + '</button></li>').join("") + '</ol></nav>';
+    '>' + escapeHTML(title) + '</button></li>').join("") +
+    (project ? '<li>' + (state.selection ? '<a href="' + lcHref(project.id, "frame/brief") + '">Draft study briefs</a>' :
+      '<button type="button" disabled>Draft study briefs</button>') + '</li><li>' + (project.study_brief?.draft || project.journey?.artifacts?.frame ?
+      '<a href="' + lcHref(project.id, "frame/brief/lock") + '">Lock one</a>' : '<button type="button" disabled>Lock one</button>') +
+      '</li>' : '') + '</ol></nav>';
 }
 
 function frameSourceLink(source, text) {
@@ -111,13 +115,18 @@ function frameIdeaForm(project) {
     '<button class="primary" type="submit">Add to the shortlist</button></form></details>';
 }
 
-function frameShortlistView(project, state) {
+function frameShortlistView(project, state, requestedPlan) {
   const occupied = [...state.pins, ...state.parked];
-  const recommendations = state.recommendations.filter(item => !occupied.some(pin => pin.ref === item.ref));
+  const recommendations = state.recommendations.filter(item => !occupied.some(pin => pin.ref === item.ref) && item.ref !== state.focused?.ref);
+  const focused = state.focused && !occupied.some(pin => pin.ref === state.focused.ref) ?
+    lcPanel("Comparison from Know", frameItemCard(state.focused, "suggested", state) + '<a href="' +
+      lcJourneyHref(project, "know/" + state.focused.plan_id) + '">Back to this comparison in Know</a>') :
+    requestedPlan && !state.focused ? lcPanel("Comparison from Know", '<p>This comparison is no longer available to pin from this evidence map.</p>' +
+      '<a href="' + lcJourneyHref(project, "know/" + requestedPlan) + '">Back to this comparison in Know</a>') : '';
   const links = '<div class="frame-actions"><a class="secondary" href="' + lcHref(project.id, "know/matrix") + '">' +
     (state.total ? 'Show all ' + escapeHTML(state.total) + ' opportunities in Know' : 'Open the evidence map') + '</a>' +
     '<a class="secondary" href="' + lcHref(project.id, "ask") + '">Review search terms in Ask</a></div>';
-  return lcPanel('Shortlist', '<div class="frame-section-head"><p>Choose up to five comparisons to check. Park any you want to keep for later.</p>' +
+  return focused + lcPanel('Shortlist', '<div class="frame-section-head"><p>Choose up to five comparisons to check. Park any you want to keep for later.</p>' +
     '<span class="frame-marker">' + state.pins.length + ' of 5 pinned</span></div>' +
     '<div class="frame-items">' + (state.pins.length ? state.pins.map(item => frameItemCard(item, "pinned", state)).join("") :
       '<p>Pin a suggestion or add your own study idea.</p>') + '</div>' + frameIdeaForm(project) +
@@ -361,10 +370,11 @@ function frameRestoreInteraction(host, {drafts, disclosure, focus, selection}) {
   }
 }
 
-function openFrameStage(project, live) {
+function openFrameStage(project, live, requestedStep, requestedPlan) {
   const root = content.querySelector("#frame-stage");
   if (!root) return;
   const path = lcPath(project.id, "/frame");
+  const loadPath = requestedPlan ? path + "?plan_id=" + encodeURIComponent(requestedPlan) : path;
   root.innerHTML = '<div data-frame-job role="status" aria-live="polite"></div><p class="form-error" data-frame-error role="alert"></p>' +
     '<div data-frame-work><p role="status">Opening the shortlist…</p></div>' +
     '<dialog class="frame-dialog" aria-labelledby="frame-dialog-title"><header class="dialog-head"><h2 id="frame-dialog-title"></h2>' +
@@ -391,9 +401,10 @@ function openFrameStage(project, live) {
     if (step === "check" && !state.pins.length) step = "shortlist";
     const scroller = host.querySelector("[data-frame-compare]")?.scrollLeft || 0;
     const interaction = preserve ? frameCaptureInteraction(host) : null;
-    const current = step === "shortlist" ? frameShortlistView(project, state) : step === "check" ? frameCheckView(state) : frameCompareView(state);
-    host.innerHTML = frameStepsView(step, state) + frameLensView(state) + current +
-      (state.selection ? '<p class="frame-summary" role="status">Your chosen comparison is saved for the study brief.</p>' : '');
+    const current = step === "shortlist" ? frameShortlistView(project, state, requestedPlan) : step === "check" ? frameCheckView(state) : frameCompareView(state);
+    host.innerHTML = frameStepsView(step, state, project) + frameLensView(state) + current +
+      (state.selection ? '<div class="frame-summary"><p role="status">Your chosen comparison is saved.</p><a class="primary" href="' +
+        lcHref(project.id, "frame/brief") + '">Draft study briefs</a></div>' : '');
     const comparison = host.querySelector("[data-frame-compare]");
     if (comparison) comparison.scrollLeft = scroller;
     if (interaction) frameRestoreInteraction(host, interaction);
@@ -406,7 +417,7 @@ function openFrameStage(project, live) {
     timer = setTimeout(async () => {
       if (!active()) return;
       try {
-        const next = await api(path);
+        const next = await api(loadPath);
         if (!active()) return;
         const running = next.job?.status === "running";
         state = next;
@@ -432,8 +443,13 @@ function openFrameStage(project, live) {
     try {
       const next = await api(path + endpoint, payload);
       if (!active()) return;
-      state = next;
+      const focused = state.focused;
+      state = focused && state.evidence_fingerprint === next.evidence_fingerprint ? {...next, focused} : next;
       if (dialog.open) dialog.close();
+      if (payload.action === "choose" && state.selection === payload.ref) {
+        location.hash = lcHref(project.id, "frame/brief");
+        return;
+      }
       paint({preserve:["/check", "/challenge", "/suggest"].includes(endpoint)});
       if (focusAfter) host.querySelector('[aria-current="step"] button')?.focus({preventScroll:true});
     } catch (problem) {
@@ -468,7 +484,7 @@ function openFrameStage(project, live) {
       return;
     }
     if (action === "pin" && state.pins.length >= 5) {
-      const item = [...state.recommendations, ...state.parked].find(row => row.ref === ref);
+      const item = [state.focused, ...state.recommendations, ...state.parked].find(row => row?.ref === ref);
       if (item) openPrompt("Swap a pinned comparison", frameSwapView(state, item), {action:"swap", revision, ref});
       return;
     }
@@ -509,10 +525,10 @@ function openFrameStage(project, live) {
     if (action === "lens") void submit("", {action, revision, lens:fields.get("lens")});
   });
 
-  void api(path).then(value => {
+  void api(loadPath).then(value => {
     if (!active()) return;
     state = value;
-    step = {check:"check", challenge:"compare"}[state.job?.action] || "shortlist";
+    step = Object.hasOwn(frameSteps, requestedStep) ? requestedStep : {check:"check", challenge:"compare"}[state.job?.action] || "shortlist";
     paint();
     schedule();
   }).catch(problem => {

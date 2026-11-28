@@ -3,7 +3,7 @@ from collections import defaultdict
 import math
 import re
 
-from .. import design_workflow, experiment_design, study_types, virtual_mouse
+from .. import brief_design, design_workflow, experiment_design, study_types, virtual_mouse
 from . import extraction
 from .contracts import PMID, USER, _tool, array, choice, obj, text
 
@@ -168,7 +168,12 @@ def calculate(ctx, _):
     if len(result["sources"]) > 20:
         return _unavailable("Narrow the included set to review each contributing source arm and visit within a bounded report.")
     result.update(status="calculated", reason="Sensitivity uses the saved layout and independently verified source measurements.")
-    n = design.get("n_per_group")
+    brief = brief_design.recorded_version(ctx.project, design.get("brief_fingerprint"))
+    # Source sensitivity uses relative published effects. A reduction requires
+    # powering the planned contrast on the brief's target scale and units.
+    n = None if brief else design.get("n_per_group")
+    if brief:
+        result["assumptions"].append("Published effect sensitivity does not size the study for the brief's meaningful difference. Verify the target contrast and units before revising enrolment.")
     cases = [r["n_per_group"] for r in result["sensitivity"]]
     groups = len(design["arms"])
     if type(n) is int and all(cases) and max(cases) < n:

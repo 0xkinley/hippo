@@ -3,7 +3,7 @@ from types import MappingProxyType
 
 from .. import ai_gateway
 from . import analysis_target, appraisal, audit, data_qa, design_review, ethics, extraction, feasibility, interpreter, literature, novelty, proposals, research, search_strategy
-from . import claims, frame_check, frame_suggest, journals, panel, record_counts, writing_target
+from . import brief_writer, claims, frame_check, frame_suggest, journals, panel, record_counts, writing_target
 from .contracts import (AGGREGATES, ARTICLE, FREE_OBJECT, ID, NULL_NUMBER, NUMBER, PMID, PUBLIC, QUERY,
                         RECEIPTS, SECTION, USER, Tool, ToolContext, ToolResult, _tool, array, choice, obj, text)
 
@@ -127,7 +127,7 @@ _TOOLS = (
 REGISTRY = MappingProxyType({tool.name: tool for tool in (*_TOOLS, *appraisal.tool_definitions(),
                             *novelty.tool_definitions(), *search_strategy.tool_definitions(), *extraction.tools(),
                             *feasibility.tool_definitions(), *design_review.tool_definitions(), *ethics.tool_definitions(),
-                            *frame_check.tool_definitions(), frame_suggest.tool_definition(),
+                            *frame_check.tool_definitions(), frame_suggest.tool_definition(), brief_writer.tool_definition(),
                             *audit.tool_definitions(), *data_qa.tool_definitions(), *interpreter.tool_definitions(),
                             *claims.tool_definitions(), *panel.tool_definitions(), *journals.tool_definitions())})
 PLANNED = MappingProxyType({})

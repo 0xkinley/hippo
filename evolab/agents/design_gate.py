@@ -14,8 +14,10 @@ def signature(project, item):
     if not item:
         return None
     if project["study_type"] == study_types.CLINICAL:
+        binding = {"brief_fingerprint": item["brief_fingerprint"]} if item.get("brief_fingerprint") else {}
         item = {key: item.get(key) for key in ("protocol", "power", "power_inputs", "collection_fields",
                                                 "analysis_plan", "time_to_event")}
+        item.update(binding)
     return _hash({"study": project["study_type"], "question": project["question"],
                   "ask": project.get("question_structured"), "review": project.get("review_id"), "design": item})
 

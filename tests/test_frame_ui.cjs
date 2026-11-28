@@ -9,13 +9,80 @@ const ui = vm.createContext({
     ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'})[character]),
   lcPanel:(title, body) => `<section><h2>${title}</h2>${body}</section>`,
   lcHref:(id, stage = '') => `#research/${id}/${stage}`,
+  lcJourneyHref:(project, stage) => `#research/${project.id}/${stage}`,
   tip:() => '',
 });
 vm.runInContext(fs.readFileSync(path.join(__dirname, '../evolab/ui/frame.js'), 'utf8'), ui);
+vm.runInContext(fs.readFileSync(path.join(__dirname, '../evolab/ui/brief.js'), 'utf8'), ui);
 
 function item(ref, overrides = {}) {
   return {ref, title:`Comparison ${ref}`, fields:{exposure:'Light'}, source:'evidence', status:'current', receipts:[], ...overrides};
 }
+
+test('Frame preserves the exact comparison carried over from Know outside the suggested list', () => {
+  const project = {id:'fixture', study_flow:{question_fields:{population:'Population'}}};
+  const focused = item('focused', {plan_id:'evidence-plan'});
+  const html = ui.frameShortlistView(project, {pins:[], parked:[], recommendations:[item('other')], focused, ready:true, total:20});
+  assert.match(html, /Comparison from Know/);
+  assert.match(html, /data-frame-action="pin" data-frame-ref="focused"/);
+  assert.match(html, /#research\/fixture\/know\/evidence-plan/);
+});
+
+test('Brief alternatives highlight substantive differences and show citations and researcher edits', () => {
+  const project = {id:'fixture', study_flow:{question_fields:{population:'Population', comparison:'Comparison'}}};
+  const option = {id:'one', by:'Recorded model', edited_fields:['question.population'], brief:{title:'<Mapped alternative>',
+    route:'animal_experiment', question:{population:'Mice', comparison:'Control'}, primary_outcome:{name:'Contractility'},
+    prior_evidence:[{source:'PMID 123', quote:'The recorded <passage>.'}]}};
+  const second = {...option, id:'two', brief:{...option.brief, title:'Other alternative', route:'public_data'}};
+  const html = ui.briefOptions(project, {variants:[option, second], routes:[{id:'public_data',available:true}]});
+  assert.match(html, /&lt;Mapped alternative&gt;/);
+  assert.match(html, /<p data-brief-difference><strong>Study route<\/strong><br>Reanalyse published data/);
+  assert.match(html, /Edited by you/);
+  assert.match(html, /https:\/\/pubmed\.ncbi\.nlm\.nih\.gov\/123\//);
+  assert.match(html, /The recorded &lt;passage&gt;\./);
+  assert.match(html, /Discard alternative/);
+});
+
+test('Brief edits pick exact saved passages and filter feasibility choices to calculations', () => {
+  const receipt = {id:'opaque-pub-key', source:'PMID 123', quote:'Baseline data were reported.', title:'Study title',tool:'frame_saved_evidence'};
+  const calculation = {id:'opaque-calc-key', title:'Animal estimate',tool:'feasibility_calc'};
+  const state = {receipts:[receipt,calculation]};
+  const row = ui.briefRow('evidence', receipt, state);
+  assert.match(row, /<select data-brief-passage>/);
+  assert.match(row, /PMID 123 · Study title/);
+  assert.match(row, /data-brief-row-field="quote" value="Baseline data were reported\."/);
+  assert.doesNotMatch(row, /Animal estimate/);
+  const choices = ui.briefReceiptChoices(state, [], true);
+  assert.match(choices, /Animal estimate/);
+  assert.doesNotMatch(choices, /Study title/);
+});
+
+test('Design distinguishes the saved design source from the new brief available for Design', () => {
+  const project = {id:'fixture', journey:{history:{frame:[{fingerprint:'old',version:1,summary:'Original design source'}]}}};
+  const state = {brief:{fingerprint:'new',version:2,title:'New brief'}};
+  const html = ui.briefDesignSource(project, state, {brief_fingerprint:'old'});
+  assert.match(html, /Started from <a href="[^"]+\/old">study brief v1/);
+  assert.match(html, /Available now · <a href="[^"]+\/new">study brief v2/);
+});
+
+test('Lock screen renders unresolved checks, documented overrides and a written amendment reason', () => {
+  const state = {selection:'current', draft:{brief:{title:'Existing study brief'}, amendment_reason:'New measurement rationale', amendment_post_data:true},
+    guard:{required:true, warning:'Data already exists.'},
+    checks:{items:[{field:'primary_outcome',message:'Define the outcome.',passed:false},
+      {field:'gap_verdict',message:'Record a reason.',passed:false}, {field:'high_severity',message:'Review high issues',passed:false}],
+    issues:[{id:'issue',reason:'Timing difference',severity:'high',receipts:['check:timing']}],
+    warnings:[{field:'gap_verdict',message:'The gap check is still unresolved.'}]},
+    receipts:[{id:'check:timing',title:'Timing receipt',source:'PMID 123',quote:'Recorded timing.'}]};
+  const held = ui.briefLockChecklist(state);
+  assert.match(held, /data-brief-lock disabled/);
+  assert.match(held, /name="proceed_reason"[^>]*required/);
+  assert.match(held, /name="acknowledged" value="issue" required/);
+  assert.match(held, /name="reason"[^>]*required>New measurement rationale/);
+  assert.match(held, /Recorded timing\./);
+  assert.match(held, /The gap check is still unresolved\./);
+  state.checks.items[0].passed = true;
+  assert.doesNotMatch(ui.briefLockChecklist(state), /data-brief-lock disabled/);
+});
 
 test('Frame offers a choice of exactly the pinned items when swapping at the cap', () => {
   const pins = Array.from({length:5}, (_, i) => item(`test-${i}`));

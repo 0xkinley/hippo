@@ -40,6 +40,7 @@ _AI_ACTIONS = {
     "/api/research-projects/{id}/frame/suggest": ("Run research agent",),
     "/api/research-projects/{id}/frame/check": ("Run research agent",),
     "/api/research-projects/{id}/frame/challenge": ("Run research agent",),
+    "/api/research-projects/{id}/frame/brief/generate": ("Run research agent",),
     "/api/research-projects/{id}/write/polish": ("Edit manuscript paragraph", "Outline manuscript section"),
     "/api/research/review-plans/{id}/screen": ("Screen published paper", "Summarize published evidence"),
     "/api/research/suggest": ("Find public datasets",),
@@ -69,6 +70,7 @@ STATIC = {"/favicon.svg": ("favicon.svg", "image/svg+xml"), "/": ("index.html", 
           "/power.js": ("power.js", "text/javascript"), "/measurements.js": ("measurements.js", "text/javascript"),
           "/evo.js": ("evo.js", "text/javascript"),
           "/frame.js": ("frame.js", "text/javascript"), "/frame.css": ("frame.css", "text/css"),
+          "/brief.js": ("brief.js", "text/javascript"), "/brief.css": ("brief.css", "text/css"),
           "/lab.js": ("lab.js", "text/javascript"), "/lab.css": ("lab.css", "text/css"),
           "/run-kit.js": ("run-kit.js", "text/javascript"), "/run-kit.css": ("run-kit.css", "text/css"),
           "/write.js": ("write.js", "text/javascript"), "/write.css": ("write.css", "text/css"),
@@ -976,8 +978,16 @@ def serve(store, port, *, hosting_options=None):
         def frame_project(self, method, identifier, action):
             from . import frame, frame_jobs
 
+            if action[:1] == ["brief"]:
+                self.brief_project(method, identifier, action[1:])
+                return
             if method == "GET" and not action:
-                self.json_response(frame_jobs.view(self.store, lifecycle.load(self.store, identifier)))
+                plans = parse_qs(urlsplit(self.path).query, max_num_fields=2).get("plan_id", [])
+                if len(plans) > 1 or plans and not re.fullmatch(r"[a-f0-9]{64}", plans[0]):
+                    raise ValueError("Choose a comparison from the current evidence map.")
+                project = lifecycle.load(self.store, identifier)
+                state = frame.state(self.store, project, plan_id=plans[0]) if plans else None
+                self.json_response(frame_jobs.view(self.store, project, state=state))
                 return
             if method != "POST" or len(action) > 1:
                 raise FileNotFoundError("Frame action")
@@ -994,6 +1004,22 @@ def serve(store, port, *, hosting_options=None):
             else:
                 raise FileNotFoundError("Frame action")
             self.json_response(result)
+
+        def brief_project(self, method, identifier, action):
+            from . import brief_jobs, study_brief
+
+            project = lifecycle.load(self.store, identifier)
+            if method == "GET" and not action:
+                self.json_response(brief_jobs.view(self.store, project))
+            elif method == "POST" and not action:
+                study_brief.apply(self.store, identifier, self.read_payload(max_bytes=256 * 1024, strict=True))
+                self.json_response(brief_jobs.view(self.store, lifecycle.load(self.store, identifier)))
+            elif method == "POST" and action == ["generate"]:
+                payload = self.read_payload(max_bytes=1024, strict=True)
+                self.json_response(brief_jobs.start(self.store, identifier, self.request_context.account, payload),
+                                   HTTPStatus.ACCEPTED)
+            else:
+                raise FileNotFoundError("Study brief action")
 
         def write_project(self, method, identifier, action):
             from . import manuscript, paper_export
@@ -1125,7 +1151,9 @@ def serve(store, port, *, hosting_options=None):
                                           user=request_context.account, hosting_root=host.base_store.root,
                                           user_action=bool(purposes), purposes=purposes, project_kind=project_kind,
                                           workspace_canaries=legacy_parent or "Run research agent" in purposes,
-                                          literature_search="Run research agent" in purposes or (method, route) in _LITERATURE_SEARCH_ACTIONS):
+                                          literature_search=("Run research agent" in purposes
+                                                             and route != "/api/research-projects/{id}/frame/brief/generate")
+                                          or (method, route) in _LITERATURE_SEARCH_ACTIONS):
                         self.dispatch(method)
             except hosting.RequestError as error:
                 self.json_response({"error": error.message}, error.status)

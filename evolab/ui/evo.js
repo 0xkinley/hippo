@@ -104,7 +104,7 @@ const agentNames = {evo:"Hippo", project_summariser:"Project summariser", search
   data_qa:"Data QA", analysis_auditor:"Analysis auditor", interpreter:"Interpreter", claim_checker:"Claim checker", journal_matcher:"Journal matcher",
   methods_reviewer:"Methods and statistics reviewer", domain_reviewer:"Domain expert",
   relevance_reviewer:"Clinical or translational relevance reviewer", frame_shortlist:"Shortlist suggestions",
-  frame_gap_checker:"Gap check", frame_devils_advocate:"Devil’s advocate"};
+  frame_gap_checker:"Gap check", frame_devils_advocate:"Devil’s advocate", brief_writer:"Brief writer"};
 const agentIcons = {
   evo:uiIcon("sparkles", 20), novelty_checker:uiIcon("scan-search", 20), ethics_officer:uiIcon("shield-check", 20),
   search_strategist:uiIcon("search", 20), interpreter:uiIcon("brain", 20), extractor:uiIcon("ruler", 20),

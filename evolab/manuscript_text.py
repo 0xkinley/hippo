@@ -284,6 +284,10 @@ def post_data_disclosures(changes):
         "save_design": "A design amendment draft was saved",
         "lock_design": "An amended design was locked",
         "choose_frame": "A research opportunity was selected for future framing",
+        "edit_brief": "A study brief draft was edited",
+        "reopen_brief": "A locked study brief was reopened",
+        "lock_brief": "A study brief was locked",
+        "change_frame_gap": "A study brief was parked to frame a different research gap",
     }
     return [f"{actions[item['action']]} after real data from a locked design had been analysed. "
             f"The researcher's stated reason was “{_deviation_reason(item['reason'])}”."
@@ -370,6 +374,22 @@ def _evidence_text(pmid, finding):
 
 def introduction(findings):
     return list(dict.fromkeys(_evidence_text(pmid, finding) for pmid, finding in findings[:5]))
+
+
+def brief_rationale(version):
+    """Use the authored rationale, objective and hypothesis from a locked brief."""
+    brief = version["brief"]
+    edited = set(version.get("edited_fields", ()))
+    field_authors = version.get("field_authors", {})
+    return [
+        {"text": prefix + _deviation_reason(value) + ".",
+         "by": field_authors.get(field) or ("Researcher" if field in edited else version["by"])}
+        for field, prefix, value in (
+            ("why_this_brief", "The planned study was motivated by the following rationale. ", brief.get("why_this_brief")),
+            ("primary_outcome.name", "The locked brief originally proposed assessing ", (brief.get("primary_outcome") or {}).get("name")),
+            ("hypothesis", "The locked brief recorded this hypothesis. ", brief.get("hypothesis")),
+        ) if value
+    ]
 
 
 def simulation_discussion(analysis, forecast_ids=None):

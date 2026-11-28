@@ -43,6 +43,19 @@ def _overview_step(store, project):
     if not project.get("confirmed_at"):
         return _step("question", "ask", "Review the question",
                      "Confirm who you are studying, what you will measure and which words to search.")
+    from . import journey
+
+    has_design = any((project.get(field) or {}).get("draft") or (project.get(field) or {}).get("versions")
+                     for field in ("experiment_design", "clinical_design"))
+    if not has_design:
+        handoff = journey.handoff(store, project, "frame")
+        if handoff["ready"]:
+            return _step("frame-design", handoff["next_stage"], handoff["next_label"],
+                         "Design can start from your locked study brief.")
+        handoff = journey.handoff(store, project, "know")
+        if handoff["ready"]:
+            return _step("evidence-frame", handoff["next_stage"], handoff["next_label"],
+                         "Choose a research gap and write the brief that will guide Design.")
     if project.get("study_type") == study_types.CLINICAL:
         return _clinical_plan_step(project, "project")
     versions = (project.get("experiment_design") or {}).get("versions") or []
@@ -211,8 +224,19 @@ def suggest(store, project, page="project"):
     if page == "write":
         return _write_step(store, project)
     if page == "frame":
-        from . import frame_jobs, journey
+        from . import frame_jobs, journey, study_brief
 
+        handoff = journey.handoff(store, project, "frame")
+        if handoff["ready"]:
+            return _step("frame-design", handoff["next_stage"], handoff["next_label"],
+                         "Design can start from your locked study brief.")
+        brief = study_brief.state(store, project)
+        if brief["selection"]:
+            if brief["draft"]:
+                return _step("frame-lock", None, "", "Review the lock checklist and lock the brief when it is ready.")
+            if brief["variants"]:
+                return _step("frame-review-briefs", None, "", "Review the drafted briefs and choose one to edit.")
+            return _step("frame-draft-brief", None, "", "Draft alternatives for the chosen gap or use the editable form.")
         if not journey.handoff(store, project, "know")["ready"]:
             return _step("frame-evidence", "know", "Open the evidence review",
                          "You can add your own idea while Know builds the evidence map.")
@@ -234,8 +258,21 @@ def suggest(store, project, page="project"):
                          "Your confirmed terms are ready to use or review in Know.")
         return _step("wait-for-question", None, "", "Know becomes available after the study question is confirmed.")
     if page == "know":
+        if overview["key"] in ("evidence-frame", "frame-design"):
+            _, rows = design_workflow.current_evidence(store, project)
+            return {**overview, "publication_count": len(evidence.eligible_publications(rows))}
         return _know_step(store, project, overview)
     if page == "design":
+        from . import journey
+
+        handoff = journey.handoff(store, project, "frame")
+        has_design = any((project.get(field) or {}).get("draft") or (project.get(field) or {}).get("versions")
+                         for field in ("experiment_design", "clinical_design"))
+        if not handoff["ready"] and not has_design and journey.handoff(store, project, "know")["ready"]:
+            return _step("design-frame", "frame", "Open Frame", "Choose a gap and lock a brief to start Design.")
+        if handoff["ready"] and not has_design:
+            return _step("design-brief", "frame", "Review the locked brief",
+                         "The brief supplies the study question and outcomes for this design.")
         return _design_step(store, project, study_types.for_project(project), overview)
     if project.get("study_type") == study_types.CLINICAL and project.get("confirmed_at"):
         return _clinical_plan_step(project, page)

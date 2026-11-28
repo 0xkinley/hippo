@@ -2,7 +2,7 @@
 from copy import deepcopy
 import re
 
-from .. import clinical_design, design_workflow, experiment_design, lifecycle, study_types
+from .. import brief_design, clinical_design, design_workflow, experiment_design, lifecycle, study_types
 from . import literature, research, runtime, validation
 from .contracts import USER, _tool, array, choice, obj, text
 
@@ -19,12 +19,15 @@ def _terms(items):
     return " / ".join(dict.fromkeys(str(i).strip() for i in items if i is not None and str(i).strip()))[:500]
 
 
-def _design_record(question, status, fields):
+def _design_record(question, status, fields, prior=()):
     design = {key:str(value or "")[:500] for key, value in fields.items()}
     # Preserve the exposure/comparator when broadening beyond a narrowly specified
     # outcome, timing or population. The lookup still goes through the search gate.
     query = " AND ".join(dict.fromkeys(value for key in ("exposure", "comparator") if (value := design[key])))
-    return {"question":question, "status":status, "fields":design, "broader_query":query[:400]}
+    result = {"question": question, "status": status, "fields": design, "broader_query": query[:400]}
+    if prior:
+        result["brief_prior_citations"] = [f"PMID {pmid}" for pmid in sorted(prior)]
+    return result
 
 
 def opportunity_design(opportunity):
@@ -72,6 +75,8 @@ def design_context(ctx, _):
     draft = state.get("draft") or {}
     latest = state["versions"][-1][name] if state["versions"] else {}
     item = draft.get(name, draft) if draft else latest
+    container = draft or (state["versions"][-1] if clinical and state["versions"] else item)
+    version = brief_design.recorded_version(project, container.get("brief_fingerprint"))
     selected_gap = None if clinical else _selected_gap(ctx)
     if selected_gap and item.get("plan_id") != selected_gap["plan_id"]:
         chosen = dict.fromkeys(FIELDS, "")
@@ -94,11 +99,13 @@ def design_context(ctx, _):
         doses = _terms("cumulative dose of " + format(a["cumulative_dose_mg_kg"], "g") + " mg/kg" for a in exposed
                        if a.get("cumulative_dose_mg_kg") is not None and a.get("factor_a") != 0)
         gap = item.get("gap") or {}
-        comparator = gap.get("comparator") or ((arms[0].get("intervention") or arms[0].get("name")) if arms else "")
+        reference = (arms[0].get("intervention") or arms[0].get("name")) if arms else ""
+        comparator = reference if version else gap.get("comparator") or reference
         fields.update(outcome=item.get("primary_outcome") or fields["outcome"], exposure=exposure or fields["exposure"],
                       coexposure=stress, comparator=comparator or fields["comparator"], dose=doses,
                       n=str(item.get("n_per_group") or ""), timing=_terms((item.get("time_points") or [])[-1:]) or fields["timing"])
-    return _design_record(project["question"], "draft" if draft else "locked" if item else "question", fields)
+    return _design_record(project["question"], "draft" if draft else "locked" if item else "question", fields,
+                          brief_design.publication_ids(version) if version else ())
 
 
 def _normal(value):
@@ -530,6 +537,9 @@ def prepare_synthesis(receipts):
         broad_reads += exposure_reads
     leading = dict.fromkeys(p["pmid"] for r in broad_reads + original if r["tool"] == "pubmed_search"
                             for p in r["value"].get("papers", [])[:1])
+    checked = {p["pmid"] for r in original if r["tool"] == "pubmed_search" for p in r["value"].get("papers", [])}
+    cited = (value.removeprefix("PMID ") for value in design["value"].get("brief_prior_citations", []))
+    leading = dict.fromkeys([*(pmid for pmid in cited if pmid in checked), *leading])
     comparisons = [r for r in sources if r["tool"] in COMPARISONS]
     for pmid in leading:
         prior = [r for r in comparisons if r["value"]["citation"] == "PMID " + pmid]
@@ -581,7 +591,8 @@ def tool_definitions():
     return (
         _tool("novelty_design", "Read the saved study design fields and correlated exposures for a novelty check.",
               {}, obj({"question":text(500),"status":choice("question","gap","draft","locked"),"fields":fields,
-                       "broader_query":text(400)}), design_context, USER, 0.1),
+                       "broader_query":text(400), "brief_prior_citations":array(text(30), 12)},
+                      required=["question", "status", "fields", "broader_query"]), design_context, USER, 0.1),
         _tool("compare_novelty_methods", "Compare the saved design with exact Methods. Select each field and its verbatim value. For a complete, unique short fragment send empty strings for quote and location. For other values copy both. Omit unreported fields.",
               {"design":text(24,2),"methods":array(text(24,2),8,1),"observations":array(observation,len(FIELDS),1)},
               comparison, compare_methods, USER, 0.1),
@@ -617,7 +628,8 @@ def make_spec():
             "First call novelty_design by itself and wait for its actual field values. Use those values in queries. Search PubMed, Europe PMC "
             "including preprints, and the trials register for the combination of exposure, coexposure, comparator, "
             "population, sex, outcome and timing. Also run the design receipt's broader_query verbatim in PubMed "
-            "with no filters. If empty, try the exposure alone. Read the result before deciding. For nearby "
+            "with no filters. If empty, try the exposure alone. Read the result before deciding. Compare cited "
+            "brief publications found in the project or search against the saved design. For nearby "
             "designs open the leading PMID with read_full_text, section=methods; request further named subsections if needed. Use "
             "index_novelty_methods with the design and Methods receipts, then select_novelty_fields by source address. For longer prose use "
             "compare_novelty_methods with design=<design receipt ID>, methods=[<read receipt IDs>]. For every reported field copy "

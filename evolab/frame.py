@@ -22,10 +22,14 @@ def folder(store, project):
 
 def _shortlist(store, project):
     path = folder(store, project) / "shortlist.json"
-    if path.is_file():
-        return read_json(path)
-    return {"revision": 0, "pins": [], "parked": [], "search_version": project.get("search_version", 1),
-            "lens": LENSES[0], "suggested_fingerprint": None}
+    shortlist = read_json(path) if path.is_file() else {
+        "revision": 0, "pins": [], "parked": [], "search_version": project.get("search_version", 1),
+        "lens": LENSES[0], "suggested_fingerprint": None,
+    }
+    for ref, revision in (project.get("frame_parking") or {}).items():
+        if revision > shortlist["revision"] and _find(shortlist["pins"], ref):
+            _move_to_parked(shortlist, ref)
+    return shortlist
 
 
 def _receipt(source, endpoint):
@@ -141,9 +145,12 @@ def _project_state(project, shortlist, snapshot, candidates):
             "suggested": bool(fingerprint and shortlist["suggested_fingerprint"] == fingerprint)}
 
 
-def state(store, project):
+def state(store, project, *, plan_id=None):
     snapshot, candidates = _view(store, project)
-    return _project_state(project, _shortlist(store, project), snapshot, candidates)
+    state = _project_state(project, _shortlist(store, project), snapshot, candidates)
+    if plan_id is not None:
+        state["focused"] = next((item for item in candidates if item["plan_id"] == plan_id), None)
+    return state
 
 
 def has_shortlist(store, project):
@@ -211,14 +218,34 @@ def _choose(store, project, shortlist, snapshot, candidates, payload):
     previous = project.get("frame_selection") or {}
     if previous.get("ref") == ref:
         return
+    _protect_selection(project, previous.get("ref"))
     reason = lifecycle.text_field(payload.get("reason", ""), "Reason for the change", 1000)
     post_data = journey_changes.require_reason(project, reason)
     project["frame_selection"] = {"ref": ref, "revision": current["revision"] + 1, "reason": reason,
                                   "at": utc_now(), "by": "Researcher"}
+    project["stages"]["frame"] = {"status": "in progress", "summary": "Draft a study brief for the chosen comparison."}
     if post_data:
         journey_changes._record(project, "choose_frame", "frame", reason, previous.get("ref") or ref,
                                 current["evidence_fingerprint"], post_data=True, result_fingerprint=ref)
     write_json(lifecycle.project_dir(store, project["id"]) / "project.json", project)
+
+
+def _protect_selection(project, ref):
+    if not ref or ref != (project.get("frame_selection") or {}).get("ref"):
+        return
+    brief = project.get("study_brief") or {}
+    if brief.get("draft") or brief.get("variants") or brief.get("versions"):
+        raise ValueError("Use Change the gap this study answers to move this choice to Parked.")
+
+
+def park_selection(store, project, reason):
+    """Park the choice in the same project write that archives its brief draft."""
+    previous = project["frame_selection"]
+    revision = _revision(project, _shortlist(store, project)) + 1
+    project.setdefault("frame_parking", {})[previous["ref"]] = revision
+    project.setdefault("frame_selection_history", []).append(previous)
+    project["frame_selection"] = {"ref": None, "revision": revision, "reason": reason,
+                                  "at": utc_now(), "by": "Researcher"}
 
 
 def apply(store, project_id, payload):
@@ -237,6 +264,10 @@ def apply(store, project_id, payload):
         if action == "choose":
             _choose(store, project, shortlist, snapshot, candidates, payload)
             return _project_state(project, shortlist, snapshot, candidates)
+        if action in ("swap", "idea"):
+            _protect_selection(project, payload.get("replace"))
+        elif action == "park":
+            _protect_selection(project, ref)
         if action in ("pin", "swap"):
             item = _find(candidates, ref) or _find(shortlist["parked"], ref)
             if not item:

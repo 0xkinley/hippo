@@ -213,7 +213,7 @@ def _writing_tools(draft):
     for section in draft["sections"]:
         for version in [*section.get("history", ()), section]:
             credits = [(p["by"], p.get("ai_provider"), p.get("model_version"))
-                       for p in version["paragraphs"] if p["kind"] == "ai-edited"]
+                       for p in version["paragraphs"] if p["kind"] in {"ai-edited", "brief"}]
             if version.get("outline_by"):
                 credits.append((version["outline_by"], version.get("outline_provider"), version.get("outline_model_version")))
             for credit, provider, model_version in credits:
@@ -427,6 +427,13 @@ def generate(store, project, payload):
             title, figures, outlines = version["design"]["title"], text.figure_plan(result), OUTLINES
             reporting = {"arrive": version["design"].get("arrive", [])}
             review_verdict = result.get("reviewer", {}).get("verdict", "reject")
+        from . import study_brief
+
+        upstream = version.get("journey_source") or {}
+        brief = next((item for item in study_brief.verified_versions(project)
+                      if upstream.get("stage") == "frame" and item["fingerprint"] == upstream.get("fingerprint")), None)
+        if brief:
+            paragraphs["introduction"].extend(text.brief_rationale(brief))
         if RICH_LINK.search(title):
             raise ValueError("Use a plain-text title on the locked design before starting a manuscript.")
         draft = {"id": uuid4().hex[:16], "revision": 1, "title": title, "data_kind": result["data_kind"],
@@ -439,7 +446,9 @@ def generate(store, project, payload):
                  "figures": figures, "methods_details": details,
                  "software": software, "review_verdict": review_verdict, "created_at": utc_now(),
                  "sections": [{"id": key, "title": title, "status": "draft", "mode": "outline" if key in outlines else "draft",
-                               "outline": outlines.get(key, ()), "paragraphs": [_paragraph(value) for value in paragraphs[key]],
+                               "outline": outlines.get(key, ()), "paragraphs": [
+                                   _paragraph(value["text"], kind="brief", by=value["by"])
+                                   if isinstance(value, dict) else _paragraph(value) for value in paragraphs[key]],
                                "sources": [], "warnings": [], "history": [],
                                "read_only": key == "references" or result["data_kind"] != "real" and key in {"figures", "results", "abstract"}}
                               for key, title in text.LAYOUT]}

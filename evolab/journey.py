@@ -6,6 +6,7 @@ import json
 import re
 
 from . import lifecycle, study_types
+from .brief_design import BRIEF_TO_DESIGN as BRIEF_TO_DESIGN
 from .storage import VIRTUAL_MOUSE_STAMP, read_json
 
 
@@ -121,6 +122,13 @@ def design_source(store, project):
     return known[0] if known else question if _clinical(project) else None
 
 
+def brief_source(store, project, fingerprint=None):
+    """Project the verified current brief as an exact Design input."""
+    from . import study_brief
+
+    return _brief_artifact(study_brief.locked(store, project, fingerprint))
+
+
 def evidence_source(store, project):
     """Return the current evidence map only after the review checkpoints are complete."""
     search = _active_search(project)
@@ -149,28 +157,28 @@ def _search_outputs(store, project, history):
 
 def _record_source(history, source):
     stage = source.get("stage")
-    if stage in ("ask", "know", "frame") and not any(
+    if stage in ("ask", "know") and not any(
             item["fingerprint"] == source["fingerprint"] for item in history[stage]):
         history[stage].insert(0, dict(source))
 
 
+def _brief_artifact(version):
+    basis = version["based_on"]
+    if isinstance(basis, dict):
+        basis = [basis["evidence_fingerprint"]]
+    return _artifact("frame", version["n"], version["fingerprint"], by=version["by"],
+                     created=version["locked_at"], title="Locked study brief",
+                     summary=version["brief"]["title"], based_on=basis, reason=version.get("reason", ""))
+
+
 def _briefs(project, history):
+    from . import study_brief
+
     evidence = {artifact["fingerprint"] for artifact in history["know"]}
-    for number, version in enumerate((project.get("study_brief") or {}).get("versions", []), 1):
-        brief = version.get("brief")
-        unsigned = {key: value for key, value in version.items() if key != "fingerprint"}
-        basis = version.get("based_on") or []
-        if isinstance(basis, dict):
-            fingerprint = basis.get("evidence_fingerprint")
-            basis = [fingerprint] if fingerprint else []
-        if (not isinstance(brief, dict) or not brief.get("title") or version.get("n") != number
-                or not version.get("locked_at") or version.get("fingerprint") != _hash(unsigned)
-                or not isinstance(basis, list) or not basis or any(not isinstance(item, str) for item in basis)
-                or not evidence.intersection(basis)):
-            break
-        history["frame"].append(_artifact(
-            "frame", version["n"], version["fingerprint"], by=version.get("by", "Unverified author"),
-            created=version["locked_at"], title="Locked study brief", summary=brief["title"], based_on=basis))
+    for version in study_brief.verified_versions(project):
+        artifact = _brief_artifact(version)
+        if evidence.intersection(artifact["based_on"]):
+            history["frame"].append(artifact)
 
 
 def _current_plan(store, project, folder, rows, design):
@@ -365,6 +373,8 @@ def _staleness(store, project, history, current, reviews, versions):
             for key in artifact["based_on"]:
                 old = index.get(key)
                 ancestor = old["stage"] if old else {"design": "know", "frame": "know", "write": "analyse"}.get(stage, "design")
+                if not old and stage == "design" and (versions[-1].get("journey_source") or {}).get("stage") == "frame":
+                    ancestor = "frame"
                 new = current.get(ancestor)
                 if not new or key != new["fingerprint"]:
                     status = _changed(ancestor, old, new, old_fingerprint=key)
@@ -378,11 +388,22 @@ def _staleness(store, project, history, current, reviews, versions):
             if stage == "know" and not status["stale"] and not any(known is artifact for known, _, _ in reviews):
                 status = _changed("ask", current.get("ask"), current.get("ask"),
                                   because="Finish checking the updated evidence before using this map again.")
+            if stage == "frame" and not status["stale"]:
+                from . import study_brief
+
+                version = study_brief.verified_versions(project)[-1]
+                if isinstance(version.get("based_on"), dict):
+                    try:
+                        study_brief.locked(store, project, artifact["fingerprint"])
+                    except ValueError:
+                        status = _changed("frame", artifact, None,
+                                          because="Review and lock the current study brief before handing it to Design.")
             if stage == "design" and not status["stale"] and versions and not _clinical(project):
                 plan = versions[-1]["design"]
                 know = current.get("know")
                 review = next(((folder, rows) for item, folder, rows in reversed(reviews) if item == know), None)
-                if plan.get("plan_id") and (not review or not _current_plan(store, project, *review, plan)):
+                if plan.get("plan_id") and not plan.get("brief_fingerprint") and (
+                        not review or not _current_plan(store, project, *review, plan)):
                     status = _changed("know", None, know, because="The evidence comparison used for this design changed.")
             if stage == "design" and not status["stale"] and _clinical(project):
                 from . import clinical_power
@@ -483,6 +504,8 @@ def _link_history(project, current, stale, history):
             archived = artifact is not current.get(stage)
             if stage == "know" and (archived or artifact["id"] != project.get("review_id") or stale[stage]["stale"]):
                 artifact["href"] = f"history/know/{artifact['fingerprint']}"
+            elif stage == "frame":
+                artifact["href"] = f"frame/brief/{artifact['fingerprint']}"
             elif archived or stage in ("simulate", "analyse", "write") and stale[stage]["stale"]:
                 if stage == "ask":
                     artifact["href"] = f"ask/{artifact['version']}"

@@ -69,7 +69,12 @@ def preview(store, project, stage):
     if stage == "know":
         return _preview_know(store, project, artifact)
     if stage == "frame":
-        return _sections((), "Write does not have a preview builder for the brief yet.")
+        from . import study_brief
+
+        brief = next((version for version in study_brief.verified_versions(project)
+                      if version["fingerprint"] == artifact["fingerprint"]), None)
+        return (_sections(((PARTS["frame"], manuscript_text.brief_rationale(brief)),)) if brief
+                else _sections((), "The saved brief is unavailable."))
     if stage == "write":
         draft = manuscript._current(manuscript._location(store, project))
         if not draft or draft["id"] != artifact["id"]:

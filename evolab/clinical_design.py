@@ -2,8 +2,9 @@
 
 from datetime import datetime, timezone
 
-from . import clinical_power, clinical_schema, experiment_design, journey_changes, lifecycle, study_types
+from . import brief_design, clinical_power, clinical_schema, experiment_design, journey_changes, lifecycle, study_types
 from .clinical_protocol import FIELDS, GROUP_LABEL_FIELDS, _dated, observed_allowed
+from .public_errors import PublicValidationError
 from .storage import file_lock, utc_now, write_json
 
 
@@ -61,6 +62,12 @@ def _prefill(project):
     return {"fields": fields, "by": "Confirmed Ask fields" if fields else ""}
 
 
+def brief_fields(version):
+    brief_design.require_builder(version, "chart")
+    fields = brief_design.prefill(version, study_types.CLINICAL)["fields"]
+    return {**fields, **_initial_group_labels(fields)}
+
+
 def _initial_group_labels(question):
     fallback = {"exposed_label": "Exposed", "comparison_label": "Comparison"}
     exposed, comparison = (" ".join(question.get(field, "").split()) for field in ("exposure", "comparison"))
@@ -77,20 +84,50 @@ def _question_fingerprint(project):
     )})
 
 
-def _present(project, saved, sources):
+def _present(store, project, saved, sources):
+    from . import design_workflow
+
     current = saved["draft"] or (saved["versions"][-1] if saved["versions"] else {})
     protocol = current.get("protocol", dict.fromkeys(FIELDS, ""))
     question_fingerprint = _question_fingerprint(project)
     stale_draft = saved["draft"] and saved["draft"].get("question_fingerprint") != question_fingerprint
-    return {**saved, "prefill": _prefill(project), "checklist": _checklist(protocol, current.get("power")),
+    handoff = brief_design.present(store, project)
+    brief = handoff["brief"]
+    prefill = _prefill(project)
+    if brief:
+        prefill = handoff["brief_prefill"]
+        if brief["builder"] == "chart":
+            prefill["fields"].update(_initial_group_labels(prefill["fields"]))
+    bound = current.get("brief_fingerprint")
+    if bound and (not brief or brief["fingerprint"] != bound):
+        notice = "The study brief changed. Review your version in Frame before updating this protocol."
+    else:
+        notice = "The question or search changed after this draft was saved. Review the definitions before locking." if stale_draft else ""
+    overlap = design_workflow.brief_overlap(store, project, protocol, bound) if bound else None
+    return {**saved, **handoff, "prefill": prefill, "overlap": overlap, "checklist": _checklist(protocol, current.get("power")),
             "review_id": project.get("review_id"), "question_fingerprint": question_fingerprint,
-            "notice": "The question or search changed after this draft was saved. Review the definitions before locking." if stale_draft else "",
-            "know_status": project["stages"]["know"]["status"], "can_lock": bool(project.get("confirmed_at")),
+            "notice": notice, "know_status": project["stages"]["know"]["status"],
+            "can_lock": bool(project.get("confirmed_at") and (not brief or brief["builder"] == "chart")
+                             and (not bound or brief and brief["fingerprint"] == bound)),
             "power_sources": sources}
 
 
 def state(store, project):
-    return _present(project, _verified(project), clinical_power.sources(store, project))
+    return _present(store, project, _verified(project), clinical_power.sources(store, project))
+
+
+def _bound_brief(store, project, current, payload):
+    stored = current.get("brief_fingerprint")
+    supplied = payload.get("brief_fingerprint", stored)
+    if current and supplied != stored:
+        raise PublicValidationError("This draft belongs to a different study brief. Update the protocol from Frame before saving.")
+    if supplied is None and not (project.get("study_brief") or {}).get("versions"):
+        return None
+    if not isinstance(supplied, str) or not supplied:
+        raise PublicValidationError("Open the protocol from the current locked study brief in Frame before saving.")
+    version = brief_design.current(store, project, supplied)
+    brief_design.require_builder(version, "chart")
+    return version
 
 
 def locked_version(project):
@@ -152,7 +189,8 @@ def _protocol(raw, locking, label_defaults):
 
 def save(store, project_id, payload, *, locking=False):
     folder = lifecycle.project_dir(store, project_id)
-    with file_lock(folder / "project.lock", blocking=True):
+    with (file_lock(folder / "project.lock", blocking=True),
+          file_lock(lifecycle.evidence_dir(store, lifecycle.load(store, project_id)) / "evidence.lock", blocking=True)):
         project = lifecycle.load(store, project_id)
         saved = _verified(project)
         revision = payload.get("revision")
@@ -167,7 +205,22 @@ def save(store, project_id, payload, *, locking=False):
         versions, draft = saved["versions"], saved["draft"]
         previous = versions[-1] if versions else None
         current = draft or previous or {}
-        label_defaults = (_initial_group_labels(project.get("question_structured") or {})
+        replacing = payload.get("replace_from_brief", False)
+        if type(replacing) is not bool:
+            raise PublicValidationError("Confirm whether to replace the draft from the locked study brief.")
+        if replacing:
+            allowed = {"revision", "review_id", "question_fingerprint", "brief_fingerprint", "replace_from_brief", "reason"}
+            if locking or previous or not draft or set(payload) - allowed:
+                raise PublicValidationError("Update from Frame before editing or locking a replacement protocol.")
+            current = {}
+        brief = _bound_brief(store, project, current, payload)
+        if replacing:
+            if not brief or draft.get("brief_fingerprint") == brief["fingerprint"]:
+                raise PublicValidationError("The draft already uses the current study brief.")
+            payload = {**payload, "protocol": brief_fields(brief)}
+        binding = {"brief_fingerprint": brief["fingerprint"]} if brief else {}
+        question = brief["brief"]["question"] if brief else project.get("question_structured") or {}
+        label_defaults = (_initial_group_labels(question)
                           if not previous and project.get("confirmed_at") else {})
         label_defaults.update({key: value for key, value in current.get("protocol", {}).items() if key in GROUP_LABEL_FIELDS})
         protocol = _protocol(payload.get("protocol"), locking, label_defaults)
@@ -183,9 +236,10 @@ def save(store, project_id, payload, *, locking=False):
         if analysis["sampling"] == "outcome_selected" and inputs is not None:
             raise ValueError("Remove the cohort sample-size estimate before saving an outcome-selected protocol.")
         sources = clinical_power.sources(store, project)
-        source = journey_changes.source_fields(store, project)
+        source = journey_changes.source_fields(store, project, **binding)
         rebound = bool(previous and (previous.get("review_id") != project.get("review_id")
                        or previous.get("question_fingerprint") != question_fingerprint
+                       or previous.get("brief_fingerprint") != binding.get("brief_fingerprint")
                        or ("journey_based_on" in previous and previous["journey_based_on"] != source["journey_based_on"])))
         if (previous and not rebound and protocol == previous["protocol"] and inputs == previous["power_inputs"]
                 and clinical_power.sources_current(previous["power"], sources)):
@@ -200,6 +254,7 @@ def save(store, project_id, payload, *, locking=False):
         reason = lifecycle.text_field(payload.get("reason", (draft or {}).get("reason", "")), "Reason for amendment", 1000)
         draft_changed = (draft is None or protocol != draft["protocol"] or power != draft.get("power")
                          or draft.get("question_fingerprint") != question_fingerprint
+                         or draft.get("brief_fingerprint") != binding.get("brief_fingerprint")
                          or any(value != draft.get(field) for field, value in settings.items())
                          or reason != draft.get("reason", ""))
         post_data = False
@@ -213,13 +268,13 @@ def save(store, project_id, payload, *, locking=False):
             if changed:
                 from .agents import design_gate
                 design_gate.enforce(store, project, {"protocol": protocol, "power": power,
-                                                     "power_inputs": inputs, **settings})
+                                                     "power_inputs": inputs, **settings, **binding})
                 journey_changes.archive_source(store, project, source)
                 version = {"version": len(versions) + 1, "parent": previous["fingerprint"] if previous else None,
                            "locked_at": utc_now(), "reason": reason if previous else "", "protocol": protocol,
                            "power": power, "power_inputs": inputs, "by": "Checked by researcher",
                            "review_id": project.get("review_id"), "question_fingerprint": question_fingerprint,
-                           "know_status": project["stages"]["know"]["status"], **settings, **source}
+                           "know_status": project["stages"]["know"]["status"], **settings, **binding, **source}
                 fingerprint = experiment_design._hash(version)
                 versions.append({**version, "fingerprint": fingerprint})
                 journey_changes.record_amendment(project, "lock_design", reason, previous,
@@ -228,21 +283,22 @@ def save(store, project_id, payload, *, locking=False):
                     for stage in ("analyse", "write"):
                         project["stages"][stage] = {"status": "not started", "summary": "Use the current protocol version."}
             elif draft is None:
-                return _present(project, saved, sources)
+                return _present(store, project, saved, sources)
             journey_changes.archive_draft(saved, (draft or {}).get("reason", ""))
             saved.update(draft=None, draft_post_data=False)
             project["stages"]["design"] = {"status": "done",
                                            "summary": f"Chart-review protocol version {versions[-1]['version']} locked."}
         else:
             if draft_changed:
-                journey_changes.archive_draft(saved, (draft or {}).get("reason", ""))
+                archive_reason = (reason or "Researcher started a new protocol from the updated brief.") if replacing else (draft or {}).get("reason", "")
+                journey_changes.archive_draft(saved, archive_reason)
                 journey_changes.record_amendment(project, "save_design", reason, previous, post_data=post_data)
             saved["draft"] = {"protocol": protocol, "power": power, "power_inputs": inputs,
                               "reason": reason if previous and changed else "", "updated_at": utc_now(),
-                              "question_fingerprint": question_fingerprint, **settings}
+                              "question_fingerprint": question_fingerprint, **settings, **binding}
             saved["draft_post_data"] = post_data
             project["stages"]["design"] = {"status": "in progress", "summary": "Chart-review protocol draft saved."}
         saved["revision"] += 1
         project["clinical_design"] = saved
         write_json(folder / "project.json", project)
-        return _present(project, saved, sources)
+        return _present(store, project, saved, sources)

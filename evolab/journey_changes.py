@@ -1,5 +1,6 @@
 """Researcher decisions about an older journey output and their audit trail."""
 
+from contextlib import ExitStack
 from copy import deepcopy
 
 from . import lifecycle, study_types
@@ -37,10 +38,11 @@ def require_reason(project, reason):
     return required
 
 
-def source_fields(store, project):
+def source_fields(store, project, *, brief_fingerprint=None):
     from . import journey
 
-    source = journey.design_source(store, project)
+    source = (journey.brief_source(store, project, brief_fingerprint)
+              if brief_fingerprint is not None else journey.design_source(store, project))
     return {"journey_based_on": [source["fingerprint"]] if source else [],
             "journey_source": source}
 
@@ -91,6 +93,10 @@ _NOTEBOOK_ACTIONS = {
     "save_design": "Saved a design amendment draft",
     "lock_design": "Locked an amended design",
     "choose_frame": "Selected a research opportunity for future framing",
+    "edit_brief": "Edited a study brief draft",
+    "reopen_brief": "Reopened a locked study brief",
+    "lock_brief": "Locked a study brief",
+    "change_frame_gap": "Parked the study brief and changed the research gap",
 }
 
 
@@ -166,13 +172,13 @@ def _lab_draft(store, project, previous, action, plan_id):
                                         "hippo rule-based design", gap, refs, factors, visits)
 
 
-def _clinical_draft(project, previous, action, reason):
+def _clinical_draft(project, previous, action, reason, *, brief=None):
     from . import clinical_design, clinical_schema
 
-    fields = clinical_design._prefill(project)["fields"]
+    fields = clinical_design.brief_fields(brief) if brief else clinical_design._prefill(project)["fields"]
     base = previous if action == "update" else {}
     protocol = {**base.get("protocol", {}), **fields}
-    if action == "update" and protocol != previous["protocol"]:
+    if action == "update" and (brief or protocol != previous["protocol"]):
         # New study definitions require the researcher to check the applicable approval.
         for field in ("ethics_status", "ethics_approval", "ethics_date", "ethics_committee", "consent_status", "consent_waiver"):
             protocol.pop(field, None)
@@ -181,7 +187,38 @@ def _clinical_draft(project, previous, action, reason):
             "updated_at": utc_now(), "question_fingerprint": clinical_design._question_fingerprint(project),
             "collection_fields": base.get("collection_fields", []),
             "analysis_plan": clinical_schema.analysis_settings(base.get("analysis_plan", {})),
-            "time_to_event": base.get("time_to_event", False)}
+            "time_to_event": base.get("time_to_event", False),
+            **({"brief_fingerprint": brief["fingerprint"]} if brief else {})}
+
+
+def _brief_design_draft(store, project, saved, previous, action, reason, upstream_stage):
+    from . import brief_design, design_workflow, experiment_design
+
+    try:
+        brief = brief_design.current(store, project)
+    except PublicValidationError:
+        if upstream_stage == "frame" or (previous.get("journey_source") or {}).get("stage") == "frame":
+            raise PublicValidationError("Lock the updated study brief in Frame before starting a new design draft.")
+        return False
+    if project["study_type"] == study_types.CLINICAL:
+        saved["draft"] = _clinical_draft(project, previous, action, reason, brief=brief)
+    else:
+        fingerprint = brief["fingerprint"]
+        draft = design_workflow.brief_candidate(store, project, fingerprint)
+        old = previous["design"]
+        unchanged = all(draft[key] == old[key] for key in ("species", "strain", "sex", "age", "primary_outcome",
+                                                          "secondary_outcomes", "arms", "time_points"))
+        if action == "update" and unchanged:
+            _, gap, refs = design_workflow.brief_context(store, project, fingerprint)
+            retained = {key: old[key] for key in ("randomisation", "blinding", "exclusions", "experimental_unit")
+                        if old.get(key)}
+            updated = experiment_design._validate({**draft, **retained}, gap, refs)
+            draft.update(updated)
+            draft["candidate_id"] = experiment_design._hash({key: val for key, val in draft.items() if key != "candidate_id"})
+            draft = experiment_design._annotate(draft)
+        saved.update(draft=draft, draft_reason=reason, candidates=[deepcopy(draft)], notice="")
+        saved["draft_journey_based_on"] = [fingerprint]
+    return True
 
 
 def apply(store, project_id, data):
@@ -193,8 +230,9 @@ def apply(store, project_id, data):
         raise ValueError("Choose a supported journey action.")
     reason = lifecycle.text_field(data.get("reason", ""), "Reason for this choice", 1000)
     folder = lifecycle.project_dir(store, project_id)
-    with file_lock(folder / "project.lock", blocking=True), file_lock(folder / "evidence.lock", blocking=True):
+    with file_lock(folder / "project.lock", blocking=True), ExitStack() as locks:
         project = lifecycle.load(store, project_id)
+        locks.enter_context(file_lock(lifecycle.evidence_dir(store, project) / "evidence.lock", blocking=True))
         key, saved = _design(project)
         previous = saved["versions"][-1] if saved["versions"] else None
         if previous is None or data.get("fingerprint") != previous["fingerprint"]:
@@ -207,7 +245,7 @@ def apply(store, project_id, data):
             if brief["draft"] is not None:
                 return project
             post_data = require_reason(project, reason)
-            brief["draft"] = _legacy_brief(project, previous, reason)
+            brief["draft"] = {**_legacy_brief(project, previous, reason), "amendment_post_data": post_data}
             _record(project, action, stage, reason, fingerprint, post_data=post_data)
         else:
             change = journey.staleness(store, project).get("design", {})
@@ -229,11 +267,12 @@ def apply(store, project_id, data):
                     return project
                 post_data = require_reason(project, reason)
                 archive_draft(saved, saved.get("draft_reason") or (saved["draft"] or {}).get("reason", ""))
-                if key == "clinical_design":
-                    saved["draft"] = _clinical_draft(project, previous, action, reason)
-                else:
-                    draft = _lab_draft(store, project, previous, action, plan_id)
-                    saved.update(draft=draft, draft_reason=reason, candidates=[deepcopy(draft)], notice="")
+                if not _brief_design_draft(store, project, saved, previous, action, reason, change["upstream_stage"]):
+                    if key == "clinical_design":
+                        saved["draft"] = _clinical_draft(project, previous, action, reason)
+                    else:
+                        draft = _lab_draft(store, project, previous, action, plan_id)
+                        saved.update(draft=draft, draft_reason=reason, candidates=[deepcopy(draft)], notice="")
                 draft_revision = saved["revision"] + 1
                 saved.update(revision=draft_revision, draft_post_data=post_data)
                 project[key] = saved

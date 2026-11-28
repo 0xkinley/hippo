@@ -76,6 +76,8 @@ function designPriorEvidence(match) {
   if (!match) return "";
   const source = '<a href="https://pubmed.ncbi.nlm.nih.gov/' + encodeURIComponent(match.pmid) +
     '/" target="_blank" rel="noopener noreferrer">' + escapeHTML(match.label) + uiIcon("arrow-up-right") + '</a>';
+  if (match.scope === "brief_main_comparison") return '<aside class="m2-replication"><strong>Overlaps with a published study</strong><p>' +
+    source + ' reports this planned primary comparison in its Methods and Results.</p></aside>';
   const day = 'day ' + escapeHTML(match.day), planned = 'day ' + escapeHTML(match.planned_day);
   return '<aside class="m2-replication"><strong>' +
     (match.day === match.planned_day ? 'Repeats published comparisons' : 'Near-replication of published comparisons') +
@@ -187,8 +189,9 @@ function designOutcomes(d) {
 }
 
 function designReview(d, state, pmids, requireReason = false) {
+  const target = d.brief_fingerprint === state.brief?.fingerprint ? state.brief_prefill?.power_target : null;
   return designSampleSize(d) + designLimits(d,true) +
-    designPowerFields(d) + '<p role="status" data-design-power-note></p>' + designAnalysis(d) + designBasis(d) +
+    designPowerFields(d, target) + '<p role="status" data-design-power-note></p>' + designAnalysis(d) + designBasis(d) +
     '<details class="lc-disclosure"><summary>Supporting citations</summary>' +
     pmids.map(id => '<label><input type="checkbox" name="design_pmid" value="' + escapeHTML(id) + '"' +
       (d.pmids.includes(id) ? ' checked' : '') + '> PMID ' + escapeHTML(id) + '</label>').join("") + '</details>' +
@@ -296,16 +299,17 @@ function labDesignVersion(version, open = false) {
     '<pre class="m2-raw">' + escapeHTML(JSON.stringify(design,null,2)) + '</pre></details></details>';
 }
 
-function lockedDesignView(p, state) {
+function lockedDesignView(p, state, canRevise = true) {
   if (!state.versions.length) return "";
   const last = state.versions.at(-1);
   return '<section class="panel m2-locked-card"><div class="panel-body">' +
     '<h2>' + escapeHTML(last.design.title) + '</h2>' +
     '<p>' + escapeHTML([last.design.primary_outcome, ...last.design.time_points].join(" · ")) + '</p>' +
+    (last.design.brief_fingerprint ? briefRecordedSource(p,last.design) : '') +
     designPriorEvidence(state.overlaps?.versions?.at(-1)) + designSampleSize(last.design) +
     '<div class="split-line">' + (p.journey ? '' : '<a class="primary" data-design-simulate href="' + lcHref(p.id,"simulate") + '">Open simulation</a>') +
-    '<button type="button" class="secondary" data-design-revise>' +
-    (state.draft?.candidate_id === last.design.candidate_id ? 'Continue saved revision' : 'Edit (creates version ' + (last.version + 1) + ')') + '</button></div>' +
+    (canRevise ? '<button type="button" class="secondary" data-design-revise>' +
+    (state.draft?.candidate_id === last.design.candidate_id ? 'Continue saved revision' : 'Edit (creates version ' + (last.version + 1) + ')') + '</button>' : '') + '</div>' +
     '<details class="lc-disclosure"><summary>Show the protocol and earlier versions</summary>' +
     [...state.versions].reverse().map(v => labDesignVersion(v)).join("") + '</details></div></section>';
 }
@@ -334,19 +338,27 @@ function designComparisonCard(p, selectedGap, busy, feedback, primary = true) {
 
 async function openDesignStage(p, live, requestedPlan) {
   const base = lcPath(p.id,"/design");
-  if (p.stages.know.status !== "done" && p.stages.design.status === "not started") {
-    content.innerHTML = lcHeader(p,"Start with the published evidence.","design") + lcPanel("Pick a comparison in Know",
-      '<p>Finish the evidence review to select a comparison for study design.</p><a class="primary" href="' +
-      lcHref(p.id,"know") + '">Open Know</a>');
+  let [state,job] = await Promise.all([api(base),api(base + "/job")]);
+  if (!live()) return;
+  if (state.brief?.builder === "tabular") {
+    openBriefTabularDesign(p, state);
     return;
   }
-  let [state,map,job] = await Promise.all([api(base),api(lcPath(p.id,"/gap")),api(base + "/job")]);
+  const bound = item => state.brief ? item?.brief_fingerprint === state.brief.fingerprint : !item?.brief_fingerprint;
+  const legacy = !state.brief && (state.versions.length || state.draft || state.candidates.length || job.status === "running");
+  if (!state.brief && !legacy && p.journey) {
+    content.innerHTML = lcHeader(p,"Plan what your study will test.","design") + briefDesignGate(p);
+    return;
+  }
+  const map = state.brief ? null : await api(lcPath(p.id,"/gap"));
   if (!live()) return;
   const savedPlans = new Set([state.draft?.plan_id, ...state.versions.map(version => version.design.plan_id),
     ...state.candidates.map(candidate => candidate.plan_id), job.plan_id]);
-  const groups = designChoices(map.matrix, savedPlans), gaps = Object.values(groups).flat();
+  const groups = designChoices(map?.matrix, savedPlans), gaps = Object.values(groups).flat();
   const forms = new Map(), formKeys = new WeakMap();
-  let {selected, editing, feedback} = initialDesignChoice(gaps,state,job,requestedPlan);
+  let {selected, editing, feedback} = state.brief ?
+    {selected:null, editing:bound(state.draft) ? state.draft : null, feedback:""} : initialDesignChoice(gaps,state,job,requestedPlan);
+  if (editing && !bound(editing)) editing = null;
   let busy = false;
   content.innerHTML = lcHeader(p,"Plan what your study will test.","design") + '<div id="m2-design-stage"></div>';
   const host = document.getElementById("m2-design-stage");
@@ -365,7 +377,7 @@ async function openDesignStage(p, live, requestedPlan) {
     busy = value;
     for (const control of host.querySelectorAll("[data-design-revise],[data-design-pick]")) control.disabled = value;
     const propose = host.querySelector("[data-design-propose]");
-    if (propose) propose.disabled = value || p.stages.know.status !== "done";
+    if (propose) propose.disabled = value || !state.brief && p.stages.know.status !== "done";
     const form = host.querySelector("#m2-design-form");
     if (form) form.inert = value;
     if (!value) review.controls();
@@ -375,13 +387,13 @@ async function openDesignStage(p, live, requestedPlan) {
     if (!live()) return;
     const selectedGap = gaps.find(g => g.id === selected);
     const source = p.journey?.started_from?.design?.find(item => item.stage === "know");
-    if (selectedGap || !source) {
+    if (!state.brief && (selectedGap || !source)) {
       const back = content.querySelector(".lc-stage-hero [data-stage-back]");
       if (back) back.href = lcHref(p.id, selectedGap ? "know/" + encodeURIComponent(selectedGap.id) : "know");
       host.dataset.knowBack = selectedGap?.id || "";
     }
     host.dataset.agentGap = selectedGap?.id || "";
-    const visible = state.candidates.filter(c => c.plan_id === selected);
+    const visible = state.candidates.filter(c => bound(c) && (state.brief || c.plan_id === selected));
     const chooser = visible.length ? lcPanel("Candidate designs", '<div class="m2-candidates">' +
       visible.map(c => '<article><h3>' + escapeHTML(c.title) + '</h3><p>' + escapeHTML(c.arms.map(a => a.name).join(" · ")) +
         '</p>' + designPriorEvidence(state.overlaps?.candidates?.[c.candidate_id]) +
@@ -392,14 +404,21 @@ async function openDesignStage(p, live, requestedPlan) {
     const match = editing === state.draft ? state.overlaps?.draft :
       versionIndex >= 0 ? state.overlaps?.versions?.[versionIndex] : state.overlaps?.candidates?.[editing?.candidate_id];
     const editor = editing ? designPriorEvidence(match) + designEditor(p,editing,state,editorGap?.pmids) : '';
-    const locked = lockedDesignView(p,state);
-    const context = designComparisonCard(p,selectedGap,busy,feedback || state.notice || "",!locked && !editing);
+    const latest = state.versions.at(-1)?.design;
+    const locked = lockedDesignView(p,state,bound(latest));
+    const context = state.brief ? lcPanel("Study brief", briefDesignSource(p, state, editing || state.draft || latest) + '<div class="split-line">' +
+      '<button type="button" class="' + (bound(latest) || editing ? 'secondary' : 'primary') + '" data-design-propose>Propose designs</button></div>' +
+      '<p id="m2-design-status" role="status">' + escapeHTML(feedback || state.notice) + '</p>') :
+      latest?.brief_fingerprint || state.draft?.brief_fingerprint ? briefDesignGate(p) :
+        designComparisonCard(p,selectedGap,busy,feedback || state.notice || "",!locked && !editing);
     content.querySelector(".lc-header h1").textContent = locked && !editing ? "Your study design is locked." :
-      selectedGap ? "Plan what your study will test." : "Choose what your study should test.";
+      selectedGap || state.brief ? "Plan what your study will test." : "Choose what your study should test.";
     host.innerHTML = (editing && p.journey?.guard?.required ? lcJourneyWarning(p) : '') +
       editor + (editing ? '' : locked) + context + chooser + (editing ? locked : '');
     if (editing && forms.has(formKey(editing))) {
       host.querySelector("#m2-design-form").replaceWith(forms.get(formKey(editing)));
+    } else if (editing && state.brief && bound(editing)) {
+      briefMarkDesignFields(host.querySelector("#m2-design-form"), state.brief_prefill?.fields);
     }
     setBusy(busy);
   }
@@ -458,8 +477,8 @@ async function openDesignStage(p, live, requestedPlan) {
     if (job.status === "error") throw new Error(job.message || "Could not generate proposals.");
     state = await api(base);
     if (!live()) return;
-    const proposed = state.candidates.find(c => c.plan_id === selected);
-    editing = proposed || (state.draft?.plan_id === selected ? state.draft : null);
+    const proposed = state.candidates.find(c => bound(c) && (state.brief || c.plan_id === selected));
+    editing = proposed || (bound(state.draft) && (state.brief || state.draft?.plan_id === selected) ? state.draft : null);
     feedback = state.notice || (proposed ? "Candidate designs are ready to review." : "");
   }
 
@@ -517,7 +536,8 @@ async function openDesignStage(p, live, requestedPlan) {
       setBusy(true);
       showMessage("Starting design proposals…");
       try {
-        job = await api(base + "/propose",{revision:state.revision,plan_id:selected});
+        job = await api(base + "/propose",{revision:state.revision,
+          ...(state.brief ? {brief_fingerprint:state.brief.fingerprint} : {plan_id:selected})});
         if (!live()) return;
         await trackJob();
       } catch (error) { if (live()) { setBusy(false); showMessage(error.message); } }
@@ -525,7 +545,7 @@ async function openDesignStage(p, live, requestedPlan) {
       keepEdits();
       const candidate = button.hasAttribute("data-design-revise") ? state.versions.at(-1).design :
         state.candidates.find(c => c.candidate_id === button.dataset.designPick);
-      editing = state.draft?.candidate_id === candidate.candidate_id ? state.draft : candidate;
+      editing = state.draft?.candidate_id === candidate.candidate_id && bound(state.draft) ? state.draft : candidate;
       if (editing !== state.draft) review.edited();
       selected = editing.plan_id;
       render();

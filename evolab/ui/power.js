@@ -1,6 +1,14 @@
 "use strict";
 
-function designPowerFields(design) {
+function briefPowerTarget(target) {
+  if (!target) return "";
+  const value = target.unknown ? "Estimate in Design" : Number.isFinite(target.value) && target.unit ?
+    String(target.value) + " " + target.unit : "";
+  return value ? '<p><strong>Smallest meaningful difference</strong> · ' + escapeHTML(value) +
+    ' <span class="lc-by">From your brief</span></p>' : '';
+}
+
+function designPowerFields(design, target) {
   const receipt = design.power;
   const inputs = receipt?.inputs || {};
   const field = (name, title, value, attrs = "") => '<label>' + escapeHTML(title) + '<input name="power_' +
@@ -10,6 +18,7 @@ function designPowerFields(design) {
     (receipt ? ' · ' + receipt.n_per_group + ' per group' : '') + '</summary>' +
     (receipt ? '<p><strong>' + escapeHTML(receipt.message) + '</strong></p><p>' + escapeHTML(receipt.three_rs || "") + '</p>' : '') +
     '<p>Estimate the number of animals needed for the primary comparison. Enter planning assumptions from a paper or use a supported forecast.</p>' +
+    briefPowerTarget(target || receipt?.brief_target) +
     '<label>Effect source<select name="power_mode">' +
       [["", "Leave sample size pending"],["manual","Published study or researcher assumption"],["forecast","Virtual mouse · central estimate"],
        ["conservative","Virtual mouse · conservative interval estimate"]].map(([v,l]) =>

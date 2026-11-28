@@ -312,11 +312,12 @@ function lcPreviousStage(p, stage) {
   if (!stages[stage] || stage === "ask") return null;
   const skipSimulation = stage === "analyse" && p.study_type !== "clinical_retrospective" &&
     (!p.study_flow.simulate || p.stages.simulate?.status === "not started");
-  const prior = stage === "design" && p.journey && !p.journey.started_from?.design?.some(source => source.stage === "frame") ? "know" :
+  const prior = stage === "design" && p.journey && !p.journey.artifacts?.frame &&
+    ["done", "in progress"].includes(p.stages.design?.status) && !p.journey.started_from?.design?.some(source => source.stage === "frame") ? "know" :
     ordered.slice(0, ordered.indexOf(stage)).filter(key => key !== "simulate" || !skipSimulation).at(-1);
   if (!stages[prior]) return null;
   const receipt = p.journey?.started_from?.[stage]?.find(item => item.stage === prior);
-  return {href:lcJourneyHref(p, receipt?.href || prior), name:prior === "know" ? "Evidence" : stages[prior].name};
+  return {href:lcJourneyHref(p, receipt?.href || (prior === "frame" ? "frame/brief" : prior)), name:prior === "know" ? "Evidence" : stages[prior].name};
 }
 
 function lcJourneyDate(timestamp) {
@@ -467,6 +468,7 @@ function lcJourneyChanges(p, stage) {
   const decision = stale.decision;
   const kept = decision?.action === "keep";
   const resolved = decision?.action === "update" || decision?.action === "restart";
+  const waitingForBrief = p.study_brief?.versions?.length && !p.journey.handoffs?.frame?.ready;
   const change = '<p>' + escapeHTML(stale.because) + '</p>' + (stale.old || stale.new ?
     '<dl><dt>Used</dt><dd>' + escapeHTML(stale.old || "Earlier version") + '</dd><dt>Available now</dt><dd>' +
     escapeHTML(stale.new || "Waiting for a current output") + '</dd></dl>' : '');
@@ -474,26 +476,24 @@ function lcJourneyChanges(p, stage) {
     (kept ? '<p>The locked design still uses the earlier version.' + (decision?.reason ? ' ' + escapeHTML(decision.reason) : '') + '</p>' :
       resolved ? '<p>A new draft is open. The locked design stays in your history.</p>' : '') +
     lcJourneyAction(p, stage, "keep", "Keep as is", "Keep using the earlier source and record why.", stale) +
-    lcJourneyAction(p, stage, "update", "Update from the new version", "Use the newer source and carry your design into a new draft.", stale) +
-    lcJourneyAction(p, stage, "restart", "Start this stage again", "Start a fresh draft and keep the locked design in version history.", stale) : '';
+    (waitingForBrief ? '<a class="secondary" href="' + lcHref(p.id, "frame/brief") + '">Open Frame to lock your brief</a>' :
+      lcJourneyAction(p, stage, "update", "Update from the new version", "Use the newer source and carry your design into a new draft.", stale) +
+      lcJourneyAction(p, stage, "restart", "Start this stage again", "Start a fresh draft and keep the locked design in version history.", stale)) : '';
   return '<section class="lc-journey-change panel" aria-label="What changed"><h2>Needs attention</h2>' + change + designChoices + '</section>';
 }
 
-function lcFrameBackbone(p) {
+function lcFrameBackbone(p, briefView = false) {
+  const frame = lcHeader(p, "Choose which gap your study will answer.", "frame") + '<div id="frame-stage"></div>';
+  if (briefView || p.journey.artifacts?.frame) return frame;
   const migrated = p.stages.frame?.status === "done" && !p.journey.artifacts?.frame;
   const draft = p.study_brief?.draft;
-  const draftFields = draft ? Object.entries(p.study_flow.question_fields).filter(([key]) => draft.question?.[key]).map(([key, label]) =>
-    '<dt>' + escapeHTML(label) + '</dt><dd>' + escapeHTML(draft.question[key]) + '</dd>').join("") : '';
+  if (!migrated && !draft) return frame;
   const body = (migrated ? '<p>Designed before Frame existed.</p>' : '') +
-    (draft ? '<section class="lc-frame-draft"><h3>Draft study brief</h3><p>' + escapeHTML(draft.title) + '</p><p class="lc-by">' +
-      escapeHTML(draft.by || "unverified") + '</p><dl>' + draftFields + '<dt>Primary outcome</dt><dd>' + escapeHTML(draft.primary_outcome) +
-      '</dd></dl><p>The brief can be reviewed and locked when the Frame editor is available.</p></section>' : migrated ?
-      lcJourneyAction(p, "frame", "legacy_brief", "Create a brief from this design", "Copy the saved design into a draft study brief for later review.") :
-      '') +
+    (draft ? '<a class="primary" href="' + lcHref(p.id, "frame/brief") + '">Open the draft study brief</a>' :
+      lcJourneyAction(p, "frame", "legacy_brief", "Create a brief from this design", "Copy the saved design into a draft study brief for review.")) +
     '<p><a class="secondary" href="' + lcHref(p.id, "design") + '">' +
     (migrated ? 'Review the locked design' : 'Open the existing Design workflow') + '</a></p>';
-  return lcHeader(p, "Choose which gap your study will answer.", "frame") + '<div id="frame-stage"></div>' +
-    lcPanel(migrated || draft ? "Study brief" : "Existing Design workflow", body);
+  return frame + lcPanel("Study brief", body);
 }
 
 function lcShowExports() {
@@ -526,7 +526,7 @@ async function lcSubmitJourneyAction(form, p) {
     await api(lcPath(p.id, "/journey"), {action:journeyAction, stage:journeyStage, reason:form.elements.reason.value.trim(),
       fingerprint:fingerprint || null, upstream_fingerprint:upstreamFingerprint || null, ...(planId ? {plan_id:planId} : {})});
     if (location.hash === hash) {
-      const target = lcHref(p.id, journeyStage);
+      const target = lcHref(p.id, journeyAction === "legacy_brief" ? "frame/brief" : journeyStage);
       if (journeyAction !== "keep" && hash !== target) location.hash = target;
       else await openLifecycle(p.id, journeyStage);
     }
@@ -905,14 +905,20 @@ async function openLifecycle(id, stage) {
     knowJob = job;
     if (stage === "history" && p.journey) {
       const [sourceStage, fingerprint] = routeParts.slice(3);
+      if (sourceStage === "frame" && fingerprint) {
+        location.replace(lcHref(p.id, "frame/brief/" + encodeURIComponent(fingerprint)));
+        return;
+      }
       const archived = sourceStage === "know" && p.journey.history.know.some(item => item.fingerprint === fingerprint) ?
         await api(path + "/journey/history/know/" + encodeURIComponent(fingerprint)).catch(error => ({error:error.message})) : {};
       if (live()) content.innerHTML = lcHistoryPage(p, sourceStage, fingerprint, archived.map, archived.error);
     }
     else if (stage === 'ask') content.innerHTML = routeParts[3] ? lcArchivedAsk(p, routeParts[3]) : askView(p, job);
     else if (stage === "frame" && p.journey) {
-      content.innerHTML = lcFrameBackbone(p);
-      openFrameStage(p, live);
+      const view = routeParts[3];
+      content.innerHTML = lcFrameBackbone(p, view === "brief");
+      if (view === "brief") openBriefStage(p, live, routeParts[4]);
+      else openFrameStage(p, live, view, routeParts[4]);
     }
     else if (stage === 'screening' && p.review_id) {
       const archived = p.search_history?.find(entry => entry.review_id === hash.split("/")[3]);
@@ -1551,10 +1557,13 @@ function cellDetail(map, rows, i, j, partial = false) {
     ' this comparison in this review.' : cell.gap_resolved ? 'Reported in full text.' :
     cell.full_text?.length ? 'Full-text evidence saved. The exact visit still needs verification.' :
     review.visit_alias ? 'This may be an already reported visit.' : 'No direct evidence in this review.';
-  const design = ranked && !partial && review.plan_id && (!lifecycleProject?.journey || ids.length) &&
+  const frame = ranked && !partial && review.plan_id && ids.length && !review.visit_alias && !cell.gap_resolved && lifecycleProject?.journey ?
+    '<p><a class="primary" href="' + lcJourneyHref(lifecycleProject, "frame/shortlist/" + review.plan_id) +
+    '">Review this comparison in Frame</a></p>' : '';
+  const design = !lifecycleProject?.journey && ranked && !partial && review.plan_id && ids.length &&
     lifecycleProject?.study_type !== "clinical_retrospective" && lifecycleProject?.study_flow?.design_available ?
     '<p><a class="primary" href="' + lcHref(lifecycleProject.id, "design/" + encodeURIComponent(review.plan_id)) + '">' +
-    (review.visit_alias ? 'Review this comparison in Design' : lifecycleProject?.journey ? 'Use this comparison in the existing Design workflow' : 'Design a study for this comparison') + '</a></p>' : '';
+    (review.visit_alias ? 'Review this comparison in Design' : 'Design a study for this comparison') + '</a></p>' : '';
   return (ranked ? '<span class="lc-tier' + (review.visit_alias ? '' : ' lc-technical') + ' tier-' + tier + '">' +
     (review.visit_alias ? 'Check visit labels' : reviewTiers[tier]) +
     '</span>' : '') + '<h3>' + escapeHTML(endpoint) + '</h3><p>' +
@@ -1562,7 +1571,7 @@ function cellDetail(map, rows, i, j, partial = false) {
     (review.plan_id ? '<p class="lc-technical">Comparison ID <code>' + escapeHTML(review.plan_id) + '</code></p>' : '') +
     (!cell.gap_resolved && review.reason ? '<p>' + escapeHTML(review.reason) + '</p>' : '') +
     fullTextReceipt(cell.full_text) + (cell.gap_resolved && !cell.count ? '' : citations) + plan +
-    design +
+    frame + design +
     (index >= 0 ? '<button type="button" class="secondary" data-gap-phrase="' + index +
       '">Describe this evidence gap with AI</button><p role="status"></p>' : '') +
     (index >= 0 && review.plan_id && ids.length ? fullTextEditor(index, review.plan_id, ids, row.time_point) : '') +

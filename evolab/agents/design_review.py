@@ -1,7 +1,7 @@
 """Source-bound statistical and pre-mortem reviews of the saved study plan."""
 import re
 
-from .. import clinical_design, experiment_design, study_types
+from .. import brief_design, clinical_design, experiment_design, study_types
 from . import runtime, validation, verified_power
 from .contracts import FREE_OBJECT, RECEIPTS, USER, _tool, array, choice, obj, text
 
@@ -142,6 +142,16 @@ def inspect_design(ctx, _):
     fields = _clinical_fields(current, document, ctx.project) if clinical else _lab_fields(document)
     if not document:
         raise ValueError("Save a design or protocol before requesting a pre-lock review.")
+    version = brief_design.recorded_version(ctx.project, current.get("brief_fingerprint") or document.get("brief_fingerprint"))
+    brief_fields = {}
+    if version:
+        inputs = brief_design.prefill(version, ctx.project["study_type"])
+        notes = inputs["notes"]
+        brief_fields["brief_meaningful_difference"] = inputs["power_target"]
+        for field, key in (("brief_pitfalls", "known_pitfalls"), ("brief_power_target", "power"),
+                           ("brief_approval_requirements", "approvals")):
+            if notes.get(key):
+                fields[field] = _plain(notes[key])
     checks = []
     def note(code, severity, field, fix, observation=None):
         check = {"code": code, "severity": severity, "field": field, "quote": fields[field], "fix": fix}
@@ -163,7 +173,7 @@ def inspect_design(ctx, _):
             if "animal_total" in fields and units >= LARGE_ANIMAL_TOTAL:
                 note("animal_numbers", "moderate", "animal_total",
                      "Review the total with the investigator and compare powered reduction options before enrolment.")
-    return {"kind": "clinical" if clinical else "lab", "fields": fields, "checks": checks,
+    return {"kind": "clinical" if clinical else "lab", "fields": fields, "checks": checks, **brief_fields,
             "review_topics": (["confounding", "survivorship", "selection", "timing", "alternative explanation", "null interpretation"]
                               if clinical else ["allocation", "blinding", "clustering", "timing", "alternative explanation", "null interpretation"])}
 
@@ -269,7 +279,8 @@ STATISTICIAN = runtime.AgentSpec(STAT_NAME, "1",
     "Inspect the study design and call verified_design_power. Rank all observed checks by severity, including the exact field, quote and a concrete fix. "
     "Report major animal totals prominently. Suggest valid reductions using only the tool's exact scenarios and new sample sizes. "
     "Copy its status, sensitivity and reductions. Use the inspection's observation when provided. Keep thresholds and their "
-    "qualifiers together as written in the plan. If evidence is unavailable explain what is missing. Never compute statistics.",
+    "qualifiers together as written in the plan. Consider the study brief's recorded pitfalls and meaningful difference when present. "
+    "The brief's difference is a planning target. If evidence is unavailable explain what is missing. Never compute statistics.",
     ("inspect_study_design", "verified_design_power"),
     obj({**BASE, "power_status": verified_power.STATUS, "sensitivity": verified_power.SENSITIVITY, "reductions": verified_power.REDUCTIONS}),
     canonical_output=_ground_stat_observations, validate_output=_check_stat)
@@ -278,12 +289,15 @@ ADVOCATE = runtime.AgentSpec(DEVIL_NAME, "1",
     "allocation and blinding, timing, survivorship, selection on outcome, alternative explanations and interpretation of a null result. "
     "Give each issue a distinct code, severity, exact field name and supporting quote (empty only for missing fields), concrete observation and fix. "
     "Include every documented check. For additional source-supported interpretations use moderate or low severity. "
-    "Do not infer that an unspecified practice definitely occurred. Cite the design receipt for each issue.",
+    "Consider the study brief's recorded pitfalls when present. Do not infer that an unspecified practice definitely occurred. "
+    "Cite the design receipt for each issue.",
     ("inspect_study_design",), obj(BASE), model_tier="strong", validate_output=_check_advocate)
 
 
 def tool_definitions():
+    target = obj({"value": {"type": ["number", "null"]}, "unit": text(80), "unknown": {"type": "boolean"}})
     return (_tool("inspect_study_design", "Inspect saved analysis, sampling, allocation, bias safeguards and calculated planned enrolment.",
                   {}, obj({"kind": text(), "fields": FREE_OBJECT, "checks": array(FREE_OBJECT, 18),
-                           "review_topics": array(text(), 12)}), inspect_design, USER, .1),
+                           "review_topics": array(text(), 12), "brief_meaningful_difference": target},
+                          required=["kind", "fields", "checks", "review_topics"]), inspect_design, USER, .1),
             verified_power.tool())

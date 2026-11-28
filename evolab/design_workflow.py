@@ -5,7 +5,7 @@ import math
 import re
 from uuid import uuid4
 
-from . import dox_ef_model, evidence, experiment_design, know_job, lifecycle, opportunity_plan, study_types, virtual_mouse
+from . import brief_design, dox_ef_model, evidence, experiment_design, know_job, lifecycle, opportunity_plan, study_types, virtual_mouse
 from . import hosting, request_jobs
 from .public_errors import PublicValidationError, validation_message
 from .spreadsheet import csv_cell as _csv_cell
@@ -52,24 +52,34 @@ def proposal_status(folder):
 def start_proposal(store, project, payload):
     identifier = project["id"]
     _finished_review(store, identifier)
-    plan_id = payload.get("plan_id")
+    brief_fingerprint = payload.get("brief_fingerprint")
+    from_brief = "brief_fingerprint" in payload
+    if from_brief and (not isinstance(brief_fingerprint, str) or not re.fullmatch(r"[a-f0-9]{64}", brief_fingerprint)):
+        raise PublicValidationError("Choose a locked study brief in Frame before starting Design.")
 
     def checked_evidence(current):
+        brief = brief_design.current(store, current, brief_fingerprint) if from_brief else None
+        plan_id = brief["based_on"]["plan_id"] if brief else payload.get("plan_id")
+        if brief and "plan_id" in payload and payload["plan_id"] != plan_id:
+            raise PublicValidationError("This opportunity does not match the locked study brief.")
         folder, rows = current_evidence(store, current)
         matrix = design_context(folder, rows, full_text_folder=lifecycle.evidence_dir(store, current))
-        cell = next((cell for row in matrix["rows"] for cell in row["cells"]
-                     if plan_id and cell["review"].get("plan_id") == plan_id), None)
-        if cell is None:
-            raise ValueError("Choose a current opportunity from the evidence map.")
-        if cell.get("gap_resolved"):
-            raise ValueError("This comparison has a full-text citation. Open Know to review the source.")
-        return folder, rows, matrix
+        if not brief:
+            cell = next((cell for row in matrix["rows"] for cell in row["cells"]
+                         if plan_id and cell["review"].get("plan_id") == plan_id), None)
+            if cell is None:
+                raise ValueError("Choose a current opportunity from the evidence map.")
+            if cell.get("gap_resolved"):
+                raise ValueError("This comparison has a full-text citation. Open Know to review the source.")
+        experiment_design._gap(matrix, plan_id, rows, brief=brief)
+        return folder, rows, matrix, brief, plan_id
 
     def recheck():
-        _, latest_rows, _ = checked_evidence(lifecycle.load(store, identifier))
+        _, latest_rows, _, _, _ = checked_evidence(lifecycle.load(store, identifier))
         return latest_rows
 
-    folder, rows, matrix = checked_evidence(project)
+    folder, rows, matrix, brief, plan_id = checked_evidence(project)
+    options = {**payload, "plan_id": plan_id}
     file = folder / "design-job.json"
     with file_lock(folder / "design-job.lock", blocking=True):
         owner = file_lock(folder / "design-worker.lock")
@@ -77,19 +87,22 @@ def start_proposal(store, project, payload):
             owner.__enter__()
         except BlockingIOError:
             job = read_json(file)
-            if job["plan_id"] != plan_id:
+            if job["plan_id"] != plan_id or job.get("brief_fingerprint") != brief_fingerprint:
                 raise ValueError("Another comparison is being reviewed. Wait for its proposals.")
             return job
         try:
-            if payload.get("revision") != experiment_design.state(store, identifier)["revision"]:
-                raise ValueError("The design changed. Reload it before requesting proposals.")
+            experiment_design._revision(experiment_design.state(store, identifier), options)
             job = {"status": "running", "plan_id": plan_id, "started": utc_now(),
                    "message": "Requesting candidate designs for the selected comparison and citations."}
+            if brief:
+                job["brief_fingerprint"] = brief_fingerprint
+                job["message"] = "Preparing editable candidate designs from the locked study brief."
             write_json(file, job)
             def run():
                 try:
                     with request_jobs.queue_ai_calls(file):
-                        state = experiment_design.propose(store, identifier, payload, matrix, rows, recheck=recheck)
+                        state = experiment_design.propose(store, identifier, options, matrix, rows, recheck=recheck,
+                                                          brief=brief, legacy_client=not from_brief)
                     done = {"status": "done", "message": state["notice"] or "Candidate designs are ready."}
                 except Exception as error:
                     done = {"status": "error", "message": validation_message(
@@ -103,6 +116,18 @@ def start_proposal(store, project, payload):
             owner.__exit__(None, None, None)
             raise
     return job
+
+
+def brief_context(store, project, fingerprint):
+    version = brief_design.current(store, project, fingerprint)
+    folder, rows = current_evidence(store, project)
+    matrix = design_context(folder, rows, full_text_folder=lifecycle.evidence_dir(store, project))
+    gap, refs = experiment_design._gap(matrix, version["based_on"]["plan_id"], rows, brief=version)
+    return version, gap, refs
+
+
+def brief_candidate(store, project, fingerprint):
+    return experiment_design.brief_candidate(*brief_context(store, project, fingerprint))
 
 
 def save_design(store, project, payload, locking):
@@ -122,7 +147,9 @@ def save_design(store, project, payload, locking):
         current = lifecycle.load(store, project["id"])
         current_folder, current_rows = current_evidence(store, current)
         current_matrix = design_context(current_folder, current_rows, full_text_folder=lifecycle.evidence_dir(store, current))
-        experiment_design._gap(current_matrix, payload["design"].get("plan_id"), current_rows)
+        raw = payload["design"]
+        brief = experiment_design.bound_brief(store, current, raw)
+        experiment_design._gap(current_matrix, raw.get("plan_id"), current_rows, brief=brief)
         current_source = journey.evidence_source(store, current) if forecast else None
         if forecast and (current_rows != rows or (basis or {}).get("fingerprint") != (current_source or {}).get("fingerprint")):
             raise ValueError("The evidence changed during the power calculation. Recalculate with the current evidence.")
@@ -130,7 +157,7 @@ def save_design(store, project, payload, locking):
 
     saved = operation(store, project["id"], payload, design_context(folder, rows, full_text_folder=know_folder),
                       rows, power_result=estimate, recheck=recheck)
-    return _design_overlaps(saved, records, publications)
+    return {**_design_overlaps(store, project, saved, records, publications), **brief_design.present(store, project)}
 
 
 def _arm_query(design, arm, endpoint, day, dose, coexposure):
@@ -139,9 +166,11 @@ def _arm_query(design, arm, endpoint, day, dose, coexposure):
             "dose_mg_kg": dose, "day": day, "strain": design["strain"], "sex": design["sex"]}
 
 
-def _published_design_overlap(design, records, publications):
+def _published_design_overlap(design, records, publications, *, prior=(), brief=None):
     """Find one published cohort that measured every planned contrast at the main visit or within one day."""
-    if not design["time_points"]:
+    if prior and (nearby := _brief_methods_overlap(design, prior, brief)):
+        return nearby
+    if not design.get("time_points"):
         return None
     planned_day = virtual_mouse._day(design["time_points"][-1])
     if planned_day is None:
@@ -150,6 +179,10 @@ def _published_design_overlap(design, records, publications):
     for arm in design["arms"][1:]:
         dose = arm["cumulative_dose_mg_kg"]
         query = _arm_query(design, arm, design["primary_outcome"], planned_day, dose, arm["coexposure"])
+        if design.get("brief_fingerprint"):
+            if virtual_mouse._norm(query["species"]) == "mice":
+                query["species"] = "mouse"
+            query["comparator"] = design["arms"][0]["intervention"] or query["comparator"]
         try:
             query = virtual_mouse._context(query)
         except ValueError:
@@ -166,22 +199,72 @@ def _published_design_overlap(design, records, publications):
     pmid, _, day = min(common, key=lambda r: (abs(r[2] - planned_day), r))
     paper = publications[pmid]
     label = ", ".join(part for part in (paper.get("author"), paper.get("date")) if part)
-    return {"pmid": pmid, "label": label or f"PMID {pmid}", "day": day, "planned_day": planned_day}
+    result = {"pmid": pmid, "label": label or f"PMID {pmid}", "day": day, "planned_day": planned_day}
+    if brief and pmid in brief_design.publication_ids(brief):
+        result["from_brief"] = True
+    return result
+
+
+def _brief_methods_overlap(design, prior, brief):
+    from .agents.novelty import _canonical
+
+    if "inclusion" in design:
+        fields = {"population": design["inclusion"], "exposure": design["exposure"],
+                  "comparator": design["comparison"], "outcome": design["outcome"].partition("\n")[0],
+                  "timing": design["outcome_window"]}
+    elif len(design["arms"]) == 2:
+        control, arm = design["arms"]
+        fields = {key: design[key] for key in ("species", "strain", "sex", "age")}
+        fields.update(exposure=arm["intervention"], coexposure=arm["coexposure"],
+                      comparator=control["intervention"] or control["name"], outcome=design["primary_outcome"],
+                      timing=design["time_points"][-1] if design["time_points"] else "")
+        population = brief["brief"]["question"].get("population", "")
+        if _canonical("species", population) != _canonical("species", fields["species"]):
+            fields["population"] = population
+        if arm["cumulative_dose_mg_kg"] is not None:
+            fields["dose"] = f"{arm['cumulative_dose_mg_kg']:g} mg/kg"
+    else:
+        return None
+    if not all(fields[k] for k in ("exposure", "comparator", "outcome", "timing")):
+        return None
+    if not (fields.get("population") or fields.get("species")):
+        return None
+    for source in prior:
+        if all((not value and key not in {"coexposure", "dose"}) or
+               _canonical(key, value) == _canonical(key, source["fields"].get(key, ""))
+               for key, value in fields.items()):
+            return {"pmid": source["pmid"], "label": source["label"],
+                    "scope": "brief_main_comparison", "from_brief": True}
+    return None
+
+
+def brief_overlap(store, project, design, fingerprint):
+    version = brief_design.recorded_version(project, fingerprint)
+    prior = brief_design.published_comparisons(store, project, version)
+    return _published_design_overlap(design, [], {}, prior=prior, brief=version)
 
 
 def design_state(store, project):
     state = experiment_design.state(store, project["id"])
+    state = {**state, **brief_design.present(store, project)}
     if not (state["versions"] or state["draft"] or state["candidates"]):
         return state
     folder, rows = current_evidence(store, project)
     records = virtual_mouse.records(folder, rows, include_calibration=False)["quantitative"]
     publications = {r["pmid"]: r for r in know_job.included_sources(store, project)}
-    return _design_overlaps(state, records, publications)
+    return _design_overlaps(store, project, state, records, publications)
 
 
-def _design_overlaps(state, records, publications):
+def _design_overlaps(store, project, state, records, publications):
+    comparisons = {}
+
     def overlap(design):
-        return _published_design_overlap(design, records, publications)
+        fingerprint = design.get("brief_fingerprint")
+        if fingerprint not in comparisons:
+            version = brief_design.recorded_version(project, fingerprint)
+            comparisons[fingerprint] = (version, brief_design.published_comparisons(store, project, version))
+        version, prior = comparisons[fingerprint]
+        return _published_design_overlap(design, records, publications, prior=prior, brief=version)
     return {**state, "overlaps": {
         "versions": [overlap(version["design"]) for version in state["versions"]],
         "draft": overlap(state["draft"]) if state["draft"] else None,
@@ -277,8 +360,11 @@ def design_power(store, project, payload):
     inputs = payload.get("power_inputs")
     if not isinstance(raw, dict) or not isinstance(inputs, dict):
         raise ValueError("Supply a design and its power assumptions.")
+    project = lifecycle.load(store, project["id"])
     folder, rows = current_evidence(store, project)
-    gap, refs = experiment_design._gap(design_context(folder, rows), raw.get("plan_id"), rows)
+    brief = experiment_design.bound_brief(store, project, raw) if raw.get("candidate_id") else None
+    matrix = design_context(folder, rows, full_text_folder=lifecycle.evidence_dir(store, project))
+    gap, refs = experiment_design._gap(matrix, raw.get("plan_id"), rows, brief=brief)
     design = experiment_design._validate(raw, gap, refs)
     mode = inputs.get("mode")
     if mode not in ("manual", "forecast", "conservative"):
@@ -306,6 +392,8 @@ def design_power(store, project, payload):
     if result.get("status") == "insufficient":
         raise PublicValidationError(result["message"])
     result["inputs"] = inputs
+    if brief:
+        result["brief_target"] = brief["brief"]["smallest_meaningful_difference"]
     return result
 
 

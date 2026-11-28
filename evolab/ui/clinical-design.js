@@ -133,13 +133,14 @@ function clinicalRateSource(group, label, saved, rate, sources) {
     '</textarea></label></div></div></fieldset>';
 }
 
-function clinicalPowerPanel(estimate, inputs, sources) {
+function clinicalPowerPanel(estimate, inputs, sources, target) {
   const method = inputs?.method || "one_proportion";
   const alpha = inputs?.alpha ?? 0.05;
   const citeChanged = [inputs?.source_a, inputs?.source_b].some(ref => ref?.kind === "know" &&
     !sources.some(source => source.pmid === ref.pmid && source.digest === ref.digest && source.passages.includes(ref.passage)));
   return '<details class="lc-disclosure cd-power"' + (estimate ? ' open' : '') + '><summary>Plan sample size</summary>' +
     '<p class="cd-help">Calculate how many eligible records to plan for. The protocol saves the estimate and its rate sources.</p>' +
+    (target ? briefPowerTarget(target) : '') +
     (citeChanged ? '<p class="cd-note">The rate citation changed in Know. Choose a current source and recalculate, or remove this estimate from the draft.</p>' : '') +
     (sources.length ? '' : '<p class="cd-help">The current Know review has no eligible human passage with a usable event count. You can enter a documented assumption.</p>') +
     '<label>Planning objective<select name="sample_method">' + clinicalOption("one_proportion", "Estimate one proportion", method) +
@@ -230,12 +231,13 @@ function clinicalLockedSettings(form) {
 
 function clinicalProtocolEditor(state, values, amendment) {
   const draft = state.draft || (amendment ? state.versions.at(-1) : null);
+  const target = !draft || draft.brief_fingerprint === state.brief?.fingerprint ? state.brief_prefill?.power_target : null;
   const sections = clinicalProtocolSections.map(section => '<fieldset class="cd-section"><legend>' + section.title +
     '</legend><div class="lc-fields">' + section.fields.map(field => clinicalField(field, values)).join("") + '</div></fieldset>').join("");
   return '<form id="clinical-protocol-form" novalidate>' + sections +
     (amendment ? '<fieldset class="cd-section"><legend>Amendment</legend><label>Reason for the change<textarea name="amendment_reason" required rows="2" maxlength="1000">' +
       escapeHTML(state.draft?.reason) + '</textarea></label></fieldset>' : '') +
-    clinicalCollectionSettings(draft) + clinicalPowerPanel(draft?.power, draft?.power_inputs, state.power_sources || []) + clinicalChecklist(state.checklist || []) +
+    clinicalCollectionSettings(draft) + clinicalPowerPanel(draft?.power, draft?.power_inputs, state.power_sources || [], target) + clinicalChecklist(state.checklist || []) +
     '<div class="cd-actions"><button type="submit" class="secondary">Save draft</button>' +
     '<button type="button" class="primary" data-cd-lock' + (state.can_lock ? '' : ' disabled') + '>Lock protocol</button></div>' +
     '</form><dialog class="cd-lock-dialog" aria-labelledby="cd-lock-heading"><div class="dialog-head">' +
@@ -317,6 +319,10 @@ async function openClinicalDesign(p, live) {
   const base = lcPath(p.id, "/design");
   let state = await api(base);
   if (!live()) return;
+  if (state.brief?.builder === "tabular") {
+    openBriefTabularDesign(p, state);
+    return;
+  }
   let amendment = Boolean(state.draft && state.versions.length);
   let power, powerInputs, powerChanged, busy = false;
   content.innerHTML = lcHeader(p, "Design your chart review", "design") + '<div id="clinical-design-stage"></div>';
@@ -325,7 +331,10 @@ async function openClinicalDesign(p, live) {
 
   function render(message = "") {
     const latest = state.versions.at(-1);
-    const editing = !latest || amendment;
+    const savedProtocol = state.draft || latest;
+    const newBrief = state.brief && savedProtocol && savedProtocol.brief_fingerprint !== state.brief.fingerprint;
+    const waitingForBrief = !state.brief && savedProtocol?.brief_fingerprint;
+    const editing = !newBrief && !waitingForBrief && (!latest || amendment);
     const draft = state.draft || (amendment ? latest : null);
     const protocol = latest ? draft?.protocol || {} : {...state.prefill?.fields, ...draft?.protocol};
     power = draft?.power || null;
@@ -335,7 +344,7 @@ async function openClinicalDesign(p, live) {
       '<p class="form-error cd-feedback" data-cd-error role="alert" tabindex="-1"></p>';
     const note = state.know_status !== "done" ? '<div class="cd-note"><p>You can draft your protocol while the evidence review is still open.</p>' +
       '<button type="button" class="quiet" data-cd-save-know>Save draft and open Know</button></div>' : '';
-    const prefill = !draft && state.prefill && Object.values(protocol).some(Boolean) ?
+    const prefill = !state.brief && !draft && state.prefill && Object.values(protocol).some(Boolean) ?
       '<p class="cd-note">Some fields start with text from your confirmed question in Ask. Refine them for the records you will review.</p>' : '';
     const ask = state.can_lock ? '' : '<p class="cd-note">Confirm your research question in <a href="' +
       lcHref(p.id, "ask") + '">Ask</a> before locking.</p>';
@@ -344,14 +353,29 @@ async function openClinicalDesign(p, live) {
     const lockedSummary = latest && '<p class="cd-note">Version ' + latest.version + ' is the locked planning record. Ethics review · ' +
       escapeHTML(clinicalProtocolChoices.ethics_status[latest.protocol.ethics_status]) + ' · Consent · ' +
       escapeHTML(clinicalProtocolChoices.consent_status[latest.protocol.consent_status]) + '.</p>';
-    const locked = latest ? lcPanel("Locked protocol versions", (!editing ? '<div class="cd-actions"><button type="button" class="primary" ' +
-      'data-cd-amend>Edit (creates version ' + (latest.version + 1) + ')</button></div>' : '') + history + (!editing ? clinicalChecklist(state.checklist || []) : '')) : '';
+    const locked = latest ? lcPanel("Locked protocol versions", (latest.brief_fingerprint ? briefRecordedSource(p, latest) : '') +
+      (!editing && !newBrief && !waitingForBrief ? '<div class="cd-actions"><button type="button" class="primary" ' +
+      'data-cd-amend>Edit (creates version ' + (latest.version + 1) + ')</button></div>' : '') + history +
+      (!editing && !state.draft ? clinicalChecklist(state.checklist || []) : '')) : '';
+    const recovery = newBrief && !latest ? lcPanel("Use the current study brief", '<p>Start with the question, groups, and outcome from the current brief. Your earlier draft stays in history.</p>' +
+      '<button type="button" class="primary" data-cd-start-brief>Start from current brief</button>') : waitingForBrief ? briefDesignGate(p) : '';
+    const savedDraft = !editing && state.draft ? '<details class="lc-disclosure"><summary>Read the earlier protocol draft</summary><dl>' +
+      clinicalProtocolSections.flatMap(section => section.fields).filter(([key]) => state.draft.protocol[key]).map(([key, label]) =>
+        '<dt>' + escapeHTML(label) + '</dt><dd>' + escapeHTML(state.draft.protocol[key]) + '</dd>').join("") + '</dl></details>' : '';
     const warning = amendment && p.journey?.guard?.required ? lcJourneyWarning(p) : '';
-    host.innerHTML = status + warning + (editing ? lcPanel(amendment ? "Amend your protocol" : "Chart-review protocol", note + prefill + ask + notice +
+    host.innerHTML = status + warning + (state.brief || waitingForBrief ? lcPanel("Study brief", briefDesignSource(p, state, savedProtocol)) : '') +
+      recovery + designPriorEvidence(state.overlap) + savedDraft +
+      (editing ? lcPanel(amendment ? "Amend your protocol" : "Chart-review protocol", note + prefill + ask + notice +
       '<p class="cd-help">Enter study-level definitions and approval details.</p>' + clinicalProtocolEditor(state, protocol, amendment)) :
-      lockedSummary) + locked + (!editing && latest ? clinicalPreparation(p, latest) : '');
+      (lockedSummary || '')) + locked + (!editing && latest && (!newBrief && !waitingForBrief ||
+        p.journey?.staleness?.design?.decision?.action === "keep") ? clinicalPreparation(p, latest) : '');
     const form = host.querySelector("#clinical-protocol-form");
-    if (form) clinicalLoadPowerSources(form, powerInputs, state.power_sources || []);
+    if (form) {
+      clinicalLoadPowerSources(form, powerInputs, state.power_sources || []);
+      if (state.brief && (!draft || draft.brief_fingerprint === state.brief.fingerprint)) {
+        briefMarkDesignFields(form, state.brief_prefill?.fields);
+      }
+    }
     review.controls();
     if (message) host.querySelector("[data-cd-status]").focus();
   }
@@ -384,8 +408,10 @@ async function openClinicalDesign(p, live) {
     try {
       feedback("");
       const requestedLock = locking;
+      const briefFingerprint = (state.draft || state.versions.at(-1) || state.brief)?.brief_fingerprint || state.brief?.fingerprint;
       const payload = {revision:state.revision, protocol, ...settings,
         review_id:state.review_id, question_fingerprint:state.question_fingerprint,
+        ...(briefFingerprint ? {brief_fingerprint:briefFingerprint} : {}),
         reason:fields.get("amendment_reason") || "", power_inputs:powerInputs};
       if (locking) {
         const result = await review.lock(payload);
@@ -437,7 +463,22 @@ async function openClinicalDesign(p, live) {
     const button = event.target.closest("button");
     if (!button || busy) return;
     const dialog = host.querySelector(".cd-lock-dialog");
-    if (button.hasAttribute("data-cd-add-field")) {
+    if (button.hasAttribute("data-cd-start-brief")) {
+      busy = button.disabled = true;
+      try {
+        state = await api(base + "/save", {revision:state.revision, review_id:state.review_id,
+          question_fingerprint:state.question_fingerprint, brief_fingerprint:state.brief.fingerprint, replace_from_brief:true});
+        if (!live()) return;
+        review.saved();
+        render("Protocol draft started from the current brief.");
+        if (p.journey) void refreshLifecycleJourney(p, "design", live);
+      } catch (error) {
+        if (live()) feedback(error.message);
+      } finally {
+        busy = button.disabled = false;
+        review.controls();
+      }
+    } else if (button.hasAttribute("data-cd-add-field")) {
       const fields = host.querySelector("[data-cd-fields]");
       if (fields.children.length >= 20) return feedback("A case form can have up to 20 additional fields.");
       review.edited();
@@ -471,7 +512,9 @@ async function openClinicalDesign(p, live) {
       if (!powerChanged) power = powerInputs = null;
       powerChanged = false;
       const form = button.form, sources = state.power_sources || [];
-      button.closest(".cd-power").outerHTML = clinicalPowerPanel(power, powerInputs, sources);
+      const edited = state.draft || (amendment ? state.versions.at(-1) : null);
+      const target = !edited || edited.brief_fingerprint === state.brief?.fingerprint ? state.brief_prefill?.power_target : null;
+      button.closest(".cd-power").outerHTML = clinicalPowerPanel(power, powerInputs, sources, target);
       form.querySelector(".cd-power").open = true;
       clinicalLoadPowerSources(form, powerInputs, sources);
       host.querySelector("[data-cd-power]").focus();
