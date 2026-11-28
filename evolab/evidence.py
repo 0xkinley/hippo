@@ -17,6 +17,7 @@ CONFIDENCE = ("low", "medium", "high")
 CONTEXT = ("intervention", "comparator", "time_point", "species", "cell_system")
 TEXT = {"type": "string", "maxLength": 400}
 UNVERIFIED_N = "not verified"
+EXTRACTION_VALIDATION = 2
 
 
 def _object(fields):
@@ -83,6 +84,25 @@ def _quantities(text):
     return _reported_numbers(text) | words
 
 
+_RECEIPT_NUMBER = r"[-+−]?(?:\d+(?:[.,]\d+)*|\.\d+)(?:e[-+−]?\d+)?"
+_RECEIPT_VALUE = rf"(?<![\w.+−-])(?:{_RECEIPT_NUMBER}|{_WORD_NUMBERS.pattern})"
+_TIME_UNITS = r"(?:seconds?|minutes?|hours?|days?|weeks?|months?|years?|sec|min|hrs?|wks?|yrs?)"
+_MEASURE_UNITS = (r"(?:[fpnumkμµ]?g|[munμµ]?l|[pnumμµ]?mol|[pnumμµ]?M|[cmunμµ]?m|"
+                  r"mm\s?Hg|bpm|IU|units?|fold|times|points?)")
+_REPORTED_QUANTITY = re.compile(
+    rf"{_RECEIPT_VALUE}(?:\s*[-–]\s*{_RECEIPT_NUMBER})?\s*[-–]?\s*"
+    rf"(?:%|(?:{_TIME_UNITS}|{_MEASURE_UNITS})\b|±\s*{_RECEIPT_VALUE})|"
+    rf"(?:\b(?:n|p)\s*[<>=≤≥]+|\b{_TIME_UNITS}|\b(?:dose of|aged|mean|median|(?:odds|risk|hazard) ratio)|"
+    rf"\b(?:increased|decreased|rose|fell|changed|reduced|lowered)\s+(?:by|to|from))"
+    rf"\s*{_RECEIPT_VALUE}(?![\w]|[.,]\d)", re.I,
+)
+
+
+def _has_reported_quantity(passage):
+    """Find a measurement, amount or count without treating names and page ranges as data."""
+    return bool(_REPORTED_QUANTITY.search(passage) or _ANY_SAMPLE_COUNT.search(passage))
+
+
 def _passages(title, abstract):
     pieces = []
     for block in (title, abstract):
@@ -118,6 +138,9 @@ def _checked_fields(draft, schema, source, passages):
                 item = ai_gateway._validated(item, wire["items"] if is_list else wire, path)
                 if name == "findings":
                     item["quote"] = passages[item["quote"]]
+                    # Cell identity is optional. Omit a model label that the source does not state.
+                    if _normal(item["cell_system"]) not in _normal(source):
+                        item["cell_system"] = ""
                 elif name == "key_numbers":
                     if item not in passages:
                         raise ai_gateway.InvalidAIOutput(path, "enum")
@@ -199,7 +222,7 @@ def _reconcile_checked(previous, current):
 
 def _from_passages(source, passages, send, on_retry=None):
     ids = list(passages)
-    number_ids = [i for i, passage in passages.items() if _quantities(passage)]
+    number_ids = [i for i, passage in passages.items() if _has_reported_quantity(passage)]
     # Strict structured output makes free-text quotations and unknown source IDs impossible.
     reference = {"type": "integer", "enum": ids}
     finding = _object({**FINDING["properties"], "quote": reference})
@@ -289,7 +312,9 @@ def _from_passages(source, passages, send, on_retry=None):
                 on_retry(message)
             parts.append({"class": "public", "data": feedback})
             prompt += ("\nThe first extraction failed validation. Correct the issue listed in the last data block. "
-                       "Only the numbered source passages are evidence. Use null for an unverified study population.")
+                       "Only the numbered source passages are evidence. Keep every source-supported finding and "
+                       "key-number passage unchanged while correcting the rejected entries. "
+                       "Use null for an unverified study population.")
     return retained, retained_model, {} if sample_only else {"reason": message}
 
 
@@ -435,7 +460,7 @@ def _validate(value, schema, source, field, path=""):
     if (field in ("key_numbers", "quote") or (field == "cell_system" and value)) and (not value or _normal(value) not in _normal(source)):
         raise PublicValidationError(f"{location}: copy the passage exactly from the title or abstract.")
     numbers = _reported_numbers(value)
-    if field == "key_numbers" and not _quantities(value):
+    if field == "key_numbers" and not _has_reported_quantity(value):
         raise PublicValidationError(f"{location}: each key number must contain its reported value.")
     if field == "endpoint" and not value:
         raise PublicValidationError(f"{location}: name the measured endpoint.")
@@ -488,7 +513,7 @@ def prepare_manual(folder, records):
 
 def extract_record(record, send=None, *, on_retry=None):
     """An unsuccessful extraction leaves an editable, visibly incomplete row with its source."""
-    base = {**_source_record(record), "extracted_at": utc_now()}
+    base = {**_source_record(record), "extracted_at": utc_now(), "extraction_validation": EXTRACTION_VALIDATION}
     abstract = base["abstract"]
     source = "\n".join([base["title"], *(record.get("abstract") or [])])
     try:
@@ -557,17 +582,32 @@ def save_record(folder, row):
         if previous.get("digest") == row["digest"]:
             if previous.get("status") == "checked" and usable(previous):
                 return previous
+            if previous.get("previous_incomplete"):
+                row = {**row, "previous_incomplete": previous["previous_incomplete"]}
             if previous.get("partial_fields"):
                 prior = {k: previous[k] for k in previous["partial_fields"] if k in SCHEMA["properties"]}
-                names = SCHEMA["properties"] if usable(row) else row.get("partial_fields", [])
-                current = {k: row[k] for k in names if k in SCHEMA["properties"]}
-                fields, issue = _reconcile_checked(prior, current)
-                if usable(row) and issue:
-                    row = {**row, "status": "needs attention", "by": "unverified", "reason": issue}
-                elif current and issue and issue not in row.get("reason", ""):
-                    row = {**row, "reason": (row.get("reason", "") + " " + issue).strip()}
-                if not usable(row):
-                    row = {**row, **fields, "partial_fields": list(fields)}
+                if (row.get("extraction_validation") == EXTRACTION_VALIDATION
+                        and previous.get("extraction_validation") != EXTRACTION_VALIDATION):
+                    # Old incomplete drafts could treat identifiers as amounts and accumulate paraphrased findings.
+                    # Preserve that draft without merging it into an extraction under the new rules.
+                    if usable(row) or row.get("partial_fields"):
+                        row = {**row, "previous_incomplete": {"fields": prior, "reason": previous.get("reason", "")}}
+                        if usable(row):
+                            row.setdefault("extraction_notice",
+                                           "Hippo saved a new validated extraction after an earlier incomplete attempt.")
+                    else:
+                        row = {**row, **prior, "partial_fields": list(prior)}
+                        row.pop("extraction_validation")
+                else:
+                    names = SCHEMA["properties"] if usable(row) else row.get("partial_fields", [])
+                    current = {k: row[k] for k in names if k in SCHEMA["properties"]}
+                    fields, issue = _reconcile_checked(prior, current)
+                    if usable(row) and issue:
+                        row = {**row, "status": "needs attention", "by": "unverified", "reason": issue}
+                    elif current and issue and issue not in row.get("reason", ""):
+                        row = {**row, "reason": (row.get("reason", "") + " " + issue).strip()}
+                    if not usable(row):
+                        row = {**row, **fields, "partial_fields": list(fields)}
             if previous.get("full_text_sample") and usable(row) and row.get("n") in (None, UNVERIFIED_N):
                 row = {**row, "full_text_sample": previous["full_text_sample"]}
         rows[row["pmid"]] = row

@@ -2,7 +2,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from evolab import frame, full_text_evidence, journey, journey_changes, journey_history, know_job, lifecycle, openai_review, screening
+from evolab import (evidence, frame, full_text_evidence, journey, journey_changes, journey_history, know_job, lifecycle,
+                    openai_review, opportunity_plan, project_agent, screening)
 from evolab.storage import Store, read_json, write_json
 from test_journey import analyse_lab, ask, complete_search, locked_lab
 
@@ -41,6 +42,71 @@ class FrameShortlistTests(unittest.TestCase):
         else:
             complete_search(self.store, project)
         self.assertTrue(self.view()["ready"])
+
+    def partial_review(self):
+        folder = lifecycle.evidence_dir(self.store, self.project)
+        review = self.store.root / "review-plans" / self.project["review_id"]
+        source = read_json(review / "pubmed.json")
+        screening_data = read_json(review / "screening.json")
+        saved = read_json(folder / "evidence.json")
+        paper = {**source["records"][0], "pmid": "30", "digest": "30-fixture", "title": "Unresolved fixture"}
+        source["records"].append(paper)
+        screening_data["decisions"]["30"] = {**screening_data["decisions"]["10"], "digest": paper["digest"]}
+        unchecked = {**saved["rows"][0]["findings"][0], "endpoint": "Unsupported endpoint"}
+        saved["rows"].append({**saved["rows"][0], **paper, "status": "needs attention",
+                              "reason": "A passage could not be verified.", "findings": [unchecked]})
+        job = read_json(folder / "know-job.json")
+        job.update(status="needs attention", step="Extraction", total=3, done=2, errors={"Extraction": "Retry pending"})
+        write_json(review / "pubmed.json", source)
+        write_json(review / "screening.json", screening_data)
+        write_json(folder / "evidence.json", saved)
+        write_json(folder / "know-job.json", job)
+        write_json(folder / "know-sources.json", {
+            key: {"matches": [], "terms": "Synthetic search", "searched_at": "2020-01-01"}
+            for key in ("trials", "geo", "openml")
+        })
+        self.project = lifecycle.update_stage(self.store, self.project["id"], "know",
+                                              {"status": "needs attention", "summary": "One extraction needs review."})
+        return folder
+
+    def test_frame_can_use_verified_papers_when_one_extraction_needs_review(self):
+        folder = self.partial_review()
+        project = lifecycle.present(self.store, self.project)
+        self.assertEqual(project["stages"]["know"]["status"], "needs attention")
+        self.assertEqual(know_job.status(self.store, self.project["id"])["status"], "needs attention")
+        handoff = project["journey"]["handoffs"]["know"]
+        self.assertTrue(handoff["ready"])
+        self.assertEqual(handoff["next_label"], "Go ahead: frame with verified papers")
+        artifact = project["journey"]["started_from"]["frame"][0]
+        self.assertEqual(artifact["coverage"], {"verified": 2, "included": 3})
+        next_step = project_agent.suggest(self.store, self.project, "know")
+        self.assertEqual((next_step["stage"], next_step["coverage"]), ("frame", artifact["coverage"]))
+        state = self.view()
+        self.assertEqual(state["coverage"], artifact["coverage"])
+        self.assertEqual(state["evidence_fingerprint"], artifact["fingerprint"])
+        candidate = state["recommendations"][0]
+        self.action("pin", ref=candidate["ref"])
+        context = frame.context(self.store, self.project, candidate["ref"])
+        self.assertEqual({row["pmid"] for row in context["rows"]}, {"10", "20"})
+        self.assertNotIn("30", {receipt["id"] for receipt in candidate["receipts"]})
+        raw = evidence.current_rows(folder, {pmid: pmid + "-fixture" for pmid in ("10", "20", "30")})
+        current_map = evidence.gap_map(raw)
+        self.assertNotIn("Unsupported endpoint", current_map["matrix"]["columns"])
+        self.assertIn(candidate["plan_id"], opportunity_plan.attach(folder, current_map["matrix"]))
+        archive = journey_history.evidence_map(self.store, self.project, artifact["fingerprint"])["map"]
+        self.assertTrue(any(note["code"] == "incomplete" for note in archive["reviewer"]))
+
+    def test_unattempted_papers_and_missing_searches_still_block_the_handoff(self):
+        folder = self.partial_review()
+        source = read_json(folder / "know-sources.json")
+        write_json(folder / "know-sources.json", {"trials": source["trials"]})
+        self.assertFalse(self.view()["ready"])
+        write_json(folder / "know-sources.json", source)
+        data = read_json(folder / "evidence.json")
+        data["rows"][-1]["awaiting_manual"] = True
+        write_json(folder / "evidence.json", data)
+        self.assertFalse(self.view()["ready"])
+        self.assertFalse(journey.handoff(self.store, self.project, "know")["ready"])
 
     def test_cap_atomic_swap_and_notes(self):
         for title in ("First idea", "Second idea", "Third idea", "Fourth idea", "Fifth idea"):

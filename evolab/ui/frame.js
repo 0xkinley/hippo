@@ -123,6 +123,12 @@ function frameIdeaForm(project, lens) {
     '<button class="primary" type="submit">Add to the shortlist</button></form></details>';
 }
 
+function frameCoverageView(coverage) {
+  if (!coverage) return '';
+  return '<p class="lc-partial-map">Frame uses ' + escapeHTML(coverage.verified) + ' verified extractions from ' +
+    escapeHTML(coverage.included) + ' included papers. Later extractions may change these opportunities.</p>';
+}
+
 function frameShortlistView(project, state, requestedPlan) {
   const occupied = [...state.pins, ...state.parked];
   const recommendations = state.recommendations.filter(item => !occupied.some(pin => pin.ref === item.ref) && item.ref !== state.focused?.ref);
@@ -426,7 +432,7 @@ function openFrameStage(project, live, requestedStep, requestedPlan) {
     const scroller = host.querySelector("[data-frame-compare]")?.scrollLeft || 0;
     const interaction = preserve ? frameCaptureInteraction(host) : null;
     const current = step === "shortlist" ? frameShortlistView(project, state, requestedPlan) : step === "check" ? frameCheckView(state) : frameCompareView(state);
-    host.innerHTML = frameStepsView(step, state, project) + frameLensView(state) + current +
+    host.innerHTML = frameCoverageView(state.coverage) + frameStepsView(step, state, project) + frameLensView(state) + current +
       (state.selection ? '<div class="frame-summary"><p role="status">Your chosen comparison is saved.</p><a class="primary" href="' +
         lcHref(project.id, "frame/brief") + '">Draft study briefs</a></div>' : '');
     const comparison = host.querySelector("[data-frame-compare]");

@@ -41,6 +41,30 @@ class EvidenceTests(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.folder = Path(temp.name)
 
+    def test_numeric_receipts_exclude_analyte_names_and_bibliographic_details(self):
+        misleading = ["Treatment changed HbA1c, IRS-1, GLUT4 and Sirt1.",
+                      "NADPH-dependent oxidoreductase (Nox) 4 levels were controlled.",
+                      "Antioxid. Redox Signal. 37, 229-245."]
+        measurements = ["Forty-eight rats were included.", "At week 1, rats received 1.9 g/kg/day.",
+                        "Twelve-week-old mice were assessed.", "Follow-up lasted 10–14 days.",
+                        "The marker fell by 3.5 (p < 0.05).", "The odds ratio was estimated at 1.2 and fell to 0.9."]
+        paper = {**RECORD, "title": "Regulation of GLUT4 in rodents", "abstract": [*misleading, *measurements]}
+        passages = evidence._passages(paper["title"], " ".join(paper["abstract"]))
+        expected_ids = [key for key, passage in passages.items() if passage in measurements]
+
+        def send(method, url, payload, timeout):
+            schema = payload["text"]["format"]["schema"]
+            self.assertEqual(schema["properties"]["key_numbers"]["items"]["enum"], expected_ids)
+            return fake({**OUTPUT, "n": 48, "key_numbers": expected_ids, "findings": []})(method, url, payload, timeout)
+
+        row = evidence.extract_record(paper, send)
+        self.assertTrue(evidence.usable(row), row.get("reason"))
+        self.assertEqual(row["key_numbers"], measurements)
+        evidence.save_record(self.folder, row)
+        for passage in misleading:
+            with self.subTest(passage=passage), self.assertRaisesRegex(ValueError, "must contain its reported value"):
+                evidence.correct(self.folder, paper["pmid"], {"key_numbers": [passage]})
+
     def test_schema_validation_and_model_fallback(self):
         row = evidence.extract_record(RECORD, fake(OUTPUT))
         self.assertEqual(row["n"], 24)
@@ -270,6 +294,47 @@ class EvidenceTests(unittest.TestCase):
         self.assertFalse(evidence.usable(repaired))
         self.assertIn("different directions for the same comparison", repaired["reason"])
         self.assertEqual(repaired["findings"], [{**FINDING, "direction": "unclear"}])
+
+    def test_unstated_cell_identity_does_not_block_a_source_checked_finding(self):
+        dose = "Cell growth increased after exposure."
+        record = {**RECORD, "abstract": [dose]}
+        finding = {**FINDING, "species": "cells", "cell_system": "Lung epithelial cells",
+                   "time_point": "", "endpoint": "cell growth", "quote": 2}
+        calls = []
+
+        def send(*args):
+            calls.append(args)
+            return fake({**OUTPUT, "species": "cells", "n": None, "key_numbers": [], "findings": [finding]})(*args)
+
+        row = evidence.extract_record(record, send)
+        self.assertTrue(evidence.usable(row))
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(row["findings"], [{**finding, "cell_system": "", "quote": dose}])
+        evidence.save_record(self.folder, row)
+        with self.assertRaisesRegex(ValueError, "copy the passage exactly"):
+            evidence.correct(self.folder, row["pmid"], {"findings": [{**finding, "quote": dose}]})
+
+    def test_validated_resume_replaces_legacy_incomplete_extraction_and_keeps_audit_copy(self):
+        complete = evidence.extract_record(RECORD, fake(OUTPUT))
+        legacy = {**complete, "status": "needs attention", "by": "unverified",
+                  "reason": "The old extraction was incomplete.", "partial_fields": ["findings", "key_numbers"],
+                  "findings": [{**FINDING, "endpoint": "paraphrased mass"}], "key_numbers": ["GLUT4 expression"]}
+        legacy.pop("extraction_validation")
+        evidence.save_record(self.folder, legacy)
+
+        def unavailable(*args):
+            raise OSError("offline")
+
+        failed = evidence.save_record(self.folder, evidence.extract_record(RECORD, unavailable))
+        self.assertFalse(evidence.usable(failed))
+        self.assertEqual(failed["findings"], legacy["findings"])
+        self.assertNotIn("extraction_validation", failed)
+
+        restored = evidence.save_record(self.folder, complete)
+        self.assertTrue(evidence.usable(restored))
+        self.assertEqual(restored["findings"], [FINDING])
+        self.assertEqual(restored["key_numbers"], complete["key_numbers"])
+        self.assertEqual(restored["previous_incomplete"]["fields"]["findings"], legacy["findings"])
 
     def test_correction_validates_cites_and_survives_worker(self):
         row = evidence.extract_record(RECORD, fake(OUTPUT))

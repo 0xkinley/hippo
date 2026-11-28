@@ -28,6 +28,12 @@ test('Frame preserves the exact comparison carried over from Know outside the su
   assert.match(html, /#research\/fixture\/know\/evidence-plan/);
 });
 
+test('Frame identifies the coverage of its starting evidence when more papers need review', () => {
+  assert.match(ui.frameCoverageView({verified:16, included:17}), /16 verified extractions from 17 included papers/);
+  assert.match(ui.frameCoverageView({verified:16, included:17}), /Later extractions may change these opportunities/);
+  assert.equal(ui.frameCoverageView(null), '');
+});
+
 test('Brief alternatives highlight substantive differences and show citations and researcher edits', () => {
   const project = {id:'fixture', study_flow:{question_fields:{population:'Population', comparison:'Comparison'}}};
   const option = {id:'one', by:'Recorded model', edited_fields:['question.population'], brief:{title:'<Mapped alternative>',

@@ -15,6 +15,7 @@ const context = createUiContext({
 });
 vm.runInContext(readFileSync(path.join(__dirname, "../evolab/ui/lifecycle.js"), "utf8"), context);
 vm.runInContext(readFileSync(path.join(__dirname, "../evolab/ui/review.js"), "utf8"), context);
+vm.runInContext(readFileSync(path.join(__dirname, "../evolab/ui/evo.js"), "utf8"), context);
 
 function phase(name, state, detail, done = 0, total = 0, failed = 0) {
   return { name, state, detail, done, total, failed };
@@ -99,6 +100,83 @@ test("attempting every extraction can still require a retry", () => {
   }
   assert.match(html, /data-lc="start"/);
   assert.doesNotMatch(html, /99% complete|4 of 4 in this step/i);
+});
+
+test("verified papers can go to Frame while unresolved extractions stay visible", () => {
+  const project = {id:"project", confirmed_at:"yesterday", review_id:"review", journey:{},
+    study_flow:{stages:{know:{}, frame:{}}}};
+  const extraction = {...phase("Extraction", "needs attention", "One paper still needs review.", 16, 17, 1),
+    issues:[{pmid:"35166127", title:"Pending paper", reason:"A passage needs verification."}]};
+  const job = {status:"needs attention", step:"Extraction", phases:[extraction], errors:{},
+    coverage:{verified:16, included:17}};
+  const html = context.jobPanel(project, job);
+  assert.match(html, /16 of 17 included papers have a verified extraction/);
+  assert.match(html, /href="#research\/project\/frame">Go ahead: frame with verified papers/);
+  assert.match(html, /class="secondary" data-lc="start">Retry papers needing review/);
+  assert.match(html, /35166127[\s\S]*A passage needs verification/);
+  assert.doesNotMatch(html, /Search complete/);
+
+  const map = {matrix:{columns:["Recall"], rows:[{species:"mouse", cells:[{count:0,
+    review:{priority:"check", plan_id:"mapped-comparison", related_pmids:["12345"]}}]}]}};
+  context.fixtureProject = project;
+  context.fixtureJob = job;
+  vm.runInContext("lifecycleProject = fixtureProject; knowJob = fixtureJob", context);
+  try {
+    assert.match(context.cellDetail(map, [], 0, 0, true), /\/frame\/shortlist\/mapped-comparison/);
+    vm.runInContext("knowJob = {status:'running'}", context);
+    assert.doesNotMatch(context.cellDetail(map, [], 0, 0, true), /Review this comparison in Frame/);
+  } finally {
+    vm.runInContext("lifecycleProject = null; knowJob = null", context);
+  }
+});
+
+test("Hippo's next step labels a partial handoff as verified evidence available", () => {
+  const next = {stage:"frame", publication_count:16, reason:"Choose an opportunity to frame."};
+  const partial = context.evoView({...next, label:"Go ahead: frame with verified papers",
+    coverage:{verified:16, included:17}}, [], "know");
+  assert.match(partial, /Verified evidence available/);
+  assert.match(partial, /data-evo-approve>Go ahead: frame with verified papers/);
+  assert.doesNotMatch(partial, /Evidence review complete/);
+  assert.doesNotMatch(context.evoView(next, [], "know"), /Verified evidence available/);
+});
+
+test("the evidence map survives unavailable source details, findings and extraction rows", async t => {
+  const report = {};
+  const headline = {};
+  t.mock.method(document, "querySelector", selector => selector === "#lc-results" ? report : headline);
+  const data = {
+    gap:{human:{}, matrix:{columns:["Recall"], rows:[{species:"mouse", cells:[{count:0,
+      review:{priority:"check", opportunity:"Check this comparison.", related_pmids:["12345"]}}]}]}},
+    evidence:[{title:"Saved source", status:"extracted", by:"Checked extraction", pmid:"12345"}],
+    resources:{openml:[], geo:[]},
+    findings:{},
+  };
+  const rejected = new Set(["resources", "findings"]);
+  context.api = async url => {
+    const suffix = url.split("/").at(-1);
+    if (rejected.has(suffix)) throw new Error(suffix + " unavailable");
+    return data[suffix];
+  };
+  const project = {id:"fixture", question:"Does this affect recall?"};
+  await context.loadMap(project, () => true);
+  assert.match(report.innerHTML, /source search details and the findings summary/);
+  assert.match(report.innerHTML, /data-lc="reload-map">Retry loading details/);
+  assert.match(report.innerHTML, /id="lc-map-explorer"[\s\S]*Recall/);
+  assert.match(report.innerHTML, /Saved source/);
+  assert.equal(headline.innerHTML, project.question);
+
+  rejected.add("evidence");
+  await context.loadMap(project, () => true);
+  assert.match(report.innerHTML, /Paper extractions could not load/);
+  assert.doesNotMatch(report.innerHTML, /data-lc="edit"|Papers? with extractions?|Paper extractions \(0\)/);
+  assert.match(report.innerHTML, /id="lc-map-explorer"/);
+
+  rejected.clear();
+  await context.loadMap(project, () => true);
+  assert.match(report.innerHTML, /Saved source/);
+  assert.doesNotMatch(report.innerHTML, /Retry loading details/);
+  rejected.add("gap");
+  await assert.rejects(context.loadMap(project, () => true), /gap unavailable/);
 });
 
 test("saving the finished job is a separate final activity", () => {

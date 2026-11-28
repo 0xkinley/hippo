@@ -81,6 +81,19 @@ def saved_counts(folder, review):
     return _saved_counts(*paths, tuple(_stamp(path) for path in paths))
 
 
+def _partial_frame_coverage(state, counts, phases):
+    """Allow Frame to use the verified subset after the extraction queue was attempted."""
+    if (state["status"] != "needs attention" or state.get("screening_version") != screening.VERSION
+            or set(state.get("errors", {})) != {"Extraction"}
+            or state.get("extraction_pause")
+            or any(phase["state"] != "done" for phase in phases if phase["name"] != "Extraction")):
+        return None
+    verified, included = counts["extracted"], counts["included"]
+    if counts["attempted"] == included and not counts["awaiting"] and 0 < verified < included:
+        return {"verified": verified, "included": included}
+    return None
+
+
 def reconcile(job, counts):
     """Reconcile terminal job status with the current screening and extraction checkpoints."""
     errors = dict(job.get("errors", {}))
@@ -213,4 +226,7 @@ def describe(folder, review, job):
     blocked = waiting if ("PubMed" in errors or "Screening" in errors and extracted == included) else ""
     report("Extraction", extracted if total_known else None, included if total_known else None,
            n is not None and screened == n and extracted == included, details, blocked, issues)
-    return {**job, "phases": phases, "current_paper": job.get("current_paper") if active else None}
+    result = {**job, "phases": phases, "current_paper": job.get("current_paper") if active else None}
+    if coverage := _partial_frame_coverage(job, counts, phases):
+        result["coverage"] = coverage
+    return result

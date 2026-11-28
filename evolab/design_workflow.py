@@ -30,8 +30,9 @@ def design_context(folder, rows, *, full_text_folder=None):
     return matrix
 
 
-def _finished_review(store, identifier):
-    if know_job.status(store, identifier)["status"] != "done":
+def _finished_review(store, identifier, *, brief=None):
+    state = know_job.status(store, identifier)
+    if state["status"] != "done" and not (brief and state.get("coverage")):
         raise ValueError("Finish the evidence search before changing this design.")
 
 
@@ -51,7 +52,6 @@ def proposal_status(folder):
 
 def start_proposal(store, project, payload):
     identifier = project["id"]
-    _finished_review(store, identifier)
     brief_fingerprint = payload.get("brief_fingerprint")
     from_brief = "brief_fingerprint" in payload
     if from_brief and (not isinstance(brief_fingerprint, str) or not re.fullmatch(r"[a-f0-9]{64}", brief_fingerprint)):
@@ -59,6 +59,7 @@ def start_proposal(store, project, payload):
 
     def checked_evidence(current):
         brief = brief_design.current(store, current, brief_fingerprint) if from_brief else None
+        _finished_review(store, identifier, brief=brief)
         plan_id = brief["based_on"]["plan_id"] if brief else payload.get("plan_id")
         if brief and "plan_id" in payload and payload["plan_id"] != plan_id:
             raise PublicValidationError("This opportunity does not match the locked study brief.")
@@ -133,7 +134,12 @@ def brief_candidate(store, project, fingerprint):
 def save_design(store, project, payload, locking):
     from . import journey
 
-    _finished_review(store, project["id"])
+    raw = payload.get("design")
+    if not isinstance(raw, dict):
+        raise ValueError("Supply a proposed design to review.")
+    project = lifecycle.load(store, project["id"])
+    brief = experiment_design.bound_brief(store, project, raw)
+    _finished_review(store, project["id"], brief=brief)
     folder, rows = current_evidence(store, project)
     know_folder = lifecycle.evidence_dir(store, project)
     estimate = design_power(store, project, payload) if payload.get("power_inputs") is not None else None
@@ -145,10 +151,10 @@ def save_design(store, project, payload, locking):
 
     def recheck():
         current = lifecycle.load(store, project["id"])
+        brief = experiment_design.bound_brief(store, current, raw)
+        _finished_review(store, project["id"], brief=brief)
         current_folder, current_rows = current_evidence(store, current)
         current_matrix = design_context(current_folder, current_rows, full_text_folder=lifecycle.evidence_dir(store, current))
-        raw = payload["design"]
-        brief = experiment_design.bound_brief(store, current, raw)
         experiment_design._gap(current_matrix, raw.get("plan_id"), current_rows, brief=brief)
         current_source = journey.evidence_source(store, current) if forecast else None
         if forecast and (current_rows != rows or (basis or {}).get("fingerprint") != (current_source or {}).get("fingerprint")):

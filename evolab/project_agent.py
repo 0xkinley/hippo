@@ -292,8 +292,14 @@ def suggest(store, project, page="project"):
         return _step("wait-for-question", None, "", "Know becomes available after the study question is confirmed.")
     if page == "know":
         if overview["key"] in ("evidence-frame", "frame-design"):
+            from . import journey
+
             _, rows = design_workflow.current_evidence(store, project)
-            return {**overview, "publication_count": len(evidence.eligible_publications(rows))}
+            result = {**overview, "publication_count": len(evidence.eligible_publications(rows))}
+            source = journey.evidence_source(store, project)
+            if source and source.get("coverage"):
+                result["coverage"] = source["coverage"]
+            return result
         return _know_step(store, project, overview)
     if page == "design":
         from . import journey

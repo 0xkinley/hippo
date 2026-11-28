@@ -10,6 +10,7 @@ from unittest.mock import patch
 from urllib.request import Request
 
 from evolab import ai_gateway, evidence, geo_search, know_job, lifecycle, egress, openai_review, pubmed_review, review_plan, screening
+from evolab import journey, journey_history
 from evolab.storage import Store, file_lock, read_json, write_json
 
 
@@ -553,6 +554,36 @@ class KnowJobTests(unittest.TestCase):
         self.assertIn("Each finding", phase["issues"][1]["reason"])
         self.assertIn("Attempted extraction for 2 of 2", phase["detail"])
         self.assertEqual(state, know_job.status(self.store, self.id))
+
+    def test_resuming_extraction_preserves_the_verified_map_before_dispatch(self):
+        self.confirm()
+        transport = self.ask.side_effect
+
+        def fail_second_extraction(*args):
+            prompt = args[2]["input"]
+            if "screen papers" not in prompt and "Paper 2" in prompt:
+                return self.response({"findings": [], "key_numbers": [999]})
+            return transport(*args)
+
+        self.ask.side_effect = fail_second_extraction
+        know_job.start(self.store, self.id)
+        self.assertEqual(self.wait()["status"], "needs attention")
+        project = lifecycle.load(self.store, self.id)
+        prior = journey.artifacts(self.store, project)["know"]
+        self.assertEqual(journey_history.artifacts(self.store, project), [])
+        archive_seen = []
+
+        def inspect_archive(*args):
+            archive = journey_history.evidence_map(self.store, project, prior["fingerprint"])
+            archive_seen.append(archive["artifact"]["fingerprint"])
+            return transport(*args)
+
+        self.ask.side_effect = inspect_archive
+        self.assertEqual(know_job.start(self.store, self.id)["status"], "running")
+        self.assertEqual(self.wait()["status"], "done")
+        self.assertEqual(archive_seen, [prior["fingerprint"]])
+        self.assertEqual(journey_history.artifacts(self.store, project), [prior])
+        self.assertNotEqual(journey.artifacts(self.store, project)["know"]["fingerprint"], prior["fingerprint"])
 
     def test_provider_outage_pauses_remaining_extractions_and_manual_corrections_finish_the_job(self):
         project = self.confirm()

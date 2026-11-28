@@ -7,7 +7,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from evolab import (brief_design, clinical_design, data_policy, design_workflow, experiment_design, frame, frame_jobs, hosting,
-                    lifecycle, study_brief, study_types)
+                    journey, know_job, lifecycle, study_brief, study_types)
 from evolab.agents import design_review, frame_check, novelty, runtime, verified_power
 from evolab.storage import Store, read_json, write_json
 from test_clinical_design import PROTOCOL
@@ -148,6 +148,38 @@ class BriefDesignTests(unittest.TestCase):
         self.assertEqual((draft["pmids"], draft["source_records"]), ([], []))
         result = design_workflow.save_design(self.store, self.current(project), {"revision": state["revision"], "design": draft}, True)
         self.assertEqual(result["versions"][0]["journey_based_on"], [version["fingerprint"]])
+
+    def test_partial_review_supports_design_only_through_a_locked_brief(self):
+        project = self.create()
+        folder = lifecycle.evidence_dir(self.store, project)
+        review = self.store.root / "review-plans" / project["review_id"]
+        search = read_json(review / "pubmed.json")
+        screen = read_json(review / "screening.json")
+        extraction = read_json(folder / "evidence.json")
+        paper = {**search["records"][0], "pmid": "30", "digest": "30-fixture", "title": "Pending extraction"}
+        search["records"].append(paper)
+        screen["decisions"]["30"] = {**screen["decisions"]["10"], "digest": paper["digest"]}
+        extraction["rows"].append({**paper, "findings": [], "status": "needs attention", "by": "unverified"})
+        write_json(review / "pubmed.json", search)
+        write_json(review / "screening.json", screen)
+        write_json(folder / "evidence.json", extraction)
+        write_json(folder / "know-sources.json", {key: {"terms": "test", "searched_at": "2026-01-01", "matches": []}
+                                                  for key in ("trials", "geo", "openml")})
+        know_job._update(folder, status="needs attention", step="Extraction", errors={"Extraction": "Review PMID 30."})
+        project = lifecycle.update_stage(self.store, project["id"], "know", {"status": "needs attention"})
+        self.assertEqual(know_job.status(self.store, project["id"])["coverage"], {"verified": 2, "included": 3})
+
+        project, brief = self.lock_brief(project)
+        self.assertTrue(journey.handoff(self.store, project, "frame")["ready"])
+        with self.assertRaisesRegex(ValueError, "Finish the evidence search"):
+            design_workflow.start_proposal(self.store, project, {"revision": 0, "plan_id": brief["based_on"]["plan_id"]})
+        self.worker.assert_not_called()
+
+        state = self.propose(project, brief_fingerprint=brief["fingerprint"])
+        options = {"revision": state["revision"], "design": state["draft"]}
+        result = design_workflow.save_design(self.store, self.current(project), options, True)
+        self.assertEqual(result["versions"][0]["journey_based_on"], [brief["fingerprint"]])
+        self.assertEqual(know_job.status(self.store, project["id"])["status"], "needs attention")
 
     def test_reopened_or_foreign_brief_cannot_start_design(self):
         project, version = self.lock_brief(self.create())

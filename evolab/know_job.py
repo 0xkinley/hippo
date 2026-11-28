@@ -81,6 +81,8 @@ def resources(store, identifier, *, project=None):
 
 
 def start(store, identifier, *, rerun=None):
+    from . import journey_history
+
     project_folder = lifecycle.project_dir(store, identifier)
     owner = ExitStack()
     try:
@@ -109,6 +111,8 @@ def start(store, identifier, *, rerun=None):
                 if completed["status"] == "done":
                     owner.close()
                     return completed
+            if previous["status"] == "needs attention" and _details(store, project, folder, previous).get("coverage"):
+                journey_history.archive(store, project)
             state = _update(folder, status="running", step="Starting", message="Opening your saved search.",
                             screening_version=screening.VERSION, review_id=project["review_id"], errors={}, eta_minutes=None,
                             failed_paper={}, current_paper=None, rate_limit_until=None, extraction_pause=None)

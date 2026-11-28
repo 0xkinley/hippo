@@ -73,8 +73,19 @@ def _design_update(store, identifier, rows, gap, refs, recheck, *, brief=None):
             yield gap
 
 
-def _commit(folder, project, saved):
-    if project["stages"]["know"]["status"] != "done":
+def _review_ready(store, project, brief):
+    if project["stages"]["know"]["status"] == "done":
+        return True
+    if not brief:
+        return False
+    from . import journey
+
+    source = journey.evidence_source(store, project)
+    return bool(source and source.get("coverage") and source["fingerprint"] == brief["based_on"]["evidence_fingerprint"])
+
+
+def _commit(store, folder, project, saved, brief):
+    if not _review_ready(store, project, brief):
         raise ValueError("Finish the current evidence search before saving a design.")
     saved["revision"] += 1
     project["experiment_design"] = saved
@@ -453,7 +464,9 @@ def brief_candidate(brief, gap, refs):
 def propose(store, identifier, payload, matrix, rows, send=None, *, recheck=None, brief=None, legacy_client=False):
     folder = lifecycle.project_dir(store, identifier)
     project = lifecycle.load(store, identifier)
-    if project["stages"]["know"]["status"] != "done":
+    if brief:
+        brief = brief_design.current(store, project, brief["fingerprint"])
+    if not _review_ready(store, project, brief):
         raise ValueError("Finish the current evidence search before requesting proposals.")
     saved = _verified(project)
     _revision(saved, payload)
@@ -471,13 +484,13 @@ def propose(store, identifier, payload, matrix, rows, send=None, *, recheck=None
         saved = _verified(project)
         _revision(saved, payload)
         if brief:
-            brief_design.current(store, project, brief["fingerprint"])
+            brief = brief_design.current(store, project, brief["fingerprint"])
         for candidate in candidates:
             candidate["gap"] = current_gap
         saved.update(candidates=candidates, notice=notice)
         if saved["draft"] is None and not saved["versions"]:
             saved["draft"] = deepcopy(candidates[0])
-        result = _commit(folder, project, saved)
+        result = _commit(store, folder, project, saved, brief)
         if legacy_client:
             _LOG.info("An earlier Design client requested proposals with plan_id.")
         return result
@@ -561,7 +574,7 @@ def _modify(store, identifier, payload, matrix, rows, *, locking, power_result, 
         saved = _verified(project)
         _revision(saved, payload)
         if brief:
-            brief_design.current(store, project, brief["fingerprint"])
+            brief = brief_design.current(store, project, brief["fingerprint"])
             source = journey_changes.source_fields(store, project, brief_fingerprint=brief["fingerprint"])
         else:
             source = journey_changes.source_fields(store, project)
@@ -608,7 +621,7 @@ def _modify(store, identifier, payload, matrix, rows, *, locking, power_result, 
                 journey_changes.record_amendment(project, "save_design", reason, previous_version, post_data=post_data)
             saved.update(draft=design, draft_reason=reason if previous and changed else "",
                          draft_post_data=post_data, notice="", draft_journey_based_on=source["journey_based_on"])
-        return _commit(folder, project, saved)
+        return _commit(store, folder, project, saved, brief)
 
 
 def save(store, identifier, payload, matrix, rows, *, power_result=None, recheck=None):

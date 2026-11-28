@@ -87,13 +87,15 @@ def _evidence(store, project, search, question):
     snapshot = {**project, "search_version": search["version"], "review_id": search["review_id"]}
     folder = lifecycle.evidence_dir(store, snapshot)
     saved = know_job._read_job(folder)
-    if saved["status"] != "done" or saved.get("review_id", search["review_id"]) != search["review_id"]:
+    if (saved["status"] not in ("done", "needs attention")
+            or saved.get("review_id", search["review_id"]) != search["review_id"]):
         return None
     state = know_job._details(store, snapshot, folder, saved)
-    if state["status"] != "done":
+    review = store.root / "review-plans" / search["review_id"]
+    coverage = state.get("coverage")
+    if state["status"] != "done" and not coverage:
         return None
-    index = store.root / "review-plans" / search["review_id"] / "pubmed.json"
-    snapshot_index = _read(index, {})
+    snapshot_index = _read(review / "pubmed.json", {})
     if "records" not in snapshot_index:
         return None
     accepted = know_job.included_sources(store, snapshot) if snapshot_index["records"] else []
@@ -104,13 +106,28 @@ def _evidence(store, project, search, question):
     payload = {"question": question["fingerprint"], "included": included, "rows": rows, "full_text": citations,
                "sources": _read(folder / "know-sources.json", {}),
                "exceptions": [row["pmid"] for row in accepted if row.get("producer") == screening.RESEARCHER_PRODUCER]}
+    details = {}
+    summary = state.get("message", "Literature search, screening and extraction completed.")
+    if coverage:
+        verified = {row["pmid"] for row in rows if evidence.usable(row)}
+        if len(verified) != coverage["verified"] or len(included) != coverage["included"]:
+            return None
+        # Keep PubMed record metadata for retraction and preprint checks, but no unverified extraction fields.
+        metadata = ("pmid", "digest", "publication_types", "publication_updates", "publication_flags", "lab")
+        rows = [row if row["pmid"] in verified else
+                {**{key: row[key] for key in metadata if key in row}, "status": "needs attention", "by": "unverified"}
+                for row in rows]
+        citations = [row for row in citations if row["pmid"] in verified]
+        payload.update(rows=rows, full_text=citations, unverified=sorted(included.keys() - verified))
+        details["coverage"] = coverage
+        summary = (f"Evidence verified for {coverage['verified']} of {coverage['included']} included papers. "
+                   "The remaining papers are still listed in Know for review.")
     timestamps = [saved.get("updated"), snapshot_index.get("searched_at"), search.get("confirmed_at")]
     timestamps.extend(row.get("checked_at") for row in rows)
     timestamps.extend(row.get("updated", row.get("created")) for row in citations)
     source = _artifact("know", search["version"], _hash(payload), based_on=[question["fingerprint"]],
                        by="hippo evidence map", created=max(filter(None, timestamps)), title="Evidence map",
-                       summary=state.get("message", "Literature search, screening and extraction completed."),
-                       id=search["review_id"])
+                       summary=summary, id=search["review_id"], **details)
     return source, folder, rows, payload
 
 
@@ -130,7 +147,7 @@ def brief_source(store, project, fingerprint=None):
 
 
 def evidence_source(store, project):
-    """Return the current evidence map only after the review checkpoints are complete."""
+    """Return the current complete map or a verified subset with explicit coverage."""
     search = _active_search(project)
     known = _evidence(store, project, search, _question(project, search))
     return known[0] if known else None
@@ -468,6 +485,8 @@ def _handoffs(project, current, stale):
         if stage == "design" and clinical:
             next_stage, next_label = "analyse", "Go ahead: collect data"
         optional_rates = stage == "simulate" and clinical
+        if stage == "know" and artifact and artifact.get("coverage"):
+            next_label = "Go ahead: frame with verified papers"
         if optional_rates:
             missing = [] if current.get("design") else [_MISSING["design"]]
             if stale["design"]["stale"] and stale["design"].get("decision", {}).get("action") != "keep":

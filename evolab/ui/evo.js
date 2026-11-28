@@ -12,12 +12,14 @@ function evoNotebook(entries) {
 }
 
 function evoView(next, notes, stage) {
+  const partialEvidence = stage === "know" && Boolean(next.coverage);
   const alternatives = next.alternatives?.length ? '<ul class="evo-alternatives">' + next.alternatives.map(item =>
     '<li><strong>' + escapeHTML(item.label) + '</strong><p>' + escapeHTML(item.reason) + '</p></li>').join("") + '</ul>' : '';
-  const action = next.stage ? '<button class="' + (stage ? 'quiet' : 'primary') +
+  const action = next.stage ? '<button class="' + (stage && !partialEvidence ? 'quiet' : 'primary') +
     '" type="button" data-evo-approve>' + escapeHTML(next.label) + '</button>' : '';
   return '<aside class="evo-card" aria-label="Hippo’s next step"><span class="evo-avatar" aria-hidden="true"><i></i></span>' +
-    '<div class="evo-bubble"><div class="evo-intro"><b>Hippo</b><span>Next step · rules</span></div><p>' + escapeHTML(next.reason) + '</p>' +
+    '<div class="evo-bubble"><div class="evo-intro"><b>Hippo</b><span>' +
+    (partialEvidence ? 'Verified evidence available' : 'Next step · rules') + '</span></div><p>' + escapeHTML(next.reason) + '</p>' +
     alternatives + '<div class="evo-actions">' + action +
     '<details><summary>Project notebook</summary><div data-evo-notebook>' + evoNotebook(notes) + '</div></details></div>' +
     '<p class="form-error" role="alert"></p><div class="evo-reply" role="status" hidden></div></div></aside>';

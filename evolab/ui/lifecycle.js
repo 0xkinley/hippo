@@ -303,7 +303,7 @@ function lcJourneyVisited(p, stage) {
   const clinical = p.study_type === "clinical_retrospective";
   const saved = p.journey.artifacts || {};
   return Boolean({ask:true, know:p.confirmed_at, frame:saved.know,
-    design:p.study_flow.design_available && (saved.frame || (clinical ? p.confirmed_at : saved.know)),
+    design:p.study_flow.design_available && (saved.frame || (clinical ? p.confirmed_at : saved.know && !saved.know.coverage)),
     simulate:clinical ? p.confirmed_at : saved.design, analyse:saved.design, write:saved.analyse}[stage]);
 }
 
@@ -328,7 +328,7 @@ function lcJourneyDate(timestamp) {
 }
 
 function lcArtifactLabel(artifact) {
-  return artifact.label || (artifact.data_kind === "synthetic" ? "SYNTHETIC · practice data" : "");
+  return artifact.label || (artifact.coverage ? "Partial evidence" : artifact.data_kind === "synthetic" ? "SYNTHETIC · practice data" : "");
 }
 
 function lcJourneyNav(p, stage) {
@@ -716,6 +716,8 @@ function phaseRow(phase) {
 }
 
 function knowJobMessage(job) {
+  if (job.coverage) return job.coverage.verified + " of " + job.coverage.included +
+    " included papers have a verified extraction. You can take those papers into Frame.";
   return job.message?.startsWith("Waiting for AI rate limit") ? "Working…" : job.message || "";
 }
 
@@ -726,7 +728,7 @@ function knowProgress(job) {
   const working = job.status === "running" || job.status === "stopping";
   const titles = {stopped:"Search paused", stopping:"Stop requested",
     "needs attention":"The search needs attention"};
-  const heading = titles[job.status] || knowSteps[job.step]?.[1] ||
+  const heading = job.coverage ? "Verified evidence is available for Frame" : titles[job.status] || knowSteps[job.step]?.[1] ||
     (job.step === "Finishing" ? "Saving the evidence map" : "Opening the saved search");
   const paper = working && job.current_paper;
   let meter = "";
@@ -764,6 +766,8 @@ function jobActions(p, job) {
     controls = '<button class="secondary" data-lc="stop">' + pause + '</button>';
   }
   else if (job.status === "stopping") controls = '<button class="secondary" disabled>Stopping…</button>';
+  else if (job.coverage && p.journey) controls = '<a class="primary" href="' + escapeHTML(lcJourneyHref(p, "frame")) +
+    '">Go ahead: frame with verified papers</a><button class="secondary" data-lc="start">Retry papers needing review</button>';
   else if (job.status !== "done" && p.confirmed_at) controls = '<button class="primary" data-lc="start">' +
     (started ? "Resume search" : "Start evidence search") + '</button>';
   else if (!p.confirmed_at) controls = '<a class="primary" href="' + lcHref(p.id, "ask") + '">Confirm question first</a>';
@@ -969,7 +973,7 @@ async function openLifecycle(id, stage) {
           else if (planId && live()) openComparisonById(planId);
         }
         catch (error) {
-          if (live()) document.querySelector("#lc-results").innerHTML = '<p role="alert">' + escapeHTML(error.message) +
+          if (live()) document.querySelector("#lc-results").innerHTML = '<p role="alert">The evidence map could not load. ' + escapeHTML(error.message) +
             '</p><button class="secondary" data-lc="reload-map">Reload evidence map</button>';
         }
         if (live() && ["running","stopping"].includes(job.status)) pollKnow(p, live);
@@ -1199,10 +1203,12 @@ function matrixTable(matrix, endpoint = "all") {
     '</th>').join("") + '</tr></thead><tbody>' + body + '</tbody></table></div>';
 }
 
-function matrixView(matrix, partial = false, project = null) {
+function matrixView(matrix, partial = false, project = null, coverage = null) {
   if (!matrix?.columns.length || !matrix.rows.length) return '<p>The matrix will appear when a reviewed paper supplies an outcome and comparison.</p>' +
     (project && !partial ? '<a class="primary" href="' + lcHref(project.id, 'ask') + '">Widen the search</a>' : '');
-  return '<div id="lc-map-explorer">' + (partial ? '<p class="lc-partial-map">The search is still incomplete. These leads can change as more papers are checked.</p>' : '') +
+  const notice = coverage ? 'These leads come from the verified extractions. They can change when the remaining papers are checked.' :
+    'The search is still incomplete. These leads can change as more papers are checked.';
+  return '<div id="lc-map-explorer">' + (partial ? '<p class="lc-partial-map">' + notice + '</p>' : '') +
     '<div id="lc-map-body">' + opportunityShortlist(matrix, partial ? null : project) + '</div>' +
     '<div class="lc-opportunity-actions" role="group" aria-label="Explore all comparisons">' +
     '<button type="button" class="quiet" data-map-view="matrix" aria-controls="lc-map-body" aria-pressed="false">See all combinations</button>' +
@@ -1233,6 +1239,7 @@ function sourceCard(item, kind) {
 }
 
 function sourceEmpty(resources, key) {
+  if (!resources) return 'Source search details could not load.';
   const names = {geo:"GEO",openml:"OpenML",trials:"ClinicalTrials.gov"};
   const name = names[key];
   if (knowJob?.errors?.[name]) return name + ' could not be searched. Resume the job to retry.';
@@ -1241,7 +1248,7 @@ function sourceEmpty(resources, key) {
 }
 
 function discoveryDetails(resources, key) {
-  if (!resources.searched_at?.[key]) return '';
+  if (!resources?.searched_at?.[key]) return '';
   const total = key === 'geo' && resources.geo_total != null ? ' · ' + resources.geo_total + ' matching records' : '';
   return '<details class="lc-disclosure"><summary>Search details</summary><p class="lc-source-text">' +
     escapeHTML(resources.terms[key]) + '</p><p>Up to ' + escapeHTML(resources.limits[key]) + ' records shown' + total + '</p></details>';
@@ -1263,7 +1270,7 @@ function humanSection(human, resources) {
       'No paired mouse and human findings in this review.') +
     '<h3>Trials with posted results</h3>' + listed(human.trials, item => sourceCard(item, "ClinicalTrials.gov"), sourceEmpty(resources, "trials")) +
     discoveryDetails(resources, "trials") +
-    '<h3>Human GEO datasets</h3>' + listed(human.geo, item => sourceCard(item, "GEO"), resources.geo?.length ?
+    '<h3>Human GEO datasets</h3>' + listed(human.geo, item => sourceCard(item, "GEO"), resources?.geo?.length ?
       'No returned dataset records identify a human organism.' : sourceEmpty(resources, "geo")) + unmatched;
 }
 
@@ -1387,14 +1394,16 @@ function evidenceRow(row) {
     '<div class="split-line"><button class="secondary" data-lc="edit" data-pmid="' + escapeHTML(row.pmid) + '">Check or correct row</button></div></details>';
 }
 
-function reviewFindings(map, rows, partial, summary = {}) {
+function reviewFindings(map, rows, partial, summary = {}, coverage = null) {
   const reported = (map.matrix?.rows || []).reduce((total, row) => total + row.cells.filter(cell => cell.count > 0 || cell.gap_resolved).length, 0);
   const measures = [
-    [rows.filter(row => row.by && row.by !== "unverified" && ["extracted","checked"].includes(row.status)).length,
-      "Paper with extraction", "Papers with extractions"],
     [map.matrix?.columns.length || 0, "Outcome mapped", "Outcomes mapped"],
     [reported, "Comparison with evidence", "Comparisons with evidence"],
   ];
+  if (rows) {
+    const extracted = rows.filter(row => row.by && row.by !== "unverified" && ["extracted","checked"].includes(row.status));
+    measures.unshift([extracted.length, "Paper with extraction", "Papers with extractions"]);
+  }
   const counts = measures.map(([count, singular, plural]) =>
     '<div><dt>' + (count === 1 ? singular : plural) + '</dt><dd>' + count + '</dd></div>').join("");
   const cautions = map.reviewer || [];
@@ -1402,7 +1411,8 @@ function reviewFindings(map, rows, partial, summary = {}) {
   const assessedSource = summary.appraisal?.studies.find(paper => paper.pmid === finding?.pmid);
   const limitation = assessedSource?.judgements.find(judgement => judgement.risk === assessedSource.risk);
   const agreement = map.established?.[0], dispute = map.disagree?.[0];
-  let comparisonScope = partial ? '<p>Screening and extraction are still in progress.</p>' : '<p>This review found no pair of papers with opposing results for the same comparison.</p>';
+  let comparisonScope = partial ? '<p>' + (coverage ? 'Some included papers still need an extraction review.' :
+    'Screening and extraction are still in progress.') + '</p>' : '<p>This review found no pair of papers with opposing results for the same comparison.</p>';
   if (dispute) comparisonScope = '<p>Papers disagree about ' + escapeHTML(dispute.endpoint) + ' under comparable conditions.</p>';
   else if (agreement) comparisonScope = '<p>At least two papers reported the same direction for ' + escapeHTML(agreement.endpoint) + ' under comparable conditions.</p>';
   const receipts = '<details class="lc-disclosure"><summary>Show the receipts</summary>' +
@@ -1469,45 +1479,54 @@ function fullTextSources(project, matrix) {
 }
 
 function reviewSources(p, map, rows, resources) {
-  const provenance = [...new Set(rows.map(r => r.by).filter(by => by && by !== "unverified"))];
+  const provenance = [...new Set((rows || []).map(r => r.by).filter(by => by && by !== "unverified"))];
+  const extractions = rows ? rows.map(evidenceRow).join("") || '<p>No included papers have extraction records yet.</p>' :
+    '<p>Paper extractions could not load.</p>';
   return '<section aria-labelledby="lc-sources-heading" class="lc-review-sources"><h2 id="lc-sources-heading" tabindex="-1">Sources</h2>' +
     fullTextSources(p, map.matrix) +
-    '<details class="lc-source-group"><summary>Paper extractions (' + rows.length + ')</summary><div class="lc-source-body">' +
+    '<details class="lc-source-group"><summary>Paper extractions' + (rows ? ' (' + rows.length + ')' : '') + '</summary><div class="lc-source-body">' +
     (p.review_id || knowJob?.review_id ? '<a href="' + lcHref(p.id, "screening") + '">Screening decisions and citations</a>' : '') +
     (provenance.length ? '<p>Extracted by ' + provenance.map(escapeHTML).join(" · ") + '.</p>' : '') +
-    (rows.length ? rows.map(evidenceRow).join("") : '<p>No included papers have extraction records yet.</p>') + '</div></details>' +
+    extractions + '</div></details>' +
     '<details class="lc-source-group"><summary>Human evidence</summary><div class="lc-source-body">' +
     humanSection(map.human, resources) + '</div></details>' +
     '<details class="lc-source-group"><summary>Open datasets</summary><div class="lc-source-body"><h3>GEO expression datasets</h3>' +
-    listed(resources.geo, item => sourceCard(item, "GEO"), sourceEmpty(resources,"geo")) +
-      discoveryDetails(resources,"geo") + '<h3>OpenML catalog matches</h3>' + listed(resources.openml, item => sourceCard(item, "OpenML"), sourceEmpty(resources,"openml")) +
+    listed(resources?.geo, item => sourceCard(item, "GEO"), sourceEmpty(resources,"geo")) +
+      discoveryDetails(resources,"geo") + '<h3>OpenML catalog matches</h3>' + listed(resources?.openml, item => sourceCard(item, "OpenML"), sourceEmpty(resources,"openml")) +
     discoveryDetails(resources,"openml") + '</div></details></section>';
 }
 
 async function loadMap(p, live) {
-  const [map, rows, resources, summary] = await Promise.all(["/gap","/evidence","/resources","/findings"].map(suffix => api(lcPath(p.id, suffix))));
+  const readDetails = suffix => api(lcPath(p.id, suffix)).catch(() => null);
+  const [map, rows, resources, summary] = await Promise.all([
+    api(lcPath(p.id, "/gap")), readDetails("/evidence"), readDetails("/resources"), readDetails("/findings"),
+  ]);
   if (!live()) return;
   const host = document.querySelector("#lc-results");
   if (!host) return;
   const headline = document.querySelector("[data-know-headline]");
-  const lead = knowLead(summary, p.question);
+  const lead = summary ? knowLead(summary, p.question) : {title:escapeHTML(p.question || "Evidence review"), caption:""};
   if (headline) headline.innerHTML = lead.title;
   const caption = headline?.closest?.(".lc-stage-hero")?.querySelector("[data-lc-caption]");
   if (caption) caption.textContent = lead.caption;
   currentMap = map;
-  evidenceRows = rows;
+  evidenceRows = rows || [];
   if (p.study_type === "clinical_retrospective") mountClinicalKnow(p, live);
   const partial = knowJob?.status !== "done";
+  const unavailable = [!rows && "paper extractions", !resources && "source search details", !summary && "the findings summary"].filter(Boolean);
+  const notice = unavailable.length ? '<div class="split-line"><p role="status">Could not load ' +
+    escapeHTML(new Intl.ListFormat("en").format(unavailable)) + '. You can still use the evidence map.</p>' +
+    '<button class="secondary" type="button" data-lc="reload-map">Retry loading details</button></div>' : '';
   host.innerHTML = '<div class="lc-report' + (knowNerdMode ? ' lc-nerd-mode' : '') + '"><div class="lc-report-nav" role="group" aria-label="Jump to a review section">' +
     '<span>On this page</span><button type="button" data-review-jump="lc-findings-heading">Findings</button>' +
     '<button type="button" data-review-jump="lc-opportunities-heading">Opportunities</button>' +
     '<button type="button" data-review-jump="lc-sources-heading">Sources</button><label class="lc-nerd-control">' +
     '<input type="checkbox" data-know-nerd' + (knowNerdMode ? ' checked' : '') + '> Nerd mode</label></div>' +
-    reviewFindings(map, rows, partial, summary) +
+    notice + reviewFindings(map, rows, partial, summary || {}, knowJob?.coverage) +
     '<section aria-labelledby="lc-opportunities-heading" class="panel lc-panel lc-opportunities">' +
     '<div class="panel-head"><div><h2 id="lc-opportunities-heading" tabindex="-1">Research opportunities</h2>' +
     '<p>Start with untested comparisons that have related papers worth reading.</p></div></div>' +
-    '<div class="panel-body">' + matrixView(map.matrix, partial, p) + '</div></section>' +
+    '<div class="panel-body">' + matrixView(map.matrix, partial, p, knowJob?.coverage) + '</div></section>' +
     reviewSources(p, map, rows, resources) + '</div>';
 }
 
@@ -1576,7 +1595,7 @@ function cellDetail(map, rows, i, j, partial = false) {
     ' this comparison in this review.' : cell.gap_resolved ? 'Reported in full text.' :
     cell.full_text?.length ? 'Full-text evidence saved. The exact visit still needs verification.' :
     review.visit_alias ? 'This may be an already reported visit.' : 'No direct evidence in this review.';
-  const frame = ranked && !partial && review.plan_id && ids.length && !review.visit_alias && !cell.gap_resolved && lifecycleProject?.journey ?
+  const frame = ranked && (!partial || knowJob?.coverage) && review.plan_id && ids.length && !review.visit_alias && !cell.gap_resolved && lifecycleProject?.journey ?
     '<p><a class="primary" href="' + lcJourneyHref(lifecycleProject, "frame/shortlist/" + review.plan_id) +
     '">Review this comparison in Frame</a></p>' : '';
   const design = !lifecycleProject?.journey && ranked && !partial && review.plan_id && ids.length &&

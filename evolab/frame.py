@@ -84,13 +84,13 @@ def _candidates(report, sources):
                                                  -len(item["receipts"]), item["title"].casefold(), item["ref"]))
 
 
-def _completed(store, project):
+def _evidence_snapshot(store, project):
     search = journey._active_search(project)
     return journey._evidence(store, project, search, journey._question(project, search))
 
 
 def _view(store, project):
-    snapshot = _completed(store, project)
+    snapshot = _evidence_snapshot(store, project)
     if not snapshot:
         return None, []
     _, evidence_folder, rows, manifest = snapshot
@@ -141,6 +141,7 @@ def _project_state(project, shortlist, snapshot, candidates):
         selected = None
     return {"revision": _revision(project, shortlist), "search_version": project.get("search_version", 1),
             "evidence_fingerprint": fingerprint, "ready": bool(snapshot), "lens": shortlist["lens"],
+            "coverage": snapshot[0].get("coverage") if snapshot else None,
             "recommendations": candidates[:RECOMMENDATIONS], "total": len(candidates), "pins": pins,
             "parked": show(shortlist["parked"]), "selection": selected,
             "suggested": bool(fingerprint and shortlist["suggested_fingerprint"] == fingerprint)}
