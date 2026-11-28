@@ -1,0 +1,183 @@
+{
+  "suite": "search",
+  "case": "search-heart-failure",
+  "passed": true,
+  "metrics": {
+    "core": 2,
+    "found": 2,
+    "recall": 1.0,
+    "core_found": [
+      true,
+      true
+    ]
+  },
+  "omission": null,
+  "run": {
+    "id": "b74664dc584d9201",
+    "parent": null,
+    "agent": "search_strategist",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0131328,
+    "tree_cost_usd": 0.0131328,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "High yield of randomized trial and comparative reports for SGLT2 inhibitors in HFrEF, but retrieval was capped and not fully saturated.",
+      "adequacy": "limited",
+      "reason": "The search retrieved 242 unique candidate records with strong representation of randomized trials and intervention comparisons on SGLT2 inhibitors for heart failure with reduced ejection fraction (HFrEF). However, retrieval per variant was capped and full database coverage was not achieved; some relevant studies may remain unretrieved.",
+      "saturation_note": "The last variant did not show saturation among the returned candidates. Complete database retrieval was not established for every variant.",
+      "receipts": [
+        "r6"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1228,
+        "output_tokens": 28,
+        "cost_usd": 0.000536,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "get_project",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Retrieve project overview with research question and study type"
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1346,
+        "output_tokens": 28,
+        "cost_usd": 0.0005832,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "get_project",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Retrieve detailed Ask section including exposure and outcome details"
+      },
+      {
+        "step": 5,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1477,
+        "output_tokens": 335,
+        "cost_usd": 0.0011268,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 6,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "pubmed_query": "SGLT2 inhibitors OR sodium glucose cotransporter 2 inhibitors AND heart failure with reduced ejection fraction OR HFrEF",
+        "europe_pmc_query": "SGLT2 inhibitors OR sodium glucose cotransporter 2 inhibitors AND heart failure with reduced ejection fraction OR HFrEF",
+        "filters": [],
+        "step_note": "Search for trials testing SGLT2 inhibitors in heart failure with reduced ejection fraction"
+      },
+      {
+        "step": 7,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "pubmed_query": "SGLT2 inhibitors AND heart failure with reduced ejection fraction AND randomized controlled trial",
+        "europe_pmc_query": "SGLT2 inhibitors AND heart failure with reduced ejection fraction AND randomized controlled trial",
+        "filters": [
+          "humans"
+        ],
+        "step_note": "Search for randomized controlled trials testing SGLT2 inhibitors in heart failure with reduced ejection fraction"
+      },
+      {
+        "step": 8,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "pubmed_query": "SGLT2 inhibitors versus placebo AND heart failure with reduced ejection fraction",
+        "europe_pmc_query": "SGLT2 inhibitors versus placebo AND heart failure with reduced ejection fraction",
+        "filters": [
+          "humans"
+        ],
+        "step_note": "Search for trials comparing SGLT2 inhibitors versus placebo in heart failure with reduced ejection fraction"
+      },
+      {
+        "step": 9,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 8147,
+        "output_tokens": 30,
+        "cost_usd": 0.0033068,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 10,
+        "tool": "search_yield",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r6",
+        "step_note": "Assess search yield and decide if further variants are needed or ready for synthesis"
+      },
+      {
+        "step": 11,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 9644,
+        "output_tokens": 14,
+        "cost_usd": 0.00388,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 12,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 1322,
+        "output_tokens": 132,
+        "cost_usd": 0.0037,
+        "model": "[withheld]",
+        "step_note": "Writing the final report."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

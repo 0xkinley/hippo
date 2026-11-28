@@ -1,0 +1,255 @@
+{
+  "suite": "search",
+  "case": "search-cardio",
+  "passed": true,
+  "metrics": {
+    "core": 2,
+    "found": 2,
+    "recall": 1.0,
+    "core_found": [
+      true,
+      true
+    ]
+  },
+  "omission": null,
+  "run": {
+    "id": "49750b262e293a2a",
+    "parent": null,
+    "agent": "search_strategist",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0265296,
+    "tree_cost_usd": 0.0265296,
+    "validation_errors": [
+      "Attempt 1, reason: expected 1 to 500 characters."
+    ],
+    "final_draft": {
+      "headline": "Evidence for effects of doxorubicin and stress (psychological and oxidative) on cardiac outcomes in mice: broad candidate retrieval with capped scope",
+      "adequacy": "limited",
+      "reason": "Six focused search variants retrieved 373 unique candidate records, reflecting broad coverage of doxorubicin- and stress-associated cardiac injury in mice; however, only top-ranked records were retrieved from each search, so some relevant studies may not be included.",
+      "saturation_note": "The last variant returned more previously retrieved candidates than new candidates. Complete database retrieval was not established for every variant.",
+      "receipts": [
+        "r10"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1228,
+        "output_tokens": 31,
+        "cost_usd": 0.0005408,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "get_project",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Retrieve the confirmed research question and exposure/outcome from the project"
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1342,
+        "output_tokens": 328,
+        "cost_usd": 0.0010616,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "pubmed_query": "(stress OR psychological stress OR oxidative stress) AND (doxorubicin) AND (heart OR cardiac OR myocardial) AND (mice)",
+        "europe_pmc_query": "(stress OR psychological stress OR oxidative stress) AND (doxorubicin) AND (heart OR cardiac OR myocardial) AND (mice)",
+        "filters": [],
+        "step_note": "Search studies on stress and doxorubicin effects on the heart in mice focusing on stress as psychological or oxidative"
+      },
+      {
+        "step": 5,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "pubmed_query": "doxorubicin AND (heart OR cardiac OR myocardial) AND (mice)",
+        "europe_pmc_query": "doxorubicin AND (heart OR cardiac OR myocardial) AND (mice)",
+        "filters": [
+          "animals"
+        ],
+        "step_note": "Search studies on doxorubicin effects on the heart in mice"
+      },
+      {
+        "step": 6,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "pubmed_query": "stress AND (heart OR cardiac OR myocardial) AND (mice)",
+        "europe_pmc_query": "stress AND (heart OR cardiac OR myocardial) AND (mice)",
+        "filters": [
+          "animals"
+        ],
+        "step_note": "Search studies on stress effects on the heart in mice"
+      },
+      {
+        "step": 7,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 8059,
+        "output_tokens": 39,
+        "cost_usd": 0.003286,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 8,
+        "tool": "search_yield",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "step_note": "Assess coverage and remaining gaps after three focused literature searches on stress and doxorubicin effects on the heart in mice"
+      },
+      {
+        "step": 9,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 9845,
+        "output_tokens": 409,
+        "cost_usd": 0.0045924,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 10,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r6",
+        "pubmed_query": "psychological stress AND doxorubicin AND (heart OR cardiac OR myocardial) AND (mice)",
+        "europe_pmc_query": "psychological stress AND doxorubicin AND (heart OR cardiac OR myocardial) AND (mice)",
+        "filters": [
+          "animals"
+        ],
+        "step_note": "Search studies on psychological stress and doxorubicin effects on the heart in mice"
+      },
+      {
+        "step": 11,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r7",
+        "pubmed_query": "oxidative stress AND doxorubicin AND (heart OR cardiac OR myocardial) AND (mice)",
+        "europe_pmc_query": "oxidative stress AND doxorubicin AND (heart OR cardiac OR myocardial) AND (mice)",
+        "filters": [
+          "animals"
+        ],
+        "step_note": "Search studies on oxidative stress and doxorubicin effects on the heart in mice"
+      },
+      {
+        "step": 12,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r8",
+        "pubmed_query": "stress AND doxorubicin AND (heart OR cardiac OR myocardial) AND (mice)",
+        "europe_pmc_query": "stress AND doxorubicin AND (heart OR cardiac OR myocardial) AND (mice)",
+        "filters": [
+          "animals"
+        ],
+        "step_note": "Search studies on stress and doxorubicin effects on the heart in mice"
+      },
+      {
+        "step": 13,
+        "tool": "search_variant",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Search studies comparing doxorubicin-induced cardiotoxicity versus control in mice",
+        "validation_error": "search_variant: six variants already ran. Call search_yield."
+      },
+      {
+        "step": 14,
+        "tool": "search_yield",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r10",
+        "step_note": "Calculate the yield of the completed search variants."
+      },
+      {
+        "step": 15,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 1636,
+        "output_tokens": 213,
+        "cost_usd": 0.004976,
+        "model": "gpt-4.1-2025-04-14",
+        "step_note": "Writing the final report."
+      },
+      {
+        "step": 16,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 18101,
+        "output_tokens": 14,
+        "cost_usd": 0.0072628,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 17,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 1917,
+        "output_tokens": 122,
+        "cost_usd": 0.00481,
+        "model": "gpt-4.1-2025-04-14",
+        "step_note": "Writing the final report."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

@@ -1,5 +1,23 @@
 # Milestone 7 agent evaluations
 
+## Milestone 7.10 deployment — 20/30 over six live rounds
+
+On 28 November 2026 `fff2894` (application code identical to `9cee330`) was deployed in place of `cf199ac`. Three further live rounds on a clean checkout of `fff2894` passed **9/15** for USD 0.2023592, with no unconfirmed charges. Together with the three rounds below, the same implementation passed **20/30 (67%)** against **7/15 (47%)** for `cf199ac`. [Round 1](../../evals/agents/live-runs/2026-11-28/101314Z-0a73/summary.json) · [Round 2](../../evals/agents/live-runs/2026-11-28/101858Z-e411/summary.json) · [Round 3](../../evals/agents/live-runs/2026-11-28/102232Z-4e7e/summary.json)
+
+| Case | Rounds 1–3 | Rounds 4–6 | Combined | `cf199ac` |
+| --- | ---: | ---: | ---: | ---: |
+| Cardio search | 2/3 | 3/3 | 5/6 | 3/3 |
+| Blood-pressure search | 2/3 | 2/3 | 4/6 | 0/3 |
+| Heart-failure search | 2/3 | 3/3 | 5/6 | 2/3 |
+| Full-text appraisal | 3/3 | 1/3 | 4/6 | 2/3 |
+| Abstract-only appraisal | 2/3 | 0/3 | 2/6 | 0/3 |
+
+Run-to-run variation is large at three rounds: the appraiser code was identical across both sets and scored 5/6 and then 1/6. Judge changes on combined rounds, not single sets.
+
+- **Abstract-only appraisal.** All three new failures rated outcome ascertainment `low` from "The abstract reports readmission rates by exposure group." Reporting rates does not describe how readmissions were ascertained; the benchmark expects `not assessable`. Selection and comparability were correct in all six runs.
+- **Full-text appraisal.** Both new failures had all three ratings correct; the `unclear` outcome judgement cited a different section from the gold location `Methods / Outcomes`.
+- **Benchmark caveat.** The search instructions in this version use "psychosocial stress and oxidative stress" as the example of ambiguous wording, which is the cardio benchmark's answer. Cardio results for this version are therefore optimistic. On `codex/milestone-7-10`, replacing the example with a neutral one (`7f3f3d3`) scored cardio 1/3; the AI then listed the question's concepts ("stress", "doxorubicin") as meanings, so the automatic meaning searches from `4c28a68` searched those instead of senses of "stress". Those commits, and the reverted Boolean bracketing (`5528235`, 4/10 over two rounds), remain undeployed on that branch.
+
 ## Milestone 7.10
 
 **The candidate missed the acceptance criterion.** On `9cee330`, 11/15 live cases passed, up from 7/15 on `cf199ac`. Cardio fell from 3/3 to 2/3. Every other case held steady or improved. The three rounds used the same implementation and the same five cases. There were no retests.
@@ -257,3 +275,15 @@ Verification passed on 576 Python tests, 143 JavaScript tests and all 62 offline
 ## Live run 2026-11-28 07:13 UTC
 
 **3/5 passed.** Provider usage USD 0.0665720. Unconfirmed charges bounded by USD 0.0000000. Cap USD 0.30. [Case results and usage](../../evals/agents/live-runs/2026-11-28/070721Z-ebb9/summary.json)
+
+## Live run 2026-11-28 10:18 UTC
+
+**3/5 passed.** Provider usage USD 0.0652928. Unconfirmed charges bounded by USD 0.0000000. Cap USD 0.30. [Case results and usage](../../evals/agents/live-runs/2026-11-28/101314Z-0a73/summary.json)
+
+## Live run 2026-11-28 10:22 UTC
+
+**2/5 passed.** Provider usage USD 0.0797700. Unconfirmed charges bounded by USD 0.0000000. Cap USD 0.30. [Case results and usage](../../evals/agents/live-runs/2026-11-28/101858Z-e411/summary.json)
+
+## Live run 2026-11-28 10:25 UTC
+
+**4/5 passed.** Provider usage USD 0.0572964. Unconfirmed charges bounded by USD 0.0000000. Cap USD 0.30. [Case results and usage](../../evals/agents/live-runs/2026-11-28/102232Z-4e7e/summary.json)

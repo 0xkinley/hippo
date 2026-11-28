@@ -1,0 +1,224 @@
+{
+  "suite": "search",
+  "case": "search-blood-pressure",
+  "passed": false,
+  "metrics": {
+    "core": 3,
+    "found": 2,
+    "recall": 0.6666666666666666,
+    "core_found": [
+      false,
+      true,
+      true
+    ]
+  },
+  "omission": null,
+  "run": {
+    "id": "ca63a984acd81709",
+    "parent": null,
+    "agent": "search_strategist",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0198604,
+    "tree_cost_usd": 0.0198604,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "Literature strongly covers intensive blood pressure management and cardiovascular outcomes, but database retrieval was capped and saturation not reached.",
+      "adequacy": "limited",
+      "reason": "Four distinct search variants yielded 354 unique candidate records addressing intensive blood pressure management/control and cardiovascular outcomes, including 'versus standard' and core synonym queries. However, searches reached database retrieval caps, and the expected unique study set is likely larger, with potential additional candidates accessible via broader queries or additional synonyms. Thus, coverage is strong but not exhaustive.",
+      "saturation_note": "The last variant did not show saturation among the returned candidates. Complete database retrieval was not established for every variant.",
+      "receipts": [
+        "r8"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1228,
+        "output_tokens": 30,
+        "cost_usd": 0.0005392,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "get_project",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Retrieve the confirmed research question and details for literature search."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1333,
+        "output_tokens": 396,
+        "cost_usd": 0.0011668,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "pubmed_query": "intensive blood pressure management OR intensive blood pressure control OR intensive hypertension treatment AND cardiovascular outcomes OR cardiovascular events OR cardiovascular mortality OR major adverse cardiovascular events",
+        "europe_pmc_query": "\"intensive blood pressure management\" OR \"intensive blood pressure control\" OR \"intensive hypertension treatment\" AND \"cardiovascular outcomes\" OR \"cardiovascular events\" OR \"cardiovascular mortality\" OR \"major adverse cardiovascular events\"",
+        "filters": [],
+        "step_note": "[withheld]"
+      },
+      {
+        "step": 5,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "pubmed_query": "intensive hypertension treatment OR strict blood pressure control AND risk of cardiovascular events OR cardiovascular complications",
+        "europe_pmc_query": "\"intensive hypertension treatment\" OR \"strict blood pressure control\" AND \"risk of cardiovascular events\" OR \"cardiovascular complications\"",
+        "filters": [
+          "humans"
+        ],
+        "step_note": "Search literature on intensive hypertension treatment and cardiovascular events variant 2."
+      },
+      {
+        "step": 6,
+        "tool": "search_variant",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "policy_refusal": {
+          "rule": "long_digits",
+          "data_class": "public"
+        }
+      },
+      {
+        "step": 7,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 5669,
+        "output_tokens": 94,
+        "cost_usd": 0.002418,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 8,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "pubmed_query": "intensive blood pressure control versus standard blood pressure control AND cardiovascular outcomes",
+        "europe_pmc_query": "\"intensive blood pressure control\" versus \"standard blood pressure control\" AND \"cardiovascular outcomes\"",
+        "filters": [
+          "humans"
+        ],
+        "step_note": "Search literature on intensive versus standard blood pressure control and cardiovascular outcomes variant 3."
+      },
+      {
+        "step": 9,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 7750,
+        "output_tokens": 32,
+        "cost_usd": 0.0031512,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 10,
+        "tool": "search_yield",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r6",
+        "step_note": "Assess search yield and coverage after three intensive blood pressure management and cardiovascular outcomes variants."
+      },
+      {
+        "step": 11,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 9468,
+        "output_tokens": 93,
+        "cost_usd": 0.003936,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 12,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r7",
+        "pubmed_query": "hypertension control AND cardiovascular risk reduction AND intensive treatment",
+        "europe_pmc_query": "\"hypertension control\" AND \"cardiovascular risk reduction\" AND \"intensive treatment\"",
+        "filters": [
+          "humans"
+        ],
+        "step_note": "Search literature on hypertension control and cardiovascular risk reduction focusing on intensive treatment."
+      },
+      {
+        "step": 13,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 11552,
+        "output_tokens": 14,
+        "cost_usd": 0.0046432,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 14,
+        "tool": "search_yield",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r8",
+        "step_note": "Calculate the yield of the completed search variants."
+      },
+      {
+        "step": 15,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 1459,
+        "output_tokens": 136,
+        "cost_usd": 0.004006,
+        "model": "[withheld]",
+        "step_note": "Writing the final report."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

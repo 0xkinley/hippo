@@ -1,0 +1,220 @@
+{
+  "suite": "search",
+  "case": "search-heart-failure",
+  "passed": true,
+  "metrics": {
+    "core": 2,
+    "found": 2,
+    "recall": 1.0,
+    "core_found": [
+      true,
+      true
+    ]
+  },
+  "omission": null,
+  "run": {
+    "id": "31ba0bc9be73286c",
+    "parent": null,
+    "agent": "search_strategist",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.014626,
+    "tree_cost_usd": 0.014626,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "Queries focusing on SGLT2 inhibitors and heart failure with reduced ejection fraction surfaced 428 unique candidate studies, but candidate retrieval showed incomplete saturation and some exposure meanings were not searched separately.",
+      "adequacy": "limited",
+      "reason": "The literature search retrieved a broad candidate set across six query variants, using intervention, outcome and key synonyms, but did not reach a retrieval plateau and left some relevant meanings unsearched. Retrieval was capped and full database saturation was not achieved for each variant, so relevant primary studies may have been missed and some exposure indications (e.g. use for diabetes, use for heart failure) were not independently explored.",
+      "saturation_note": "The last variant did not show saturation among the returned candidates. Complete database retrieval was not established for every variant. Some meanings of the exposure were not searched separately.",
+      "receipts": [
+        "r9"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1228,
+        "output_tokens": 33,
+        "cost_usd": 0.000544,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "get_project",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Retrieve the confirmed research question to identify exposure and outcome concepts for search."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1346,
+        "output_tokens": 388,
+        "cost_usd": 0.0011592,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "pubmed_query": "(SGLT2 inhibitors OR sodium glucose cotransporter 2 inhibitors) AND (heart failure with reduced ejection fraction OR HFrEF)",
+        "europe_pmc_query": "(SGLT2 inhibitors OR sodium glucose cotransporter 2 inhibitors) AND (heart failure with reduced ejection fraction OR HFrEF)",
+        "filters": [],
+        "step_note": "Search trials testing SGLT2 inhibitors specifically in heart failure with reduced ejection fraction."
+      },
+      {
+        "step": 5,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "pubmed_query": "(SGLT2 inhibitors) AND (heart failure with reduced ejection fraction) AND (clinical trial OR randomized controlled trial)",
+        "europe_pmc_query": "(SGLT2 inhibitors) AND (heart failure with reduced ejection fraction) AND (clinical trial OR randomized controlled trial)",
+        "filters": [
+          "humans"
+        ],
+        "step_note": "Search clinical trials of SGLT2 inhibitors in heart failure with reduced ejection fraction focusing on randomized controlled trials."
+      },
+      {
+        "step": 6,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "pubmed_query": "(SGLT2 inhibitors) AND (HFrEF) AND (trial)",
+        "europe_pmc_query": "(SGLT2 inhibitors) AND (HFrEF) AND (trial)",
+        "filters": [
+          "humans"
+        ],
+        "step_note": "Search trials mentioning SGLT2 inhibitors and HFrEF in title or abstract."
+      },
+      {
+        "step": 7,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 8104,
+        "output_tokens": 41,
+        "cost_usd": 0.0033072,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 8,
+        "tool": "search_yield",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "step_note": "Assess coverage and plan next searches after initial variants on SGLT2 inhibitors trials in heart failure with reduced ejection fraction."
+      },
+      {
+        "step": 9,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 9852,
+        "output_tokens": 418,
+        "cost_usd": 0.0046096,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 10,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r6",
+        "pubmed_query": "(empagliflozin OR dapagliflozin OR canagliflozin) AND (heart failure with reduced ejection fraction OR HFrEF)",
+        "europe_pmc_query": "(empagliflozin OR dapagliflozin OR canagliflozin) AND (heart failure with reduced ejection fraction OR HFrEF)",
+        "filters": [
+          "humans"
+        ],
+        "step_note": "Search for major individual SGLT2 inhibitor drugs in trials for heart failure with reduced ejection fraction."
+      },
+      {
+        "step": 11,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r7",
+        "pubmed_query": "(SGLT2 inhibitors) AND (heart failure with reduced ejection fraction) AND (randomized controlled trial OR RCT OR randomized trial)",
+        "europe_pmc_query": "(SGLT2 inhibitors) AND (heart failure with reduced ejection fraction) AND (randomized controlled trial OR RCT OR randomized trial)",
+        "filters": [
+          "humans"
+        ],
+        "step_note": "Search for SGLT2 inhibitor randomized controlled trials for heart failure with reduced ejection fraction using trial synonyms."
+      },
+      {
+        "step": 12,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r8",
+        "pubmed_query": "(SGLT2 inhibitors) AND (heart failure with reduced ejection fraction) AND (versus standard therapy OR versus placebo OR versus control)",
+        "europe_pmc_query": "(SGLT2 inhibitors) AND (heart failure with reduced ejection fraction) AND (versus standard therapy OR versus placebo OR versus control)",
+        "filters": [
+          "humans"
+        ],
+        "step_note": "Search comparative trials of SGLT2 inhibitors versus placebo or standard therapy in heart failure with reduced ejection fraction."
+      },
+      {
+        "step": 13,
+        "tool": "search_yield",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r9",
+        "step_note": "Calculate the yield of the completed search variants."
+      },
+      {
+        "step": 14,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 1815,
+        "output_tokens": 172,
+        "cost_usd": 0.005006,
+        "model": "[withheld]",
+        "step_note": "Writing the final report."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}
