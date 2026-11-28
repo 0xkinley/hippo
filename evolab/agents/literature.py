@@ -100,6 +100,8 @@ def pubmed_search(ctx, args, *, with_totals=False, best_match=False, pmid_limit=
         total = int(result["count"]) if "count" in result else None
         if not all(isinstance(i, str) and re.fullmatch("[1-9][0-9]{0,8}", i) for i in ids):
             raise ValueError("PubMed returned an invalid record identifier.")
+        if total is not None and total < len(ids):
+            raise ValueError("PubMed returned an inconsistent record count.")
         # Preserve lower-ranked candidates for screening without fetching full metadata for every hit.
         preview = ids[:args["max"]]
         papers = []
@@ -110,7 +112,7 @@ def pubmed_search(ctx, args, *, with_totals=False, best_match=False, pmid_limit=
         return {"total": total, "papers": papers, "pmids": ids}
 
     result = _cache(ctx, "pubmed", (args, best_match, pmid_limit), read)
-    return result if with_totals else {"papers": result["papers"]}
+    return result if with_totals else {"papers": result["papers"], "total": result["total"]}
 
 
 def europepmc_search(ctx, args, *, with_totals=False):
@@ -142,9 +144,11 @@ def trials_search(ctx, args):
     ai_gateway.check_search_term(args["query"])
 
     def read():
-        records = trial_results.search_public(args["query"], search=lambda q: trial_results._search(q, posted_only=False))["trials"]
+        page = trial_results.search_public(args["query"], search=lambda q: trial_results._search(q, posted_only=False), with_page=True)
+        records = page["trials"]
         return {"trials": [{"nct_id": r["id"], "title": r["title"], "status": r["status"], "phase": r["phase"],
-                            "conditions": r["conditions"], "enrolled": r["enrolled"]} for r in records[:8]]}
+                            "conditions": r["conditions"], "enrolled": r["enrolled"]} for r in records[:8]],
+                "empty_page": page["empty_page"]}
     return _cache(ctx, "trials", args, read)
 
 
@@ -159,8 +163,12 @@ def _record(ctx, pmid):
         article = ElementTree.fromstring(raw)
         pmcid = article.findtext(".//PubmedData/ArticleIdList/ArticleId[@IdType='pmc']", "")
         abstract = records[pmid]["abstract"]
+        results = [" ".join("".join(node.itertext()).split())[:3000]
+                   for node in article.findall(".//Abstract/AbstractText")
+                   if node.get("NlmCategory", "").casefold() == "results"
+                   or node.get("Label", "").casefold().strip(" :") in {"results", "findings"}]
         return {"pmid": pmid, "title": records[pmid]["title"], "text": " ".join(abstract)[:16000],
-                "paragraphs":abstract,
+                "paragraphs":abstract, "results": results[:8],
                 "pmcid": pmcid, "location": "Abstract"}
     return _cache(ctx, "abstract", pmid, read)
 

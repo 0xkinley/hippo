@@ -67,13 +67,15 @@ def create(store, question, study_type=study_types.DEFAULT):
 
 
 def present(store, project):
-    from . import journey, journey_changes, journey_paper
+    from . import frame, journey, journey_changes, journey_paper
 
     flow = study_types.project_flow(project)
     connection = journey.present(store, project)
     connection["paper"] = journey_paper.meter(project, connection)
     connection["guard"] = journey_changes.guard(project)
     stages = {stage: project["stages"][stage] for stage in flow["stages"]}
+    if stages["frame"]["status"] == "not started" and frame.has_shortlist(store, project):
+        stages["frame"] = {"status": "in progress", "summary": "Review your shortlist and choose an idea to frame."}
     for stage, state in connection["staleness"].items():
         if state["stale"]:
             stages[stage] = {**stages[stage], "status": "needs attention", "summary": state["because"]}

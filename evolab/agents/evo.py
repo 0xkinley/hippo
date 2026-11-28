@@ -178,7 +178,7 @@ def _selection(store, project, payload, draft=None):
 
 def _runs(folder):
     records = (read_json(path) for path in folder.glob("*.json") if runtime.RUN_ID.fullmatch(path.stem))
-    return sorted((run for run in records if "launch" in run),
+    return sorted((run for run in records if "order" in run.get("launch", {})),
                   key=lambda run: run["launch"]["order"], reverse=True)
 
 
@@ -326,6 +326,8 @@ def _public_run(store, project_id, run, run_models):
     if (run.get("launch") or {}).get("analysis_id"):
         record["analysis_id"] = run["launch"]["analysis_id"]
     launch = run.get("launch", {})
+    if launch.get("page") == "frame":
+        record["frame_trigger"] = launch["trigger"]
     if launch.get("trigger") in writing_target.TRIGGERS:
         record["writing_trigger"] = launch["trigger"]
         if run.get("context", {}).get("budget"):

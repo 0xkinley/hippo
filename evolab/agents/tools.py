@@ -3,7 +3,7 @@ from types import MappingProxyType
 
 from .. import ai_gateway
 from . import analysis_target, appraisal, audit, data_qa, design_review, ethics, extraction, feasibility, interpreter, literature, novelty, proposals, research, search_strategy
-from . import claims, journals, panel, record_counts, writing_target
+from . import claims, frame_check, frame_suggest, journals, panel, record_counts, writing_target
 from .contracts import (AGGREGATES, ARTICLE, FREE_OBJECT, ID, NULL_NUMBER, NUMBER, PMID, PUBLIC, QUERY,
                         RECEIPTS, SECTION, USER, Tool, ToolContext, ToolResult, _tool, array, choice, obj, text)
 
@@ -82,7 +82,8 @@ _TOOLS = (
           PROPOSAL, _propose, USER, 0.1, side_effects="proposal"),
     _tool("pubmed_search", "Search public PubMed citations using approved keywords and optional fixed filters.",
           {"query": QUERY, "filters": array(choice(*literature.FILTERS), 3), "max": {"type": "integer", "minimum": 1, "maximum": 20}},
-          obj({"papers": array(obj({"pmid": PMID, "title": text(2000), "year": text(4), "journal": text()}))}),
+          obj({"papers": array(obj({"pmid": PMID, "title": text(2000), "year": text(4), "journal": text()})),
+               "total": {"type": ["integer", "null"], "minimum": 0}}, required=["papers"]),
           literature.pubmed_search, PUBLIC, 2),
     _tool("europepmc_search", "Search Europe PMC metadata with an explicit preprint switch.",
           {"query": QUERY, "include_preprints": {"type": "boolean"}},
@@ -90,10 +91,12 @@ _TOOLS = (
           literature.europepmc_search, PUBLIC, 2),
     _tool("trials_search", "Search ClinicalTrials.gov for registered studies, including ongoing trials.", {"query": QUERY},
           obj({"trials": array(obj({"nct_id": text(), "title": text(2000), "status": text(), "phase": text(),
-                                   "conditions": array(text()), "enrolled": {"type": ["integer", "null"]}}), 8)}),
+                                   "conditions": array(text()), "enrolled": {"type": ["integer", "null"]}}), 8),
+               "empty_page": {"type": "boolean"}}, required=["trials"]),
           literature.trials_search, PUBLIC, 2),
     _tool("read_abstract", "Read an abstract by PubMed ID.", {"pmid": PMID},
-          obj({"pmid": PMID, "title": text(2000), "text": text(16000), "location": text()}), literature.read_abstract, PUBLIC, 1),
+          obj({"pmid": PMID, "title": text(2000), "text": text(16000), "location": text(),
+               "results": array(text(3000), 8)}, required=["pmid", "title", "text", "location"]), literature.read_abstract, PUBLIC, 1),
     _tool("read_full_text", "Read open-access article sections and labelled table cells. Use an empty section for the start.",
           {"pmid_or_pmcid": ARTICLE, "section": SECTION},
           obj({"source": ARTICLE, "sections": array(obj({"location": text(200), "text": text(3000), "cells": array(CELL)}), 4)}),
@@ -124,6 +127,7 @@ _TOOLS = (
 REGISTRY = MappingProxyType({tool.name: tool for tool in (*_TOOLS, *appraisal.tool_definitions(),
                             *novelty.tool_definitions(), *search_strategy.tool_definitions(), *extraction.tools(),
                             *feasibility.tool_definitions(), *design_review.tool_definitions(), *ethics.tool_definitions(),
+                            *frame_check.tool_definitions(), frame_suggest.tool_definition(),
                             *audit.tool_definitions(), *data_qa.tool_definitions(), *interpreter.tool_definitions(),
                             *claims.tool_definitions(), *panel.tool_definitions(), *journals.tool_definitions())})
 PLANNED = MappingProxyType({})

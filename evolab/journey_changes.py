@@ -90,6 +90,7 @@ _NOTEBOOK_ACTIONS = {
     "legacy_brief": "Drafted a brief from the earlier locked design",
     "save_design": "Saved a design amendment draft",
     "lock_design": "Locked an amended design",
+    "choose_frame": "Selected a research opportunity for future framing",
 }
 
 

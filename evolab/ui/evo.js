@@ -103,7 +103,8 @@ const agentNames = {evo:"Hippo", project_summariser:"Project summariser", search
   feasibility_planner:"Feasibility planner", statistician:"Statistician", devils_advocate:"Devil’s advocate", ethics_officer:"Ethics officer",
   data_qa:"Data QA", analysis_auditor:"Analysis auditor", interpreter:"Interpreter", claim_checker:"Claim checker", journal_matcher:"Journal matcher",
   methods_reviewer:"Methods and statistics reviewer", domain_reviewer:"Domain expert",
-  relevance_reviewer:"Clinical or translational relevance reviewer"};
+  relevance_reviewer:"Clinical or translational relevance reviewer", frame_shortlist:"Shortlist suggestions",
+  frame_gap_checker:"Gap check", frame_devils_advocate:"Devil’s advocate"};
 const agentIcons = {
   evo:uiIcon("sparkles", 20), novelty_checker:uiIcon("scan-search", 20), ethics_officer:uiIcon("shield-check", 20),
   search_strategist:uiIcon("search", 20), interpreter:uiIcon("brain", 20), extractor:uiIcon("ruler", 20),
@@ -279,7 +280,7 @@ function agentRunCard(run, nested = false) {
   const summary = '<span class="kit-step-title"><strong class="ui-icon-label">' + icon + escapeHTML(name) +
     '</strong><small>' + agentLabel + '</small></span><span class="kit-status" data-status="' +
     escapeHTML(run.status) + '">' + status + '</span>';
-  const actions = !nested && (agentInProgress(run) ? ['stop','Stop'] :
+  const actions = !nested && !run.frame_trigger && (agentInProgress(run) ? ['stop','Stop'] :
     ["stopped","interrupted","incomplete","failed"].includes(run.status) ? ['retry','Retry'] : null);
   const controls = actions ? '<button type="button" class="secondary" data-agent-action="' + actions[0] +
     '" data-agent-run="' + escapeHTML(run.id) + '">' + actions[1] + '</button>' : '';

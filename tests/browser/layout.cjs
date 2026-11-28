@@ -168,6 +168,63 @@ async function main() {
           await create.click();
           await check('Legacy brief draft controls');
           await create.click();
+          const frame = page.locator('#frame-stage');
+          await frame.getByRole('button', {name:'Shortlist', exact:true}).waitFor();
+          for (const title of ['Synthetic feasibility comparison', 'Synthetic evidence comparison']) {
+            if (await frame.getByRole('heading', {name:title, exact:true}).count()) continue;
+            await frame.getByText('Add my own idea', {exact:true}).click();
+            await frame.getByLabel('What would you like to study?').fill(title);
+            await frame.getByRole('button', {name:'Add to the shortlist'}).click();
+            await frame.getByRole('heading', {name:title, exact:true}).waitFor();
+          }
+          await check('Populated Frame shortlist');
+          if (width === 375 && theme === 'dark') {
+            const projectId = hash.split('/')[1];
+            const endpoint = origin + '/api/research-projects/' + projectId + '/frame';
+            const saved = await page.evaluate(pathname => fetch(pathname).then(response => response.json()), endpoint);
+            let completed = false;
+            const current = route => route.fulfill({json:{...saved, job:{id:'local-layout-fixture', action:'check',
+              status:completed ? 'done' : 'running', done:completed ? 2 : 0, total:2, message:'Fixture gap check.'}}});
+            await page.route(endpoint, current);
+            await page.route(endpoint + '/check', current);
+            try {
+              await frame.getByRole('button', {name:'Go ahead: check the gaps'}).click();
+              await frame.locator('[data-frame-action="check"]').click();
+              await frame.locator('[data-frame-status="running"]').waitFor();
+              await frame.getByRole('button', {name:'Shortlist', exact:true}).click();
+              const note = frame.locator('.frame-note').first();
+              await note.locator('summary').click();
+              await note.getByLabel('Research note').fill('Unsaved note while the check finishes.');
+              await frame.getByText('Add my own idea', {exact:true}).click();
+              await frame.getByLabel('Review lens').selectOption('public_health');
+              const idea = frame.getByLabel('What would you like to study?');
+              await idea.fill('An unsaved idea during this check.');
+              await idea.evaluate(element => element.setSelectionRange(3, 10));
+              completed = true;
+              await frame.locator('[data-frame-status="done"]').waitFor();
+              assert.equal(await idea.inputValue(), 'An unsaved idea during this check.');
+              assert.equal(await note.getByLabel('Research note').inputValue(), 'Unsaved note while the check finishes.');
+              assert.equal(await frame.getByLabel('Review lens').inputValue(), 'public_health');
+              assert.deepEqual(await idea.evaluate(element => [element === document.activeElement, element.selectionStart,
+                element.selectionEnd, element.closest('details').open]), [true, 3, 10, true]);
+              assert(await note.evaluate(element => element.open));
+            } finally {
+              await page.unroute(endpoint, current);
+              await page.unroute(endpoint + '/check', current);
+            }
+          }
+          await frame.getByRole('button', {name:'Compare', exact:true}).click();
+          const board = frame.getByRole('region', {name:'Side-by-side comparison'});
+          assert.equal(await board.locator('.frame-compare-card').count(), 2);
+          if (width === 375) {
+            const scroll = await board.evaluate(element => {
+              element.scrollLeft = element.scrollWidth;
+              return {board:element.scrollLeft, page:document.documentElement.scrollWidth};
+            });
+            assert(scroll.board > 0, 'Frame comparisons must swipe inside their own board');
+            assert.equal(scroll.page, 375, 'Frame compare must not scroll the page sideways');
+          }
+          await check('Frame comparison board');
         }
         if (label === 'Know') {
           for (const issue of await checkOpportunityCards(page)) errors.push(width + ' ' + theme + ' Know: ' + issue);

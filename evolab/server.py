@@ -37,6 +37,9 @@ _AI_ACTIONS = {
     "/api/research-projects/{id}/know/start": _KNOW_PURPOSES,
     "/api/research-projects/{id}/design/propose": ("Propose study designs",),
     "/api/research-projects/{id}/gap/phrase": ("Phrase evidence gap",),
+    "/api/research-projects/{id}/frame/suggest": ("Run research agent",),
+    "/api/research-projects/{id}/frame/check": ("Run research agent",),
+    "/api/research-projects/{id}/frame/challenge": ("Run research agent",),
     "/api/research-projects/{id}/write/polish": ("Edit manuscript paragraph", "Outline manuscript section"),
     "/api/research/review-plans/{id}/screen": ("Screen published paper", "Summarize published evidence"),
     "/api/research/suggest": ("Find public datasets",),
@@ -65,6 +68,7 @@ STATIC = {"/favicon.svg": ("favicon.svg", "image/svg+xml"), "/": ("index.html", 
           "/playback-figure.js": ("playback-figure.js", "text/javascript"),
           "/power.js": ("power.js", "text/javascript"), "/measurements.js": ("measurements.js", "text/javascript"),
           "/evo.js": ("evo.js", "text/javascript"),
+          "/frame.js": ("frame.js", "text/javascript"), "/frame.css": ("frame.css", "text/css"),
           "/lab.js": ("lab.js", "text/javascript"), "/lab.css": ("lab.css", "text/css"),
           "/run-kit.js": ("run-kit.js", "text/javascript"), "/run-kit.css": ("run-kit.css", "text/css"),
           "/write.js": ("write.js", "text/javascript"), "/write.css": ("write.css", "text/css"),
@@ -527,6 +531,9 @@ def serve(store, port, *, hosting_options=None):
             if len(parts) > 1 and parts[1] == "write":
                 self.write_project(method, parts[0], parts[2:])
                 return
+            if len(parts) > 1 and parts[1] == "frame":
+                self.frame_project(method, parts[0], parts[2:])
+                return
             payload = self.read_payload() if method == "POST" else {}
             if not parts:
                 if method == "POST":
@@ -964,6 +971,28 @@ def serve(store, port, *, hosting_options=None):
                                                        account=self.request_context.account)
             else:
                 raise FileNotFoundError(self.path)
+            self.json_response(result)
+
+        def frame_project(self, method, identifier, action):
+            from . import frame, frame_jobs
+
+            if method == "GET" and not action:
+                self.json_response(frame_jobs.view(self.store, lifecycle.load(self.store, identifier)))
+                return
+            if method != "POST" or len(action) > 1:
+                raise FileNotFoundError("Frame action")
+            payload = self.read_payload(max_bytes=16384, strict=True)
+            if not action:
+                state = frame.apply(self.store, identifier, payload)
+                result = frame_jobs.view(self.store, lifecycle.load(self.store, identifier), state=state)
+            elif action == ["override"]:
+                result = frame_jobs.override(self.store, identifier, payload)
+            elif action[0] in {"check", "challenge", "suggest"}:
+                result = frame_jobs.start(self.store, identifier, self.request_context.account, action[0], payload)
+                self.json_response(result, HTTPStatus.ACCEPTED)
+                return
+            else:
+                raise FileNotFoundError("Frame action")
             self.json_response(result)
 
         def write_project(self, method, identifier, action):

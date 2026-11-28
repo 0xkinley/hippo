@@ -112,7 +112,7 @@ def find_trials(store, review_id, search=_search, terms=None):
     return search_public(terms, search)
 
 
-def search_public(terms, search=None):
+def search_public(terms, search=None, *, with_page=False):
     """Read public registry metadata without creating a review or saving a snapshot."""
     found = []
     response = (search or _search)(terms)
@@ -129,7 +129,12 @@ def search_public(terms, search=None):
                       "enrolled": section.get("designModule", {}).get("enrollmentInfo", {}).get("count"),
                       "conditions": section.get("conditionsModule", {}).get("conditions", [])[:3],
                       "url": f"https://clinicaltrials.gov/study/{ident['nctId']}"})
-    return {"terms": terms, "trials": found}
+    result = {"terms": terms, "trials": found}
+    if with_page:
+        total = response.get("totalCount", 0)
+        result["empty_page"] = (not response["studies"] and response.get("nextPageToken") in (None, "")
+                                and type(total) is int and total == 0)
+    return result
 
 
 def saved(store, review_id):

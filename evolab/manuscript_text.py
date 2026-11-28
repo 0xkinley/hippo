@@ -283,6 +283,7 @@ def post_data_disclosures(changes):
         "restart": "A fresh design draft was started",
         "save_design": "A design amendment draft was saved",
         "lock_design": "An amended design was locked",
+        "choose_frame": "A research opportunity was selected for future framing",
     }
     return [f"{actions[item['action']]} after real data from a locked design had been analysed. "
             f"The researcher's stated reason was “{_deviation_reason(item['reason'])}”."

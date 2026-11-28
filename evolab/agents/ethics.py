@@ -112,17 +112,34 @@ def _missing_reporting(items):
 def _lab(design):
     items = _reporting(experiment_design._arrive(design))
     missing = _missing_reporting(items)
+    welfare = _animal_welfare(design)
+    return items + welfare, missing + [item["field"] for item in welfare if item["status"] == "missing"]
+
+
+def _animal_welfare(design):
+    items = []
     for field in ("humane_endpoints", "replacement", "reduction", "refinement"):
         value = (design.get(field) or "").strip()
         placeholder = re.search(r"\[[^]]*\]|\b(?:todo|tbd|synthetic demonstration only|to be (?:confirmed|determined))\b", value, re.I)
         placeholder = placeholder or re.fullmatch(r"(?:n/?a|none|pending|not (?:applicable|needed|required|known))[.!]?", value, re.I)
         if not value or placeholder:
-            missing.append(field)
             items.append(_item(field, "missing", "Supply the researcher's study-specific justification or welfare plan.", value))
         else:
             items.append(_item(field, "recorded", "Check the researcher's wording against local welfare review.",
                                value, _welfare_clarification(field, value)))
-    return items, missing
+    return items
+
+
+def opportunity(study_type, *, public_health=False):
+    """Check what would still need local ethics review before a protocol exists."""
+    if public_health:
+        return [_item("data_access", "review", "Confirm whether the data agreement allows this use and which local approvals apply."),
+                _item("privacy", "review", "Check how privacy will be protected when reporting small or underrepresented groups.")]
+    if study_type == study_types.CLINICAL:
+        items, _ = _clinical({"protocol": {}})
+        fields = {"ethics_followup", "consent_plan"}
+        return [item for item in items if item["field"] in fields]
+    return _animal_welfare({})
 
 
 def _clinical(entry):

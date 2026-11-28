@@ -22,3 +22,26 @@ The live walkthrough used a private temporary copy of `.evolab` at port 8798 wit
 - The walkthrough used Go ahead from Ask to Know and from Know to Frame, then returned to the evidence. It opened a cited paper preview and an earlier evidence map, created an unlocked legacy brief draft, and exercised Keep, Update and Restart. The original lock and earlier draft were still in the saved history after Restart.
 
 Older evidence maps can be reopened when their exact saved inputs still verify. A historical receipt whose map changed before the archive was introduced remains in the history with an explicit unavailable message. Simulations without a supported power estimate or an observed comparison show why there is no manuscript text to preview.
+
+## Session 2 · Shortlist, gap checks and compare
+
+Frame now opens from Know into a shortlist of evidence-backed opportunities. Researchers can pin up to five, swap or park an idea with its notes, and add a research idea with optional question fields. An explicit request for Hippo suggestions can add up to three attributed pins checked against the saved map. Searches that change can leave a pin on the list with a clear status about its older evidence.
+
+Gap checks run in the background. The results show a verdict, individual FINER ratings, certainty and quick feasibility. The public-health lens adds an equity question. Researchers can save their own judgement beside the original rating, compare up to five ideas, request a challenge, and choose an idea for a future brief. A choice made after analysis of observed data requires a reason and leaves an audit record.
+
+### Independent reviews
+
+- **Integrity** found that Methods alone could be mistaken for a reported answer, partial search previews could be mistaken for no hits, and a citation for one rating could lend unsupported claims to another. A verdict now distinguishes a Methods match from an outcome reported by the same paper, and an empty-search verdict requires verified search totals and a registry response without missing records or pages. Each proposed appraisal and issue is checked against its own receipts. Structured researcher ideas also check matching saved publications and full-text locations. The shortlist agent uses the shared receipts schema.
+- **Statistics** found that indirect evidence, truncated receipt lists and a number quoted with a different unit could overstate certainty. Certainty now reflects the designs and applicability of the inspected sources and remains unknown when those inputs cannot establish it. AI-authored appraisal reasons are qualitative, and the public-health lens asks about population data and access. The comparison identifies top risks by severity and presents each criterion independently. Existing analysis methods, sample-size calculations and interval formulas stay in their original tools.
+- **Researcher UX** found that same-outcome comparisons were hard to distinguish in Check, Compare and Swap, and a completed background job could discard an unfinished note or judgement. These views now identify the exposure, comparator and timing. A refresh preserves open disclosures, typed values, focus and text selection.
+- **Tests** identified gaps in HTTP-level replay, interrupted-job recovery, and preserving an earlier brief draft. Regression tests now exercise real route permissions with injected provider and search responses, recover an orphaned job while retaining its saved check, and verify that selecting a different opportunity preserves a draft and locked Design.
+
+### Verification
+
+The walkthrough uses synthetic projects on a private temporary copy of `.evolab` at port 8798. The model and literature responses are injected test fixtures, and external outbound calls are blocked. A supported gap describes the exact and broader searches Hippo completed. It leaves wider coverage and unreported outcomes open for checking.
+
+- The full suites passed with 730 Python tests and 171 JavaScript tests. All changed JavaScript files passed syntax checks. The 27 focused Frame tests include outage and malformed-response handling, invented citations, and changes to an evidence input while a job was running.
+- Chrome passed all 96 layout combinations. The copied walkthrough passed at desktop width and at 375 px in Paper and Dark. It followed Know into Frame, opened AI suggestions with receipts, swapped a sixth idea, parked items, completed gap checks and a challenge, saved a researcher rating and chose an idea. The page fit the viewport while the comparison board swiped within its own area.
+- Copied-workspace verification also caught internal fingerprints being treated as protected text by the gateway. Opportunity IDs and fingerprints now stay with the local job record. A regression checks a fingerprint containing a long sequence of digits.
+
+The selected idea is available for Session 3. Brief drafting, locking and the brief-to-Design handoff remain in that session.

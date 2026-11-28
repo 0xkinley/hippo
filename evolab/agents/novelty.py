@@ -27,6 +27,15 @@ def _design_record(question, status, fields):
     return {"question":question, "status":status, "fields":design, "broader_query":query[:400]}
 
 
+def opportunity_design(opportunity):
+    source = opportunity["fields"]
+    fields = dict.fromkeys(FIELDS, "")
+    fields.update({key: source.get(key, "") for key in ("population", "species", "strain", "sex")})
+    fields.update(exposure=source.get("exposure", ""), comparator=source.get("comparison", ""),
+                  outcome=source.get("outcomes", ""), timing=source.get("time_frame", ""))
+    return _design_record(opportunity["title"], "gap", fields)
+
+
 def _selected_gap(ctx):
     if not ctx.run_id:
         return None
@@ -47,6 +56,10 @@ def _selected_gap(ctx):
 
 def design_context(ctx, _):
     """Only study-level fields, from a verified design/protocol or the saved Ask fields."""
+    if ctx.run_id:
+        record = runtime.load_run(ctx.store, ctx.project["id"], ctx.run_id)
+        if record.get("name") == "frame_gap_checker":
+            return opportunity_design(record["context"]["opportunity"])
     project = ctx.project
     ask = project.get("question_structured") or {}
     clinical = project["study_type"] == study_types.CLINICAL

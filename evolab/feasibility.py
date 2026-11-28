@@ -318,6 +318,16 @@ def calculate(basis, sheet):
     return result
 
 
+def quick(study_type, fields):
+    """Run the planner against a proposed question before a design or local costs exist."""
+    basis = _design({"study_type": study_type})
+    values = dict.fromkeys(_fields(basis))
+    if basis["kind"] == "lab":
+        basis["mouse_study"] = fields.get("species", "").strip().casefold() in ("mouse", "mice", "mus musculus")
+        values["schedule"] = {phase: {"units": None, "days": []} for phase in PHASES}
+    return calculate(basis, {"confirmed": False, "values": values})
+
+
 def _present(basis, sheet):
     return {**sheet, "basis": basis, "labels": {k: v[0] for k, v in _fields(basis).items()},
             "defaults": {k: v for k, (_, v) in _fields(basis).items() if v is not None},

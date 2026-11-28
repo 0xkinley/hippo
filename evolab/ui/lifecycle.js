@@ -484,15 +484,16 @@ function lcFrameBackbone(p) {
   const draft = p.study_brief?.draft;
   const draftFields = draft ? Object.entries(p.study_flow.question_fields).filter(([key]) => draft.question?.[key]).map(([key, label]) =>
     '<dt>' + escapeHTML(label) + '</dt><dd>' + escapeHTML(draft.question[key]) + '</dd>').join("") : '';
-  const body = (migrated ? '<p>Designed before Frame existed.</p>' : '<p>The evidence map is the starting point for a study brief.</p>') +
+  const body = (migrated ? '<p>Designed before Frame existed.</p>' : '') +
     (draft ? '<section class="lc-frame-draft"><h3>Draft study brief</h3><p>' + escapeHTML(draft.title) + '</p><p class="lc-by">' +
       escapeHTML(draft.by || "unverified") + '</p><dl>' + draftFields + '<dt>Primary outcome</dt><dd>' + escapeHTML(draft.primary_outcome) +
       '</dd></dl><p>The brief can be reviewed and locked when the Frame editor is available.</p></section>' : migrated ?
       lcJourneyAction(p, "frame", "legacy_brief", "Create a brief from this design", "Copy the saved design into a draft study brief for later review.") :
-      '<p>The study brief editor is coming in a later session.</p>') +
+      '') +
     '<p><a class="secondary" href="' + lcHref(p.id, "design") + '">' +
     (migrated ? 'Review the locked design' : 'Open the existing Design workflow') + '</a></p>';
-  return lcHeader(p, "Choose which gap your study will answer.", "frame") + lcPanel("Study brief", body);
+  return lcHeader(p, "Choose which gap your study will answer.", "frame") + '<div id="frame-stage"></div>' +
+    lcPanel(migrated || draft ? "Study brief" : "Existing Design workflow", body);
 }
 
 function lcShowExports() {
@@ -909,7 +910,10 @@ async function openLifecycle(id, stage) {
       if (live()) content.innerHTML = lcHistoryPage(p, sourceStage, fingerprint, archived.map, archived.error);
     }
     else if (stage === 'ask') content.innerHTML = routeParts[3] ? lcArchivedAsk(p, routeParts[3]) : askView(p, job);
-    else if (stage === "frame" && p.journey) content.innerHTML = lcFrameBackbone(p);
+    else if (stage === "frame" && p.journey) {
+      content.innerHTML = lcFrameBackbone(p);
+      openFrameStage(p, live);
+    }
     else if (stage === 'screening' && p.review_id) {
       const archived = p.search_history?.find(entry => entry.review_id === hash.split("/")[3]);
       const review = await api("/api/research/review-plans/" + encodeURIComponent(archived?.review_id || p.review_id) + "/pubmed");
@@ -938,7 +942,8 @@ async function openLifecycle(id, stage) {
         try {
           await loadMap(p, live);
           const planId = hash.split("/")[3];
-          if (planId && live()) openComparisonById(planId);
+          if (live() && planId === "matrix") content.querySelector('[data-map-view="matrix"]')?.click();
+          else if (planId && live()) openComparisonById(planId);
         }
         catch (error) {
           if (live()) document.querySelector("#lc-results").innerHTML = '<p role="alert">' + escapeHTML(error.message) +

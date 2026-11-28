@@ -210,6 +210,21 @@ def suggest(store, project, page="project"):
         page = "know"
     if page == "write":
         return _write_step(store, project)
+    if page == "frame":
+        from . import frame_jobs, journey
+
+        if not journey.handoff(store, project, "know")["ready"]:
+            return _step("frame-evidence", "know", "Open the evidence review",
+                         "You can add your own idea while Know builds the evidence map.")
+        state = frame_jobs.view(store, project)
+        pins = [item for item in state["pins"] if item["status"] in {"current", "researcher"}]
+        if not pins:
+            return _step("frame-shortlist", None, "", "Pin up to five gaps or add an idea of your own.")
+        if any(item["ref"] not in state["checks"] or state["checks"][item["ref"]]["stale"] for item in pins):
+            return _step("frame-check", None, "", "Check your pinned gaps for earlier studies and practical constraints.")
+        if len(pins) > 1:
+            return _step("frame-compare", None, "", "Compare the reasons and sources, then choose the idea that fits your study.")
+        return _step("frame-choose", None, "", "Review the saved check, then choose the idea if it fits your study.")
     overview = _overview_step(store, project)
     if page == "project":
         return overview
