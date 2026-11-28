@@ -341,6 +341,105 @@ class KnowJobTests(unittest.TestCase):
         self.assertEqual([row["pmid"] for row in evidence.load_rows(self.folder)], ["1", "2"])
         self.assertEqual((self.pubmed.call_count, self.trials.call_count, self.geo.call_count), (1, 1, 1))
 
+    def test_privacy_holds_only_affected_papers_and_resume_uses_saved_decisions(self):
+        review_id = self.confirm()["review_id"]
+        folder = self.store.root / "review-plans" / review_id
+
+        def papers(first, second):
+            registered = article("3").replace("week 1.", "week 1. Trial registration: DRKS00028521.")
+            raw = article("1").replace("week 1.", first) + article("2").replace("week 1.", second) + registered
+            return list(pubmed_review.parse_records("<PubmedArticleSet>" + raw + "</PubmedArticleSet>").values())
+
+        def screening_phase(state):
+            return next(p for p in state["phases"] if p["name"] == "Screening")
+
+        records = papers("contact: reader@example.com.", "study code 123456789.")
+        snapshot = {"query": self.query, "translation": "", "searched_at": "2026-01-01", "records": records}
+        write_json(folder / "pubmed.json", snapshot)
+        know_job.start(self.store, self.id)
+        state = self.wait()
+        self.assertEqual(state["status"], "needs attention")
+        phase = screening_phase(state)
+        self.assertEqual((phase["done"], phase["total"], phase["failed"]), (1, 3, 2))
+        self.assertEqual([issue["pmid"] for issue in phase["issues"]], ["1", "2"])
+        self.assertEqual([row["pmid"] for row in evidence.load_rows(self.folder)], ["3"])
+        self.assertEqual(len(self.asked), 3)
+        self.assertTrue(all("DRKS00028521" in prompt for prompt in self.asked))
+        self.assertTrue(all("reader@example.com" not in p and "123456789" not in p for p in self.asked))
+        partials = read_json(folder / "screening.json")["screening_in_progress"]
+        self.assertEqual({pmid: p["ai_refusal"] for pmid, p in partials.items()}, {"1": "email", "2": "long_digits"})
+        manual = know_job.set_inclusion(self.store, self.id, "1", digest=records[0]["digest"],
+                                        manual_status="excluded", previous_status="pending")
+        self.assertEqual([i["pmid"] for i in screening_phase(manual)["issues"]], ["2"])
+        updated = papers("contact: reader@example.com.", "week 1.")
+        write_json(folder / "pubmed.json", {**snapshot, "records": updated})
+        self.assertEqual(screening_phase(know_job.status(self.store, self.id))["issues"], [])
+        self.asked.clear()
+        know_job.start(self.store, self.id)
+        self.assertEqual(self.wait()["status"], "done")
+        self.assertEqual(len(self.asked), 3)
+        self.assertTrue(all("Paper 2" in prompt for prompt in self.asked))
+        self.assertEqual(read_json(folder / "screening.json")["screening_in_progress"], {})
+
+    def test_provider_declines_one_paper_and_screening_continues(self):
+        rid = self.confirm()["review_id"]
+        transport = self.ask.side_effect
+        def decline_second_read(*args):
+            prompt = args[2]["input"]
+            if "Paper 1" in prompt and "Independently assess eligibility" in prompt:
+                return {"status": "incomplete", "incomplete_details": {"reason": "content_filter"}}
+            return transport(*args)
+
+        self.ask.side_effect = decline_second_read
+        know_job.start(self.store, self.id)
+        state = self.wait()
+        phase = next(p for p in state["phases"] if p["name"] == "Screening")
+        self.assertEqual((phase["done"], phase["total"], phase["failed"]), (1, 2, 1))
+        issue, = phase["issues"]
+        self.assertEqual(issue["pmid"], "1")
+        self.assertIn("provider declined", issue["reason"])
+        self.assertNotIn("privacy", state["errors"]["Screening"])
+        self.assertIsNone(state["extraction_pause"])
+        self.assertEqual([row["pmid"] for row in evidence.load_rows(self.folder)], ["2"])
+        first = pubmed_review.view(self.store, rid)["rows"][0]
+        self.assertEqual((first["status"], first["manual_screening"], first["reason"]), ("pending", True, issue["reason"]))
+        self.asked.clear()
+        self.ask.side_effect = transport
+        know_job.start(self.store, self.id)
+        self.assertEqual(self.wait()["status"], "done")
+        self.assertEqual(len(self.asked), 2)
+        self.assertTrue(all("Paper 1" in prompt for prompt in self.asked))
+        self.assertIn("Independently assess eligibility", self.asked[0])
+
+    def test_privacy_in_shared_criteria_stops_screening(self):
+        self.fields["species"] = ""
+        review_id = self.confirm()["review_id"]
+        folder = self.store.root / "review-plans" / review_id
+        write_json(folder / "screening.json", {"query": self.query, "criteria": "Contact reader@example.com."})
+        know_job.start(self.store, self.id)
+        state = self.wait()
+        self.assertEqual(state["status"], "needs attention")
+        self.assertEqual(set(read_json(folder / "screening.json")["screening_in_progress"]), {"1"})
+        self.assertEqual(state["failed_paper"]["pmid"], "1")
+        self.ask.assert_not_called()
+
+    def test_manual_decision_clears_interrupted_paper_while_other_privacy_hold_remains(self):
+        rid = self.confirm()["review_id"]
+        first = article("1").replace("week 1.", "contact reader@example.com.")
+        second = article("2")
+        self.ask.side_effect = lambda *_: self.response({"status": "invalid"})
+        with patch(__name__ + ".article", side_effect=[first, second]):
+            know_job.start(self.store, self.id)
+            state = self.wait()
+        phase = next(p for p in state["phases"] if p["name"] == "Screening")
+        self.assertEqual([issue["pmid"] for issue in phase["issues"]], ["1", "2"])
+        record = pubmed_review.view(self.store, rid)["rows"][1]
+        updated = know_job.set_inclusion(self.store, self.id, "2", digest=record["digest"],
+                                         manual_status="excluded", previous_status="pending")
+        phase = next(p for p in updated["phases"] if p["name"] == "Screening")
+        self.assertEqual([issue["pmid"] for issue in phase["issues"]], ["1"])
+        self.assertEqual(updated["errors"]["Screening"], screening.SCREENING_HOLD_NOTICE)
+
     def test_disabled_capacity_stops_know_without_waiting_or_dispatching(self):
         self.confirm()
         for setting in ["EVOLAB_AI_DAILY_USD_PER_USER", "EVOLAB_AI_MONTHLY_USD_TOTAL"]:
@@ -454,6 +553,105 @@ class KnowJobTests(unittest.TestCase):
         self.assertIn("Each finding", phase["issues"][1]["reason"])
         self.assertIn("Attempted extraction for 2 of 2", phase["detail"])
         self.assertEqual(state, know_job.status(self.store, self.id))
+
+    def test_provider_outage_pauses_remaining_extractions_and_manual_corrections_finish_the_job(self):
+        project = self.confirm()
+        transport = self.ask.side_effect
+        attempts = []
+
+        def unavailable(*args):
+            if "screen papers" in args[2]["input"]:
+                return transport(*args)
+            attempts.append(args[2]["input"])
+            raise ai_gateway.ProviderUnavailable(503)
+
+        self.ask.side_effect = unavailable
+        know_job.start(self.store, self.id)
+        state = self.wait()
+        self.assertEqual(len(attempts), 1)
+        phase = next(p for p in state["phases"] if p["name"] == "Extraction")
+        self.assertEqual([issue["pmid"] for issue in phase["issues"]], ["1"])
+        self.assertIn("1 of 2", phase["detail"])
+        self.assertIn("1 paper is awaiting a first extraction", phase["detail"])
+        self.assertIn("503", state["extraction_pause"])
+        for row in evidence.load_rows(self.folder):
+            know_job.correct_evidence(self.store, self.id, row["pmid"], {
+                "species": "mouse", "findings": [{"species": "mouse", "cell_system": "", "endpoint": "measurements",
+                "intervention": "treatment", "comparator": "vehicle", "time_point": "week 1",
+                "direction": "increase", "quote": row["abstract"]}]}, digest=row["digest"], review_id=project["review_id"])
+            state = know_job.status(self.store, self.id)
+            if row["pmid"] == "1":
+                self.assertEqual(state["status"], "needs attention")
+                phase = next(p for p in state["phases"] if p["name"] == "Extraction")
+                self.assertEqual(phase["issues"], [])
+        self.assertEqual(state["status"], "done")
+        self.assertEqual(state["errors"], {})
+        self.assertIsNone(state["extraction_pause"])
+        self.assertEqual(read_json(self.folder / "know-job.json")["status"], "done")
+        self.assertEqual(lifecycle.load(self.store, self.id)["stages"]["know"]["status"], "done")
+        self.assertEqual(len(attempts), 1)
+
+    def test_shared_provider_stop_in_screening_also_pauses_pending_extraction(self):
+        self.confirm()
+        transport = self.ask.side_effect
+        calls = []
+
+        def unavailable(*args):
+            prompt = args[2]["input"]
+            calls.append(prompt)
+            if "Paper 2" in prompt:
+                raise ai_gateway.ProviderUnavailable(503)
+            return transport(*args)
+
+        self.ask.side_effect = unavailable
+        know_job.start(self.store, self.id)
+        state = self.wait()
+        self.assertEqual(state["status"], "needs attention")
+        self.assertIn("503", state["errors"]["Screening"])
+        self.assertIn("503", state["errors"]["Extraction"])
+        self.assertEqual(len(calls), 3)
+        self.assertTrue(all("screen papers" in prompt for prompt in calls))
+        phase = next(p for p in state["phases"] if p["name"] == "Extraction")
+        self.assertEqual(phase["issues"], [])
+        self.assertIn("Attempted extraction for 0 of 1", phase["detail"])
+        row, = evidence.load_rows(self.folder)
+        self.assertTrue(row["awaiting_manual"])
+
+    def test_interrupted_sample_size_repair_preserves_checked_findings_and_resumes_at_next_paper(self):
+        self.confirm()
+        transport = self.ask.side_effect
+        attempts = []
+
+        def fail_repair(*args):
+            if "screen papers" in args[2]["input"]:
+                return transport(*args)
+            attempts.append(args[2]["input"])
+            if len(attempts) == 2:
+                raise ai_gateway.ProviderUnavailable(503)
+            response = transport(*args)
+            content = response["output"][0]["content"][0]
+            content["text"] = json.dumps({**json.loads(content["text"]), "n": 119})
+            return response
+
+        self.ask.side_effect = fail_repair
+        know_job.start(self.store, self.id)
+        state = self.wait()
+        self.assertEqual(len(attempts), 2)
+        phase = next(p for p in state["phases"] if p["name"] == "Extraction")
+        self.assertEqual((phase["done"], phase["total"], phase["issues"]), (1, 2, []))
+        self.assertIn("503", phase["detail"])
+        self.assertIn("1 paper is awaiting a first extraction", phase["detail"])
+        kept, waiting = evidence.load_rows(self.folder)
+        self.assertTrue(evidence.usable(kept))
+        self.assertEqual(kept["n"], evidence.UNVERIFIED_N)
+        self.assertTrue(kept["findings"])
+        self.assertTrue(waiting["awaiting_manual"])
+        self.ask.side_effect = transport
+        self.asked.clear()
+        know_job.start(self.store, self.id)
+        self.assertEqual(self.wait()["status"], "done")
+        self.assertEqual(len(self.asked), 1)
+        self.assertIn("Paper 2", self.asked[0])
 
     def test_abandoned_worker_can_resume_after_process_restart(self):
         self.confirm()

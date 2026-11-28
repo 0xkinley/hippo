@@ -17,6 +17,8 @@ const ui = createUiContext({
 for (const file of ["write.js", "evo.js", "demo-tour.js", "privacy.js"]) {
   vm.runInContext(readFileSync(path.join(__dirname, "../evolab/ui", file), "utf8"), ui);
 }
+const app = readFileSync(path.join(__dirname, "../evolab/ui/app.js"), "utf8");
+vm.runInContext(app.slice(app.indexOf("class ApiRequestError"), app.indexOf("async function api(")), ui);
 
 const sections = ["figures","results","methods","introduction","discussion","abstract","references"];
 const project = {id:"123456789abc", study_type:"lab_animal", question:"A test study"};
@@ -183,11 +185,14 @@ test("private completions go only into the local Markdown download", async t => 
   t.after(() => { delete ui.fetch; delete ui.Blob; ui.writeDownloadBlob = originalDownload; });
   const requests = [], downloads = [];
   ui.Blob = Blob;
-  ui.fetch = async (...args) => { requests.push(args); return {ok:true, text:async () => shared}; };
+  ui.fetch = async (url, options) => {
+    requests.push([url, options.redirect]);
+    return new Response(shared, {headers:{"Content-Type":"text/markdown; charset=utf-8"}});
+  };
   ui.writeDownloadBlob = (blob, name) => downloads.push({blob, name});
   const values = ["private RR 0.25 " + slots[1].marker, "private adjusted OR 0.31"];
   await ui.writePrivateMarkdown("/write", clinical, values.map((value, i) => ({value, dataset:{privateEstimate:String(i)}})), true);
-  assert.deepEqual(requests, [["/write/export/md?revision=4&acknowledge_originality=1"]]);
+  assert.deepEqual(requests, [["/write/export/md?revision=4&acknowledge_originality=1", "manual"]]);
   assert.equal(downloads.length, 1);
   assert.equal(downloads[0].name, "manuscript-private.md");
   assert.equal(await downloads[0].blob.text(), values.join("\n\n"));

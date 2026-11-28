@@ -58,6 +58,7 @@ _DAY = r"\d{1,2}(?:st|rd|nd|th)?"
 _DATE = re.compile(r"\b(?:\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}|"
                    rf"(?:{_DAY}\s+{_MONTH}|{_MONTH}\s+{_DAY}),?\s+\d{{4}})\b", re.I)
 _REFERENCE = re.compile(r"\b(?:PMID[\s:#]*\d{1,9}(?!\d)|NCT[\s:#]*\d{8}(?!\d)|(?:doi:\s*)?10\.\d{4,9}/[-._;()/:\w]+)", re.I)
+_PUBLIC_TRIAL_REGISTRATION = re.compile(r"(?<![\w-])(?:(?:DRKS|ISRCTN)[0-9]{8}|ACTRN126[0-9]{11})(?![\w-])", re.I)
 _SECRET = re.compile(r"\b(?:sk-(?:proj-)?[A-Za-z0-9_-]{16,}|AKIA[A-Z0-9]{16}|Bearer\s+\S+|"
                      r"-----BEGIN [A-Z ]*PRIVATE KEY-----)", re.I)
 _ID_KEYS = {"animalid", "recordcode", "patientid", "medicalrecordnumber", "mrn", "nationalid",
@@ -116,6 +117,8 @@ def inspect_value(value, data_class, canary_match, *, field="", depth=0):
                     and re.fullmatch(r"(?:pmc|ppr)[1-9]\d{0,8}", raw) or
                     field == "doi" and _REFERENCE.fullmatch(raw))
     remainder = "" if is_reference else _REFERENCE.sub("", raw)
+    if data_class == "public":
+        remainder = _PUBLIC_TRIAL_REGISTRATION.sub(" ", remainder)
     if _PHONE.search(remainder):
         raise PolicyViolation("phone")
     if re.search(r"\d{7,}", remainder):

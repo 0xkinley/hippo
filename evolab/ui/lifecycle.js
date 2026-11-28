@@ -376,9 +376,7 @@ function knowProgress(job) {
   const when = Number.isFinite(updated) ? '<time datetime="' + escapeHTML(job.updated) + '">' +
     escapeHTML(new Date(updated).toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})) +
     '</time>' : '';
-  const needsRetry = job.status === "needs attention" && phases.find(phase => phase.name === "Extraction")?.issues?.length;
-  const message = needsRetry ? needsRetry + (needsRetry === 1 ? ' paper needs' : ' papers need') +
-    ' another extraction attempt. Open the paper details below to see what failed.' : knowJobMessage(job);
+  const message = knowJobMessage(job);
   return '<div class="lc-progress">' + (job.status === "done" ? '' : '<h3>' + escapeHTML(heading) + '</h3>') +
     '<p>' + escapeHTML(message) + '</p>' +
     (paper ? '<p class="lc-active-paper"><b>Current paper</b> ' + paperReference(paper) + '</p>' : '') + meter +
@@ -634,8 +632,9 @@ function pollKnow(p, live) {
       }
     } catch (error) {
       if (live()) {
-        document.querySelector("#lc-job .form-error").textContent = error.message + " Reconnecting…";
-        pollKnow(p, live);
+        document.querySelector("#lc-job .form-error").textContent = error.retryable ?
+          "Hippo lost its connection to the search. Reconnecting…" : error.message;
+        if (error.retryable) pollKnow(p, live);
       }
     }
   }, 1500);
@@ -678,8 +677,10 @@ async function showPiecePicker(p) {
 }
 
 function citationChips(ids) {
-  return (ids || []).map(id => '<a class="lc-cite" href="https://pubmed.ncbi.nlm.nih.gov/' + encodeURIComponent(id) +
-    '/" target="_blank" rel="noopener noreferrer">PMID ' + escapeHTML(id) + '</a>').join(" ");
+  return (ids || []).map(id => /^[0-9]+$/.test(id) ?
+    '<a class="lc-cite" href="https://pubmed.ncbi.nlm.nih.gov/' + encodeURIComponent(id) +
+    '/" target="_blank" rel="noopener noreferrer">PMID ' + escapeHTML(id) + '</a>' :
+    paperReference({pmid:id, title:id})).join(" ");
 }
 
 function contextLine(row) {
@@ -979,7 +980,8 @@ function evidenceRow(row) {
     '<p class="lc-by">' + escapeHTML(row.by || "unverified") + (row.original_by ? ' · Originally ' + escapeHTML(row.original_by) : '') + '</p>' +
     (row.digest ? '<p class="lc-technical">Source digest <code>' + escapeHTML(row.digest) + '</code></p>' : '') +
     '<p>' + citationChips([row.pmid]) + ' · ' + escapeHTML(row.confidence || "unspecified") + ' confidence</p>' +
-    (row.reason ? '<p>' + escapeHTML(row.reason) + '</p>' : '') + '<p>' + escapeHTML(detail) + '</p>' +
+    (row.reason || row.extraction_notice ? '<p>' + escapeHTML(row.reason || row.extraction_notice) + '</p>' : '') +
+    '<p>' + escapeHTML(detail) + '</p>' +
     sampleSizePanel(row) + (row.n_context ? '<blockquote>' + escapeHTML(row.n_context) + '</blockquote>' : '') +
     listed(row.findings, f => entryHeading(f) + '<p>' + (row.bundled_endpoints?.includes(f.endpoint) ?
       'Unclear in the map · Split the measurements to check each direction. Original extraction: ' + escapeHTML(label(f.direction)) :
@@ -992,7 +994,8 @@ function evidenceRow(row) {
 function reviewFindings(map, rows, partial, summary = {}) {
   const reported = (map.matrix?.rows || []).reduce((total, row) => total + row.cells.filter(cell => cell.count > 0 || cell.gap_resolved).length, 0);
   const measures = [
-    [rows.length, "Paper with extraction", "Papers with extractions"],
+    [rows.filter(row => row.by && row.by !== "unverified" && ["extracted","checked"].includes(row.status)).length,
+      "Paper with extraction", "Papers with extractions"],
     [map.matrix?.columns.length || 0, "Outcome mapped", "Outcomes mapped"],
     [reported, "Comparison with evidence", "Comparisons with evidence"],
   ];
@@ -1070,7 +1073,7 @@ function fullTextSources(project, matrix) {
 }
 
 function reviewSources(p, map, rows, resources) {
-  const provenance = [...new Set(rows.map(r => r.by || "unverified"))];
+  const provenance = [...new Set(rows.map(r => r.by).filter(by => by && by !== "unverified"))];
   return '<section aria-labelledby="lc-sources-heading" class="lc-review-sources"><h2 id="lc-sources-heading" tabindex="-1">Sources</h2>' +
     fullTextSources(p, map.matrix) +
     '<details class="lc-source-group"><summary>Paper extractions (' + rows.length + ')</summary><div class="lc-source-body">' +
@@ -1488,6 +1491,11 @@ document.addEventListener("submit", async event => {
           await openLifecycle(p.id, "screening");
           return;
         }
+        const job = await api(lcPath(p.id, "/know"));
+        if (location.hash !== hash) return;
+        if (job.status === "done" && knowJob?.status !== "done") stampStageDone("know");
+        knowJob = job;
+        updateJobPanel(p, job);
         await loadMap(p, () => location.hash === hash);
         if (location.hash !== hash) return;
         const edit = [...document.querySelectorAll('#lc-results [data-lc="edit"]')].find(el => el.dataset.pmid === form.dataset.pmid);

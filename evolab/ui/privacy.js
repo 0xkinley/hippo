@@ -150,12 +150,9 @@ async function openPrivacy(id) {
 }
 
 async function downloadConfirmedFile(url, filename) {
-  const response = await fetch(url, {method:"POST", headers:{"Content-Type":"application/json"},
+  const response = await fetchApi(url, {method:"POST", headers:{"Content-Type":"application/json"},
     body:JSON.stringify({confirm:true})});
-  if (!response.ok) {
-    const detail = await response.json().catch(() => ({}));
-    throw new Error(detail.error || "The download could not be prepared.");
-  }
+  await checkApiDownload(response, "application/zip", "The download could not be prepared.");
   writeDownloadBlob(await response.blob(), filename);
 }
 

@@ -293,19 +293,16 @@ function writeDownloadBlob(blob, filename) {
 }
 
 async function writePublicationDownload(path, payload) {
-  const response = await fetch(path, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(payload)});
-  if (!response.ok) {
-    const error = await response.json();
-    throw new Error(error.error || "The publication package could not be downloaded.");
-  }
+  const response = await fetchApi(path, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(payload)});
+  await checkApiDownload(response, "application/zip", "The publication package could not be downloaded.");
   writeDownloadBlob(await response.blob(), "manuscript-publication.zip");
   return {};
 }
 
 async function writePrivateMarkdown(base, draft, fields, acknowledged) {
   const url = base + "/export/md?revision=" + draft.revision + (acknowledged ? "&acknowledge_originality=1" : "");
-  const response = await fetch(url);
-  if (!response.ok) throw new Error("Review the draft and its originality notes before downloading.");
+  const response = await fetchApi(url);
+  await checkApiDownload(response, "text/markdown", "Review the draft and its originality notes before downloading.");
   const markdown = await response.text();
   const edits = [];
   const offsets = new Map();

@@ -109,6 +109,15 @@ test("saving the finished job is a separate final activity", () => {
   assert.doesNotMatch(html, /opening the saved search|99% complete|4 of 4 in this step/i);
 });
 
+test("a failed extraction leaves simultaneous screening problems visible in the headline", () => {
+  const html = panel("needs attention", "Extraction", [
+    phase("Screening", "needs attention", "A paper needs screening.", 1, 2),
+    {...phase("Extraction", "needs attention", "A paper needs review.", 0, 1), issues: [
+      {pmid:"123", title:"Trial", reason:"The abstract is unavailable."}]},
+  ], {message:"Work saved. Resume to retry Screening, Extraction."});
+  assert.match(html, /<h3>[^<]+<\/h3><p>Work saved\. Resume to retry Screening, Extraction\.<\/p>/);
+});
+
 test("a completed search folds its screening link, terms and source history under one summary", () => {
   const html = panel("done", "Complete", [
     phase("ClinicalTrials.gov", "done", "0 trials with posted results found."),

@@ -22,6 +22,60 @@ async function verifyGuard(browser) {
   await page.close();
 }
 
+async function verifyApiRecovery(browser, origin) {
+  const page = await browser.newPage();
+  let unavailable = true;
+  try {
+    await page.route('**/*', route => {
+      const url = new URL(route.request().url());
+      if (url.origin !== origin) return route.abort();
+      if (unavailable && url.pathname === '/api/research-projects') {
+        return route.fulfill({status:502, contentType:'text/html', body:'<!DOCTYPE html><h1>Bad Gateway</h1>'});
+      }
+      return route.continue();
+    });
+    await page.goto(origin + '/#home');
+    const notice = page.locator('#notice');
+    await notice.waitFor({state:'visible'});
+    assert.match(await notice.textContent(), /server is temporarily unavailable/);
+    unavailable = false;
+    await notice.waitFor({state:'hidden'});
+    await page.locator('#home-archive').waitFor({state:'attached'});
+  } finally {
+    await page.close();
+  }
+}
+
+async function checkOpportunityCards(page) {
+  return page.evaluate(() => {
+    const host = document.createElement('section');
+    host.className = 'panel lc-panel lc-opportunities';
+    const row = {species:'rat', intervention:'D-allulose (0.3 g/kg body weight per day) with a high-fat diet',
+      comparator:'an isocaloric high-fat diet without supplementation', time_point:'at the end of the intervention'};
+    const review = {priority:'check', reason:'Read the original paper.', opportunity:'Compare the reported measurements.'};
+    const cards = [{row, cell:{review}, i:0, j:0}];
+    const matrix = {columns:['Activation of vagal afferents']};
+    host.innerHTML = '<div class="panel-body">' + opportunityCards(matrix, cards) + opportunityCards(matrix, cards, true) + '</div>';
+    document.querySelector('main').append(host);
+    const issues = [];
+    for (const card of host.querySelectorAll('.lc-lead')) {
+      const box = card.getBoundingClientRect();
+      const rect = selector => card.querySelector(selector).getBoundingClientRect();
+      const title = rect('.lc-lead-title'), context = rect('.lc-lead-context');
+      const action = rect('.lc-lead-cta'), reason = rect('.lc-lead-reason');
+      if (title.width < Math.min(150, box.width / 2) || context.top < title.bottom - 1 ||
+          Math.abs(context.left - title.left) > 1 || reason.top < context.bottom - 1) {
+        issues.push('Opportunity title and comparison text need a readable left column.');
+      }
+      if (innerWidth <= 550 ? action.top < reason.bottom - 1 : action.left < context.right - 1) {
+        issues.push('Opportunity action overlaps the comparison or interrupts the mobile reading order.');
+      }
+    }
+    host.remove();
+    return issues;
+  });
+}
+
 async function main() {
   const [origin, clinical, lab, chrome, capture, out] = process.argv.slice(2);
   const systemChrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
@@ -47,6 +101,7 @@ async function main() {
   ];
   try {
     await verifyGuard(browser);
+    if (capture !== 'before') await verifyApiRecovery(browser, origin);
     if (capture) fs.mkdirSync(out, {recursive:true});
     for (const width of [375,768,1280]) for (const theme of ['light','dark']) {
       const page = await browser.newPage({viewport:{width,height:width === 375 ? 812 : 900}, deviceScaleFactor:1,
@@ -92,6 +147,9 @@ async function main() {
           });
         }
         await check(label);
+        if (label === 'Know') {
+          for (const issue of await checkOpportunityCards(page)) errors.push(width + ' ' + theme + ' Know: ' + issue);
+        }
         if (label === 'Design') {
           const heights = await page.locator('#clinical-protocol-form select:visible').evaluateAll(els => els.map(el => el.getBoundingClientRect().height));
           if (heights.length < 2 || Math.max(...heights) - Math.min(...heights) > 1) {

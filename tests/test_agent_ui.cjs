@@ -152,6 +152,7 @@ test("evidence results offer human screening and distinguish paired source readi
   assert.match(ui.screeningAgreement({agreed:2,paired:3,kappa:0.5}), /2 of 3.*0.50/);
   assert.match(ui.screeningAgreement({agreed:3,paired:3,kappa:null}), /undefined/);
   assert.match(ui.paperReference({pmid:"PPR:PPR42",title:"A preprint"}), /europepmc.org\/article\/PPR\/PPR42/);
+  assert.match(ui.citationChips(["PPR:PPR42"]), /europepmc.org\/article\/PPR\/PPR42/);
   const judgements = ui.evidenceAppraisal({assessed:1,high:1,included:3,studies:[
     {pmid:"4321",framework:"SYRCLE",risk:"high",judgements:[{domain:"Allocation concealment",risk:"high",
       reason:"The allocation sequence was visible.",quote:"<visible>",location:"Methods"}]}]});

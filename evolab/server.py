@@ -766,11 +766,8 @@ def serve(store, port, *, hosting_options=None):
                 elif method == "POST" and len(action) == 2 and action[1] in included:
                     if payload.get("digest", included[action[1]]) != included[action[1]]:
                         raise ValueError("This paper changed since you opened it. Reload its evidence before editing.")
-                    with file_lock(folder / "project.lock", blocking=True):
-                        if (lifecycle.load(self.store, identifier).get("review_id") != project["review_id"] or
-                                payload.get("review_id", project["review_id"]) != project["review_id"]):
-                            raise ValueError("This search is no longer active. Reopen Know to edit its evidence.")
-                        result = evidence.correct(know_folder, action[1], payload.get("fields"), expected_digest=included[action[1]])
+                    result = know_job.correct_evidence(self.store, identifier, action[1], payload.get("fields"),
+                        review_id=payload.get("review_id", project["review_id"]), digest=included[action[1]])
                 else:
                     raise FileNotFoundError(self.path)
             else:

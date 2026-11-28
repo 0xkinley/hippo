@@ -7,6 +7,7 @@ const {createUiContext} = require("./ui-context.cjs");
 
 const app = fs.readFileSync(path.join(__dirname, "../evolab/ui/app.js"), "utf8");
 const index = fs.readFileSync(path.join(__dirname, "../evolab/ui/index.html"), "utf8");
+const apiCode = app.slice(app.indexOf("class ApiRequestError"), app.indexOf("function artifact("));
 const ctx = createUiContext({
   URL,
   escapeHTML: value => String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;"),
@@ -131,10 +132,10 @@ test("background polling keeps the job label and clears the status on completion
     setTimeout:resolve => resolve(),
     fetch:async () => {
       displayed.push(status.textContent);
-      return {ok:true, json:async () => responses.shift()};
+      return Response.json(responses.shift());
     },
   });
-  vm.runInContext(app.slice(app.indexOf("const backgroundJobs"), app.indexOf("function artifact(")), ui);
+  vm.runInContext(apiCode, ui);
   assert.equal(await ui.pollBackgroundJob({id:"a", label:"Screening", status:"running"}), "Saved");
   assert.deepEqual(displayed, ["Screening", "Screening", "Screening", "Screening · " + pause, "Screening"]);
   assert.equal(status.textContent, "");
@@ -147,4 +148,101 @@ test("background polling keeps the job label and clears the status on completion
   jobs.set("b", {label:"Extraction", notice:pause});
   ui.backgroundStatus();
   assert.equal(status.textContent, "2 tasks running… · Extraction · " + pause);
+});
+
+test("dashboard refresh clears its polling error after recovery and preserves action errors", async () => {
+  const notice = {hidden:true, textContent:""};
+  const projectsSelect = {dataset:{}};
+  const pollError = "Hippo’s server is temporarily unavailable. Try again in a moment.";
+  const actionError = "The change could not be saved.";
+  let available = false;
+  const ui = createUiContext({
+    URLSearchParams,
+    document:{querySelector:selector => selector === "#notice" ? notice : projectsSelect},
+    location:{search:""},
+    localStorage:{getItem:() => null},
+    deletingAccount:false,
+    lifecycleProjects:[],
+    select:() => {},
+    render:() => {},
+    researchDialog:{open:false},
+    fetch:async path => {
+      if (!available && path === "/api/research-projects") {
+        return new Response("<!DOCTYPE html><p>Bad Gateway</p>", {status:502, headers:{"Content-Type":"text/html"}});
+      }
+      return Response.json([]);
+    },
+  });
+  vm.runInContext(app.slice(0, app.indexOf("function artifact(")), ui);
+  vm.runInContext(app.slice(app.indexOf("async function refresh("), app.indexOf("function openNew(")), ui);
+
+  await ui.refresh();
+  assert.deepEqual(notice, {hidden:false, textContent:pollError});
+  available = true;
+  await ui.refresh();
+  assert.deepEqual(notice, {hidden:true, textContent:""});
+
+  available = false;
+  await ui.refresh();
+  ui.noticeText(actionError);
+  await ui.refresh();
+  assert.deepEqual(notice, {hidden:false, textContent:actionError});
+  available = true;
+  await ui.refresh();
+  assert.deepEqual(notice, {hidden:false, textContent:actionError});
+});
+
+test("API requests explain HTML and redirects without replaying a submitted action", async () => {
+  const requests = [];
+  const responses = [
+    {type:"opaqueredirect", status:0},
+    new Response("<!DOCTYPE html><p>Sign in</p>", {status:403, headers:{"Content-Type":"text/html"}}),
+    new Response("<!DOCTYPE html><p>Timed out</p>", {status:524, headers:{"Content-Type":"text/html"}}),
+    new Response("<!DOCTYPE html><p>Wrong page</p>", {headers:{"Content-Type":"text/html"}}),
+    new Response("<!DOCTYPE html><p>Wrong body</p>", {headers:{"Content-Type":"application/json"}}),
+    Response.json({error:"Confirm your question first."}, {status:400}),
+  ];
+  const ui = createUiContext({researchDialog:{open:false}, fetch:async (path, options) => {
+    requests.push([path, options.method, options.redirect]);
+    return responses.shift();
+  }});
+  vm.runInContext(apiCode, ui);
+  const endpoint = "/api/research-projects/project/know/start";
+  for (const message of [/sign in again/, /verify your access/, /took too long/, /unexpected response/,
+    /unexpected response/, /Confirm your question first/]) {
+    await assert.rejects(ui.api(endpoint, {}), message);
+  }
+  assert.deepEqual(requests, Array.from({length:6}, () => [endpoint, "POST", "manual"]));
+});
+
+test("background jobs recover from a network failure and an HTML error using status reads only", async () => {
+  const status = {textContent:""};
+  const requests = [], delays = [];
+  const responses = [
+    Response.json({background_job:{id:"abc", label:"Screening", status:"running"}}),
+    null,
+    new Response("<!DOCTYPE html><p>Bad Gateway</p>", {status:502, headers:{"Content-Type":"text/html"}}),
+    Response.json({status:"done", result:"Saved"}),
+  ];
+  const ui = createUiContext({
+    researchDialog:{open:false},
+    document:{querySelector:() => status},
+    setTimeout:(resolve, delay) => { delays.push(delay); resolve(); },
+    fetch:async (path, options) => {
+      requests.push([path, options.method || "GET", status.textContent]);
+      const response = responses.shift();
+      if (!response) throw new TypeError("Failed to fetch");
+      return response;
+    },
+  });
+  vm.runInContext(apiCode, ui);
+  assert.equal(await ui.api("/api/start", {}), "Saved");
+  assert.deepEqual(requests, [
+    ["/api/start", "POST", ""],
+    ["/api/jobs/abc", "GET", "Screening"],
+    ["/api/jobs/abc", "GET", "Screening · Reconnecting…"],
+    ["/api/jobs/abc", "GET", "Screening · Reconnecting…"],
+  ]);
+  assert.deepEqual(delays, [450, 900, 1800]);
+  assert.equal(status.textContent, "");
 });

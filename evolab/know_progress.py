@@ -50,6 +50,10 @@ def _saved_counts(search_path, sources_path, screen_path, evidence_path, stamps)
     matching = {pmid: row for pmid, row in decisions.items()
                 if pmid in records and row.get("digest") == records[pmid][1]}
     valid = {pmid: row for pmid, row in matching.items() if screening.is_decision(row, openai_review.is_author)}
+    partials = screen.get("screening_in_progress", {}) if screen.get("query") == query else {}
+    screening_issues = [{"pmid": pmid, "title": records[pmid][0], "reason": reason}
+                        for pmid in partials if pmid in records and pmid not in valid
+                        and (reason := screening.pending_reason(screen, pmid, records[pmid][1]))]
     included = {pmid for pmid, row in valid.items() if row["status"] == "included"}
     sources = {name: len(data["matches"]) for name, data in _read(sources_path).items()}
     rows = [row for row in _read(evidence_path).get("rows", [])
@@ -59,15 +63,16 @@ def _saved_counts(search_path, sources_path, screen_path, evidence_path, stamps)
     accepted = sum(row["pmid"] in included and evidence.usable(row) for row in rows)
     issues = [{"pmid": row["pmid"], "title": records[row["pmid"]][0],
                "reason": row.get("reason") or "The saved extraction needs a current provenance check."}
-              for row in rows if row["pmid"] in visible and
+              for row in rows if row["pmid"] in visible and not row.get("awaiting_manual") and
               (row["status"] == "needs attention" or (row["pmid"] in included and not evidence.usable(row)))]
-    previous = [row for row in rows if row["pmid"] in stale]
+    previous = [row for row in rows if row["pmid"] in stale and not row.get("awaiting_manual")]
     return {"records": len(records) if query is not None else None, "sources": sources, "screened": len(valid),
-            "stale": len(stale), "included": len(included),
+            "stale": len(stale), "screening_issues": screening_issues, "included": len(included),
             "excluded": sum(row["status"] == "excluded" for row in valid.values()),
             "uncertain": sum(row["status"] == "uncertain" for row in valid.values()),
             "extracted": accepted, "attempted": sum(row["pmid"] in included and not row.get("awaiting_manual") for row in rows),
-            "issues": issues, "previous": len(previous),
+            "issues": issues, "awaiting": sum(row["pmid"] in included and bool(row.get("awaiting_manual")) for row in rows),
+            "previous": len(previous),
             "previous_saved": sum(row["status"] in ("extracted", "checked") for row in previous)}
 
 
@@ -76,20 +81,23 @@ def saved_counts(folder, review):
     return _saved_counts(*paths, tuple(_stamp(path) for path in paths))
 
 
-def after_inclusion(job, counts):
-    """Reconcile the job summary with the effective inclusions and saved extractions."""
+def reconcile(job, counts):
+    """Reconcile terminal job status with the current screening and extraction checkpoints."""
     errors = dict(job.get("errors", {}))
     errors.pop("Extraction", None)
     if counts["records"] == counts["screened"]:
         errors.pop("Screening", None)
-    if counts["issues"]:
-        errors["Extraction"] = "Review the papers with unsuccessful extractions, then resume."
+    elif counts["screening_issues"] and len(counts["screening_issues"]) + counts["screened"] == counts["records"]:
+        errors["Screening"] = screening.SCREENING_HOLD_NOTICE
     saved, total = counts["extracted"], counts["included"]
+    pause = job.get("extraction_pause") if saved < total else None
+    if pause or counts["issues"]:
+        errors["Extraction"] = pause or "Review the papers with unsuccessful extractions, then resume."
     ready = (counts["records"] == counts["screened"]
              and all(key in counts["sources"] for key, _, _ in SOURCES.values()))
     if errors:
         status = "needs attention"
-        message = "Screening decisions saved. Resume to retry " + ", ".join(errors) + "."
+        message = "Work saved. Resume to retry " + ", ".join(errors) + "."
     elif ready and saved == total:
         status = "done"
         message = f"Screened {counts['screened']} literature records. Included {total} and extracted evidence from {saved}."
@@ -100,10 +108,10 @@ def after_inclusion(job, counts):
                    "Resume to extract the pending evidence.")
     else:
         status = "stopped"
-        message = "Screening decisions saved. Resume the unfinished evidence search."
+        message = "Work saved. Resume the unfinished evidence search."
     step = "Complete" if status == "done" else ("Extraction" if ready else job["step"])
     progress = percent("Extraction", saved, total) if ready else min(job.get("percent", 0), 99)
-    return {"status": status, "step": step, "message": message, "errors": errors,
+    return {"status": status, "step": step, "message": message, "errors": errors, "extraction_pause": pause,
             "done": saved if ready else job.get("done", 0), "total": total if ready else job.get("total", 0),
             "percent": 100 if status == "done" else progress,
             "eta_minutes": 0 if status == "done" else None, "current_paper": None}
@@ -114,7 +122,10 @@ def describe(folder, review, job):
     # A process can exit between saving a screening edit and refreshing the job summary.
     if job["status"] == "done" and counts["records"] is not None and (
             counts["screened"] < counts["records"] or job.get("total") != counts["included"] or counts["extracted"] < counts["included"]):
-        job = {**job, **after_inclusion(job, counts)}
+        job = {**job, **reconcile(job, counts)}
+    elif (job["status"] == "needs attention" and "Extraction" in job.get("errors", {}) and not counts["issues"]
+          and counts["records"] is not None and counts["extracted"] == counts["included"]):
+        job = {**job, **reconcile(job, counts)}
     n, screened, included = counts["records"], counts["screened"], counts["included"]
     issues, extracted = counts["issues"], counts["extracted"]
     errors = job.get("errors", {})
@@ -124,9 +135,10 @@ def describe(folder, review, job):
     def report(name, done=None, total=None, complete=False, detail="", blocked="", failures=()):
         phase_errors = list(failures)
         reason = errors.get(name)
-        if reason and not phase_errors and job.get("failed_paper", {}).get("phase") == name:
+        if reason and job.get("failed_paper", {}).get("phase") == name:
             paper = job["failed_paper"]
-            phase_errors.append({k: paper[k] for k in ("pmid", "title", "reason")})
+            if not any(issue["pmid"] == paper["pmid"] for issue in phase_errors):
+                phase_errors.append({k: paper[k] for k in ("pmid", "title", "reason")})
         if name == job["step"] and active:
             state = "running"
             detail = detail or job.get("message")
@@ -173,7 +185,7 @@ def describe(folder, review, job):
             details += " Resume to check them against the current criteria." if counts["stale"] > 1 else (
                 " Resume to check it against the current criteria.")
     report("Screening", screened if n is not None else None, n, screened == n, details,
-           pending_search if "PubMed" in errors else "")
+           pending_search if "PubMed" in errors else "", counts["screening_issues"])
     if counts["previous"]:
         paper = "paper" if counts["previous"] == 1 else "papers"
         details = f"The earlier run attempted extraction for {counts['previous']} {paper}. "
@@ -189,7 +201,12 @@ def describe(folder, review, job):
     else:
         details = ""
     if issues:
-        details += f" {len(issues)} {'paper needs' if len(issues) == 1 else 'papers need'} another attempt."
+        details += f" {len(issues)} {'paper needs' if len(issues) == 1 else 'papers need'} review."
+    if counts["awaiting"]:
+        details += (f" {counts['awaiting']} " + ("paper is" if counts["awaiting"] == 1 else "papers are")
+                    + " awaiting a first extraction.")
+    if job.get("extraction_pause") and extracted < included:
+        details += " AI extraction paused. " + job["extraction_pause"]
     waiting = pending_search or ("Waiting for remaining screening decisions." if screened < (n or 0) else "")
     details = " ".join(filter(None, (details, waiting)))
     total_known = n is not None and (included or screened == n)

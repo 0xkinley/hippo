@@ -135,6 +135,22 @@ class ManualScreeningTests(unittest.TestCase):
         self.assertEqual([p["pmids"] for p in view["summary"]], [["20"]])
         self.assertEqual(view["gaps"], [])
 
+    def test_standalone_privacy_flag_leaves_one_paper_editable_and_defers_summary(self):
+        rid = review_plan.draft(self.store, {"question": "Is light relevant to speed?"})["id"]
+        self.server_papers[0]["abstract"].append("Contact reader@example.com.")
+        self.save_search(rid)
+        reply = {"status": "excluded", "reason": "Different outcome.", "design": "animal study", "population": "animal"}
+        with patch.dict(os.environ, {"EVOLAB_AI_PROVIDER": "openai"}):
+            screening.run(self.store, rid, send=lambda *_: {"message": {"content": json.dumps(reply)}})
+        view = pubmed_review.view(self.store, rid)
+        first, second = view["rows"]
+        self.assertEqual((first["status"], second["status"]), ("pending", "excluded"))
+        self.assertTrue(first["manual_screening"])
+        self.assertIn("privacy check", first["reason"])
+        self.assertEqual(view["summary"], [])
+        screening.manual_decision(self.store, rid, "1", digest=first["digest"], status="excluded", previous_status="pending")
+        self.assertEqual(pubmed_review.view(self.store, rid)["screening_notice"], "")
+
     def test_standalone_cap_or_off_leaves_pending_citations_editable_and_summary_honest(self):
         plan = review_plan.draft(self.store, {"question": "Is light relevant to speed?"})
         rid = plan["id"]

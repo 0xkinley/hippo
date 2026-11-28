@@ -56,7 +56,8 @@ class EvidenceTests(unittest.TestCase):
         for send in [offline, fake(None), *(fake({**OUTPUT, **changes}) for changes in bad_values)]:
             with self.subTest(send=send):
                 result = evidence.extract_record(RECORD, send)
-                self.assertEqual((result["status"], result["by"], result["findings"]), ("needs attention", "unverified", []))
+                self.assertEqual((result["status"], result["by"]), ("needs attention", "unverified"))
+                self.assertFalse(evidence.usable(result))
         empty = evidence.extract_record({**RECORD, "abstract": []}, lambda *args: self.fail("Missing abstract sent to model"))
         self.assertEqual(empty["status"], "needs attention")
 
@@ -129,7 +130,8 @@ class EvidenceTests(unittest.TestCase):
         responses = iter(({**OUTPUT, "n":23}, {**OUTPUT, "n":23, "model":"500 doses"}))
         preserved = evidence.extract_record(RECORD, lambda *args: fake(next(responses))(*args))
         self.assertEqual((preserved["n"], preserved["model"], preserved["findings"]), ("not verified", "", [FINDING]))
-        for error in (OSError("offline"), evidence.ai_gateway.GatewayRefused("daily_cap", evidence.ai_gateway.DAILY_MESSAGE)):
+        for error in (OSError("offline"), evidence.ai_gateway.ProviderUnavailable(503),
+                      evidence.ai_gateway.GatewayRefused("daily_cap", evidence.ai_gateway.DAILY_MESSAGE)):
             attempts = []
             def interrupted(*args):
                 attempts.append(1)
@@ -139,10 +141,11 @@ class EvidenceTests(unittest.TestCase):
             with self.subTest(error=type(error).__name__):
                 saved = evidence.extract_record(RECORD, interrupted)
                 self.assertEqual(len(attempts), 2)
-                if isinstance(error, OSError):
-                    self.assertEqual((saved["status"], saved["n"], saved["findings"]), ("extracted", "not verified", [FINDING]))
-                else:
-                    self.assertEqual((saved["status"], saved["ai_refusal"]), ("needs attention", "daily_cap"))
+                self.assertEqual((saved["status"], saved["n"], saved["findings"]), ("extracted", "not verified", [FINDING]))
+                self.assertEqual(saved["extraction_scope"], "run")
+                self.assertTrue(saved["extraction_notice"])
+                if isinstance(error, evidence.ai_gateway.GatewayRefused):
+                    self.assertEqual(saved["ai_refusal"], "daily_cap")
         absent = evidence.extract_record({**RECORD, "abstract":["Study population was unspecified."]},
                                          fake({**OUTPUT, "n":None, "key_numbers":[], "findings":[]}))
         self.assertTrue(evidence.usable(absent))
@@ -158,16 +161,24 @@ class EvidenceTests(unittest.TestCase):
         self.assertIn("findings[0].endpoint: a number in this field does not appear", inputs[1])
         self.assertIn('"endpoint":"activity at 90 weeks"', inputs[1])
         with_secret = {**OUTPUT, "n":23, "model":"contact@example.com"}
-        progress = []
-        refused = evidence.extract_record(RECORD, fake(with_secret), on_retry=progress.append)
-        self.assertEqual(refused["ai_refusal"], "email")
-        self.assertEqual(progress, [])
-        self.assertNotIn("contact@example.com", str(refused))
+        prompts, progress = [], []
+        def fresh(method, url, body, timeout):
+            prompts.append(body["input"])
+            return fake(with_secret if len(prompts) == 1 else OUTPUT)(method, url, body, timeout)
+        repaired = evidence.extract_record(RECORD, fresh, on_retry=progress.append)
+        self.assertTrue(evidence.usable(repaired))
+        self.assertEqual(len(prompts), 2)
+        self.assertNotIn("rejected_draft", prompts[1])
+        self.assertNotIn("contact@example.com", str((repaired, prompts, progress)))
+        failed = evidence.extract_record(RECORD, fake(with_secret))
+        self.assertFalse(evidence.usable(failed))
+        self.assertEqual(failed["model"], "")
+        self.assertNotIn("contact@example.com", str(failed))
 
-    def test_malformed_json_repair_uses_screened_text_and_decoder_position(self):
-        cases = [('{"n":\n?}', None), ('{"model":"contact@example.com",\n}', "email"),
-                 (r'{"model":"contact\u0040example.com",}', "email"), (r'{"patient\u005frows":[],}', "forbidden_class")]
-        for raw, refusal in cases:
+    def test_malformed_json_repairs_only_from_source_and_decoder_position(self):
+        cases = ['{"n":\n?}', '{"model":"contact@example.com",\n}',
+                 r'{"model":"contact\u0040example.com",}', r'{"patient\u005frows":[],}']
+        for raw in cases:
             prompts, messages = [], []
             def reply(method, url, body, timeout):
                 prompts.append(body["input"])
@@ -177,15 +188,88 @@ class EvidenceTests(unittest.TestCase):
                 return response
             with self.subTest(raw=raw):
                 row = evidence.extract_record(RECORD, reply, on_retry=messages.append)
-                if refusal:
-                    self.assertEqual(row["ai_refusal"], refusal)
-                    self.assertNotIn("contact@example.com", str(row))
-                    self.assertEqual((len(prompts), messages), (1, []))
-                else:
-                    self.assertEqual(row["status"], "extracted")
-                    self.assertEqual(messages, ["extraction: invalid JSON at line 2, column 1."])
-                    self.assertIn(messages[0], prompts[1])
-                    self.assertIn('"rejected_draft":' + json.dumps(raw), prompts[1])
+                self.assertEqual(row["status"], "extracted")
+                self.assertEqual(len(messages), 1)
+                self.assertIn("invalid JSON at line ", messages[0])
+                self.assertIn(messages[0], prompts[1])
+                self.assertIn(RECORD["title"], prompts[1])
+                self.assertNotIn("rejected_draft", prompts[1])
+                self.assertNotIn(raw, str((row, messages, prompts)))
+                self.assertNotIn("contact@example.com", str((row, messages, prompts)))
+
+    def test_partial_findings_survive_failed_repair_and_a_later_unavailable_provider(self):
+        other = {**FINDING, "endpoint":"body mass"}
+        wrong = {**FINDING, "quote":999}
+        drafts = iter(({**OUTPUT, "findings":[FINDING, wrong]}, {**OUTPUT, "findings":[other, wrong]}))
+        row = evidence.extract_record(RECORD, lambda *args: fake(next(drafts))(*args))
+        self.assertEqual(row["status"], "needs attention")
+        self.assertFalse(evidence.usable(row))
+        self.assertEqual(row["findings"], [FINDING, other])
+        self.assertIn("Hippo kept the fields", row["reason"])
+        self.assertNotIn("extraction_scope", row)
+        self.assertEqual(evidence.eligible_publications([row]), {})
+        evidence.save_record(self.folder, row)
+        calls = []
+        def unavailable(*args):
+            calls.append(1)
+            raise evidence.ai_gateway.ProviderUnavailable(503)
+        failed = evidence.extract_record(RECORD, unavailable)
+        self.assertEqual((len(calls), failed["extraction_scope"]), (1, "run"))
+        self.assertIn("503", failed["reason"])
+        saved = evidence.save_record(self.folder, failed)
+        self.assertEqual(saved["findings"], row["findings"])
+        self.assertEqual(saved["extraction_scope"], "run")
+        fresh = evidence.save_record(self.folder, {**failed, "digest":"changed"})
+        self.assertEqual(fresh["findings"], [])
+
+    def test_repair_that_empties_previously_cited_findings_stays_for_review(self):
+        initial = {**OUTPUT, "findings": [FINDING, {**FINDING, "quote": 999}]}
+        empty = {**OUTPUT, "findings": []}
+        replies = iter((initial, empty))
+        row = evidence.extract_record(RECORD, lambda *args: fake(next(replies))(*args))
+        self.assertFalse(evidence.usable(row))
+        self.assertEqual(row["findings"], [FINDING])
+        self.assertIn("omitted previously checked fields: findings", row["reason"])
+        evidence.save_record(self.folder, row)
+        still_partial = evidence.save_record(self.folder, evidence.extract_record(RECORD, fake(empty)))
+        self.assertFalse(evidence.usable(still_partial))
+        self.assertEqual(still_partial["findings"], [FINDING])
+        complete = evidence.save_record(self.folder, evidence.extract_record(RECORD, fake(OUTPUT)))
+        self.assertTrue(evidence.usable(complete))
+        self.assertNotIn("partial_fields", complete)
+
+    def test_repair_and_resume_keep_omitted_entries_even_when_new_ones_are_supplied(self):
+        source = {**RECORD, "abstract": ["The experiment included 24 mice. Mass increased. Speed fell. Pressure rose after 12 days."]}
+        mass = {**FINDING, "quote": 3}
+        speed = {**FINDING, "endpoint": "speed", "direction": "decrease", "quote": 4}
+        pressure = {**FINDING, "endpoint": "pressure", "quote": 5}
+        initial = {**OUTPUT, "key_numbers": [2, 5], "findings": [mass, speed, {**pressure, "quote": 999}]}
+        full = {**OUTPUT, "key_numbers": [2, 5], "findings": [mass, speed, pressure]}
+        for guess in (24, 23):
+            with self.subTest(repair_n=guess):
+                record = {**source, "pmid": str(guess)}
+                subset = {**OUTPUT, "n": guess, "key_numbers": [2], "findings": [mass, pressure]}
+                replies = iter((initial, subset))
+                repaired = evidence.extract_record(record, lambda *args: fake(next(replies))(*args))
+                evidence.save_record(self.folder, repaired)
+                resumed = evidence.save_record(self.folder, evidence.extract_record(record, fake(subset)))
+                for row in (repaired, resumed):
+                    self.assertFalse(evidence.usable(row))
+                    self.assertIn("omitted previously checked fields", row["reason"])
+                    self.assertEqual({f["endpoint"] for f in row["findings"]}, {"mass", "speed", "pressure"})
+                    self.assertEqual(row["key_numbers"], ["The experiment included 24 mice.", "Pressure rose after 12 days."])
+                    self.assertEqual(row["n"], 24)
+                restored = evidence.save_record(self.folder, evidence.extract_record(record, fake(full)))
+                self.assertTrue(evidence.usable(restored))
+
+    def test_conflicting_directions_on_repair_are_held_for_review(self):
+        initial = {**OUTPUT, "findings": [FINDING, {**FINDING, "quote":999}]}
+        reversed_finding = {**FINDING, "direction": "decrease"}
+        replies = iter((initial, {**OUTPUT, "findings": [reversed_finding]}))
+        repaired = evidence.extract_record(RECORD, lambda *args: fake(next(replies))(*args))
+        self.assertFalse(evidence.usable(repaired))
+        self.assertIn("different directions for the same comparison", repaired["reason"])
+        self.assertEqual(repaired["findings"], [{**FINDING, "direction": "unclear"}])
 
     def test_correction_validates_cites_and_survives_worker(self):
         row = evidence.extract_record(RECORD, fake(OUTPUT))

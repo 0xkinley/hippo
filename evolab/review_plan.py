@@ -7,6 +7,8 @@ import re
 from .search_concepts import pubmed_query
 from .storage import read_json, write_json
 
+CITATION_ID = re.compile(r"(?:[0-9]+|[A-Z]{2,8}:[A-Za-z0-9._-]{1,40})")
+
 
 def draft(store, payload, *, research_project=None, search_version=None):
     question = str(payload.get("question") or "").strip()

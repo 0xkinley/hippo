@@ -187,7 +187,9 @@ test("the Project headline is the question and its caption names the current sta
 });
 
 test("the Know report links to ordered findings, opportunities and sources with scoped counts", async () => {
-  const evidence = [{pmid: "101", title: "First paper"}, {pmid: "102", title: "Second paper"}];
+  const evidence = [{pmid: "101", title: "First paper", status:"extracted", by:"AI reader"},
+    {pmid: "102", title: "Second paper", status:"checked", by:"checked by researcher"},
+    {pmid: "103", title: "Awaiting extraction", status:"needs attention", by:"unverified"}];
   const matrix = {columns: ["Recall", "Accuracy", "Time"], rows: [{...comparison, cells: [
     cell("reported", {count: 2, pmids: ["101", "102"], direction: "increase"}), cell("check"), cell("defer"),
   ]}]};
@@ -202,7 +204,7 @@ test("the Know report links to ordered findings, opportunities and sources with 
   assert.match(findings, /Small evidence base/);
   assert.match(page.slice(headings[1].index, headings[2].index), /id="lc-map-explorer"/);
   const sources = page.slice(headings[2].index);
-  for (const title of ["Paper extractions (2)", "Human evidence", "Open datasets"]) {
+  for (const title of ["Paper extractions (3)", "Human evidence", "Open datasets"]) {
     assert.ok(sources.includes('<summary>' + title + '</summary>'));
   }
   assert.match(sources, /Second paper/);

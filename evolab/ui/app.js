@@ -36,6 +36,7 @@ let memoryFilter = "all";
 let authorsDraft = [{name: "", affiliation: "", orcid: ""}];
 let licenseDraft = "cc-by-4.0";
 let publishBusy = false;
+let noticeFromRefresh = false;
 
 function escapeHTML(value) {
   return String(value ?? "").replace(/[&<>"']/g, match => ({
@@ -65,21 +66,79 @@ function badge(value) {
   return '<span class="badge ' + (good ? "good" : bad ? "bad" : "") + '">' + escapeHTML(label(value)) + "</span>";
 }
 
-function noticeText(message) {
+function noticeText(message, {background = false} = {}) {
+  if (background && !notice.hidden && !noticeFromRefresh) return;
   notice.hidden = !message;
   notice.textContent = message;
+  noticeFromRefresh = background && Boolean(message);
+}
+
+class ApiRequestError extends Error {
+  constructor(message, retryable = false) {
+    super(message);
+    this.retryable = retryable;
+  }
+}
+
+async function fetchApi(path, options) {
+  try {
+    // Leave Access redirects to a page navigation so fetch never follows a sign-in page.
+    return await fetch(path, {...options, redirect:"manual"});
+  } catch (error) {
+    if (error.name === "AbortError") throw error;
+    throw new ApiRequestError("Hippo couldn’t reach the server. Check your connection and try again.", true);
+  }
+}
+
+function responseType(response) {
+  return response.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase() || "";
+}
+
+async function readApiResponse(response, fallback = "The request failed.") {
+  if (response.type === "opaqueredirect" || (response.status >= 300 && response.status < 400)) {
+    throw new ApiRequestError("Hippo redirected the request. Reload the page to reconnect or sign in again.");
+  }
+  const type = responseType(response);
+  let data;
+  if (type === "application/json" || type.endsWith("+json")) {
+    try {
+      data = await response.json();
+    } catch (error) {
+      if (error.name === "AbortError") throw error;
+    }
+  }
+  if (response.ok && data !== undefined) return data;
+  const {status} = response;
+  const retryable = status === 408 || status >= 500;
+  if (!response.ok && typeof data?.error === "string" && data.error) {
+    throw new ApiRequestError(data.error, retryable);
+  }
+  if (status === 401 || status === 403) {
+    throw new ApiRequestError("Hippo couldn’t verify your access. Reload the page to sign in again.");
+  }
+  if (status === 408 || status === 504 || status === 524) {
+    throw new ApiRequestError("Hippo’s server took too long to respond. Try again in a moment.", true);
+  }
+  if (retryable) throw new ApiRequestError("Hippo’s server is temporarily unavailable. Try again in a moment.", true);
+  if (response.ok) throw new ApiRequestError("Hippo received an unexpected response. Reload the page and try again.");
+  throw new ApiRequestError(fallback);
+}
+
+async function checkApiDownload(response, type, fallback) {
+  if (response.ok && responseType(response) === type) return;
+  await readApiResponse(response, fallback);
+  throw new ApiRequestError(fallback);
 }
 
 async function api(path, payload) {
   const owner = payload?.research_project || (researchDialog.open ? datasetProjectId : null);
-  const response = await fetch(path, payload === undefined ? {} : {
+  const response = await fetchApi(path, payload === undefined ? {} : {
     method: "POST",
     headers: {"Content-Type": "application/json", "X-EvoLab-Async": "1", ...(owner ? {"X-EvoLab-Project": owner} : {})},
     body: JSON.stringify(payload),
   });
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error || "The request failed.");
-  return data.background_job ? pollBackgroundJob(data.background_job) : data;
+  const data = await readApiResponse(response);
+  return data?.background_job ? pollBackgroundJob(data.background_job) : data;
 }
 
 const backgroundJobs = new Map();
@@ -98,15 +157,21 @@ async function pollBackgroundJob(job) {
   const id = job.id;
   const path = "/api/jobs/" + encodeURIComponent(id);
   const label = job.label || "Working…";
+  let failures = 0;
   try {
     while (job.status !== "done" && job.status !== "failed") {
       const notice = job.rate_limit_message;
-      backgroundJobs.set(id, {label, notice: notice?.startsWith("Waiting for AI rate limit") ? "" : notice});
+      backgroundJobs.set(id, {label, notice: failures ? "Reconnecting…" :
+        notice?.startsWith("Waiting for AI rate limit") ? "" : notice});
       backgroundStatus();
-      await new Promise(resolve => setTimeout(resolve, 450));
-      const response = await fetch(path);
-      job = await response.json();
-      if (!response.ok) throw new Error(job.error || "The background job could not be opened.");
+      await new Promise(resolve => setTimeout(resolve, 450 * 2 ** failures));
+      try {
+        job = await readApiResponse(await fetchApi(path), "The background job could not be opened.");
+        failures = 0;
+      } catch (error) {
+        if (!error.retryable || failures === 2) throw error;
+        failures++;
+      }
     }
     if (job.status === "failed") throw new Error(job.error || "The background job could not finish.");
     return job.result;
@@ -1409,8 +1474,9 @@ async function refresh() {
     select(updated.some(item => item.id === selected) ? selected : updated[0]?.id);
     render();
     if (["scientist", "memory"].includes(currentPage)) loadLab();
+    if (noticeFromRefresh) noticeText("", {background:true});
   } catch (error) {
-    noticeText(error.message);
+    noticeText(error.message, {background:true});
   } finally {
     polling = false;
   }
@@ -1493,12 +1559,10 @@ datasetPicker.addEventListener("change", async () => {
   try {
     const unknown = files.filter(file => !Object.hasOwn(datasets[kind].files, file.name));
     for (const file of files.filter(file => Object.hasOwn(datasets[kind].files, file.name))) {
-      const response = await fetch("/api/datasets/" + kind + "/" + encodeURIComponent(file.name), {
+      const response = await fetchApi("/api/datasets/" + kind + "/" + encodeURIComponent(file.name), {
         method: "POST", headers: {"Content-Type": "application/octet-stream"}, body: file,
       });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "The attachment failed.");
-      datasets[kind] = result;
+      datasets[kind] = await readApiResponse(response, "The attachment failed.");
     }
     if (unknown.length) studyMessage("Files outside this study's checklist were skipped.");
   } catch (error) { studyMessage(error.message); }
@@ -2193,11 +2257,9 @@ document.querySelector("#research-file").addEventListener("change", async event 
     for (const file of files) {
       status.textContent = "Attaching " + file.name + " to your workspace…";
       try {
-        const response = await fetch("/api/research/upload/" + encodeURIComponent(file.name), {
+        const response = await fetchApi("/api/research/upload/" + encodeURIComponent(file.name), {
           method: "POST", headers: {"Content-Type": "application/octet-stream"}, body: file});
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.error || "Upload failed.");
-        addSource(result);
+        addSource(await readApiResponse(response, "Upload failed."));
       } catch (error) { errors.push(file.name + " · " + error.message); }
     }
     status.textContent = basketSources.length + " sources in your basket.";

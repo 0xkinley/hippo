@@ -111,7 +111,7 @@ def start(store, identifier, *, rerun=None):
                     return completed
             state = _update(folder, status="running", step="Starting", message="Opening your saved search.",
                             screening_version=screening.VERSION, review_id=project["review_id"], errors={}, eta_minutes=None,
-                            failed_paper={}, current_paper=None, rate_limit_until=None)
+                            failed_paper={}, current_paper=None, rate_limit_until=None, extraction_pause=None)
         hosting.start_worker(store, _worker, store, project, folder, owner, name=f"know-{identifier}")
     except BaseException:
         owner.close()
@@ -131,15 +131,31 @@ def stop(store, identifier):
         return _details(store, project, folder, state)
 
 
+def _reconcile(store, project, folder, **changes):
+    """Publish checkpoint-derived job and stage status. The caller holds the project lock."""
+    review = store.root / "review-plans" / project["review_id"]
+    state = _read_job(folder)
+    changes.update(know_progress.reconcile({**state, **changes}, know_progress.saved_counts(folder, review)))
+    if any(state.get(key) != value for key, value in changes.items()):
+        state = _update(folder, **changes)
+    stage = {"status": "in progress" if state["status"] == "stopped" else state["status"], "summary": state["message"]}
+    if project["stages"]["know"] != stage:
+        project["stages"]["know"] = stage
+        write_json(lifecycle.project_dir(store, project["id"]) / "project.json", project)
+    return state
+
+
 def set_inclusion(store, identifier, pmid, *, digest, include=None, note="", expected_review=None,
                   manual_status=None, previous_status=None):
     """Save a screening exception and reconcile the local queue without starting a search."""
     project = lifecycle.load(store, identifier)
     folder = lifecycle.evidence_dir(store, project)
+    project_folder = lifecycle.project_dir(store, identifier)
     try:
-        with file_lock(folder / "know-worker.lock"):
+        with file_lock(project_folder / "project.lock", blocking=True), file_lock(folder / "know-worker.lock"):
             review_id = project.get("review_id")
-            if (expected_review is not None and expected_review != review_id) or lifecycle.load(store, identifier).get("review_id") != review_id:
+            project = lifecycle.load(store, identifier)
+            if (expected_review is not None and expected_review != review_id) or project.get("review_id") != review_id:
                 raise ValueError("This search is no longer active. Reopen Know to edit the current review.")
             if not project.get("confirmed_at") or not review_id:
                 raise ValueError("Confirm the research question before editing screening decisions.")
@@ -152,16 +168,26 @@ def set_inclusion(store, identifier, pmid, *, digest, include=None, note="", exp
                     evidence.prepare_manual(folder, [paper])
             review = store.root / "review-plans" / review_id
             state = _read_job(folder)
-            updates = know_progress.after_inclusion(state, know_progress.saved_counts(folder, review))
-            if any(state.get(key) != value for key, value in updates.items()):
-                state = _update(folder, **updates)
-            stage = {"status": "in progress" if state["status"] == "stopped" else state["status"],
-                     "summary": state["message"]}
-            if project["stages"]["know"] != stage:
-                lifecycle.update_stage(store, identifier, "know", stage)
+            resolved = manual_status in screening.STATUSES and state.get("failed_paper", {}).get("pmid") == pmid
+            state = _reconcile(store, project, folder, **({"failed_paper": {}} if resolved else {}))
             return know_progress.describe(folder, review, state)
     except BlockingIOError as exc:
         raise ValueError("Pause the active evidence search and wait for it to stop before changing screening decisions.") from exc
+
+
+def correct_evidence(store, identifier, pmid, edits, *, review_id, digest):
+    project_folder = lifecycle.project_dir(store, identifier)
+    with file_lock(project_folder / "project.lock", blocking=True):
+        project = lifecycle.load(store, identifier)
+        if project["review_id"] != review_id:
+            raise ValueError("This search is no longer active. Reopen Know to edit its evidence.")
+        if not any(r["pmid"] == pmid and r["digest"] == digest for r in included_sources(store, project)):
+            raise ValueError("The included paper changed. Reload its evidence before editing.")
+        folder = lifecycle.evidence_dir(store, project)
+        row = evidence.correct(folder, pmid, edits, expected_digest=digest)
+        if _read_job(folder)["status"] not in ACTIVE | {"idle"}:
+            _reconcile(store, project, folder)
+        return row
 
 
 def _worker(store, project, folder, owner):
@@ -183,18 +209,13 @@ def _worker(store, project, folder, owner):
     try:
         stage("in progress", "Searching for evidence and building your map.")
         with ai_gateway.background_rate_wait(waiting):
-            errors, screened, included, extracted = _collect(store, project, folder)
-        if errors:
-            message = "Work saved. Resume to retry " + ", ".join(errors) + "."
-            stage("needs attention", message)
-            _update(folder, status="needs attention", errors=errors, message=message, eta_minutes=None)
-        else:
+            errors = _collect(store, project, folder)
+        if not errors:
             _update(folder, step="Finishing", current_paper=None, eta_minutes=None,
                     message="Saving the evidence-search summary to your project.")
-            message = (f"Screened {screened} PubMed records. Included {included} "
-                       f"and extracted evidence from {extracted}.")
-            stage("done", message)
-            _update(folder, status="done", step="Complete", message=message, percent=100, eta_minutes=0)
+        with file_lock(lifecycle.project_dir(store, project["id"]) / "project.lock", blocking=True):
+            _reconcile(store, lifecycle.load(store, project["id"]), folder, errors=errors)
+            owner.close()
     except _StopRequested:
         message = "Stopped. Completed searches and papers are saved."
         stage("in progress", message)
@@ -215,6 +236,7 @@ def _collect(store, project, folder):
     source_path = folder / "know-sources.json"
     sources = read_json(source_path) if source_path.exists() else {}
     errors, timing = {}, {}
+    shared_stop = None
 
     def progress(step, done, total, *, allow_stop=True):
         percent = know_progress.percent(step, done, total)
@@ -244,12 +266,21 @@ def _collect(store, project, folder):
             raise _StopRequested
 
     def attempt(step, task):
+        nonlocal shared_stop
         try:
             return task()
         except (OSError, ValueError, KeyError, TypeError) as error:
             errors[step] = validation_message(error, f"{step} could not finish. Resume to retry.")
             paper = _read_job(folder).get("current_paper")
             if step == "Screening" and paper:
+                if isinstance(error, ai_gateway.GatewayRefused) and error.part_index is None:
+                    shared_stop = str(error)
+                elif isinstance(error.__cause__, ai_gateway.ProviderUnavailable):
+                    shared_stop = str(error.__cause__)
+                elif isinstance(error.__cause__, OSError):
+                    shared_stop = "Hippo could not reach the AI provider. Resume when it is available."
+                if shared_stop:
+                    errors[step] = shared_stop
                 _update(folder, errors=dict(errors), current_paper=None,
                         failed_paper={**paper, "phase": step, "reason": errors[step]})
             else:
@@ -288,7 +319,7 @@ def _collect(store, project, folder):
         progress(step, 1, 1)
 
     if not snapshot.exists():
-        return errors, 0, 0, 0
+        return errors
     search = read_json(snapshot)
     records = search["records"]
     attempt("Screening", lambda: screening.run(store, review_id, progress=partial(progress, "Screening"),
@@ -302,28 +333,35 @@ def _collect(store, project, folder):
              if decisions.get(r["pmid"], {}).get("digest") == r["digest"]
              and screening.is_decision(decisions[r["pmid"]], openai_review.is_author)}
     if len(valid) < len(records):
-        errors.setdefault("Screening", "Some PubMed records still need a valid screening decision. Resume to retry.")
+        errors.setdefault("Screening", screened.get("screening_notice") or
+                          "Some PubMed records still need a valid screening decision. Resume to retry.")
     included = [r for r in records if valid.get(r["pmid"], {}).get("status") == "included"]
     saved = {row["pmid"]: row for row in evidence.load_rows(folder)}
     pending = [r for r in included if saved.get(r["pmid"], {}).get("digest") != r["digest"]
                or not evidence.usable(saved[r["pmid"]])]
     total = len(included)
     checked = total - len(pending)
-    extracted = checked
     progress("Extraction", checked, total)
+    if shared_stop and pending:
+        evidence.prepare_manual(folder, pending)
+        errors["Extraction"] = shared_stop
+        _update(folder, extraction_pause=shared_stop, errors=dict(errors))
+        return errors
     for index, record in enumerate(pending):
         working_on("Extraction", record)
-        row = evidence.extract_record(record, on_retry=lambda reason: _update(
-            folder, message="Retrying the AI extraction after a source check failed. " + reason))
-        row = evidence.save_record(folder, row)
-        if evidence.usable(row):
-            extracted += 1
-        else:
+        result = evidence.extract_record(record, on_retry=lambda reason: _update(
+            folder, message="Retrying the AI extraction. " + reason))
+        row = evidence.save_record(folder, result)
+        if not evidence.usable(row):
             errors["Extraction"] = (f"One or more included papers need review. PMID {record['pmid']}: "
                                     f"{row.get('reason', 'Check this extraction and resume.')}")
+        if result.get("extraction_scope") == "run" and (not evidence.usable(row) or index + 1 < len(pending)):
+            pause = result.get("extraction_notice") or result["reason"]
+            errors["Extraction"] = pause
+            evidence.prepare_manual(folder, pending[index + 1:])
+            _update(folder, extraction_pause=pause, errors=dict(errors))
+            progress("Extraction", checked + 1, total)
+            break
         checked += 1
         progress("Extraction", checked, total)
-        if row.get("ai_refusal") in {"off", "provider", "credentials", "daily_cap", "monthly_cap", "rate_cap"}:
-            evidence.prepare_manual(folder, pending[index + 1:])
-            break
-    return errors, len(valid), total, extracted
+    return errors

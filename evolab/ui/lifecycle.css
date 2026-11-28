@@ -137,12 +137,19 @@ button.lc-intake-card:is(:hover,:focus-visible) { background:var(--soft); }
 .lc-map-tools label { font-size:var(--type-14); font-weight:700; }
 .lc-map-tools select { max-width:100%; padding:7px 24px 7px 10px; font-family:inherit; }
 .lc-leads { list-style:none; margin:0; padding:0; display:grid; gap:7px; }
-.lc-lead { width:100%; display:grid; grid-template-columns:minmax(0,1fr) auto; gap:3px 14px; align-items:start; text-align:left; color:var(--ink); background:var(--card); padding:12px 14px; font:inherit; border:1.5px solid var(--muted); border-radius:12px; }
+.lc-lead {
+  width:100%; display:grid; grid-template-columns:minmax(0,1fr) auto;
+  grid-template-areas:"title tier" "context action" "reason reason";
+  gap:3px 14px; align-items:start; text-align:left; color:var(--ink); background:var(--card);
+  padding:12px 14px; font:inherit; border:1.5px solid var(--muted); border-radius:12px;
+}
 .lc-lead:hover,.lc-lead[aria-pressed="true"] { background:var(--soft); border-color:var(--ink); }
-.lc-lead-title { font-weight:700; line-height:1.35; overflow-wrap:anywhere; }
+.lc-lead-title { grid-area:title; font-weight:700; line-height:1.35; overflow-wrap:anywhere; }
+.lc-lead .lc-tier { grid-area:tier; }
+.lc-lead-context { grid-area:context; }
 .lc-lead-context,.lc-lead-cta { color:var(--muted); font-size:var(--type-14); line-height:var(--leading-text); overflow-wrap:anywhere; }
-.lc-lead-cta { text-align:right; font-weight:600; align-self:end; }
-.lc-lead-reason { grid-column:1/-1; margin-top:3px; font-size:var(--type-14); line-height:1.4; overflow-wrap:anywhere; }
+.lc-lead-cta { grid-area:action; justify-self:end; font-weight:600; }
+.lc-lead-reason { grid-area:reason; margin-top:3px; font-size:var(--type-14); line-height:1.4; overflow-wrap:anywhere; }
 .tier-explore { --tier-accent:#24b8b5; }
 .tier-check { --tier-accent:#9dcf75; }
 .tier-defer { --tier-accent:#f5a146; }
@@ -200,9 +207,8 @@ button.lc-intake-card:is(:hover,:focus-visible) { background:var(--soft); }
 @media(max-width:550px) {
   .lc-map-switch { display:flex; }
   .lc-map-switch button { flex:1; padding:6px 8px; }
-  .lc-lead { grid-template-columns:minmax(0,1fr); padding:10px; }
-  .lc-lead .lc-tier { grid-row:1; justify-self:start; }
-  .lc-lead-cta { justify-self:start; grid-row:5; }
+  .lc-lead { display:flex; flex-direction:column; align-items:flex-start; padding:10px; }
+  .lc-lead-cta { order:1; }
   .lc-matrix th:first-child { min-width:7rem; max-width:8rem; }
   .lc-fields { grid-template-columns:minmax(0,1fr); }
   .lc-panel .panel-head { padding:14px 14px 8px; }

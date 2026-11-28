@@ -38,6 +38,7 @@ SPECIES_TERMS = {
 DEFAULT_CRITERIA = ("Include original studies (human, animal or lab) whose results directly address the question. "
                     "Exclude reviews, commentaries, guidelines and studies on a different topic. "
                     "Mark as needing the full text when the abstract doesn't say enough to decide.")
+SCREENING_HOLD_NOTICE = "Review the flagged papers manually or resume to retry screening."
 
 
 # Existing workspaces retain these producer keys in saved screening decisions.
@@ -102,6 +103,16 @@ def _clear_summary(state):
         state.pop(key, None)
 
 
+def pending_reason(state, pmid, digest):
+    partial = state.get("screening_in_progress", {}).get(pmid, {})
+    if (partial.get("ai_refusal") and partial.get("digest") == digest
+            and partial.get("criteria") == state.get("criteria")):
+        if partial["ai_refusal"] == "provider_content":
+            return "The AI provider declined to screen this paper. You can screen it manually."
+        return "Hippo's privacy check blocked AI screening for this paper. You can screen it manually."
+    return ""
+
+
 def manual_decision(store, review_id, pmid, *, digest, status, previous_status):
     """A human may screen a pending citation or revise their own decision. Never dispatch AI."""
     if status not in {*STATUSES, "pending"} or previous_status not in {*STATUSES, "pending"}:
@@ -131,6 +142,10 @@ def manual_decision(store, review_id, pmid, *, digest, status, previous_status):
                                "status": status, "by": "Screened by researcher", "producer": MANUAL,
                                "version": VERSION, "changed_at": utc_now(), "digest": digest,
                                "reason": "Eligibility recorded by the researcher.", "design": "", "population": ""}
+        partials = state.get("screening_in_progress", {})
+        partials.pop(pmid, None)
+        if state.get("screening_notice") == SCREENING_HOLD_NOTICE and not any(p.get("ai_refusal") for p in partials.values()):
+            state.pop("screening_notice", None)
         _clear_summary(state)
         write_json(path, state)
         return paper
@@ -138,7 +153,7 @@ def manual_decision(store, review_id, pmid, *, digest, status, previous_status):
 
 def set_inclusion(store, review_id, pmid, *, digest, include, note=""):
     """Set one project's inclusion exception. The caller holds the Know worker lock."""
-    if not isinstance(pmid, str) or not re.fullmatch(r"(?:[0-9]+|[A-Z]{2,8}:[A-Za-z0-9._-]{1,40})", pmid) or not isinstance(digest, str) or not digest:
+    if not isinstance(pmid, str) or not review_plan.CITATION_ID.fullmatch(pmid) or not isinstance(digest, str) or not digest:
         raise ValueError("Choose a saved PubMed paper and its current record version.")
     if type(include) is not bool or not isinstance(note, str) or len(note.strip()) > 500:
         raise ValueError("Choose whether to include the paper. An optional note can contain up to 500 characters.")
@@ -259,7 +274,7 @@ def screen_record(question, criteria, record, send=None, *, ask=None, by=None, s
                 or not isinstance(data.get("reason"), str) or not data["reason"].strip()
                 or (species and not isinstance(data.get("species_quote"), str))):
             raise ValueError("invalid screening fields")
-    except ai_gateway.GatewayRefused:
+    except (ai_gateway.GatewayRefused, ai_gateway.ProviderContentRefused):
         raise
     except ai_gateway.InvalidAIOutput as error:
         raise ValueError("This paper awaits screening because the provider returned invalid screening fields. Resume to retry.") from error
@@ -384,23 +399,34 @@ def run(store, identifier, send=None, *, progress=None, before_record=None, summ
         for record in pending:
             if before_record:
                 before_record(record)
+            partial = screening.setdefault("screening_in_progress", {}).setdefault(record["pmid"], {})
+            partial.pop("ai_refusal", None)
             try:
-                partial = screening.setdefault("screening_in_progress", {}).setdefault(record["pmid"], {})
                 decision = _double_screen(plan["question"], screening["criteria"], record, partial,
                                           lambda: write_json(path, screening), send, ask=ask, by=by, species=species)
                 screening["screening_in_progress"].pop(record["pmid"])
-            except ai_gateway.GatewayRefused as exc:
-                screening["screening_notice"] = str(exc)
+            except (ai_gateway.GatewayRefused, ai_gateway.ProviderContentRefused) as exc:
+                # Part zero is the shared question and criteria. Only the source and
+                # its adjudication notes are specific to this paper.
+                if isinstance(exc, ai_gateway.ProviderContentRefused):
+                    partial["ai_refusal"] = "provider_content"
+                elif exc.part_index in (1, 2):
+                    partial["ai_refusal"] = exc.rule
+                else:
+                    screening["screening_notice"] = str(exc)
+                    write_json(path, screening)
+                    if not summarize:
+                        raise
+                    return
+                screening["screening_notice"] = SCREENING_HOLD_NOTICE
                 write_json(path, screening)
-                if not summarize:
-                    raise
-                return
+                continue
             decisions[record["pmid"]] = decision
             write_json(path, screening)
             completed += 1
             if progress:
                 progress(completed, count)
-        if not summarize:
+        if not summarize or completed < count:
             write_json(path, screening)
             return
         included = [{**record, **decisions[record["pmid"]]} for record in search["records"]

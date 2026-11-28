@@ -7,7 +7,7 @@ from urllib.parse import urlencode
 import xml.etree.ElementTree as ET
 
 from . import literature_http, openai_review, review_plan
-from .screening import agreement, DEFAULT_CRITERIA, MANUAL, current_labels, is_decision, summary_fingerprint
+from .screening import agreement, DEFAULT_CRITERIA, MANUAL, current_labels, is_decision, pending_reason, summary_fingerprint
 from .storage import file_lock, read_json, utc_now, write_json
 
 
@@ -97,6 +97,8 @@ def view(store, identifier):
         if decision["status"] == "pending" or decision.get("producer") == MANUAL or decision.get("needs_adjudication"):
             decision = {**decision, "manual_screening": True, "digest": record["digest"],
                         "abstract": " ".join(record.get("abstract") or [])}
+            if decision["status"] == "pending" and search["query"] == query:
+                decision["reason"] = pending_reason(screening, record["pmid"], record["digest"]) or decision["reason"]
         rows.append({**{k: record[k] for k in ("pmid", "title", "journal", "date", "author")}, **{k: record[k] for k in ("source", "reference") if k in record}, **decision})
     fingerprint = screening.get("summary_fingerprint")
     complete = (not managed and (not fingerprint or fingerprint == summary_fingerprint(search, screening))

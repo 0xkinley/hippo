@@ -1,6 +1,5 @@
 """Extract title/abstract evidence and build a descriptive map of included PubMed records."""
 
-import json
 import re
 import textwrap
 from collections import defaultdict
@@ -8,6 +7,7 @@ from itertools import combinations, islice
 
 from . import ai_gateway, openai_review
 from .public_errors import PublicValidationError, validation_message
+from .review_plan import CITATION_ID
 from .storage import file_lock, read_json, utc_now, write_json
 
 
@@ -91,12 +91,110 @@ def _passages(title, abstract):
     return {i: s for i, s in enumerate(pieces, 1)}
 
 
-def _malformed_draft_for_inspection(raw):
-    # A syntax error can hide a structured key or an escaped identifier from a JSON parser.
-    # Screen this decoded projection locally. Only the original draft belongs in the repair turn.
-    decoded = re.sub(r'\\(?:u[0-9a-fA-F]{4}|["\\/bfnrt])', lambda m: json.loads('"' + m.group() + '"'), raw)
-    keys = {m[1] or m[2]: None for m in re.finditer(r'(?:^|[,{])\s*(?:"([^"\n{}]+)"|([\w-]+))\s*:', decoded)}
-    return {"class":"public", "data":{"text":decoded, "fields":keys}}
+def _schema_message(error):
+    location = ".".join(str(element) for element in error.path) or "extraction"
+    if error.path[:1] == ("key_numbers",) or "quote" in error.path:
+        return f"{location}: choose a listed source passage ID for this measurement."
+    if error.path[:1] == ("findings",) and len(error.path) <= 2:
+        return f"{location}: Each finding must contain the specified fields and its source passage ID."
+    return f"{location}: invalid {error.reason} for the required extraction schema."
+
+
+def _checked_fields(draft, schema, source, passages):
+    """Check each scientific field independently. A finding and its citation are indivisible."""
+    checked, problems = {}, {}
+    for name, spec in SCHEMA["properties"].items():
+        wire = schema["properties"][name]
+        value = draft.get(name)
+        is_list = spec["type"] == "array"
+        if name not in draft or is_list and (not isinstance(value, list) or len(value) > spec["maxItems"]):
+            problems[name] = f"{name}: return the required field within its allowed size."
+            continue
+        valid = []
+        for index, item in enumerate(value if is_list else [value]):
+            path = (name, index) if is_list else (name,)
+            location = f"{name}[{index}]" if is_list else name
+            try:
+                item = ai_gateway._validated(item, wire["items"] if is_list else wire, path)
+                if name == "findings":
+                    item["quote"] = passages[item["quote"]]
+                elif name == "key_numbers":
+                    if item not in passages:
+                        raise ai_gateway.InvalidAIOutput(path, "enum")
+                    item = passages[item]
+                elif name == "n" and item is not None and not _reported_n(source, item):
+                    ai_gateway.check_agent_data([{"class": "public", "data": item}])
+                    raise PublicValidationError(f"n: {item} is not identifiable as the included study population in the title or abstract.")
+                item = _validate(item, spec["items"] if is_list else spec, source, name, location)
+                # Model-generated scientific fields must also be safe to retain in the review.
+                ai_gateway.check_agent_data([{"class": "public", "data": item}])
+                valid.append(item)
+            except ai_gateway.GatewayRefused as error:
+                if error.part_index is None:
+                    raise
+                problems.setdefault(name, f"{location}: the generated field failed Hippo's privacy check.")
+            except ai_gateway.InvalidAIOutput as error:
+                problems.setdefault(name, _schema_message(error))
+            except PublicValidationError as error:
+                problems.setdefault(name, str(error))
+        if is_list:
+            checked[name] = list(dict.fromkeys(valid)) if name == "key_numbers" else valid
+        elif valid:
+            checked[name] = valid[0]
+    return checked, problems
+
+
+def _shared_interruption(error):
+    if isinstance(error, ai_gateway.GatewayRefused):
+        return str(error), {"ai_refusal": error.rule, "extraction_scope": "run"}
+    if isinstance(error, ai_gateway.ProviderUnavailable):
+        return str(error), {"extraction_scope": "run"}
+    return "Hippo could not reach the AI provider. Resume when it is available.", {"extraction_scope": "run"}
+
+
+def _comparison(finding):
+    return tuple(_normal(finding[key]) for key in ("endpoint", *CONTEXT))
+
+
+def _reconcile_checked(previous, current):
+    """Reconcile source-checked fields from two attempts on the same paper."""
+    merged = {**previous, **current}
+    omitted = []
+    conflict = False
+    for key, prior in previous.items():
+        if not prior:
+            continue
+        latest = current.get(key)
+        if key == "findings":
+            old = {_comparison(f): f for f in prior}
+            findings = dict(old)
+            seen = set()
+            for finding in latest or []:
+                comparison = _comparison(finding)
+                seen.add(comparison)
+                earlier = old.get(comparison)
+                if earlier and earlier["direction"] not in ("unclear", finding["direction"]):
+                    # Neither direction is established for this comparison across attempts.
+                    conflict = True
+                    findings[comparison] = {**earlier, "direction": "unclear"}
+                else:
+                    findings[comparison] = finding
+            if old.keys() - seen:
+                omitted.append(key)
+            merged[key] = list(findings.values())[:SCHEMA["properties"][key]["maxItems"]]
+        elif key == "key_numbers":
+            if any(passage not in (latest or []) for passage in prior):
+                omitted.append(key)
+            merged[key] = list(dict.fromkeys([*prior, *(latest or [])]))[:SCHEMA["properties"][key]["maxItems"]]
+        elif latest in (None, "", UNVERIFIED_N) and prior != UNVERIFIED_N:
+            omitted.append(key)
+            merged[key] = prior
+    issues = []
+    if omitted:
+        issues.append("The extraction omitted previously checked fields: " + ", ".join(omitted) + ".")
+    if conflict:
+        issues.append("The attempts gave different directions for the same comparison. Review its source passage.")
+    return merged, " ".join(issues)
 
 
 def _from_passages(source, passages, send, on_retry=None):
@@ -109,84 +207,90 @@ def _from_passages(source, passages, send, on_retry=None):
                       "key_numbers": {"type": "array", "items": {"type": "integer", "enum": number_ids or [0]}},
                       "findings": {"type": "array", "items": finding}})
     prompt = PROMPT + "\nEligible IDs for key_numbers: " + str(number_ids)
-    parts = [{"class": "public", "text": "Numbered title and abstract passages:\n" +
-              "\n".join(f"[{i}] {s}" for i, s in passages.items())}]
+    # Check the original text before splitting it: a table or identifier can span passages.
+    # Keeping numbered passages as separate strings avoids making prose look like CSV rows.
+    ai_gateway.check_agent_data([{"class": "public", "text": source}])
+    parts = [{"class": "public", "data": {"numbered_passages": [f"[{i}] {s}" for i, s in passages.items()]}}]
 
-    def passage(i, allowed):
-        if type(i) is not int or i not in allowed:
-            raise ValueError("Choose a listed source passage ID; numerical entries must come from the eligible IDs.")
-        return passages[i]
-
-    verified_other_fields = None
+    # A failed sample-size repair cannot invalidate the rest of an otherwise checked draft.
+    retained = {}
+    retained_model = None
+    sample_only = False
+    max_output_tokens = 2048
+    message = ""
     for attempt in range(2):
         rejected = {}
-        data = None
-        n_error = None
+        draft = None
         try:
             try:
-                data, model = openai_review.ask(parts, schema, send, purpose="Extract published evidence", instructions=prompt,
-                                                rejected=rejected)
+                draft, model = openai_review.ask(parts, schema, send, purpose="Extract published evidence",
+                                                 instructions=prompt, rejected=rejected, max_output_tokens=max_output_tokens)
             except ai_gateway.InvalidAIOutput as error:
-                if error.path != ("n",) or not isinstance(rejected.get("draft"), dict):
+                draft = rejected.get("draft")
+                if not isinstance(draft, dict) or error.reason == "provenance" and not error.path:
                     raise
-                n_error = "n: provide a positive study population count from the title or abstract, or null."
-                data = ai_gateway._validated({**rejected["draft"], "n": None}, schema)
                 model = rejected["model"]
-            if not isinstance(data, dict) or not isinstance(data.get("findings"), list) or not isinstance(data.get("key_numbers"), list):
-                raise ValueError("Return the specified fields, including lists of findings and numerical passage IDs.")
-            numbers = [passage(i, number_ids) for i in data["key_numbers"]]
-            findings = []
-            for f in data["findings"]:
-                if not isinstance(f, dict):
-                    raise ValueError("Each finding must contain the specified fields and its source passage ID.")
-                findings.append({**f, "quote": passage(f.get("quote"), passages)})
-            resolved = {**data, "key_numbers": list(dict.fromkeys(numbers)), "findings": findings}
-            n = resolved.get("n")
-            if type(n) is int and not _reported_n(source, n):
-                n_error = f"n: {n} is not identifiable as the included study population in the title or abstract."
-                resolved["n"] = None
-            fields = _validate(resolved, SCHEMA, source, "extraction")
-            if (n_error or verified_other_fields) and fields["n"] is None:
+            if not isinstance(draft, dict):
+                raise PublicValidationError("Return the specified extraction fields and source passage IDs.")
+            fields, problems = _checked_fields(draft, schema, source, passages)
+            if sample_only:
+                # This repair asked about n. Keep the first draft's checked findings and provenance.
+                if "n" in fields and fields["n"] is not None:
+                    retained["n"] = fields["n"]
+                return retained, retained_model, {}
+            only_n = problems.keys() == {"n"}
+            if only_n:
                 fields["n"] = UNVERIFIED_N
-            if n_error and not attempt:
-                verified_other_fields = fields, model
-                raise PublicValidationError(n_error)
-            return fields, model
-        except ai_gateway.GatewayRefused:
-            raise
-        except OSError:
-            if verified_other_fields:
-                return verified_other_fields
-            raise
+            reconciled, issue = _reconcile_checked(retained, fields)
+            if issue and (not problems or only_n):
+                return reconciled, model, {"reason": issue}
+            if not problems:
+                return fields, model, {}
+            retained, retained_model, sample_only = reconciled, model, only_n
+            # Identify the invalid entry the provider actually supplied before listing absent fields.
+            message = next((reason for name, reason in problems.items() if name in draft), next(iter(problems.values())))
+            if issue:
+                message += " " + issue
+        except (ai_gateway.ProviderUnavailable, OSError, ai_gateway.GatewayRefused) as error:
+            if isinstance(error, ai_gateway.GatewayRefused) and error.part_index is not None:
+                message = "Hippo's privacy check blocked the paper's source text before it was sent to AI."
+                return {}, None, {"reason": message, "ai_refusal": error.rule}
+            message, flags = _shared_interruption(error)
+            return retained, retained_model, {**flags, "extraction_notice" if sample_only else "reason": message}
+        except ai_gateway.ProviderContentRefused as error:
+            return retained, retained_model, {"extraction_notice" if sample_only else "reason": str(error)}
+        except ai_gateway.OutputTokenLimit as error:
+            message = str(error)
+            max_output_tokens = 4096
+        except ai_gateway.InvalidAIOutput as error:
+            message = _schema_message(error)
         except ValueError as error:
-            message = validation_message(error, "Return the specified extraction fields and source passage IDs.")
             if "json_location" in rejected:
                 line, column = rejected["json_location"]
                 message = f"extraction: invalid JSON at line {line}, column {column}."
-            elif isinstance(error, ai_gateway.InvalidAIOutput):
-                location = ".".join(str(element) for element in error.path) or "extraction"
-                message = f"{location}: invalid {error.reason} for the required extraction schema."
-                if error.path[:1] == ("key_numbers",) or "quote" in error.path:
-                    message = f"{location}: choose a listed source passage ID for this measurement."
-                elif error.path[:1] == ("findings",) and len(error.path) <= 2:
-                    message = f"{location}: Each finding must contain the specified fields and its source passage ID."
-            if attempt:
-                if verified_other_fields:
-                    return verified_other_fields
-                raise PublicValidationError(message) from None
-            draft = rejected.get("draft", data)
-            feedback = {"class": "public", "data": {"validation_error": message, "rejected_draft": draft}}
-            # A rejected model response is untrusted. Never send a refused draft to the provider.
-            inspect = [feedback]
-            if isinstance(rejected.get("draft"), str):
-                inspect.append(_malformed_draft_for_inspection(draft))
-            ai_gateway.check_agent_data(inspect)
+            else:
+                message = validation_message(error, "Return the specified extraction fields and source passage IDs.")
+
+        if not attempt:
+            feedback = {"validation_error": message}
+            # A malformed string cannot be screened as a structured draft. Repair only from the source.
+            if isinstance(draft, dict):
+                feedback["rejected_draft"] = draft
+            try:
+                ai_gateway.check_agent_data([{"class": "public", "data": feedback}])
+            except ai_gateway.GatewayRefused as error:
+                if error.part_index is None:
+                    reason, flags = _shared_interruption(error)
+                    return retained, retained_model, {**flags, "extraction_notice" if sample_only else "reason": reason}
+                # Neither rejected values nor a diagnostic that could echo them enters the next request.
+                message = "Extract again from the numbered source passages. Use only fields the paper supports."
+                feedback = {"validation_error": message}
             if on_retry:
                 on_retry(message)
-            parts.append(feedback)
-            prompt += ("\nThe first extraction failed validation. Correct the issue listed in the last data block, "
-                       "which contains the rejected draft. Only the numbered source passages are evidence. "
-                       "Use null when the included study population cannot be verified.")
+            parts.append({"class": "public", "data": feedback})
+            prompt += ("\nThe first extraction failed validation. Correct the issue listed in the last data block. "
+                       "Only the numbered source passages are evidence. Use null for an unverified study population.")
+    return retained, retained_model, {} if sample_only else {"reason": message}
 
 
 def _count_expression(forms):
@@ -339,8 +443,8 @@ def _validate(value, schema, source, field, path=""):
 def _source_record(record):
     """Pin publication metadata for automated and researcher-entered extractions."""
     pmid = record["pmid"]
-    if not isinstance(pmid, str) or not re.fullmatch(r"[0-9]+", pmid):
-        raise ValueError("Expected a PubMed identifier.")
+    if not isinstance(pmid, str) or not CITATION_ID.fullmatch(pmid):
+        raise ValueError("Expected an identifier from the saved literature search.")
     abstract = " ".join(record.get("abstract") or [])
     base = {"pmid": pmid, "title": record["title"], "abstract": abstract, "digest": record["digest"],
             "lab": record.get("lab", "")}
@@ -382,15 +486,27 @@ def extract_record(record, send=None, *, on_retry=None):
     """An unsuccessful extraction leaves an editable, visibly incomplete row with its source."""
     base = {**_source_record(record), "extracted_at": utc_now()}
     abstract = base["abstract"]
-    source = base["title"] + "\n" + abstract
+    source = "\n".join([base["title"], *(record.get("abstract") or [])])
     try:
         if not abstract.strip():
             raise ValueError("No abstract is available.")
-        fields, model = _from_passages(source, _passages(base["title"], abstract), send, on_retry)
-        return {**base, **fields, "producer": "hippo extraction", "n_context": _n_context(source, fields["n"]),
+        fields, model, details = _from_passages(source, _passages(base["title"], abstract), send, on_retry)
+        if "reason" in details:
+            reason = details["reason"]
+            if fields:
+                reason += " Hippo kept the fields it could check. Review this incomplete extraction."
+            row = {**_pending(base, reason), **fields, **{k: v for k, v in details.items() if k != "reason"}}
+            if fields:
+                row["partial_fields"] = list(fields)
+            return row
+        return {**base, **fields, **details, "producer": "hippo extraction", "n_context": _n_context(source, fields["n"]),
                 "status": "extracted", "by": openai_review.by(model)}
     except ai_gateway.GatewayRefused as error:
-        return {**_pending(base, str(error)), "ai_refusal": error.rule}
+        if error.part_index is not None:
+            reason = "Hippo's privacy check blocked the paper's source text before it was sent to AI."
+            return {**_pending(base, reason), "ai_refusal": error.rule}
+        reason, flags = _shared_interruption(error)
+        return {**_pending(base, reason), **flags}
     except (ValueError, TypeError, OSError, KeyError, AttributeError) as error:
         return _pending(base, validation_message(error, "Evidence extraction could not finish. Review the source or retry."))
 
@@ -437,6 +553,17 @@ def save_record(folder, row):
         if previous.get("digest") == row["digest"]:
             if previous.get("status") == "checked" and usable(previous):
                 return previous
+            if previous.get("partial_fields"):
+                prior = {k: previous[k] for k in previous["partial_fields"] if k in SCHEMA["properties"]}
+                names = SCHEMA["properties"] if usable(row) else row.get("partial_fields", [])
+                current = {k: row[k] for k in names if k in SCHEMA["properties"]}
+                fields, issue = _reconcile_checked(prior, current)
+                if usable(row) and issue:
+                    row = {**row, "status": "needs attention", "by": "unverified", "reason": issue}
+                elif current and issue and issue not in row.get("reason", ""):
+                    row = {**row, "reason": (row.get("reason", "") + " " + issue).strip()}
+                if not usable(row):
+                    row = {**row, **fields, "partial_fields": list(fields)}
             if previous.get("full_text_sample") and usable(row) and row.get("n") in (None, UNVERIFIED_N):
                 row = {**row, "full_text_sample": previous["full_text_sample"]}
         rows[row["pmid"]] = row
@@ -468,7 +595,7 @@ def correct(folder, pmid, edits, expected_digest=None):
             row["original_by"] = row["by"] if usable(row) else "unverified"
         row.update(validated, by="checked by researcher", producer="hippo researcher edit", status="checked", checked_at=utc_now(),
                    n_context=_n_context(row["title"] + "\n" + row["abstract"], validated["n"]))
-        for flag in ("reason", "ai_refusal", "awaiting_manual"):
+        for flag in ("reason", "ai_refusal", "extraction_scope", "extraction_notice", "awaiting_manual", "partial_fields"):
             row.pop(flag, None)
         write_json(folder / "evidence.json", {"rows": rows})
         return row
@@ -555,6 +682,18 @@ def _human_dataset(dataset):
     return bool(re.search(r"\b(homo sapiens|humans?)\b", organisms, re.I))
 
 
+_DOSE_LABEL = re.compile(
+    r"\b(?:low(?:er)?|medium|mid|intermediate|high(?:er)?)[ -]dose\b(?:\s+of\b)?|"
+    r"(?<![\w.])(?:\d+(?:[.,]\d+)?|\.\d+)\s*(?:[munμµ]?g|[mμµu]?l|iu|units?|%)"
+    r"(?!\w)(?:\s*(?:/|per\s+)\s*(?:kg|g|ml|l|day)\b)*(?:\s+of\b)?", re.I)
+
+
+def _exposure_without_dose(arm):
+    # Keep compound names (including their digits), duration and route for this comparison.
+    text = _DOSE_LABEL.sub(" ", arm)
+    return " ".join(re.sub(r"\(\s*\)|\[\s*\]", " ", text).split()).strip(" ,;:")
+
+
 def _combination_gaps(grid, labels, limit=40):
     """Pair named single exposures only when their papers studied the same biological comparison."""
     singles = defaultdict(set)
@@ -569,8 +708,9 @@ def _combination_gaps(grid, labels, limit=40):
                 singles[comparator, time, species, endpoint].add(arm)
     gaps = {}
     for (comparator, time, species, endpoint), arms in sorted(singles.items()):
+        exposures = {arm: _exposure_without_dose(arm) for arm in arms}
         for a, b in combinations(sorted(arms), 2):
-            if ((a, b), comparator, time, species) in existing:
+            if exposures[a] == exposures[b] or ((a, b), comparator, time, species) in existing:
                 continue
             key = (a + " + " + b, comparator, time, species, "")
             if key not in gaps and len(gaps) == limit:

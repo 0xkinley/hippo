@@ -23,7 +23,8 @@ from .storage import Store, file_lock, read_json, reserve_write, utc_now, write_
 
 
 class GatewayRefused(data_policy.PolicyViolation):
-    pass
+    """An AI request was blocked. part_index identifies a specific input when known."""
+    part_index = None
 
 
 class ProviderUnavailable(ValueError):
@@ -33,6 +34,16 @@ class ProviderUnavailable(ValueError):
         self.status = status if type(status) is int and 400 <= status <= 599 else None
         super().__init__("The AI provider is unavailable." if self.status is None else
                          f"The AI provider returned HTTP {self.status}. You can continue without AI.")
+
+
+class OutputTokenLimit(ValueError):
+    def __init__(self):
+        super().__init__("The AI reached its response length limit before finishing.")
+
+
+class ProviderContentRefused(ValueError):
+    def __init__(self):
+        super().__init__("The AI provider declined to process this content.")
 
 
 class ToolTranscript(dict):
@@ -920,7 +931,7 @@ def _data_blocks(parts, matcher):
         raise GatewayRefused("untagged")
     blocks = []
     shapes = Counter()
-    for part in parts:
+    for index, part in enumerate(parts):
         if not isinstance(part, dict) or not isinstance(part.get("class"), str) or part["class"] not in data_policy.CLASSES:
             raise GatewayRefused("untagged")
         label = part["class"]
@@ -937,7 +948,12 @@ def _data_blocks(parts, matcher):
                     raise GatewayRefused("row_shape")
         else:
             raise GatewayRefused("invalid_part")
-        data_policy.inspect_value(value, label, matcher)
+        try:
+            data_policy.inspect_value(value, label, matcher)
+        except data_policy.PolicyViolation as exc:
+            refusal = GatewayRefused(exc.rule, str(exc))
+            refusal.part_index = index
+            raise refusal from None
         # Escaping angle brackets prevents paper text closing the enclosing delimiter.
         text = (value if isinstance(value, str) else _json(value)).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
         blocks.append(f'<EVOLAB_DATA class="{label}">\n{text}\n</EVOLAB_DATA>')
@@ -951,6 +967,8 @@ def check_agent_data(parts):
         _data_blocks(parts, _protected_matcher(ctx))
     except data_policy.PolicyViolation as exc:
         _audit(ctx, {"rule": exc.rule, "classes": _classes(parts)})
+        if isinstance(exc, GatewayRefused):
+            raise
         raise GatewayRefused(exc.rule) from None
 
 
@@ -1027,10 +1045,18 @@ def _output(response, wire, model, rejected=None):
     if not isinstance(response, dict):
         raise ValueError("The AI provider returned an invalid response.")
     if wire == "responses":
+        details = response.get("incomplete_details")
+        if response.get("status") == "incomplete" and isinstance(details, dict):
+            if details.get("reason") == "max_output_tokens":
+                raise OutputTokenLimit()
+            if details.get("reason") == "content_filter":
+                raise ProviderContentRefused()
         if response.get("status") != "completed" or not isinstance(response.get("model"), str) or not _MODEL.fullmatch(response["model"]):
             raise ValueError("The AI response was incomplete or did not identify its model.")
         content = [part for item in response.get("output", []) if isinstance(item, dict) and item.get("type") == "message"
                    for part in item.get("content", []) if isinstance(part, dict)]
+        if any(part.get("type") == "refusal" for part in content):
+            raise ProviderContentRefused()
         if len(content) != 1 or content[0].get("type") != "output_text":
             raise ValueError("The AI provider did not return one structured result.")
         text, model = content[0].get("text"), response["model"]
@@ -1157,6 +1183,8 @@ def complete(purpose, parts, *, project_id=None, user=None, schema=None, instruc
             raise
     except data_policy.PolicyViolation as exc:
         _audit(ctx, {"rule": exc.rule, "classes": classes})
+        if isinstance(exc, GatewayRefused):
+            raise
         raise GatewayRefused(exc.rule, str(exc)) from None
     # Record only metadata before a provider can receive bytes. After a process interruption the
     # project drawer can still show what might have been transmitted and its reserved maximum cost.

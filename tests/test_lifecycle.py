@@ -276,7 +276,13 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual(previous["ask_correction"]["fields"]["outcomes"], "anxiety")
         self.assertEqual(self.request(base)[1]["query"], "old search terms")
         payload = {**previous["ask_correction"], "review_id":previous["review_id"]}
-        with patch.object(know_job, "_collect", return_value=({}, 0, 0, 0)) as collect:
+        def empty_search(store, project, folder):
+            review = store.root / "review-plans" / project["review_id"]
+            write_json(review / "pubmed.json", {"query": project["query"], "records": []})
+            write_json(folder / "know-sources.json", {key: {"matches": []} for key in ("geo", "openml", "trials")})
+            return {}
+
+        with patch.object(know_job, "_collect", side_effect=empty_search) as collect:
             status, job = self.request(base + "/ask/rerun", payload)
             self.assertEqual(status, 202)
             self.assertEqual(job["status"], "running")
