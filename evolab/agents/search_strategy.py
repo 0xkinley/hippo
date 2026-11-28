@@ -30,95 +30,6 @@ CONTEXT_LIMIT = 260
 QUERY_FIELDS = ("pubmed_query", "europe_pmc_query")
 
 
-_OPERATORS = {"AND", "OR", "NOT"}
-
-
-def _parse_operands(text):
-    """Split one bracket level into operands and operators, or return None if the brackets or quotes are unbalanced."""
-    items, current, i = [], [], 0
-    while i < len(text):
-        c = text[i]
-        if c == '"':
-            end = text.find('"', i + 1)
-            if end < 0:
-                return None
-            current.append(text[i:end + 1]); i = end + 1
-        elif c == "(":
-            depth, j, quoted = 0, i, False
-            while j < len(text):
-                if text[j] == '"':
-                    quoted = not quoted
-                elif not quoted and text[j] == "(":
-                    depth += 1
-                elif not quoted and text[j] == ")":
-                    depth -= 1
-                    if depth == 0:
-                        break
-                j += 1
-            if depth:
-                return None
-            inner = group_boolean(text[i + 1:j])
-            if inner is None:
-                return None
-            current.append("(" + inner + ")"); i = j + 1
-        elif c == ")":
-            return None
-        elif c == "[":
-            end = text.find("]", i)
-            if end < 0:
-                return None
-            current.append(text[i:end + 1]); i = end + 1
-        elif c.isspace():
-            current.append(" "); i += 1
-        else:
-            j = i
-            while j < len(text) and not text[j].isspace() and text[j] not in '()"[':
-                j += 1
-            word = text[i:j]
-            if word in _OPERATORS:
-                operand = "".join(current).strip()
-                if not operand:
-                    return None
-                items.extend([operand, word]); current = []
-            else:
-                current.append(word)
-            i = j
-    operand = "".join(current).strip()
-    if not operand:
-        return None
-    items.append(operand)
-    return [" ".join(item.split()) if item not in _OPERATORS else item for item in items]
-
-
-def group_boolean(query):
-    """Bracket OR groups between AND/NOT so PubMed's left-to-right evaluation matches the intended concept blocks.
-
-    PubMed reads "A OR B AND C OR D" as ((A OR B) AND C) OR D. A query that mixes AND and OR at
-    one level without brackets is rewritten to (A OR B) AND (C OR D). Any other query is returned unchanged.
-    """
-    if not isinstance(query, str) or not any(f" {op} " in f" {query} " for op in ("AND", "OR")):
-        return query
-    items = _parse_operands(query)
-    if items is None:
-        return query
-    operators = set(items[1::2])
-    rebuilt_inner = " ".join(items)
-    if not ("OR" in operators and operators & {"AND", "NOT"}):
-        return query if rebuilt_inner == " ".join(query.split()) else rebuilt_inner
-    chunks, out = [[items[0]]], []
-    for op, operand in zip(items[1::2], items[2::2]):
-        if op == "OR":
-            chunks[-1].append(operand)
-        else:
-            out.append(op)
-            chunks.append([operand])
-    parts = [("(" + " OR ".join(chunk) + ")") if len(chunk) > 1 else chunk[0] for chunk in chunks]
-    result = parts[0]
-    for op, part in zip(out, parts[1:]):
-        result += f" {op} {part}"
-    return result
-
-
 def normalize_variant_arguments(args):
     """Keep a bounded list of literal phrases for dedicated queries."""
     if "exposure_meanings" not in args:
@@ -141,7 +52,7 @@ def normalize_variant_arguments(args):
 
 
 def _query_pair(queries):
-    return tuple(group_boolean(queries[field]).strip().casefold() for field in QUERY_FIELDS)
+    return tuple(queries[field].strip().casefold() for field in QUERY_FIELDS)
 
 
 def _meaning_queries(opening):
@@ -203,8 +114,6 @@ def search_variant(ctx, args):
         args = {**normalize_variant_arguments(args), "method": "confirmed concepts", "filters": []}
     else:
         args = {k: v for k, v in args.items() if k not in {"exposure_meanings", "meaning_context"}}
-    # Execute and record the bracketed form, so the receipt shows what the databases actually searched.
-    args = {**args, **{field: group_boolean(args[field]) for field in QUERY_FIELDS}}
     query = _query_pair(args)
     if any(query == _query_pair(v) for v in previous):
         raise validation.ReportProblems(["search_variant: this query already ran. Use a distinct query."])
