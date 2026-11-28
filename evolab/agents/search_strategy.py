@@ -10,7 +10,7 @@ from ..storage import file_lock, read_json, write_json
 from . import contracts as t, literature, validation
 
 
-METHODS = ("confirmed concepts", "synonyms", "MeSH terms", "alternative exposure", "population filter", "focused meaning",
+METHODS = ("confirmed concepts", "synonyms", "MeSH terms", "alternative exposure", "population filter",
            "broader population", "broader exposure", "broader outcome", "broader terms")
 WIDENING = frozenset(METHODS[-4:])
 CORE_VARIANT = (
@@ -25,59 +25,38 @@ CORE_VARIANT = (
 )
 PUBMED_CANDIDATES = 100
 MAX_CANDIDATES = 6 * (PUBMED_CANDIDATES + 10)  # Six variants, including ten Europe PMC records each.
-MEANING_LIMIT = 120
-CONTEXT_LIMIT = 260
-QUERY_FIELDS = ("pubmed_query", "europe_pmc_query")
+MEANING_FILLER = frozenset(
+    "a an the as of for in on to or and with by from used acting factor factors agent agents role roles "
+    "type types effect effects".split()
+)
 
 
 def normalize_variant_arguments(args):
-    """Keep a bounded list of literal phrases for dedicated queries."""
+    """Meanings are optional planning hints. Keep a bounded list even if a model describes them at length."""
     if "exposure_meanings" not in args:
         return args
     raw = args["exposure_meanings"]
     if not isinstance(raw, list):
         raw = [raw]
-    meanings = {}
-    for item in raw:
-        if not isinstance(item, str):
-            continue
-        # Keep operator words inside the quoted phrase and remove characters that can end it.
-        phrase = " ".join(re.sub(r'["\\]', " ", item).split())
-        phrase = shorten(phrase, MEANING_LIMIT, placeholder="") or phrase[:MEANING_LIMIT]
-        if any(char.isalnum() for char in phrase):
-            meanings.setdefault(phrase.casefold(), phrase)
-        if len(meanings) == 3:
-            break
-    return {**args, "exposure_meanings": list(meanings.values())}
+    # Keep whole words so a clipped descriptor does not become a spurious search term.
+    meanings = [shorten(m, 120, placeholder="") or m.strip()[:120] for m in raw if isinstance(m, str) and m.strip()]
+    return {**args, "exposure_meanings": list(dict.fromkeys(meanings))[:3]}
 
 
-def _query_pair(queries):
-    return tuple(queries[field].strip().casefold() for field in QUERY_FIELDS)
+def _tokens(text):
+    return set(re.findall(r"\w+", text.casefold())) - MEANING_FILLER
 
 
-def _meaning_queries(opening):
-    meanings = opening.get("exposure_meanings") or []
+def unsearched_meanings(variants):
+    """Declared exposure meanings that no variant has searched with all of their distinctive words."""
+    meanings = (variants[0].get("exposure_meanings") or []) if variants else []
     if len(meanings) < 2:
-        return {}
-    # Without a separate context, preserve the full opening query if the pair fits.
-    context = opening.get("meaning_context") or opening
-    planned = {}
-    for meaning in meanings:
-        queries = {field: f'"{meaning}" AND ({context[field]})' for field in QUERY_FIELDS}
-        if all(len(query) <= t.QUERY["maxLength"] for query in queries.values()):
-            planned[meaning] = queries
-    return planned
-
-
-def follow_up_tools(receipts, fresh):
-    """Queue a dedicated search per meaning as soon as the opening search succeeds."""
-    opening = next((r for r in receipts.values() if r["tool"] == "search_variant"), None)
-    if opening is None or opening not in fresh:
         return []
-    value = opening["value"]
-    return [{"name": "search_variant", "arguments": {**queries, "method": "focused meaning", "filters": [],
-            "step_note": "Search one meaning of the ambiguous wording."}}
-            for queries in _meaning_queries(value).values() if _query_pair(queries) != _query_pair(value)]
+    searched = [_tokens(v["pubmed_query"] + " " + v["europe_pmc_query"]) for v in variants]
+    words = [_tokens(meaning) for meaning in meanings]
+    shared = set.intersection(*words)
+    return [meaning for meaning, tokens in zip(meanings, words)
+            if not any(tokens - shared <= query for query in searched)]
 
 
 def _confirmed(project):
@@ -113,17 +92,15 @@ def search_variant(ctx, args):
         # that would omit newly published records. Preserve the actual concept blocks.
         args = {**normalize_variant_arguments(args), "method": "confirmed concepts", "filters": []}
     else:
-        args = {k: v for k, v in args.items() if k not in {"exposure_meanings", "meaning_context"}}
-    query = _query_pair(args)
-    if any(query == _query_pair(v) for v in previous):
+        args = {k: v for k, v in args.items() if k != "exposure_meanings"}
+    query = (args["pubmed_query"], args["europe_pmc_query"])
+    normalized = tuple(s.strip().casefold() for s in query)
+    if any(normalized == (v["pubmed_query"].strip().casefold(), v["europe_pmc_query"].strip().casefold())
+           for v in previous):
         raise validation.ReportProblems(["search_variant: this query already ran. Use a distinct query."])
-    pubmed = literature.pubmed_search(ctx, {"query": args["pubmed_query"], "filters": args["filters"], "max": 20},
+    pubmed = literature.pubmed_search(ctx, {"query": query[0], "filters": args["filters"], "max": 20},
                                       with_totals=True, best_match=True, pmid_limit=PUBMED_CANDIDATES)
-    europe = literature.europepmc_search(ctx, {"query": args["europe_pmc_query"], "include_preprints": True}, with_totals=True)
-    target = next((meaning for meaning, planned in _meaning_queries(previous[0] if previous else args).items()
-                   if _query_pair(planned) == query), None)
-    if target is not None:
-        args = {**args, "target_meaning": target}
+    europe = literature.europepmc_search(ctx, {"query": query[1], "include_preprints": True}, with_totals=True)
     return {**args, "pubmed": pubmed["papers"], "pmids": pubmed["pmids"],
             "europe_pmc": europe["papers"],
             "pubmed_hits": pubmed["total"], "europe_pmc_hits": europe["total"],
@@ -136,8 +113,7 @@ def _capped(query):
 
 
 def search_yield(ctx, args):
-    records = [r for r in (ctx.evidence or {}).values() if r["tool"] == "search_variant"]
-    variants = [r["value"] for r in records]
+    variants = _variants(ctx.evidence or {})
     _confirmed(ctx.project)
     if not 3 <= len(variants) <= 6:
         raise validation.ReportProblems([f"search_yield: {len(variants)} variants succeeded. Run three to six distinct variants."])
@@ -160,18 +136,14 @@ def search_yield(ctx, args):
         queries.append({k: v[k] for k in ("pubmed_query", "europe_pmc_query", "method", "filters", "pubmed_hits", "europe_pmc_hits", "pubmed_returned", "europe_pmc_returned")}
                        | {"unique_returned": len(found), "new_records": len(fresh), "overlap": len(found) - len(fresh)})
         seen.update(found)
-    meanings = variants[0].get("exposure_meanings") or []
-    completed = {r["value"]["target_meaning"]: r["id"] for r in records if r["value"].get("target_meaning")}
-    meaning_searches = [{"meaning": meaning, "receipt": completed.get(meaning)}
-                        for meaning in meanings] if len(meanings) > 1 else []
-    missing = [row["meaning"] for row in meaning_searches if row["receipt"] is None]
+    missing = unsearched_meanings(variants)
     last = queries[-1]
     saturated = last["unique_returned"] > 0 and last["overlap"] > last["new_records"]
     capped = any(_capped(v) for v in queries)
     gaps = []
     if missing:
         gaps.append({"kind": "unsearched_meanings", "meanings": missing,
-                     "guidance": "Retry a missing dedicated search using its planned query pair."})
+                     "guidance": "Try a focused query using the missing meaning and the other confirmed concepts."})
     if len(seen) < 10 and not any(v["method"] in WIDENING for v in variants[1:]):
         gaps.append({"kind": "small_retrieval", "guidance": "Try a broader exposure, outcome or population."})
     if not saturated:
@@ -182,7 +154,6 @@ def search_yield(ctx, args):
     return {"queries": queries, "variant_count": len(queries), "unique": len(seen),
             "pmids": sorted(ref for ref in seen if ref.isdecimal()), "other_sources": other,
             "saturated": saturated, "capped_retrieval": capped, "unsearched_meanings": missing,
-            "meaning_searches": meaning_searches,
             "gaps": gaps, "variants_remaining": 6 - len(queries)}
 
 
@@ -218,10 +189,7 @@ def _saturation_note(value):
     if value["capped_retrieval"]:
         note += " Complete database retrieval was not established for every variant."
     if value.get("unsearched_meanings"):
-        if "meaning_searches" in value:
-            note += " Dedicated searches still needed for " + ", ".join(value["unsearched_meanings"]) + "."
-        else:
-            note += " Some meanings of the exposure were not searched separately."
+        note += " Some meanings of the exposure were not searched separately."
     return note
 
 
@@ -232,7 +200,6 @@ def synthesis_evidence(receipts):
             "variant_count": value.get("variant_count", len(value["queries"])),
             "unique_candidates": value["unique"],
             "capped_retrieval": value["capped_retrieval"], "gaps": value.get("gaps", []),
-            "meaning_searches": value.get("meaning_searches", []),
             "saturation_note": _saturation_note(value),
             "study_counts": {r["id"]: r["value"] for r in receipts.values() if r["tool"] == "count_records"}}
 
@@ -241,20 +208,17 @@ def tool_definitions():
     criteria = {"pubmed_query": t.QUERY, "europe_pmc_query": t.QUERY, "filters": t.array(t.choice(*literature.FILTERS), 3),
                 "method": t.choice(*METHODS)}
     base = {k: criteria[k] for k in ("pubmed_query", "europe_pmc_query", "method")}
-    meaning = t.text(MEANING_LIMIT, 1)
-    meanings = t.array(meaning, 3)
-    context = t.obj(dict.fromkeys(QUERY_FIELDS, t.text(CONTEXT_LIMIT, 2)))
-    inputs = {**criteria, "exposure_meanings": meanings, "meaning_context": context}
+    meanings = t.array(t.text(120, 1), 3)
+    inputs = {**criteria, "exposure_meanings": meanings}
     count = {"type": "integer", "minimum": 0, "maximum": MAX_CANDIDATES}
     sources = t.obj({"source": t.text(8, 2), "reference": t.text(40, 1)})
     totals = dict.fromkeys(("pubmed_hits", "europe_pmc_hits"), {"type": ["integer", "null"], "minimum": 0})
-    variant_fields = {**inputs, **totals, "target_meaning": meaning, "pubmed_returned": count, "europe_pmc_returned": count,
+    variant_fields = {**inputs, **totals, "pubmed_returned": count, "europe_pmc_returned": count,
                      "pubmed": t.array(t.obj({"pmid": t.PMID, "title": t.text(2000), "year": t.text(4), "journal": t.text()})),
                      "pmids": t.array(t.PMID, PUBMED_CANDIDATES),
                      "europe_pmc": t.array(t.obj({"source": t.text(), "reference": t.text(), "pmcid": t.text(12),
                                                   "title": t.text(2000), "preprint": {"type":"boolean"}}), 10)}
-    optional_plan = ("exposure_meanings", "meaning_context")
-    variant = t.obj(variant_fields, required=[k for k in variant_fields if k not in (*optional_plan, "target_meaning")])
+    variant = t.obj(variant_fields, required=[k for k in variant_fields if k != "exposure_meanings"])
     query_result = t.obj({**base, **totals, "filters": criteria["filters"], **dict.fromkeys(("pubmed_returned", "europe_pmc_returned", "unique_returned", "new_records", "overlap"), count)})
     gap = t.obj({"kind": t.choice("unsearched_meanings", "small_retrieval", "not_saturated", "capped_retrieval"),
                  "guidance": t.text(240), "meanings": meanings}, required=["kind", "guidance"])
@@ -263,14 +227,11 @@ def tool_definitions():
                      "pmids": t.array(t.PMID, MAX_CANDIDATES), "other_sources": t.array(t.array(sources, 10), 6),
                      "saturated": {"type":"boolean"}, "capped_retrieval": {"type":"boolean"},
                      "unsearched_meanings": meanings, "gaps": t.array(gap, 4),
-                     "meaning_searches": t.array(t.obj({"meaning": meaning, "receipt": {"type": ["string", "null"]}}), 3),
                      "variants_remaining": {"type": "integer", "minimum": 0, "maximum": 3}})
     return (t._tool("search_variant", "Search one distinct variant in PubMed and Europe PMC including preprints. "
                     "Use method 'confirmed concepts' and no separate PubMed filters for the first variant, and list "
-                    "up to three distinct meanings of ambiguous wording as literal phrases in exposure_meanings. "
-                    "Use [] for clear wording. For multiple meanings, meaning_context contains the common concepts "
-                    "for each database. Hippo pairs these with each meaning and runs the dedicated searches.",
-                    inputs, variant, search_variant, t.PUBLIC, 4, optional=optional_plan,
+                    "up to three distinct exposure_meanings as short phrases. Use [] for an unambiguous exposure.",
+                    inputs, variant, search_variant, t.PUBLIC, 4, optional=("exposure_meanings",),
                     normalize_arguments=normalize_variant_arguments),
             t._tool("search_yield", "After three variants, deduplicate candidates and return coverage gaps, possible next "
                     "queries and the number of variants remaining. Recalculate after further searches.",
@@ -325,21 +286,18 @@ def synthesis_schema(schema, receipts):
 
 def make_spec():
     from .runtime import AgentSpec
-    return AgentSpec(name="search_strategist", version="8", model_tier="fast", synthesis_tier="strong", max_parallel=1,
+    return AgentSpec(name="search_strategist", version="7", model_tier="fast", synthesis_tier="strong", max_parallel=1,
         tools=("get_project", "search_variant", "search_yield","count_records"),
         instructions=("Find relevant literature for the confirmed question. Inspect the project question and Ask fields. "
             "If Ask has blank fields or an outcome that repeats the full question, identify the concepts from the question. "
             + CORE_VARIANT + " Run that first pair of queries before reading titles or planning narrower variants. "
             "Build three to six distinct variants. Call search_variant sequentially. Use database-appropriate syntax "
-            "and keep the Europe PMC title and abstract terms usable for preprints. Use the confirmed Ask details "
-            "to interpret ambiguous language in exposures, populations, or outcomes. If more than one meaning still "
-            "fits, list up to three in exposure_meanings on the first variant (short literal publication phrases, "
-            "such as psychosocial stress and oxidative stress). Treat synonyms for one concept as one meaning. Use "
-            "an empty list for clear wording. For multiple meanings, supply meaning_context for both databases with "
-            "the other confirmed concepts joined by AND, excluding the ambiguous term and its meanings. Hippo will "
-            "combine each meaning with that context and execute the dedicated variants immediately. They count "
-            "toward the six-variant limit. Send the opening variant alone, then review its results and the dedicated "
-            "searches before choosing further variants. "
+            "and keep the Europe PMC title and abstract terms usable for preprints. When an exposure word has several "
+            "plausible meanings, list up to three in exposure_meanings on the first variant (short searchable phrases, "
+            "e.g. psychosocial stress and oxidative stress). Use an empty list for an unambiguous exposure. Search "
+            "each distinct meaning using its words in both queries. When one meaning "
+            "dominates the broad result list, search for the less represented meaning explicitly. Keep the other "
+            "confirmed concepts in these focused variants. "
             "Use titles to find alternative names for the confirmed concepts, not new targets. For a drug class include "
             "common generic drug names as OR alternatives. For an intervention comparison, run a focused title-style "
             "variant phrased as '<intervention> versus <comparator>' (e.g. intensive versus standard treatment), "
@@ -354,9 +312,9 @@ def make_spec():
             "Use one short sentence on the query coverage and one on its limitations. Describe candidate records "
             "only. Leave eligible-study counts to screening. Copy the supplied saturation note."),
         output_schema=t.obj({"headline":t.text(350, 1), "adequacy":t.choice("adequate", "limited", "inadequate"),
-                             "reason":t.text(500, 1), "saturation_note":t.text(650, 1), "receipts":t.array(t.text(12,2),8,1)}),
+                             "reason":t.text(500, 1), "saturation_note":t.text(350, 1), "receipts":t.array(t.text(12,2),8,1)}),
         validate_output=validate_final_problems, prepare_synthesis=prepare_synthesis, synthesize_when=synthesize_when,
-        synthesis_schema=synthesis_schema, synthesis_evidence=synthesis_evidence, follow_up_tools=follow_up_tools)
+        synthesis_schema=synthesis_schema, synthesis_evidence=synthesis_evidence)
 
 
 def _external_record(identifier, item):

@@ -48,7 +48,6 @@ class AgentSpec:
     canonical_output: Callable | None = None
     receipt_report: Callable | None = None
     synthesize_when: Callable | None = None
-    follow_up_tools: Callable | None = None
 
     def __post_init__(self):
         if (self.model_tier not in {"fast", "strong"} or self.synthesis_tier not in {None, "strong"} or not self.name or
@@ -567,7 +566,7 @@ class _Loop:
             return fail("The tool could not provide verified evidence.",
                         {"kind": "runtime", "exception": type(error).__name__})
 
-    def dispatch(self, calls, *, follow_up=True):
+    def dispatch(self, calls):
         # Read results first, including all source screening, before a batch may
         # create proposals. Assign a slot to every attempted call, valid or invalid.
         # A guessed receipt from the same batch has never been shown to the model.
@@ -592,18 +591,9 @@ class _Loop:
                 futures = [_submit(self.store, partial(self.execute, task,
                             dict(self.receipts) if width == 1 and task[1]["tool"] in {"search_variant", "search_yield"}
                             else evidence)) for task in tasks]
-                before = len(self.parts)
                 self.parts.extend(_await(f, self.run) for f in futures)
                 if limit:
                     raise limit
-                if follow_up and self.run.spec.follow_up_tools:
-                    fresh = [self.receipts[ref] for part in self.parts[before:]
-                             if (ref := part["data"].get("receipt")) in self.receipts]
-                    extra = self.run.spec.follow_up_tools(self.receipts, fresh)
-                    # Leave room for a final evidence lookup and the model turn that cites it.
-                    remaining = min(r.spec.max_tool_calls - r.calls for r in self.run.ancestors)
-                    if extra and remaining > 2:
-                        self.dispatch(extra[:remaining - 2], follow_up=False)
 
     def report_class(self):
         from . import analysis_target, writing_target
