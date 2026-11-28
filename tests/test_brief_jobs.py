@@ -41,7 +41,7 @@ def seed_brief_gap(store):
     project = lifecycle.create(store, "Does light exposure change recall in mice?")
     fields = dict.fromkeys(lifecycle.FIELDS, "")
     fields.update(species="mouse", population="Adult mice", exposure="Light exposure",
-                  comparison="Ordinary handling", outcomes="Recall score")
+                  comparison="Ordinary handling", outcomes="Recall score", time_frame="Day 27")
     project = lifecycle.confirm(store, project["id"], {"fields": fields, "query": "light AND recall"})
     return complete_search(store, project)
 
@@ -92,9 +92,78 @@ class BriefJobTests(unittest.TestCase):
         revision = self.request()[1]["revision"]
         return self.request(payload={"action": action, "revision": revision, **fields})
 
-    def generate(self):
+    def generate(self, **options):
         revision = self.request()[1]["revision"]
-        return self.request("/brief/generate", {"revision": revision})
+        return self.request("/brief/generate", {"revision": revision, **options})
+
+    def send_three(self, method, url, payload, timeout, *, problem=None):
+        reply = brief_replay(method, url, payload, timeout)
+        content = reply["output"][0]["content"][0]
+        output = json.loads(content["text"])
+        first, second = output["variants"]
+        for brief in (first, second):
+            brief.pop("question")
+            brief["hypothesis"] = "higher"
+            brief["primary_outcome"]["timing"] = "Day 27"
+        third = {**first, "title": "Light exposure and attention", "secondary_outcomes": [],
+                 "primary_outcome": {**first["primary_outcome"], "name": "Attention score",
+                                     "definition": "Correct responses to a cue",
+                                     "measurement": "Use a blinded attention task"}}
+        output["variants"] = {"first": first, "second": second, "third": third}
+        if problem == "missing":
+            del output["variants"]["third"]
+        elif problem == "duplicate":
+            third["primary_outcome"]["name"] = "Recall metric"
+        elif problem == "number":
+            third["primary_outcome"]["timing"] = "Day 28"
+        elif problem == "route":
+            second["title"] = "Recall scores using public datasets"
+        content["text"] = json.dumps(output)
+        return reply
+
+    def test_exact_target_keeps_saved_scope_and_assessment_timing(self):
+        self.send.side_effect = lambda *args: self.send_three(*args)
+        for target in (True, None, 2, 3.0):
+            self.assertEqual(self.generate(target_count=target)[0], 400)
+        status, result = self.generate(target_count=3)
+        self.assertEqual(status, 202, result)
+        self.assertEqual(self.generate()[0], 400)
+        self.assertEqual(self.generate(target_count=3)[1]["job"]["id"], result["job"]["id"])
+        self.assertEqual(len(self.pending), 1)
+        self.pending.pop()()
+
+        state = self.request()[1]
+        self.assertEqual(state["job"]["status"], "done", state)
+        self.assertEqual(len(state["variants"]), 3)
+        self.assertEqual(self.send.call_count, 1)
+        wire = self.send.call_args.args[2]["text"]["format"]["schema"]["properties"]["variants"]
+        self.assertEqual(wire["required"], ["first", "second", "third"])
+        for option in state["variants"]:
+            brief = option["brief"]
+            self.assertEqual(brief["question"]["exposure"], "Light exposure")
+            self.assertEqual(brief["question"]["comparison"], "Ordinary handling")
+            self.assertEqual(brief["question"]["outcomes"], brief["primary_outcome"]["name"])
+            self.assertEqual(brief["primary_outcome"]["timing"], "Day 27")
+            self.assertEqual(brief["hypothesis"], brief_writer.HYPOTHESES["higher"])
+
+    def test_exact_target_rejects_missing_duplicate_or_unsupported_alternatives(self):
+        for problem in ("missing", "duplicate", "number"):
+            with self.subTest(problem=problem):
+                self.send.side_effect = lambda *args: self.send_three(*args, problem=problem)
+                self.assertEqual(self.generate(target_count=3)[0], 202)
+                self.pending.pop()()
+                result = self.request()[1]
+                self.assertEqual(result["job"]["status"], "failed")
+                self.assertEqual(result["variants"], [])
+                self.assertIsNotNone(result["fallback"])
+
+    def test_exact_target_rejects_public_datasets_mislabeled_as_researcher_data(self):
+        self.send.side_effect = lambda *args: self.send_three(*args, problem="route")
+        self.assertEqual(self.generate(target_count=3)[0], 202)
+        self.pending.pop()()
+        result = self.request()[1]
+        self.assertEqual(result["job"]["status"], "failed")
+        self.assertEqual(result["variants"], [])
 
     def test_generate_poll_lock_and_paper_handoff(self):
         self.assertEqual(self.request()[1]["job"]["remaining"], 3)

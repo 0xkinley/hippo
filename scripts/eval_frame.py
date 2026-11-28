@@ -18,7 +18,7 @@ from evolab import (
     experiment_design, frame, frame_jobs, journey, know_job, lifecycle, literature_http, openai_review, screening,
     study_brief,
 )
-from evolab.agents import brief_writer, frame_check, runtime, validation
+from evolab.agents import brief_writer, frame_check, novelty, runtime, validation
 from evolab.storage import Store, utc_now, write_json
 from scripts.eval_meter import LiveMeter
 from scripts.eval_novelty import Corpus
@@ -28,6 +28,8 @@ FIXTURE = ROOT / "evals/agents/frame-corpus.json"
 USER = "frame-benchmark"
 GAP_TARGET = 8
 TIME_TARGET = 600
+BRIEF_SLOTS = brief_writer.THREE_SLOTS
+BRIEF_TARGET = len(BRIEF_SLOTS)
 
 
 class FrozenSources(Corpus):
@@ -87,14 +89,12 @@ def _brief_replay(case, demo):
     def send(method, url, payload, timeout):
         if any(row.get("name") == brief_writer.INPUT for row in payload.get("tools", ())):
             return _reply(payload, calls=((brief_writer.INPUT, {}),))
-        fields = {k: case["fields"].get(k, "") for k in brief_writer.QUESTION_FIELDS}
-        variants = []
-        for outcome in demo["outcomes"]:
-            question = {key: value for key, value in fields.items()}
-            question["outcomes"] = outcome
-            variants.append({
-                "title": f"Study of {outcome}", "question": question, "route": demo["route"],
-                "hypothesis": f"{outcome} differs between the defined comparison groups.",
+        variants = {}
+        for slot, outcome in zip(BRIEF_SLOTS, demo["outcomes"], strict=True):
+            hypothesis = ("lower" if slot == "first" else "different") if case["project"] == "cardio" else "associated"
+            variants[slot] = {
+                "title": f"Study of {outcome}", "route": demo["route"],
+                "hypothesis": hypothesis,
                 "primary_outcome": {"name": outcome, "definition": f"The prespecified value of {outcome}.",
                                     "measurement": "Use the same documented assessment in each group.",
                                     "timing": case["fields"]["time_frame"]},
@@ -102,7 +102,7 @@ def _brief_replay(case, demo):
                 "prior_refs": ["A"] if case["project"] == "cardio" else [],
                 "known_pitfalls": [], "data_or_resources_needed": ["Comparable exposure and outcome definitions"],
                 "approvals": [], "why_this_brief": "The primary outcome addresses a different part of the question.",
-            })
+            }
         return _reply(payload, final={"receipts": ["r1"], "variants": variants})
     return send
 
@@ -180,27 +180,70 @@ def _brief_job(store, project, transport):
     with patch.object(brief_jobs, "BRIEF_SEND", transport):
         with ai_gateway.scope(store.root, project["id"], USER, purposes={runtime.PURPOSE}):
             state = study_brief.state(store, project)
-            result = brief_jobs.start(store, project["id"], USER, {"revision": state["revision"]})
+            result = brief_jobs.start(store, project["id"], USER, {
+                "revision": state["revision"], "target_count": BRIEF_TARGET})
         while result["job"]["status"] == "running":
             sleep(.05)
             result = brief_jobs.view(store, lifecycle.load(store, project["id"]))
     return result
 
 
-def _quality(project, states, run):
-    variants = [option["brief"] for option in states["variants"]]
+def _writer_receipt(states, run):
+    binding = states["based_on"]
+    if not binding or run.get("status") != "done" or not run.get("finished") or run.get("name") != brief_writer.SPEC.name:
+        return None
+    launch = run.get("launch") or {}
+    job = states["job"]
+    if (job["status"] != "done" or launch.get("job") != job["id"] or launch.get("brief_binding") != binding
+            or launch.get("brief_target_count") != BRIEF_TARGET):
+        return None
     receipts = {receipt["id"]: receipt for receipt in run.get("receipts", [])}
-    attributed = {item["by"] for item in states["variants"]}
-    pairs = [(item["route"], item["primary_outcome"]["name"].strip().casefold()) for item in variants]
-    try:
-        validation.check_numbers(run.get("output") or {}, receipts.values(), require_computed_counts=False)
-        study_brief.validate_suggestions(project, variants, states["receipts"])
-    except ValueError:
-        traceable = False
-    else:
-        traceable = bool(variants and receipts)
-    return {"three_distinct": len(variants) == len(set(pairs)) == 3, "alternatives": len(variants),
-            "routes_and_outcomes": pairs, "traceable": traceable, "by": sorted(attributed)}
+    ids = (run.get("output") or {}).get("receipts", [])
+    if len(ids) != 1 or not (receipt := receipts.get(ids[0])) or receipt["tool"] != brief_writer.INPUT:
+        return None
+    digest = runtime._fingerprint(receipt["value"])
+    if any(step["status"] == "done" and step["tool"] == brief_writer.INPUT and step["receipt_id"] == receipt["id"]
+           and step["result_digest"] == digest for step in run["steps"]):
+        return receipt
+    return None
+
+
+def _route_outcomes(variants):
+    return [(item["route"], novelty._canonical("outcome", item["primary_outcome"]["name"])) for item in variants]
+
+
+def _quality(project, states, run):
+    options = states["variants"]
+    variants = [option["brief"] for option in options]
+    pairs = _route_outcomes(variants)
+    attributed = {item["by"] for item in options}
+    authored_here = (all(item["based_on"] == states["based_on"] for item in options)
+                     and len({item["id"] for item in options}) == len(options)
+                     and run.get("model") and attributed == {openai_review.by(run["model"])})
+    traceable = False
+    receipt = _writer_receipt(states, run) if authored_here else None
+    raw = (run.get("output") or {}).get("variants")
+    recorded = [raw[key] for key in BRIEF_SLOTS] if isinstance(raw, dict) and set(raw) == set(BRIEF_SLOTS) else []
+    if receipt and pairs == _route_outcomes(recorded):
+        try:
+            value = receipt["value"]
+            publications = brief_writer._publications(states)
+            sources = [{"alias": alias, "quote": item["quote"]} for alias, item in publications.items()]
+            if sources != value["sources"]:
+                raise ValueError("The cited publication excerpts do not match the saved Frame evidence.")
+            validation.check_numbers(run["output"], [receipt], require_computed_counts=False)
+            expected = brief_writer._materialize(run["output"], value["study_type"], publications, value["datasets"],
+                                                 value["lens"], value["fields"], exact_three=True)
+            expected = study_brief.validate_suggestions(project, expected, states["receipts"])
+            verified = study_brief.validate_suggestions(project, variants, states["receipts"])
+        except ValueError:
+            pass
+        else:
+            # Challenge risks come from Frame, alongside the fields drafted by the writer.
+            traceable = all({**saved, "risks": []} == proposal for saved, proposal in zip(verified, expected, strict=True))
+    return {"three_distinct": len(variants) == len(set(pairs)) == BRIEF_TARGET, "alternatives": len(variants),
+            "routes_and_outcomes": pairs, "traceable": traceable, "by": sorted(attributed),
+            "writer_input_receipt": receipt["id"] if receipt else None}
 
 
 def _cardio_repeat(store, project, brief, paper):
@@ -306,6 +349,7 @@ def evaluate(directory, *, live=False, budget=2.0):
     for case in benchmark["cases"]:
         cases[case["project"]].append(case)
     score = {"mode": "live model with frozen literature" if live else "replay with frozen literature",
+             "brief_target": BRIEF_TARGET,
              "label_provenance": benchmark["label_provenance"], "scope": benchmark["scope"],
              "workspace": str(store.root), "projects": {}, "gap_checks": [], "started_at": utc_now(),
              "timing_basis": "Automated choice through locking, plus the chosen-case gap check for inclusive Frame time. Prior Know review and other options are excluded."}

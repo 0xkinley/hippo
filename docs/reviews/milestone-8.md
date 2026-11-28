@@ -103,3 +103,21 @@ Verification used a private temporary copy of `.evolab` at port 8798. Browser wa
 The public health walkthrough switched lenses, saved two PECO comparisons, showed the PROGRESS-Plus row in Check and Compare, and handed the setting and scale into the tabular planner. The signed brief survived a later display-lens switch. Paper and Dark fit at 375 px. Browser fixture checks left the equity rows empty, and the focused offline tests verified the cited-factor projection and its unsupported-claim fallback.
 
 The full suites passed with 765 Python tests and 179 Node tests. Chrome passed 96 page, viewport and theme combinations. JavaScript syntax was checked on each changed script.
+
+### Live brief target follow-up
+
+The writer’s two-to-three contract let a repair remove the third option. Population’s last live draft had an unsupported numbered secondary outcome, and its repair returned two briefs. Cardio exhausted both repairs. Its final draft copied the saved day-27 assessment time into the qualitative hypothesis, which triggered the writer’s numerical hypothesis check. Chart met the target in that run.
+
+The benchmark now requests three required proposal slots in one writer job per demo. Hippo copies the saved population, exposure and comparator into each brief. The writer chooses the qualitative hypothesis for each proposed primary outcome, and the assessment time has its own field. The existing numerical and citation checks still apply. A repeated route and equivalent outcome cannot fill another slot. The benchmark verifies that all saved proposals match the completed job, the selected Frame inputs and the cited evidence receipt before locking one brief for each demo.
+
+The first follow-up passed the automated checks. Inspection found a chart proposal that called itself researcher-provided data while asking to find a public dataset. The writer now validates that the data requirement matches the route. The chart demo had no saved catalog matches. Evaluation used saved catalog metadata and frozen literature.
+
+The final live invocation on a temporary checkout passed all 10 gap checks and saved the following three verified sets. Each set came from one writer job with a recorded Frame input receipt. One option per demo was signed through the existing workflow.
+
+| Demo | Briefs and primary outcomes | Frame time |
+|---|---|---:|
+| Cardio | Ejection fraction, myocardial fibrosis, circulating TNF-alpha | 11.083 s |
+| Chart review | All-cause readmission, length of stay, reported hypoglycaemia | 5.883 s |
+| Public health | Recorded diabetes status, recorded blood pressure, self-reported diabetes status via chart review | 6.580 s |
+
+The cardio repetition positive control still detected the published comparison. The chart handoff retained its brief binding and left approvals blank. The signed public-health brief retained the OpenML candidate from Know. The two follow-up invocations spent **$0.157412**, bringing the total to **$0.7442972** of the original **$2.00** cap. Provider usage accounted for every call. The full offline suite passed with 768 Python tests in the working tree and 767 in the temporary checkout with the local browser runtime copied in.
