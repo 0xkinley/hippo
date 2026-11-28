@@ -39,8 +39,7 @@ def _lab(ctx, identifier):
     return run, version["design"], primary, lab_analysis._main_test(primary) or {}
 
 
-def _lab_summary(ctx, identifier):
-    run, design, primary, test = _lab(ctx, identifier)
+def _lab_summary(run, design, primary, test):
     effect = test.get("effect")
     outcome, visit = primary["outcome"], primary["assessment_time"]
     label = test.get("label") or primary["methods"]["comparison"]
@@ -115,7 +114,7 @@ def result_evidence(ctx, _args):
         target = analysis_target.clinical_estimand(version)
         return "patient_aggregate", {"data_kind":view["data_kind"],
                                      "sentences":_clinical_summary(view, target, analysis_target.clinical_ratio(version))}
-    statements = _lab_summary(ctx, identifier)
+    statements = _lab_summary(*_lab(ctx, identifier))
     kind = next(run["data_kind"] for run in ctx.project["lab_runs"] if run["id"] == identifier)
     return "lab_aggregate", {"data_kind":kind, "sentences":statements}
 

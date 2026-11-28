@@ -5,7 +5,8 @@ import unittest
 from unittest.mock import patch
 
 from evolab import ai_gateway, lifecycle, literature_http, openai_review, pubmed_review, screening
-from evolab.agents import evo, runtime, search_strategy
+from evolab.agents import evo, runtime, search_strategy, validation
+from evolab.agents.contracts import ToolContext
 from evolab.storage import Store, read_json, write_json
 from scripts.eval_search_strategy import LiteratureReplay, run_cases
 
@@ -29,6 +30,7 @@ class SearchStrategyTests(unittest.TestCase):
             self.assertGreaterEqual(row["metrics"]["recall"], .8)
             self.assertEqual(row["run"]["status"], "done")
             ledger = row["run"]["receipts"][-1]["value"]
+            self.assertEqual(ledger["variant_count"], len(ledger["queries"]))
             self.assertTrue(ledger["saturated"])
             self.assertEqual(ledger["queries"][-1]["new_records"], 0)
             self.assertEqual(ledger["queries"][0]["pubmed_hits"], 1)
@@ -36,26 +38,70 @@ class SearchStrategyTests(unittest.TestCase):
             self.assertEqual(steps[-2]["tool"], "search_yield")
             self.assertEqual(steps[-1]["model_tier"], "strong")
 
+    def test_intermediate_yield_diagnoses_failed_reports_without_awarding_recall(self):
+        completed = runtime.run_agent
+
+        def without_report(*args, **kwargs):
+            run = completed(*args, **kwargs)
+            self.assertEqual(run["status"], "done")
+            return {**run, "status": "failed", "output": None}
+
+        with patch.object(runtime, "run_agent", side_effect=without_report):
+            for row in run_cases():
+                self.assertFalse(row["passed"])
+                metrics = row["metrics"]
+                self.assertEqual((metrics["found"], metrics["recall"]), (0, 0))
+                self.assertEqual(metrics["yield_core_found"], metrics["core"])
+
     def test_synthesis_cannot_declare_a_truncated_yield_adequate(self):
-        receipts = {"r1": {"id": "r1", "tool": "search_variant", "value": {}},
-                    "r2": {"id": "r2", "tool": "search_yield", "value": {
-                        "queries": [{}], "unique": 22, "saturated": True, "capped_retrieval": True}}}
+        receipts = {ref: {"id": ref, "tool": "search_variant", "value": {}} for ref in ("r1", "r2", "r3")}
+        receipts["r4"] = {"id": "r4", "tool": "search_yield", "value": {
+            "queries": [{}, {}, {}], "variant_count": 3, "unique": 22, "saturated": True, "capped_retrieval": True}}
         fields = search_strategy.synthesis_schema(search_strategy.make_spec().output_schema, receipts)["properties"]
-        self.assertEqual(fields["receipts"]["items"]["enum"], ["r2"])
+        self.assertEqual(fields["receipts"]["items"]["enum"], ["r4"])
         self.assertNotIn("adequate", fields["adequacy"]["enum"])
         evidence = search_strategy.synthesis_evidence(receipts)
-        self.assertEqual(evidence["final_yield_receipt"], "r2")
+        self.assertEqual(evidence["final_yield_receipt"], "r4")
         self.assertEqual(evidence["unique_candidates"], 22)
         self.assertEqual(fields["saturation_note"]["enum"], [evidence["saturation_note"]])
         self.assertIn("Complete database retrieval was not established", evidence["saturation_note"])
-        wrong_note = {"adequacy": "limited", "receipts": ["r2"], "saturation_note": "Complete coverage."}
+        wrong_note = {"adequacy": "limited", "receipts": ["r4"], "saturation_note": "Complete coverage."}
         self.assertTrue(search_strategy.validate_final_problems(wrong_note, receipts))
         search_strategy.validate_final({**wrong_note, "saturation_note": evidence["saturation_note"]}, receipts)
         search_strategy.validate_final(wrong_note, receipts, bound_note=False)  # A legacy import uses its stored yield.
 
+    def test_six_search_variants_and_candidate_count_are_grounded_in_the_final_yield(self):
+        receipts = {}
+        start = 1000
+        for term, size in zip(("alpha", "beta", "gamma", "delta", "epsilon", "zeta"), (18, 18, 18, 18, 17, 17)):
+            value = {"pubmed_query": term, "europe_pmc_query": term, "filters": [], "method": "synonyms",
+                     "pubmed_hits": 200, "pubmed_returned": size, "europe_pmc_hits": 0, "europe_pmc_returned": 0,
+                     "pubmed": [{"pmid": str(i)} for i in range(start, start + size)], "europe_pmc": []}
+            start += size
+            ref = f"r{len(receipts) + 1}"
+            receipts[ref] = {"id": ref, "tool": "search_variant", "value": value}
+        spec = search_strategy.make_spec()
+        yield_tool = search_strategy.tool_definitions()[1]
+        ledger = yield_tool.handler(ToolContext(self.store, self.project, evidence=receipts), {}).value
+        validation.validate(ledger, yield_tool.output_schema)
+        receipts["r9"] = {"id": "r9", "tool": yield_tool.name, "value": ledger}
+        packet = spec.synthesis_evidence(receipts)
+        self.assertEqual((packet["variant_count"], packet["unique_candidates"]), (6, 106))
+        report = {"headline": "Review the candidate studies.", "adequacy": "limited",
+                  "reason": "Six search variants produced 106 unique candidates.", "saturation_note": packet["saturation_note"],
+                  "receipts": ["r9"]}
+        validation.check_final(report, spec, receipts)
+        search_strategy.validate_final(report, receipts)
+        for reason in ("Seven search variants produced 106 unique candidates.", "Six papers were retrieved."):
+            with self.subTest(reason=reason), self.assertRaises(validation.ReportProblems):
+                validation.check_final({**report, "reason": reason}, spec, receipts)
+        del ledger["variant_count"]
+        self.assertEqual(spec.synthesis_evidence(receipts)["variant_count"], 6)
+        with self.assertRaisesRegex(validation.ReportProblems, "number 6 not found"):
+            validation.check_final(report, spec, receipts)
+
     def test_strategy_uses_pubmed_best_match_without_reusing_a_differently_ranked_cache(self):
         from evolab.agents import literature
-        from evolab.agents.contracts import ToolContext
 
         ctx = ToolContext(self.store, self.project)
         args = {"query": "cardiac", "filters": [], "max": 20}
@@ -82,6 +128,13 @@ class SearchStrategyTests(unittest.TestCase):
         self.assertEqual(run["status"], "done", run["reason"])
         self.assertFalse((self.review / "approved-searches.json").exists())
         self.assertFalse((self.review / "pubmed.json").exists())
+        # A previously completed search can still reach Know with its original note and receipt.
+        run_path = runtime.run_path(self.store, self.pid, run["id"])
+        legacy = read_json(run_path)
+        legacy["version"] = "2"
+        legacy["output"]["saturation_note"] = "Later results repeated earlier candidates."
+        next(r["value"] for r in legacy["receipts"] if r["tool"] == "search_yield").pop("variant_count")
+        write_json(run_path, legacy)
         # The base query must still run when candidates are approved before the first Know search.
         self.assertEqual(search_strategy.apply(self.store, self.pid, run["id"])["added"], 4)
         self.assertFalse((self.review / "pubmed.json").exists())

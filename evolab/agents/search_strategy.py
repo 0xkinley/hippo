@@ -85,7 +85,7 @@ def search_yield(ctx, args):
     saturated = last["unique_returned"] > 0 and last["overlap"] > last["new_records"]
     if not saturated and len(variants) != 6:
         raise validation.ReportProblems([f"search_yield: the search has not saturated after {len(variants)} variants. Run another distinct search_variant and then search_yield."])
-    return {"queries": queries, "unique": len(seen),
+    return {"queries": queries, "variant_count": len(queries), "unique": len(seen),
             "pmids": sorted(ref for ref in seen if ref.isdecimal()), "other_sources": other,
             "saturated": saturated, "capped_retrieval": any(v[src + "_hits"] is None or v[src + "_hits"] > v[src + "_returned"]
                                                           for v in variants for src in ("pubmed", "europe_pmc"))}
@@ -119,7 +119,9 @@ def _saturation_note(value):
 def synthesis_evidence(receipts):
     latest = _latest_yield(receipts)
     value = latest["value"]
-    return {"final_yield_receipt": latest["id"], "queries": value["queries"], "unique_candidates": value["unique"],
+    return {"final_yield_receipt": latest["id"], "queries": value["queries"],
+            "variant_count": value.get("variant_count", len(value["queries"])),
+            "unique_candidates": value["unique"],
             "capped_retrieval": value["capped_retrieval"], "saturation_note": _saturation_note(value),
             "study_counts": {r["id"]: r["value"] for r in receipts.values() if r["tool"] == "count_records"}}
 
@@ -136,7 +138,8 @@ def tool_definitions():
                      "europe_pmc": t.array(t.obj({"source": t.text(), "reference": t.text(), "pmcid": t.text(12),
                                                   "title": t.text(2000), "preprint": {"type":"boolean"}}), 10)})
     query_result = t.obj({**base, **totals, "filters": criteria["filters"], **dict.fromkeys(("pubmed_returned", "europe_pmc_returned", "unique_returned", "new_records", "overlap"), count)})
-    summary = t.obj({"queries": t.array(query_result, 6, 3), "unique": count,
+    summary = t.obj({"queries": t.array(query_result, 6, 3), "variant_count": {"type": "integer", "minimum": 3, "maximum": 6},
+                     "unique": count,
                      "pmids": t.array(t.PMID, 180), "other_sources": t.array(t.array(sources, 10), 6),
                      "saturated": {"type":"boolean"}, "capped_retrieval": {"type":"boolean"}})
     return (t._tool("search_variant", "Search one distinct variant in PubMed and Europe PMC including preprints. "

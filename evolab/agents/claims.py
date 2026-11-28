@@ -1,9 +1,10 @@
 """Check manuscript claims against independently retrieved, project-bound evidence."""
+from decimal import Decimal
 from difflib import SequenceMatcher
 from functools import lru_cache
 import re
 
-from .. import clinical_manuscript, manuscript, manuscript_text, study_types
+from .. import clinical_manuscript, lab_analysis, manuscript, manuscript_text, study_types
 from . import analysis_target, interpreter, literature, runtime, validation
 from .contracts import AGGREGATES, FREE_OBJECT, PMID, PUBLIC, RECEIPTS, _tool, array, choice, obj, text
 
@@ -31,6 +32,12 @@ OWN_STUDY = re.compile(r"\b(?:we|our|(?:this|the present|the current|the saved) 
 QUALIFIED = re.compile(r"[;,]|\b(?:and|or|but|whereas|although|unless|except|only|however|assuming|"
                        r"possibly|may|might|could|among|if|they|their|this|these|those)\b", re.I)
 STOP = set("a an and are as at by for from in into is it of on or the this to was were with our study observed".split())
+SAVED_PRIMARY = "Saved primary comparison"
+PRIMARY_POINT = re.compile(
+    r"(?:our (?:saved |locked |prespecified |planned )?|the (?:saved|locked) |this study's )"
+    r"primary (?P<contrast>interaction|contrast|comparison)(?: (?:effect|point estimate|estimate))? "
+    r"(?:was(?: estimated (?:at|as))?|is|(?:estimated|showed|yielded|reported) (?:a|an) (?:difference|effect|estimate) of) "
+    rf"(?P<number>{manuscript_text.NUMBER.pattern})\s*(?P<unit>.+)", re.I)
 
 
 def _parts(value):
@@ -156,6 +163,7 @@ def _canonical(store, project, draft):
     version = versions[-1]
     clinical = project["study_type"] == study_types.CLINICAL
     reported = set()
+    estimate = None
     if clinical:
         sections = clinical_manuscript.draft_text(version, analysis, records, rows, versions, draft["software"])
         primary = interpreter._clinical_summary(analysis,analysis_target.clinical_estimand(version),analysis_target.clinical_ratio(version))
@@ -163,8 +171,13 @@ def _canonical(store, project, draft):
         reported = {manuscript_text.method_details(field=key,value=value) for key,value in draft["methods_details"].items() if value}
         sections = manuscript_text.draft_text(version, analysis, records, rows, None, versions,
                                               draft["software"], draft["methods_details"])
-        from .contracts import ToolContext
-        primary = interpreter._lab_summary(ToolContext(store,project),draft["run_id"])
+        outcome = next(o for o in analysis["outcomes"] if o["role"] == "primary")
+        test = lab_analysis._main_test(outcome) or {}
+        primary = interpreter._lab_summary(analysis, version["design"], outcome, test)
+        if analysis["data_kind"] == "real" and test.get("effect") is not None and outcome.get("effect_unit"):
+            estimate = {"value": Decimal(interpreter._number(test["effect"])), "unit": outcome["effect_unit"],
+                        "interaction": test.get("contrast") == "interaction" and bool(test.get("interaction_context")),
+                        "quote": primary["effect"]}
     facts = []
     labels = {"results":"Saved analysis", "abstract":"Saved analysis and locked design", "figures":"Saved figure plan",
               "discussion":"Study design and recorded limitations", "methods":"Locked methods and analysis",
@@ -188,8 +201,33 @@ def _canonical(store, project, draft):
         record = records[citation["pmid"]]
         reference = manuscript_text.reference_text(record, draft["citation_style"], citation["number"])
         facts.append(("references", "Saved citation metadata", reference, reference))
-    facts.extend(("results","Saved primary comparison",s,s) for s in primary.values())
-    return facts
+    facts.extend(("results",SAVED_PRIMARY,s,s) for s in primary.values())
+    return facts, estimate
+
+
+def _primary_point_label(claim, estimate):
+    """Check a single point estimate explicitly attributed to this draft's locked primary contrast."""
+    match = PRIMARY_POINT.fullmatch(" ".join(claim.strip().rstrip(".").replace("−","-").split()))
+    if not match or match["unit"] != estimate["unit"] or (match["contrast"].lower() == "interaction" and not estimate["interaction"]):
+        return None
+    stated = manuscript_text._normal_number(match["number"])
+    saved = estimate["value"]
+    if stated is None or not stated.is_finite() or not saved.is_finite():
+        return None
+    if abs(stated.as_tuple().exponent) > 100 or abs(stated.adjusted()) > 100:
+        return None
+    if stated == saved and stated.as_tuple().exponent >= saved.as_tuple().exponent:
+        return "supported"
+    # The manuscript and displayed evidence can use different decimal precision.
+    # Only resolve rounding locally if the possible values agree or are disjoint.
+    stated_half = Decimal(1).scaleb(stated.as_tuple().exponent) / 2
+    saved_half = Decimal(1).scaleb(saved.as_tuple().exponent) / 2
+    difference = abs(stated - saved)
+    if difference + saved_half < stated_half:
+        return "supported"
+    if difference > stated_half + saved_half:
+        return "contradicted"
+    return None
 
 
 def _rule(claim, clinical):
@@ -211,7 +249,7 @@ def inspect_page(ctx,args):
     pages = max(1,(len(items) + PAGE_SIZE-1)//PAGE_SIZE)
     if page > pages:
         raise ValueError("Choose an existing claim page.")
-    facts = _canonical(ctx.store,ctx.project,draft)
+    facts, estimate = _canonical(ctx.store,ctx.project,draft)
     paragraphs = {p["id"]:p["text"] for s in draft["sections"] for p in s["paragraphs"]}
     clinical = ctx.project["study_type"] == study_types.CLINICAL
     output = []
@@ -229,6 +267,7 @@ def inspect_page(ctx,args):
         # identifying context occurred earlier in the paragraph.
         allowed = len(claim) <= 3000 and cleared(paragraphs[item["paragraph_id"]]) and cleared(claim)
         status, reason, candidates = "review", "", []
+        source_quote = None
         if not allowed:
             status,reason = (("supported",AUTHOR_REASON if exact == AUTHOR_METHOD else EXACT)
                              if exact and not item["pmids"] else ("unsupported",PRIVATE))
@@ -237,6 +276,13 @@ def inspect_page(ctx,args):
             status,reason = "unsupported",restriction
         elif not item["pmids"] and exact:
             status,reason = "supported", AUTHOR_REASON if exact == AUTHOR_METHOD else EXACT
+        elif (estimate and not item["pmids"] and not item["compound"] and len(estimate["quote"]) <= 1800 and cleared(estimate["quote"])
+              and (point_label := _primary_point_label(claim, estimate))):
+            status = point_label
+            reason = ("The stated point estimate agrees with the saved primary comparison." if status == "supported"
+                      else "The stated point estimate differs from the saved primary comparison.")
+            source_quote = estimate["quote"]
+            exact = SAVED_PRIMARY
         elif not item["pmids"] or OWN_STUDY.search(claim):
             scored = []
             for key,source,s,original in facts:
@@ -248,7 +294,8 @@ def inspect_page(ctx,args):
             candidates = [{"source":source,"quote":s} for _,source,s in sorted(set(scored),reverse=True)[:3]]
         output.append({"anchor":item["anchor"], "section":section, "text":claim, "pmids":item["pmids"] if allowed else [],
                        "compound":item["compound"], "label":status,
-                       "reason":reason, "source":exact if status == "supported" else "", "candidates":candidates})
+                       "reason":reason, "source":exact if source_quote or status == "supported" else "",
+                       **({"source_quote":source_quote} if source_quote else {}), "candidates":candidates})
     return ("patient_aggregate" if clinical else "lab_aggregate"), {"page":page, "pages":pages, "claims":output}
 
 
@@ -443,7 +490,10 @@ def assess(ctx,args):
         raise ValueError("Read the manuscript claim page first.")
     pending = {c["anchor"]:c for c in rec["value"]["claims"] if c["label"] == "review"}
     supplied = {d["anchor"]:d for d in args["assessments"]}
-    if supplied.keys() - pending.keys() or len(supplied) != len(args["assessments"]):
+    # A model can repeat a locally checked point estimate when assessing adjacent
+    # claims. Only the page's own comparison establishes that decision and proof.
+    verified_points = {c["anchor"] for c in rec["value"]["claims"] if c.get("source_quote")}
+    if supplied.keys() - pending.keys() - verified_points or len(supplied) != len(args["assessments"]):
         raise validation.ReportProblems(["Supply each assessed claim exactly once, using an anchor from this page."])
     # A page repair may submit only the outstanding anchors. Reuse decisions only
     # from checked receipts bound to this exact manuscript page within the run.
@@ -596,7 +646,7 @@ def _rulings(pages, answers, receipts, *, partial=False):
             else:
                 label,reason = row["label"],row["reason"]
                 if row["source"]:
-                    evidence.append({"source":row["source"],"quote":row["text"]})
+                    evidence.append({"source":row["source"],"quote":row.get("source_quote", row["text"])})
             output.append({"anchor":row["anchor"],"label":label,"reason":reason,"evidence":evidence,"receipts":refs})
     return output
 

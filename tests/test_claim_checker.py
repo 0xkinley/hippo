@@ -1,6 +1,7 @@
 """Regression checks for manuscript evidence, quantitative scope and disclosure."""
 from contextlib import ExitStack
 from copy import deepcopy
+from decimal import Decimal
 import json
 import os
 import tempfile
@@ -153,7 +154,7 @@ class ClaimCheckerTests(unittest.TestCase):
         calls = [c for turn in turns for c in turn.get("calls", []) if c["name"] == claims.ASSESS]
         last = calls[-1]
         repair = deepcopy(last)
-        broken = {"discussion.25.1", "discussion.30.1"}
+        broken = {"discussion.25.1"}
         repair["arguments"]["assessments"] = [d for d in repair["arguments"]["assessments"] if d["anchor"] in broken]
         for decision in last["arguments"]["assessments"]:
             if decision["anchor"] in broken:
@@ -176,6 +177,45 @@ class ClaimCheckerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "require an assessment"):
             claims._completed(turns[-1]["output"], receipts)
         self.assertEqual(len(replay.wire), 4)
+
+    def test_wrong_primary_estimate_is_resolved_from_the_pinned_contrast_despite_a_wrong_receipt(self):
+        turns = json.loads(eval_claims.FIXTURE.read_text())
+        calls = [c for turn in turns for c in turn.get("calls", []) if c["name"] == claims.ASSESS]
+        wrong = next(d for d in calls[-1]["arguments"]["assessments"] if d["anchor"] == "discussion.30.1")
+        wrong.update(label="supported", reason="The estimate agrees.", evidence=[{"receipt":"r2","quote":"@1"}])
+        replay = eval_claims.Replay()
+        replay.turns = iter([turns[0], {"calls": calls}, turns[-1]])
+        with patch.object(eval_claims, "Replay", return_value=replay):
+            result, = eval_claims.run_cases()
+        run = result["run"]
+        self.assertEqual(run["status"], "done", run["reason"])
+        self.assertEqual(result["metrics"], {"detected_of_ten":10, "false_flags_on_twenty":0, "claims_checked":30})
+        self.assertEqual(len(replay.wire), 3)
+        receipts = {r["id"]: r for r in run["receipts"]}
+        rulings = claims._completed(run["output"], receipts)
+        decision = next(d for d in rulings if d["anchor"] == wrong["anchor"])
+        self.assertEqual(decision["label"], "contradicted")
+        self.assertEqual(decision["receipts"], ["r3"])
+        proof, = decision["evidence"]
+        self.assertEqual(proof["source"], claims.SAVED_PRIMARY)
+        self.assertIn("-4.321 percentage points", proof["quote"])
+        self.assertIn("confidence interval", proof["quote"])
+        self.assertNotIn("-9.99", proof["quote"])
+
+    def test_primary_point_estimate_requires_matching_contrast_units_scope_and_precision(self):
+        estimate = {"value": Decimal("3.174"), "unit":"mg/kg", "interaction":True}
+        for text in ("Our primary interaction effect was 3.174 mg/kg.", "The locked primary comparison was 3.17 mg/kg."):
+            self.assertEqual(claims._primary_point_label(text, estimate), "supported")
+        self.assertEqual(claims._primary_point_label("Our primary contrast yielded an estimate of -2 mg/kg.", estimate),
+                         "contradicted")
+        for text in ("Our primary interaction estimate was 3.1741 mg/kg.", "Our primary contrast was 3.17400 mg/kg.",
+                     "Our primary contrast was 3e" + "9"*500 + " mg/kg.", "Our secondary contrast was 4 mg/kg.",
+                     "Their primary interaction was -2 mg/kg.", "Our primary interaction was 3.174 Mg/kg.",
+                     "Our primary interaction was -2 mg/kg at baseline.", "Our primary contrast was 3 to 4 mg/kg.",
+                     "Our primary contrast was 4 mg/kg in older subjects."):
+            with self.subTest(text=text):
+                self.assertIsNone(claims._primary_point_label(text, estimate))
+        self.assertIsNone(claims._primary_point_label("Our primary interaction was -2 mg/kg.", {**estimate, "interaction":False}))
 
     def test_paraphrases_preserve_actor_objects_timing_and_endpoint_identity(self):
         for c,q in (("Safety outcomes were recorded.","The investigators recorded safety outcomes."),

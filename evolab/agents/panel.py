@@ -13,9 +13,14 @@ LENSES = {
         "Assess allocation and sampling, experimental unit, analysis, multiplicity, missingness and uncertainty."),
     "domain_reviewer": ("Domain expert",
         "Identify the field from the research question and population. Assess how the endpoint, measures, "
-        "mechanistic interpretation and cited comparisons address that specific question."),
+        "mechanistic interpretation and cited comparisons address that specific question. Start with the links "
+        "from the measure to the construct and from the reported result to the claimed explanation. Consider "
+        "whether the evidence distinguishes that explanation from alternatives. Give these issues priority over "
+        "repeating a statistical review."),
     "relevance_reviewer": ("Clinical or translational relevance reviewer",
-        "Assess applicability to the target population, clinically meaningful outcomes, translation and limits on causal claims."),
+        "Assess applicability to the target population, clinically meaningful outcomes, translation and limits on causal "
+        "claims. Compare the studied population, care setting and endpoint with those named in the conclusion. "
+        "Classify the specific issue with that inference. The reviewer's title does not determine the issue code."),
 }
 NAMES = tuple(LENSES)
 SECTIONS = tuple(key for key, _ in manuscript_text.LAYOUT)
@@ -25,10 +30,23 @@ CODES = ("sampling", "allocation", "blinding", "experimental_unit", "statistical
 RECOMMENDATIONS = ("major revision", "minor revision", "ready for author review", "insufficient evidence")
 DRAFT_TOOL = "panel_read_draft"
 SECTION_TOOL = "panel_read_section"
-ISSUE = obj({"code":choice(*CODES), "anchor":text(50,1), "quote":text(400,1),
+ISSUE = obj({"code":{**choice(*CODES), "description":
+             "Choose the specific concern in the quoted passage. generalisability covers extrapolation to an "
+             "unstudied species, population or setting. mechanism covers whether a result establishes a biological "
+             "explanation. measurement covers whether a proxy measures the claimed construct. causal_claim covers "
+             "cause inferred from association. clinical_relevance covers patient importance or practical decision value."},
+             "anchor":text(50,1), "quote":text(400,1),
              "comment":text(400,1), "action":text(300,1), "receipts":RECEIPTS})
-REPORT = obj({"headline":text(180,1), "summary":text(500,1), "major_issues":array(ISSUE,6),
-              "minor_issues":array(ISSUE,6), "recommendation":choice(*RECOMMENDATIONS), "receipts":RECEIPTS})
+REPORT = obj({"headline":text(180,1), "summary":{**text(500,1), "description":
+              "Aim for about thirty words on the most consequential finding and any material limit on the review. "
+              "Put the detailed arguments in the anchored issue rows."},
+              "major_issues":{**array(ISSUE,6), "description":
+              "Include a quoted conclusion that must change because the available design, measurement or population "
+              "cannot support it, even when changing only the wording would fix it. A clearly qualified hypothesis "
+              "or stated limitation alone is not such a conclusion."},
+              "minor_issues":{**array(ISSUE,6), "description":
+              "Use for clarifications that leave the scientific interpretation and applicability intact."},
+              "recommendation":choice(*RECOMMENDATIONS), "receipts":RECEIPTS})
 
 
 def _anchors(draft):
@@ -97,6 +115,9 @@ def tool_definitions():
 def _validate(output, receipts):
     cited = {key: receipts[key] for key in output["receipts"] if key in receipts}
     problems = []
+    if len(output["summary"]) > REPORT["properties"]["summary"]["maxLength"]:
+        problems.append("summary: shorten to a brief sentence on the main concern and any material coverage limit. "
+                        "Leave its explanation and the other concerns in the anchored issues.")
     if not any(r["tool"] == DRAFT_TOOL for r in cited.values()):
         problems.append("receipts: read and cite panel_read_draft for the manuscript.")
     seen = set()

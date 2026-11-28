@@ -38,6 +38,49 @@ class ReviewerPanelTests(unittest.TestCase):
                                      ("gpt-4.1","strong",result["run"]["id"]))
                     self.assertTrue(all(r["tool"] in {panel.DRAFT_TOOL,panel.SECTION_TOOL} for r in child["receipts"]))
 
+    def test_cardio_synthesis_explains_issue_codes_and_consequence_based_severity(self):
+        # In the live review an unsupported conclusion was recognised as
+        # mechanistic yet considered minor. The relevance lens used its own
+        # name as the issue code for unrelated kinds of inference.
+        _, _, replay = self.review()
+        payloads = map(json.loads, replay.requests)
+        reports = [p for p in payloads if not p["tools"] and
+                   any("You are the " + label in p["instructions"] for label, _ in panel.LENSES.values())]
+        self.assertEqual(len(reports), len(panel.LENSES))
+        for payload in reports:
+            fields = payload["text"]["format"]["schema"]["properties"]
+            code = fields["major_issues"]["items"]["properties"]["code"]
+            self.assertEqual(code["enum"], list(panel.CODES))
+            for concept in ("unstudied species", "biological explanation", "proxy", "patient importance"):
+                self.assertIn(concept, code["description"])
+            self.assertIn("conclusion that must change", fields["major_issues"]["description"])
+            self.assertIn("interpretation and applicability intact", fields["minor_issues"]["description"])
+
+    def test_clinical_relevance_repairs_the_saved_overlong_summary_and_finishes_the_parent(self):
+        path = eval_panel.ROOT / "evals/agents/live-runs/2026-11-27/220643Z-b952/sweep-continuation/panel-clinical-reviewer-panel.json"
+        failed = next(c for c in json.loads(path.read_text())["children"] if c["agent"] == "relevance_reviewer")
+        project, replay = eval_panel.demo(self.store, "clinical")
+        draft = failed["final_draft"]
+        repaired = {**draft, "summary": replay.reviews["relevance_reviewer"]["summary"]}
+        replay.reviews["relevance_reviewer"] = repaired
+        attempts = []
+
+        def send(method, url, payload, timeout):
+            if payload["tools"] or "You are the " + panel.LENSES["relevance_reviewer"][0] not in payload["instructions"]:
+                return replay(method, url, payload, timeout)
+            attempts.append(payload)
+            report = draft if len(attempts) == 1 else repaired
+            return replay._response(payload, [{"type":"message", "content":[{"type":"output_text", "text":json.dumps(report)}]}])
+
+        root = eval_panel.execute(self.store, project, send=send)
+        self.assertEqual(root["status"], "done", root["reason"])
+        self.assertEqual(len(attempts), 2)
+        self.assertIn("shorten to a brief sentence", str(attempts[1]["input"]))
+        children = [runtime.load_run(self.store, project["id"], key) for key in root["children"]]
+        child = next(c for c in children if c["name"] == "relevance_reviewer")
+        self.assertEqual(child["output"], repaired)
+        self.assertEqual(len(child["receipts"]), 1)
+
     def test_parent_receives_each_disagreement_as_a_pair_of_attributed_receipts(self):
         # The saved cardio run's three validated reviews included two different recommendations.
         spec = evo.writing_spec()

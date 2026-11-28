@@ -136,7 +136,8 @@ def live_batch(suites, budget, directory):
             if meter.remaining_usd > 0:
                 try:
                     with meter.suite(name):
-                        evaluate(live=True, budget=meter.remaining_usd, case_results=rows)
+                        # Each suite retains its own USD 2 ceiling inside the shared sweep.
+                        evaluate(live=True, budget=min(2.0, meter.remaining_usd), case_results=rows)
                 except (ValueError, RuntimeError, OSError, KeyError, IndexError, TypeError, AssertionError) as exc:
                     reason = "suite_error"
                     print(f"{name} stopped ({type(exc).__name__})", flush=True)
@@ -219,8 +220,9 @@ def main():
         if os.environ.get("CI", "").lower() not in ("", "0", "false"):
             parser.error("CI requires recorded fixtures.")
         return consistency_run(args.budget)
-    if not math.isfinite(args.budget) or not 0 < args.budget <= 2:
-        parser.error("Choose a total budget above zero and at most USD 2.")
+    ceiling = 3 if args.live else 2
+    if not math.isfinite(args.budget) or not 0 < args.budget <= ceiling:
+        parser.error(f"Choose a total budget above zero and at most USD {ceiling}.")
     selected = args.suite or ["all"]
     suites = {key: value for key, value in SUITES.items() if "all" in selected or key in selected}
     if args.live:

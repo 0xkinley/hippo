@@ -51,4 +51,6 @@ OpenAI requests explicitly select the standard service tier. The gateway reserve
 
 In a fresh checkout, run `python scripts/fetch_pyodide.py` before a paid evaluation. Clinical manuscript fixtures read software versions from the pinned runtime when preparing their inputs. To check an existing installation offline, run `python scripts/fetch_pyodide.py --verify-only`.
 
+For one full live sweep with a USD 3 ceiling, run `python scripts/run_agent_evals.py --live --budget 3`. All 62 cases share a single charge ledger. Each suite retains its USD 2 ceiling and each agent retains its own limits.
+
 For a consistency evaluation, run `python scripts/run_agent_evals.py --live --consistency --budget 3` from the committed implementation. The first batch scores all 62 cases. Three subsequent batches each score the 11 novelty and 12 extraction cases in fresh workspaces. Each batch settles every outstanding reservation before the next can spend. The session ledger deducts provider-reported charges and the maximum possible charge for missing usage from the same ceiling. The campaign index records the tested Git commit and links each batch to its diagnostics.

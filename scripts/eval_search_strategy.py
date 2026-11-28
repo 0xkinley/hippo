@@ -82,8 +82,14 @@ def run_cases(*, live=False, budget=2.0, case_results=None):
                            r["tool"] == "search_yield" and r["id"] in output["receipts"]), {})
             hits = set(case["core_pmids"]) & set(ledger.get("pmids", []))
             recall = len(hits) / len(case["core_pmids"])
+            metrics = {"core": len(case["core_pmids"]), "found": len(hits), "recall": recall}
+            if run["status"] != "done":
+                # Diagnose retrieval separately when final validation prevents end-to-end credit.
+                latest = next((r["value"] for r in reversed(run["receipts"]) if r["tool"] == "search_yield"), None)
+                if latest is not None:
+                    metrics["yield_core_found"] = len(set(case["core_pmids"]) & set(latest["pmids"]))
             results.append({"case":case["case"], "passed": run["status"] == "done" and recall >= .8,
-                            "run":run, "metrics":{"core":len(case["core_pmids"]), "found":len(hits), "recall":recall}})
+                            "run":run, "metrics":metrics})
             budget -= run["tree_cost_usd"]
     return results
 

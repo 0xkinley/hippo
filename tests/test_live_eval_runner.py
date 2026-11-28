@@ -55,3 +55,15 @@ class LiveEvalRunnerTests(unittest.TestCase):
         self.assertEqual(record["provider_cost_nano_usd"], 2 * NANO)
         self.assertEqual(record["unknown_max_nano_usd"], 4 * NANO // 10)
         self.assertEqual(record["batches"][0]["failed"], 1)
+
+    def test_three_dollar_sweep_keeps_suite_ceiling(self):
+        def suite(*, live, budget, case_results):
+            self.assertTrue(live)
+            self.assertEqual(budget, 2)
+            case_results.append({"case": "cardio", "passed": True, "run": {"id": "fixture"}})
+
+        with tempfile.TemporaryDirectory() as tmp, patch.object(runner, "expected_cases", return_value=["cardio"]):
+            summary = runner.live_batch({"summary": suite}, 3, Path(tmp))
+            ledger = (Path(tmp) / "usage.jsonl").read_text().splitlines()
+        self.assertEqual(json.loads(ledger[0])["budget_nano_usd"], 3_000_000_000)
+        self.assertEqual(summary["passed"], ["cardio"])

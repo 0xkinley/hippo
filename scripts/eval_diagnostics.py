@@ -17,7 +17,7 @@ METRICS = set(("signals canaries_clear detected_of_ten false_flags_on_twenty cla
                "flagged sensitivities primary_unchanged framework pending_drafts expected_drafts clarifications fields_correct "
                "fields_scored complete_contrast planted wrong_cells caught false_verified arithmetic_and_calendar_match "
                "missing_inputs expected_verdict cited_findings protected verified_journals public_searches actual citation "
-               "major_flaws_found lenses merged_issues core found recall").split())
+               "major_flaws_found lenses merged_issues core found recall yield_core_found").split())
 REASONS = {"budget_exhausted", "suite_error", "not_run"}
 CLAIM_GOLD = Path(__file__).resolve().parents[1] / "evals/agents/claims.json"
 

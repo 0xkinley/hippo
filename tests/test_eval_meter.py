@@ -111,6 +111,6 @@ class TestEvalMeter(unittest.TestCase):
             outbound.assert_not_called()
 
     def test_invalid_total_caps(self):
-        for budget in (2.01,0,float("nan"),-1):
+        for budget in (3.01,0,float("nan"),-1):
             with self.subTest(budget=budget), self.assertRaises(ValueError):
                 LiveMeter(budget)

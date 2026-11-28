@@ -29,8 +29,8 @@ class LiveMeter:
     """One CLI invocation. Every reserved or uncertain charge counts towards the cap."""
     def __init__(self, budget, directory=None):
         value = Decimal(str(budget))
-        if not value.is_finite() or not 0 < value <= 2:
-            raise ValueError("Choose a live evaluation budget above zero and at most USD 2.")
+        if not value.is_finite() or not 0 < value <= 3:
+            raise ValueError("Choose a live evaluation budget above zero and at most USD 3.")
         self.limit = int(value * NANO)
         self.directory = Path(directory) if directory is not None else None
         self._suite = ContextVar("live_evaluation_suite", default="unassigned")
