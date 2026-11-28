@@ -158,6 +158,24 @@ class QualityAppraisalTests(unittest.TestCase):
         args["classification"] = {"receipt":"r2","location":"Methods","quote":CLINICAL["Selection"][1]}
         self.assertEqual(appraisal.assess(ctx, args)["framework"], appraisal.NOS_NAME)
 
+    def test_fallback_quotes_resolve_to_their_verbatim_passage(self):
+        abstract = "The cohort included consecutive adult patients at admission. Estimates were unadjusted for baseline ‘severity’."
+        fallback = {"tool":appraisal.SOURCE_TOOL, "arguments":{"pmid":"62"}, "value":{"pmid":"62",
+                    "basis":appraisal.SAVED_SCOPE, "sections":[{"location":"Abstract", "text":abstract, "cells":[]}]}}
+        ctx = ToolContext(self.store, self.project, evidence={"r2":fallback})
+        # The source label instead of the passage, plus changed spacing and straight quote marks.
+        item = {"receipt":"r2", "location":appraisal.SAVED_SCOPE, "quote":"unadjusted  for baseline 'severity'"}
+        appraisal._quoted(ctx, item, "62")
+        self.assertEqual((item["location"], item["quote"]), ("Abstract", "unadjusted for baseline ‘severity’"))
+        with self.assertRaisesRegex(ValueError, "Locations in this receipt: Abstract"):
+            appraisal._quoted(ctx, {"receipt":"r2", "location":"Abstract", "quote":"adjusted for baseline severity"}, "62")
+        # Full-text receipts still require the cited location.
+        full_text = {"tool":"read_full_text","arguments":{"pmid_or_pmcid":"62"},
+                     "value":{"sections":[{"location":"Methods", "text":abstract, "cells":[]}]}}
+        ctx = ToolContext(self.store, self.project, evidence={"r2":full_text})
+        with self.assertRaisesRegex(ValueError, "exact quote"):
+            appraisal._quoted(ctx, {"receipt":"r2", "location":"Results", "quote":"consecutive adult patients"}, "62")
+
     def test_inaccessible_full_text_remains_unassessed(self):
         run = self.replay("61", None)
         self.assertEqual(run["status"], "done", run["reason"])

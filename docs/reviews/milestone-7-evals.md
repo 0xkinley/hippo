@@ -210,3 +210,7 @@ Across the sweep, diagnostics and retests, **756 of 758 requests** returned prov
 All model calls used the production gateway with fixture projects. Search and journal matching queried public services. Novelty, extraction and claim checking used their declared public or synthetic source corpora with live model decisions. Each case file contains the screened final draft when one was returned, validation errors and ordered steps. Unknown charges remain reserved at their maximum. The improved exporter also labels missing children and preserves partial traces of siblings still active when a parent stops. The earlier panel artifacts contain only the children captured at the time. [7.6 pass bars](../codex-lifecycle-plan.md#76-evaluation-prove-the-agents-make-results-more-realistic-required-in-every-session)
 
 Verification passed on 576 Python tests, 143 JavaScript tests and all 62 offline agent replays. The local browser exercised the nested feed, search handoff, manuscript claim check and both reviewer panels. The case index resolves every result to a saved artifact. A scan covered 111 archived case outcomes and 1,457 saved steps for known credential, row-canary and protected-estimate patterns.
+
+## Live run 2026-11-28 06:40 UTC
+
+**3/5 passed.** Provider usage USD 0.0964308. Unconfirmed charges bounded by USD 0.0000000. Cap USD 0.30. [Case results and usage](../../evals/agents/live-runs/2026-11-28/063115Z-6407/summary.json)

@@ -1,0 +1,303 @@
+{
+  "suite": "appraisal",
+  "case": "appraisal-observational-no-full-text",
+  "passed": false,
+  "metrics": {
+    "framework": null,
+    "overall_risk": null,
+    "domains_correct": 0,
+    "domains_scored": 3,
+    "unavailable_unassessed": true
+  },
+  "omission": null,
+  "run": {
+    "id": "ce7201d80f4c2b2d",
+    "parent": null,
+    "agent": "quality_appraiser",
+    "status": "incomplete",
+    "reason": "This review is incomplete. You can continue with the work already saved.",
+    "cost_usd": 0.01195,
+    "tree_cost_usd": 0.01195,
+    "validation_errors": [],
+    "final_draft": null,
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1164,
+        "output_tokens": 28,
+        "cost_usd": 0.0005104,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "appraisal_sources",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "List included papers with bias framework applicability."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1304,
+        "output_tokens": 87,
+        "cost_usd": 0.0006608,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "read_appraisal_source",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Read Methods to classify for Synthetic inpatient cohort with abstract-only evidence"
+      },
+      {
+        "step": 5,
+        "tool": "read_appraisal_source",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Read Methods to classify for Synthetic follow-up record without an abstract"
+      },
+      {
+        "step": 6,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1631,
+        "output_tokens": 231,
+        "cost_usd": 0.001022,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 7,
+        "tool": "assess_bias",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Assess risk of bias for Synthetic inpatient cohort with abstract-only evidence using available abstract and saved extraction.",
+        "validation_error": "classification.quote: A judgement needs an exact quote from its cited location."
+      },
+      {
+        "step": 8,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1680,
+        "output_tokens": 242,
+        "cost_usd": 0.0010592,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 9,
+        "tool": "assess_bias",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Assess bias for Synthetic inpatient cohort with abstract-only evidence (PMID 99123452)",
+        "validation_error": "classification.quote: A judgement needs an exact quote from its cited location."
+      },
+      {
+        "step": 10,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1729,
+        "output_tokens": 133,
+        "cost_usd": 0.0009044,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 11,
+        "tool": "assess_bias",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Assess risk of selection bias for Synthetic inpatient cohort with abstract-only evidence based on unadjusted baseline severity.",
+        "validation_error": "classification.quote: A judgement needs an exact quote from its cited location."
+      },
+      {
+        "step": 12,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1778,
+        "output_tokens": 251,
+        "cost_usd": 0.0011128,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 13,
+        "tool": "assess_bias",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Assess risk of bias for Synthetic inpatient cohort with abstract-only evidence using available abstract and saved extraction evidence.",
+        "validation_error": "classification.quote: A judgement needs an exact quote from its cited location."
+      },
+      {
+        "step": 14,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1827,
+        "output_tokens": 133,
+        "cost_usd": 0.0009436,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 15,
+        "tool": "assess_bias",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Assess risk of bias for Synthetic inpatient cohort with abstract-only evidence using reported abstract and saved extraction.",
+        "validation_error": "classification.quote: A judgement needs an exact quote from its cited location."
+      },
+      {
+        "step": 16,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1876,
+        "output_tokens": 244,
+        "cost_usd": 0.0011408,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 17,
+        "tool": "assess_bias",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Assess risk of bias for Synthetic inpatient cohort with abstract-only evidence based on available Methods.",
+        "validation_error": "[withheld]"
+      },
+      {
+        "step": 18,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1928,
+        "output_tokens": 231,
+        "cost_usd": 0.0011408,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 19,
+        "tool": "assess_bias",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Assess risk of bias for Synthetic inpatient cohort with abstract-only evidence based on abstract and saved extraction.",
+        "validation_error": "classification.quote: A judgement needs an exact quote from its cited location."
+      },
+      {
+        "step": 20,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1977,
+        "output_tokens": 224,
+        "cost_usd": 0.0011492,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 21,
+        "tool": "assess_bias",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Checking the requested tool.",
+        "validation_error": "[withheld]"
+      },
+      {
+        "step": 22,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2062,
+        "output_tokens": 185,
+        "cost_usd": 0.0011208,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 23,
+        "tool": "assess_bias",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Assess risk of bias for Synthetic inpatient cohort with abstract-only evidence using extracted classification and quotes.",
+        "validation_error": "classification.quote: A judgement needs an exact quote from its cited location."
+      },
+      {
+        "step": 24,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2111,
+        "output_tokens": 213,
+        "cost_usd": 0.0011852,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 25,
+        "tool": "assess_bias",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Assess risk of bias for Synthetic inpatient cohort with abstract-only evidence using abstract quotes.",
+        "validation_error": "[withheld]"
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

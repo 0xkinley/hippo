@@ -548,8 +548,11 @@ class _Loop:
                 return fail("The tool result was withheld by the data policy.",
                             {"kind": "policy", "rule": denied.rule, "data_class": self.report_class()})
             return fail(message, {"kind": "validation"})
-        except (ValueError, TypeError, KeyError, FileNotFoundError, OSError):
-            return fail("The tool could not provide verified evidence.")
+        except (ValueError, TypeError, KeyError, FileNotFoundError, OSError) as error:
+            # The model sees a generic message. Keep the exception class (no message or data)
+            # so evaluation diagnostics can tell a parse failure from a missing source.
+            return fail("The tool could not provide verified evidence.",
+                        {"kind": "runtime", "exception": type(error).__name__})
 
     def dispatch(self, calls):
         # Read results first, including all source screening, before a batch may

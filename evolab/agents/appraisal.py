@@ -100,14 +100,40 @@ def _passages(source):
             yield cell["location"], cell["text"]
 
 
+_QUOTE_CHARS = {"'": "['‘’]", "‘": "['‘’]", "’": "['‘’]",
+                '"': '["“”]', "“": '["“”]', "”": '["“”]'}
+
+
+def _verbatim_pattern(quote):
+    """Match a quote in its source despite differences in spacing or typographic quote marks."""
+    parts = []
+    for word in quote.split():
+        parts.append("".join(_QUOTE_CHARS.get(c, re.escape(c)) for c in word))
+    return re.compile(r"\s+".join(parts))
+
+
 def _quoted(ctx, item, pmid):
     quote = item["quote"]
     if not quote.strip() or not any(c.isalnum() for c in quote):
         raise ValueError("Choose a substantive source quote.")
-    for location, passage in _passages(_source_receipt(ctx, item["receipt"], pmid)):
+    source = _source_receipt(ctx, item["receipt"], pmid)
+    passages = [(location, passage) for location, passage in _passages(source) if passage]
+    for location, passage in passages:
         if location == item["location"] and quote in passage:
             return
-    raise ValueError("A judgement needs an exact quote from its cited location.")
+    # A fallback source is one abstract plus verbatim saved quotes. Models often cite the
+    # source label rather than the passage, or change spacing and typographic quotes.
+    # Accept the verbatim text and record the passage it actually came from.
+    if source["basis"] == SAVED_SCOPE:
+        pattern = _verbatim_pattern(quote)
+        for location, passage in passages:
+            match = pattern.search(passage)
+            if match and len(match.group(0)) <= 350:
+                # Store the source's own characters so the receipt stays verbatim.
+                item["location"], item["quote"] = location, match.group(0)
+                return
+    names = ", ".join(dict.fromkeys(location for location, _ in passages)) or "none"
+    raise ValueError(f"A judgement needs an exact quote from its cited location. Locations in this receipt: {names}.")
 
 
 def _classify(row, ctx, args):

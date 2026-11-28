@@ -20,6 +20,7 @@ CORE_VARIANT = (
     "question. Leave out genes, pathways and other mechanisms unless the confirmed question names them."
 )
 PUBMED_CANDIDATES = 100
+TRUNCATION_RETRY_LIMIT = 5
 MAX_CANDIDATES = 6 * (PUBMED_CANDIDATES + 10)  # Six variants, including ten Europe PMC records each.
 
 
@@ -103,7 +104,10 @@ def search_yield(ctx, args):
         raise validation.ReportProblems(["search_yield: the retrieved set remains small. Run search_variant with a broader query and a broader method before rating adequacy."])
     last = queries[-1]
     saturated = last["unique_returned"] > 0 and last["overlap"] > last["new_records"]
-    if saturated and _capped(last) and len(variants) < 6:
+    # With 100 PubMed candidates per variant, broad topics nearly always report truncation.
+    # Ask for further variants while fewer than five ran; afterwards accept the yield and
+    # report capped_retrieval rather than holding the search until its turns run out.
+    if saturated and _capped(last) and len(variants) < TRUNCATION_RETRY_LIMIT:
         raise validation.ReportProblems(["search_yield: the last query repeated candidates but its results were "
             "truncated. Vary a core concept in the next search_variant. Use a common alias, a different meaning "
             "of an ambiguous exposure, or an explicit population or design from the question. Drop redundant "
@@ -232,7 +236,7 @@ def make_spec():
             "reports with a study design or publication-type filter. If the relevant set is sparse, widen the query "
             "with the matching broader method and explain the change in step_note. For a sparse outcome or population, "
             "also try core exposure terms without that constraint. "
-            "Stop when an untruncated query mostly repeats records, or after six distinct variants. "
+            "Stop when an untruncated query mostly repeats records, after five variants whose results are truncated, or after six distinct variants. "
             "Call search_yield to get the de-duplicated record set and per-variant hit counts. Rate adequacy and explain "
             "scope, retrieved limits, remaining gaps and saturation. Titles are candidates for human-approved screening. "
             "Finish after search_yield returns a receipt. Cite that final yield and any count_records receipt used for study counts. "

@@ -194,6 +194,9 @@ def _snapshot(run, spec, screen):
                 step["policy_refusal"] = diagnostic
             elif diagnostic is not None:
                 step["validation_error"] = diagnostic
+            exception = (raw.get("tool_error") or {}).get("exception")
+            if isinstance(exception, str) and re.fullmatch(r"[A-Z][A-Za-z]{0,40}", exception):
+                step["exception"] = exception
         steps.append(step)
     draft = run.get("final_draft")
     if draft is None and run.get("status") == "done":
