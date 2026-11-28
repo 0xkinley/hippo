@@ -110,6 +110,20 @@ module.exports = function auditLayout() {
       }
     }
   }
+  // Header controls (logo, theme picker, Sign out, New project) stay on one row from 768 px up.
+  // In local mode the hosted Sign out link is absent, so a stand-in exercises the hosted layout.
+  const signout = document.querySelector('.topnav-signout');
+  let standIn = null;
+  if (signout && !signout.querySelector('a') && innerWidth >= 768) {
+    standIn = document.createElement('a'); standIn.href = '#'; standIn.textContent = 'Sign out'; signout.append(standIn);
+  }
+  if (innerWidth >= 768) {
+    const row = ['.topnav > .brand', '.topnav > .theme-choice', '.topnav-signout > a', '.topnav > .new-study']
+      .map(s => document.querySelector(s)).filter(el => el && visible(el)).map(el => [el, el.getBoundingClientRect()]);
+    const mid = r => (r.top + r.bottom) / 2;
+    for (const [el, r] of row) if (Math.abs(mid(r) - mid(row[0][1])) > 6) fail('header control wrapped to a new row: ' + name(el));
+  }
+  if (standIn) standIn.remove();
   const stages = Array.from(scope.querySelectorAll('.lc-level-map li'), li => {
     const label = li.querySelector('a > span:not(.lc-sticker):last-of-type, .lc-locked-node > span:not(.lc-sticker):last-of-type');
     if (!label) return null;

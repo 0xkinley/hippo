@@ -825,3 +825,14 @@ body.folder-transition::after { content: ""; position: fixed; inset: 0; backgrou
 .panel:not(:has(> .panel-head, > .panel-body, > header, > .sim-banner)) > :first-child { margin-top: 0; }
 .panel:not(:has(> .panel-head, > .panel-body, > header, > .sim-banner)) :is(h2,h3,h4):not([class]) { font-weight: 800; letter-spacing: -.02em; margin-bottom: 4px; }
 main .panel :is(ul,ol):not([class]) { padding-left: 1.25em; }
+
+/* Header: Sign out sits in the right-hand cluster (theme picker, Sign out, New project). */
+.topnav-signout:empty { display: none; }
+.topnav-signout { flex: none; }
+.topnav-signout a { display: inline-flex; align-items: center; min-height: 36px; border: var(--border); border-radius: 999px; padding: 6px 13px; font-weight: 700; font-size: var(--type-14); background: var(--card); text-decoration: none; white-space: nowrap; }
+.topnav-signout a:hover { background: var(--soft); }
+/* 641–1100 px: page links take their own full row so the controls row never wraps. */
+@media (max-width: 1100px) { .global-nav { order: 3; flex-basis: 100%; } }
+/* Phones: Sign out stays in the footer, keeping the top bar to logo, theme and New project. */
+@media (max-width: 640px) { .topnav-signout { display: none; } }
+@media (max-width: 767px) { .topnav-signout a { min-height: 44px; } }
