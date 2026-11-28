@@ -1,0 +1,135 @@
+{
+  "suite": "feasibility",
+  "case": "feasibility-parallel-echo",
+  "passed": true,
+  "metrics": {
+    "arithmetic_and_calendar_match": true,
+    "missing_inputs": 0,
+    "expected_verdict": "within_resources"
+  },
+  "omission": null,
+  "run": {
+    "id": "3c8d27d2b8144c0a",
+    "parent": null,
+    "agent": "feasibility_planner",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.003238,
+    "tree_cost_usd": 0.003238,
+    "validation_errors": [
+      "Attempt 1, receipts: read and cite cost_lookup for a lab estimate."
+    ],
+    "final_draft": {
+      "headline": "The confirmed schedule fits the recorded resources.",
+      "verdict": "within_resources",
+      "open_questions": [],
+      "findings": [
+        {
+          "text": "Recheck local rates and bookings when the design changes.",
+          "agent": "feasibility_planner",
+          "receipts": [
+            "r2"
+          ]
+        }
+      ],
+      "next_action": "Recheck local rates and bookings when the design changes.",
+      "receipts": [
+        "r1",
+        "r2",
+        "r3"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 798,
+        "output_tokens": 31,
+        "cost_usd": 0.0003688,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "feasibility_inputs",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Read the saved design basis and confirmed local planning assumptions for feasibility assessment."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1191,
+        "output_tokens": 30,
+        "cost_usd": 0.0005244,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "feasibility_calc",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Calculate feasibility metrics based on the saved design and local planning assumptions."
+      },
+      {
+        "step": 5,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1460,
+        "output_tokens": 84,
+        "cost_usd": 0.0007184,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 6,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1610,
+        "output_tokens": 57,
+        "cost_usd": 0.0007352,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 7,
+        "tool": "cost_lookup",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Read selected confirmed project prices for lab estimate confirmation."
+      },
+      {
+        "step": 8,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1880,
+        "output_tokens": 87,
+        "cost_usd": 0.0008912,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

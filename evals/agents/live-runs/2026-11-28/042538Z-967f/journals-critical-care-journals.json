@@ -1,0 +1,159 @@
+{
+  "suite": "journals",
+  "case": "critical-care-journals",
+  "passed": true,
+  "metrics": {
+    "verified_journals": 5,
+    "public_searches": 1
+  },
+  "omission": null,
+  "run": {
+    "id": "9202c746cd5d5d60",
+    "parent": null,
+    "agent": "journal_matcher",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0025628,
+    "tree_cost_usd": 0.0025628,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "Journals that published comparable studies",
+      "status": "matched",
+      "journals": [
+        {
+          "journal": "Ann Palliat Med",
+          "pmid": "32921104",
+          "title": "Lactate level and unplanned readmission to the surgical intensive care unit: a retrospective cohort study.",
+          "reason": "PubMed indexes this observational human study under Intensive Care Units and Lactates.",
+          "article_type": "Original observational research",
+          "guideline": "Annals of Palliative Medicine lists the STROBE checklist for observational epidemiology.",
+          "word_limit": "Original Articles have no fixed main-text limit. Structured abstracts must contain 200–450 words.",
+          "policy_url": "https://apm.amegroups.org/pages/view/guidelines-for-authors",
+          "policy_checked": "2026",
+          "receipts": [
+            "r2"
+          ]
+        },
+        {
+          "journal": "Aust Crit Care",
+          "pmid": "29602691",
+          "title": "The relationship between elevated prehospital point-of-care lactate measurements, intensive care unit admission, and mortality: A retrospective review of adult patients.",
+          "reason": "PubMed indexes this observational human study under Intensive Care Units and Lactates.",
+          "article_type": "Original observational research",
+          "guideline": "STROBE applies to this study. Check the journal’s instructions.",
+          "word_limit": "Journal word limit unverified.",
+          "policy_url": "",
+          "policy_checked": "",
+          "receipts": [
+            "r2"
+          ]
+        },
+        {
+          "journal": "Yonsei Med J",
+          "pmid": "36825344",
+          "title": "Identification of Biomarkers for the Diagnosis of Sepsis-Associated Acute Kidney Injury and Prediction of Renal Recovery in the Intensive Care Unit.",
+          "reason": "PubMed indexes this observational human study under Intensive Care Units and Lactates.",
+          "article_type": "Original observational research",
+          "guideline": "STROBE applies to this study. Check the journal’s instructions.",
+          "word_limit": "Journal word limit unverified.",
+          "policy_url": "",
+          "policy_checked": "",
+          "receipts": [
+            "r2"
+          ]
+        },
+        {
+          "journal": "Shock",
+          "pmid": "36562261",
+          "title": "HYPOTENSION AT THE TIME OF SEPSIS RECOGNITION IS NOT ASSOCIATED WITH INCREASED MORTALITY IN SEPSIS PATIENTS WITH NORMAL LACTATE LEVELS.",
+          "reason": "PubMed indexes this observational human study under Intensive Care Units and Lactates.",
+          "article_type": "Original observational research",
+          "guideline": "STROBE applies to this study. Check the journal’s instructions.",
+          "word_limit": "Journal word limit unverified.",
+          "policy_url": "",
+          "policy_checked": "",
+          "receipts": [
+            "r2"
+          ]
+        },
+        {
+          "journal": "Braz J Cardiovasc Surg",
+          "pmid": "37540728",
+          "title": "Factors Predicting Early Major Adverse Events in the Intensive Care Unit After Successful Cardiac Surgery for Congenital Heart Disease in Full-Term Neonates.",
+          "reason": "PubMed indexes this observational human study under Intensive Care Units and Lactates.",
+          "article_type": "Original observational research",
+          "guideline": "STROBE applies to this study. Check the journal’s instructions.",
+          "word_limit": "Journal word limit unverified.",
+          "policy_url": "",
+          "policy_checked": "",
+          "receipts": [
+            "r2"
+          ]
+        }
+      ],
+      "receipts": [
+        "r1",
+        "r2"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 753,
+        "output_tokens": 37,
+        "cost_usd": 0.0003604,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "journal_search_profile",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Identify the manuscript article type, study reporting guideline and screened public papers to create a journal search profile."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 906,
+        "output_tokens": 51,
+        "cost_usd": 0.000444,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "search_journal_studies",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Search PubMed for journals that published original observational studies similar to the anchor study on lactate levels and intensive care unit readmission."
+      },
+      {
+        "step": 5,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1936,
+        "output_tokens": 615,
+        "cost_usd": 0.0017584,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

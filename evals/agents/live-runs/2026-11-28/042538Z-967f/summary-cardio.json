@@ -1,0 +1,144 @@
+{
+  "suite": "summary",
+  "case": "cardio",
+  "passed": true,
+  "metrics": {},
+  "omission": null,
+  "run": {
+    "id": "1d75a92e6e98a300",
+    "parent": null,
+    "agent": "evo",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.00149,
+    "tree_cost_usd": 0.002472,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "Summary of Current Research Project Overview",
+      "findings": [
+        {
+          "text": "The research project is a synthetic practice project investigating how doxorubicin and stress affect cardiac outcomes in mice.",
+          "receipts": [
+            "r1"
+          ],
+          "agent": "project_summariser"
+        },
+        {
+          "text": "The study type is lab animal research.",
+          "receipts": [
+            "r1"
+          ],
+          "agent": "project_summariser"
+        }
+      ],
+      "conflicts": [],
+      "proposals": [],
+      "next_action": "The project overview indicates the research question and study type; next, the detailed research question or design could be reviewed if needed."
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1387,
+        "output_tokens": 50,
+        "cost_usd": 0.0006348,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "call_subagent",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Summarise the current research project from its overview section."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1658,
+        "output_tokens": 120,
+        "cost_usd": 0.0008552,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [
+    {
+      "id": "f2d03c8cb7036a34",
+      "parent": "1d75a92e6e98a300",
+      "agent": "project_summariser",
+      "status": "done",
+      "reason": "",
+      "cost_usd": 0.000982,
+      "tree_cost_usd": 0.000982,
+      "validation_errors": [],
+      "final_draft": {
+        "headline": "Summary of Current Research Project Overview",
+        "findings": [
+          {
+            "text": "The research project is a synthetic practice project investigating how doxorubicin and stress affect cardiac outcomes in mice.",
+            "receipts": [
+              "r1"
+            ],
+            "agent": "project_summariser"
+          },
+          {
+            "text": "The study type is lab animal research.",
+            "receipts": [
+              "r1"
+            ],
+            "agent": "project_summariser"
+          }
+        ],
+        "conflicts": [],
+        "proposals": [],
+        "next_action": "The project overview indicates the research question and study type; next, the detailed research question or design could be reviewed if needed."
+      },
+      "steps": [
+        {
+          "step": 1,
+          "tool": null,
+          "status": "done",
+          "model_tier": "fast",
+          "input_tokens": 852,
+          "output_tokens": 35,
+          "cost_usd": 0.0003968,
+          "model": "gpt-4.1-mini-2025-04-14",
+          "step_note": "Reviewing the available evidence."
+        },
+        {
+          "step": 2,
+          "tool": "get_project",
+          "status": "done",
+          "model_tier": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cost_usd": 0,
+          "receipt": "r1",
+          "step_note": "Summarising the project overview section to describe the research question and study type."
+        },
+        {
+          "step": 3,
+          "tool": null,
+          "status": "done",
+          "model_tier": "fast",
+          "input_tokens": 983,
+          "output_tokens": 120,
+          "cost_usd": 0.0005852,
+          "model": "gpt-4.1-mini-2025-04-14",
+          "step_note": "Reviewing the available evidence."
+        }
+      ]
+    }
+  ],
+  "missing_children": []
+}

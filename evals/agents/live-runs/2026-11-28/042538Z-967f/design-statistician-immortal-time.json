@@ -1,0 +1,120 @@
+{
+  "suite": "design",
+  "case": "statistician-immortal-time",
+  "passed": false,
+  "metrics": {
+    "expected": [
+      "immortal_time"
+    ],
+    "detected": [],
+    "false_high": []
+  },
+  "omission": null,
+  "run": {
+    "id": "eac0025ea69680b4",
+    "parent": null,
+    "agent": "statistician",
+    "status": "failed",
+    "reason": "[withheld]",
+    "cost_usd": 0.0031304,
+    "tree_cost_usd": 0.0031304,
+    "validation_errors": [
+      "[withheld]",
+      "[withheld]",
+      "[withheld]"
+    ],
+    "final_draft": {
+      "headline": "Review of cohort study design for admission marker predicting critical care transfer",
+      "issues": [
+        {
+          "code": "immortal_time",
+          "severity": "high",
+          "field": "exposure",
+          "quote": "Exposure requires completing at least seven days of treatment after admission.",
+          "observation": "[withheld]",
+          "fix": "Align eligibility criteria, exposure assignment, and time zero, or prespecify a landmark or time-varying exposure analysis to remove immortal time bias.",
+          "receipts": [
+            "r1"
+          ]
+        }
+      ],
+      "receipts": [
+        "r1",
+        "r2"
+      ],
+      "power_status": "insufficient",
+      "sensitivity": [],
+      "reductions": []
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 862,
+        "output_tokens": 66,
+        "cost_usd": 0.0004504,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "inspect_study_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Inspect the saved study design details before locking."
+      },
+      {
+        "step": 3,
+        "tool": "verified_design_power",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Calculate power of the verified study design."
+      },
+      {
+        "step": 4,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1465,
+        "output_tokens": 158,
+        "cost_usd": 0.0008388,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 5,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1693,
+        "output_tokens": 149,
+        "cost_usd": 0.0009156,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 6,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1698,
+        "output_tokens": 154,
+        "cost_usd": 0.0009256,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

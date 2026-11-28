@@ -1,0 +1,113 @@
+{
+  "suite": "audit",
+  "case": "audit-logistic-separation",
+  "passed": true,
+  "metrics": {
+    "flagged": [
+      "separation"
+    ],
+    "sensitivities": 1,
+    "primary_unchanged": true
+  },
+  "omission": null,
+  "run": {
+    "id": "aba1853f48be0754",
+    "parent": null,
+    "agent": "analysis_auditor",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0014704,
+    "tree_cost_usd": 0.0014704,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "The locked result is fragile under the reported checks.",
+      "verdict": "fragile",
+      "findings": [
+        {
+          "text": "The browser reported separation or inadequate event overlap. The adjusted exposure estimate is unreliable.",
+          "agent": "analysis_auditor",
+          "receipts": [
+            "r1"
+          ]
+        },
+        {
+          "text": "The package permits a supplementary marginal comparison only. It cannot establish robustness of this primary estimand.",
+          "agent": "analysis_auditor",
+          "receipts": [
+            "r1"
+          ]
+        },
+        {
+          "text": "Sensitivity analysis · not prespecified. A two-sided conditional exact test checks the saved marginal binary comparison. The package permits a supplementary marginal comparison only. It cannot establish robustness of this primary estimand.",
+          "agent": "analysis_auditor",
+          "receipts": [
+            "r2"
+          ]
+        }
+      ],
+      "receipts": [
+        "r1",
+        "r2"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 686,
+        "output_tokens": 31,
+        "cost_usd": 0.000324,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "assumption_checks",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Conduct assumption checks for the locked saved primary result to identify any diagnostic issues."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 896,
+        "output_tokens": 52,
+        "cost_usd": 0.0004416,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "alternative_analysis",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Run exact table sensitivity analysis due to flagged separation issue in primary adjusted OR."
+      },
+      {
+        "step": 5,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1114,
+        "output_tokens": 162,
+        "cost_usd": 0.0007048,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

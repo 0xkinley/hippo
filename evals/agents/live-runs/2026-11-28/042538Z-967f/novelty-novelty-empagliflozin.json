@@ -1,0 +1,398 @@
+{
+  "suite": "novelty",
+  "case": "novelty-empagliflozin",
+  "passed": true,
+  "metrics": {
+    "expected": "already_tested",
+    "actual": "already_tested",
+    "citation": "PMID 30955357"
+  },
+  "omission": null,
+  "run": {
+    "id": "a4b74d0a9d65411d",
+    "parent": null,
+    "agent": "novelty_checker",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0332132,
+    "tree_cost_usd": 0.0332132,
+    "validation_errors": [
+      "Evidence collection: variations: the design matches published Methods. Choose two distinct substantive changes to sex, population, outcome or timing and call search_novelty_variation for each with the design receipt, field and changed value.",
+      "Attempt 1, receipts: add an original pubmed_search search of the saved design.",
+      "Attempt 1, receipts: add an original trials_search search of the saved design."
+    ],
+    "final_draft": {
+      "headline": "Empagliflozin versus sitagliptin for heart failure discharge diagnosis in primary position: already tested in T2D adults",
+      "verdict": "already_tested",
+      "closest_studies": [
+        {
+          "citation": "PMID 30955357",
+          "differences": [],
+          "receipts": [
+            "r3",
+            "r6",
+            "r7",
+            "r10",
+            "r11"
+          ]
+        }
+      ],
+      "variations": [
+        {
+          "field": "sex",
+          "value": "female only",
+          "query": "empagliflozin AND female only",
+          "search_result": "no_records_returned",
+          "receipts": [
+            "r12"
+          ]
+        },
+        {
+          "field": "outcome",
+          "value": "heart failure hospitalization",
+          "query": "empagliflozin AND heart failure hospitalization",
+          "search_result": "records_to_review",
+          "receipts": [
+            "r13"
+          ]
+        }
+      ],
+      "findings": [
+        {
+          "text": "The saved design (empagliflozin vs sitagliptin for heart failure discharge diagnosis in the primary position, assessed the day after cohort entry in T2D patients ≥18 years) exactly matches the already published Methods in PMID 30955357.",
+          "agent": "novelty_checker",
+          "receipts": [
+            "r3",
+            "r6",
+            "r7",
+            "r10",
+            "r11"
+          ]
+        },
+        {
+          "text": "A restriction to 'female only' patients would be novel as no such studies were found.",
+          "agent": "novelty_checker",
+          "receipts": [
+            "r12"
+          ]
+        }
+      ],
+      "next_action": "Consider restricting to female only or other meaningful subgroup, as the overall design is already fully tested. Revisit outcome or population stratifications for novelty.",
+      "receipts": [
+        "r1",
+        "r3",
+        "r6",
+        "r7",
+        "r10",
+        "r11",
+        "r12",
+        "r13",
+        "r14",
+        "r15"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1480,
+        "output_tokens": 32,
+        "cost_usd": 0.0006432,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "novelty_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Retrieve the saved study design fields and correlated exposures to perform a novelty check."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1681,
+        "output_tokens": 232,
+        "cost_usd": 0.0010436,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "PubMed search for saved design exact fields"
+      },
+      {
+        "step": 5,
+        "tool": "europepmc_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Europe PMC search for saved design exact fields, including preprints"
+      },
+      {
+        "step": 6,
+        "tool": "trials_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "step_note": "ClinicalTrials.gov search for saved design exact fields"
+      },
+      {
+        "step": 7,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2269,
+        "output_tokens": 65,
+        "cost_usd": 0.0010116,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 8,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "step_note": "PubMed broader query search for empagliflozin, sitagliptin and heart failure to find related studies"
+      },
+      {
+        "step": 9,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2431,
+        "output_tokens": 66,
+        "cost_usd": 0.001078,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 10,
+        "tool": "europepmc_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r6",
+        "step_note": "Europe PMC broader query search for empagliflozin, sitagliptin and heart failure including preprints to find related studies"
+      },
+      {
+        "step": 11,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2650,
+        "output_tokens": 50,
+        "cost_usd": 0.00114,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 12,
+        "tool": "read_full_text",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r7",
+        "step_note": "Read Methods section of PMID 30955357 on empagliflozin and heart failure hospitalization"
+      },
+      {
+        "step": 13,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2844,
+        "output_tokens": 44,
+        "cost_usd": 0.001208,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 14,
+        "tool": "index_novelty_methods",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "policy_refusal": {
+          "rule": "long_digits",
+          "data_class": "user_text"
+        }
+      },
+      {
+        "step": 15,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r9",
+        "step_note": "Search the saved exposure and comparator without filters."
+      },
+      {
+        "step": 16,
+        "tool": "index_novelty_methods",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r10",
+        "step_note": "Index exact passages and table cells in the retrieved Methods."
+      },
+      {
+        "step": 17,
+        "tool": "select_novelty_fields",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r11",
+        "step_note": "Compare the uniquely supported Methods fields."
+      },
+      {
+        "step": 18,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3959,
+        "output_tokens": 114,
+        "cost_usd": 0.001766,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 19,
+        "tool": "search_novelty_variation",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r12",
+        "step_note": "Search for female only in place of unspecified sex to test novelty variation of saved design"
+      },
+      {
+        "step": 20,
+        "tool": "search_novelty_variation",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r13",
+        "step_note": "Search for heart failure hospitalization as a different outcome for novelty variation of saved design"
+      },
+      {
+        "step": 21,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 4327,
+        "output_tokens": 14,
+        "cost_usd": 0.0017532,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 22,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 3193,
+        "output_tokens": 332,
+        "cost_usd": 0.009042,
+        "model": "[withheld]",
+        "step_note": "Writing the final report."
+      },
+      {
+        "step": 23,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 4746,
+        "output_tokens": 156,
+        "cost_usd": 0.002148,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 24,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r14",
+        "step_note": "Verify original PubMed search of the saved design"
+      },
+      {
+        "step": 25,
+        "tool": "trials_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r15",
+        "step_note": "Verify original trials search of the saved design"
+      },
+      {
+        "step": 26,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 5093,
+        "output_tokens": 14,
+        "cost_usd": 0.0020596,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 27,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 3808,
+        "output_tokens": 338,
+        "cost_usd": 0.01032,
+        "model": "[withheld]",
+        "step_note": "Writing the final report."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

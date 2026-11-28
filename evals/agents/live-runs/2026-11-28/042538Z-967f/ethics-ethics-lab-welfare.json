@@ -1,0 +1,146 @@
+{
+  "suite": "ethics",
+  "case": "ethics-lab-welfare",
+  "passed": true,
+  "metrics": {
+    "framework": "ARRIVE",
+    "pending_drafts": 5,
+    "expected_drafts": 5,
+    "clarifications": 0
+  },
+  "omission": null,
+  "run": {
+    "id": "94743deafa9e3d5c",
+    "parent": null,
+    "agent": "ethics_officer",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0027832,
+    "tree_cost_usd": 0.0027832,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "Review the reporting and ethics checklist.",
+      "priorities": [
+        "Sample size",
+        "humane_endpoints",
+        "replacement",
+        "reduction",
+        "refinement"
+      ],
+      "clarifications": [],
+      "receipts": [
+        "r1"
+      ],
+      "proposals": [
+        "34d7a706bbb1cf41",
+        "d7a6a66a14b5d500",
+        "0cd228bef6bfb388",
+        "b424a0856f3a985c",
+        "1ab02e0f8eda34ad"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 792,
+        "output_tokens": 30,
+        "cost_usd": 0.0003648,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "ethics_checklist",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Review the saved ethics checklist for outstanding items and their wording options."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1530,
+        "output_tokens": 363,
+        "cost_usd": 0.0011928,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "propose",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Propose standard wording for missing sample size plan."
+      },
+      {
+        "step": 5,
+        "tool": "propose",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Propose standard wording for missing humane endpoints plan."
+      },
+      {
+        "step": 6,
+        "tool": "propose",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "step_note": "Propose standard wording for missing replacement plan."
+      },
+      {
+        "step": 7,
+        "tool": "propose",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "step_note": "Propose standard wording for missing reduction plan."
+      },
+      {
+        "step": 8,
+        "tool": "propose",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r6",
+        "step_note": "Propose standard wording for missing refinement plan."
+      },
+      {
+        "step": 9,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2644,
+        "output_tokens": 105,
+        "cost_usd": 0.0012256,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

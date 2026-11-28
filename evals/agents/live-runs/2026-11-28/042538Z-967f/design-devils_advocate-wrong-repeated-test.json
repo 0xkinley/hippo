@@ -1,0 +1,81 @@
+{
+  "suite": "design",
+  "case": "devils_advocate-wrong-repeated-test",
+  "passed": true,
+  "metrics": {
+    "expected": [
+      "repeated_measures"
+    ],
+    "detected": [
+      "repeated_measures"
+    ],
+    "false_high": []
+  },
+  "omission": null,
+  "run": {
+    "id": "a9145a3f8d38989b",
+    "parent": null,
+    "agent": "devils_advocate",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.004612,
+    "tree_cost_usd": 0.004612,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "Serious primary analysis flaw: inappropriate use of Welch t-test for repeated measures design.",
+      "issues": [
+        {
+          "code": "repeated_measures",
+          "severity": "high",
+          "field": "primary_method",
+          "quote": "welch_t",
+          "observation": "A Welch t-test does not account for within-animal correlations inherent in repeated measures (baseline and Day 10) designs.",
+          "fix": "Prespecify a within-animal change contrast (e.g., paired t-test on change from baseline) or use a mixed model that includes an animal-level random effect.",
+          "receipts": [
+            "r1"
+          ]
+        }
+      ],
+      "receipts": [
+        "r1"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 656,
+        "output_tokens": 36,
+        "cost_usd": 0.0016,
+        "model": "gpt-4.1-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "inspect_study_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Retrieve and inspect the detailed saved study design for potential sources of bias or design weaknesses before lock."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 986,
+        "output_tokens": 130,
+        "cost_usd": 0.003012,
+        "model": "gpt-4.1-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

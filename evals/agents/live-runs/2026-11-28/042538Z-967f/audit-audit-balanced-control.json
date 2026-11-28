@@ -1,0 +1,104 @@
+{
+  "suite": "audit",
+  "case": "audit-balanced-control",
+  "passed": true,
+  "metrics": {
+    "flagged": [],
+    "sensitivities": 1,
+    "primary_unchanged": true
+  },
+  "omission": null,
+  "run": {
+    "id": "dc91a9fa7574e721",
+    "parent": null,
+    "agent": "analysis_auditor",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0014884,
+    "tree_cost_usd": 0.0014884,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "The locked result was robust to the reported sensitivity analysis.",
+      "verdict": "robust",
+      "findings": [
+        {
+          "text": "Sensitivity analysis · not prespecified. An independent cell-means model uses leverage-adjusted heteroscedasticity-robust uncertainty. The independent and locked estimates agree within numerical tolerance. The sensitivity agrees with the locked decision at its prespecified threshold.",
+          "agent": "analysis_auditor",
+          "receipts": [
+            "r2"
+          ]
+        },
+        {
+          "text": "Sensitivity analysis · not prespecified. An independent cell-means model uses leverage-adjusted heteroscedasticity-robust uncertainty. The independent and locked estimates agree within numerical tolerance. The sensitivity agrees with the locked decision at its prespecified threshold.",
+          "agent": "analysis_auditor",
+          "receipts": [
+            "r2"
+          ]
+        }
+      ],
+      "receipts": [
+        "r1",
+        "r2"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 686,
+        "output_tokens": 27,
+        "cost_usd": 0.0003176,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "assumption_checks",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Checking assumption diagnostics for robustness audit of locked primary result."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 945,
+        "output_tokens": 35,
+        "cost_usd": 0.000434,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "alternative_analysis",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Calculating robust covariance sensitivity to verify robustness against unequal variance."
+      },
+      {
+        "step": 5,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1150,
+        "output_tokens": 173,
+        "cost_usd": 0.0007368,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

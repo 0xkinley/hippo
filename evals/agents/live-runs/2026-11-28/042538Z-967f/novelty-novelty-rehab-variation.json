@@ -1,0 +1,223 @@
+{
+  "suite": "novelty",
+  "case": "novelty-rehab-variation",
+  "passed": true,
+  "metrics": {
+    "expected": "novel",
+    "actual": "novel",
+    "citation": "PMID 39989369"
+  },
+  "omission": null,
+  "run": {
+    "id": "3851a52e5a035e19",
+    "parent": null,
+    "agent": "novelty_checker",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0116668,
+    "tree_cost_usd": 0.0116668,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "Effects of Cardiac Rehabilitation Participation on Return to Driving Among US Medicare Beneficiaries: Novelty Assessment",
+      "verdict": "novel",
+      "closest_studies": [
+        {
+          "citation": "PMID 39989369",
+          "differences": [
+            "outcome"
+          ],
+          "receipts": [
+            "r6",
+            "r8",
+            "r9"
+          ]
+        }
+      ],
+      "variations": [],
+      "findings": [
+        {
+          "text": "No study assessing the effect of cardiac rehabilitation (CR) participation versus nonparticipation on 'return to driving' among US Medicare fee-for-service beneficiaries in the post-CR period was found in PubMed, Europe PMC, or ClinicalTrials.gov. The closest located study (PMID 39989369) involved this population, exposure, comparator, and timing but evaluated 'inpatient hospitalizations' instead of 'return to driving.'",
+          "agent": "novelty_checker",
+          "receipts": [
+            "r2",
+            "r3",
+            "r4",
+            "r5",
+            "r6",
+            "r8",
+            "r9"
+          ]
+        }
+      ],
+      "next_action": "Confirm with a broad search for preprints and less accessible studies, but current indexed literature supports this combination as novel regarding the 'return to driving' outcome.",
+      "receipts": [
+        "r1",
+        "r2",
+        "r3",
+        "r4",
+        "r5",
+        "r6",
+        "r8",
+        "r9"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1480,
+        "output_tokens": 27,
+        "cost_usd": 0.0006352,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "novelty_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Request saved design fields to check for prior testing."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1648,
+        "output_tokens": 281,
+        "cost_usd": 0.0011088,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Search PubMed for studies on CR participants vs Nonparticipants in US Medicare beneficiaries regarding return to driving after post-CR period."
+      },
+      {
+        "step": 5,
+        "tool": "europepmc_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Search Europe PMC including preprints for studies on CR participants vs Nonparticipants in US Medicare beneficiaries regarding return to driving after post-CR period."
+      },
+      {
+        "step": 6,
+        "tool": "trials_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "step_note": "Search ClinicalTrials.gov for registered studies on CR participants vs Nonparticipants in US Medicare beneficiaries regarding return to driving after post-CR period."
+      },
+      {
+        "step": 7,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "step_note": "Search PubMed broadly for studies on CR participants vs Nonparticipants."
+      },
+      {
+        "step": 8,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2349,
+        "output_tokens": 48,
+        "cost_usd": 0.0010164,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 9,
+        "tool": "read_full_text",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r6",
+        "step_note": "Read methods section of PMID 39989369 to check for relevant study design details."
+      },
+      {
+        "step": 10,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2591,
+        "output_tokens": 50,
+        "cost_usd": 0.0011164,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 11,
+        "tool": "index_novelty_methods",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Checking the requested tool.",
+        "validation_error": "[withheld]"
+      },
+      {
+        "step": 12,
+        "tool": "index_novelty_methods",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r8",
+        "step_note": "Index exact passages and table cells in the retrieved Methods."
+      },
+      {
+        "step": 13,
+        "tool": "select_novelty_fields",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r9",
+        "step_note": "Compare the uniquely supported Methods fields."
+      },
+      {
+        "step": 14,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 2631,
+        "output_tokens": 316,
+        "cost_usd": 0.00779,
+        "model": "[withheld]",
+        "step_note": "Writing the final report."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

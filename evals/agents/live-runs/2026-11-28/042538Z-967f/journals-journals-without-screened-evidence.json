@@ -1,0 +1,87 @@
+{
+  "suite": "journals",
+  "case": "journals-without-screened-evidence",
+  "passed": true,
+  "metrics": {
+    "verified_journals": 0,
+    "public_searches": 0
+  },
+  "omission": null,
+  "run": {
+    "id": "33eb344bc6fc238d",
+    "parent": null,
+    "agent": "journal_matcher",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0011732,
+    "tree_cost_usd": 0.0011732,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "Limited evidence for a journal shortlist",
+      "status": "limited",
+      "journals": [],
+      "receipts": [
+        "r1"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 753,
+        "output_tokens": 31,
+        "cost_usd": 0.0003508,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "journal_search_profile",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Identify the most comparable anchor for searching journals publishing similar original research studies."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 852,
+        "output_tokens": 45,
+        "cost_usd": 0.0004128,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "search_journal_studies",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Checking the requested tool.",
+        "validation_error": "pmid: string does not match the required format."
+      },
+      {
+        "step": 5,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 900,
+        "output_tokens": 31,
+        "cost_usd": 0.0004096,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

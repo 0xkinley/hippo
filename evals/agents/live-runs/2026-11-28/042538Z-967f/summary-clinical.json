@@ -1,0 +1,144 @@
+{
+  "suite": "summary",
+  "case": "clinical",
+  "passed": true,
+  "metrics": {},
+  "omission": null,
+  "run": {
+    "id": "ae425abf99ebd77c",
+    "parent": null,
+    "agent": "evo",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0015044,
+    "tree_cost_usd": 0.0024776,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "Summary of the current research project",
+      "findings": [
+        {
+          "text": "The research question is: Is an elevated admission marker associated with later transfer to intensive care?",
+          "receipts": [
+            "r1"
+          ],
+          "agent": "project_summariser"
+        },
+        {
+          "text": "The study type is clinical retrospective.",
+          "receipts": [
+            "r1"
+          ],
+          "agent": "project_summariser"
+        }
+      ],
+      "conflicts": [],
+      "proposals": [],
+      "next_action": "Consider exploring the study design section to understand how the clinical retrospective study is structured."
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1387,
+        "output_tokens": 46,
+        "cost_usd": 0.0006284,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "call_subagent",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Summarising the current research project's overview and details."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1762,
+        "output_tokens": 107,
+        "cost_usd": 0.000876,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [
+    {
+      "id": "f4fc8cbf1eac019a",
+      "parent": "ae425abf99ebd77c",
+      "agent": "project_summariser",
+      "status": "done",
+      "reason": "",
+      "cost_usd": 0.0009732,
+      "tree_cost_usd": 0.0009732,
+      "validation_errors": [],
+      "final_draft": {
+        "headline": "Current research project investigates the association of an elevated admission marker with later transfer to intensive care in a clinical retrospective study.",
+        "findings": [
+          {
+            "text": "The research question is: Is an elevated admission marker associated with later transfer to intensive care?",
+            "receipts": [
+              "r1"
+            ],
+            "agent": "project_summariser"
+          },
+          {
+            "text": "The study type is clinical retrospective.",
+            "receipts": [
+              "r1"
+            ],
+            "agent": "project_summariser"
+          }
+        ],
+        "conflicts": [],
+        "proposals": [],
+        "next_action": "Consider exploring the study design section to understand how the clinical retrospective study is structured."
+      },
+      "steps": [
+        {
+          "step": 1,
+          "tool": null,
+          "status": "done",
+          "model_tier": "fast",
+          "input_tokens": 849,
+          "output_tokens": 31,
+          "cost_usd": 0.0003892,
+          "model": "[withheld]",
+          "step_note": "Reviewing the available evidence."
+        },
+        {
+          "step": 2,
+          "tool": "get_project",
+          "status": "done",
+          "model_tier": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cost_usd": 0,
+          "receipt": "r1",
+          "step_note": "Retrieve the summary of the current research project overview and details."
+        },
+        {
+          "step": 3,
+          "tool": null,
+          "status": "done",
+          "model_tier": "fast",
+          "input_tokens": 968,
+          "output_tokens": 123,
+          "cost_usd": 0.000584,
+          "model": "[withheld]",
+          "step_note": "Reviewing the available evidence."
+        }
+      ]
+    }
+  ],
+  "missing_children": []
+}

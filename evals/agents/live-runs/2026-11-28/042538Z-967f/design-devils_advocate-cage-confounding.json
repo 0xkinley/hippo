@@ -1,0 +1,81 @@
+{
+  "suite": "design",
+  "case": "devils_advocate-cage-confounding",
+  "passed": true,
+  "metrics": {
+    "expected": [
+      "cage_confounding"
+    ],
+    "detected": [
+      "cage_confounding"
+    ],
+    "false_high": []
+  },
+  "omission": null,
+  "run": {
+    "id": "eb017ee1d243d47b",
+    "parent": null,
+    "agent": "devils_advocate",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.004526,
+    "tree_cost_usd": 0.004526,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "Study design risks: cage-level allocation, cluster confounding, and methodological safeguards noted",
+      "issues": [
+        {
+          "code": "cage_confounding",
+          "severity": "high",
+          "field": "randomisation",
+          "quote": "Whole cages are assigned to treatment groups.",
+          "observation": "Assigning entire cages to a treatment can cause confounding by cluster, as all animals in a cage share environment.",
+          "fix": "Use independently allocated cages or litters as replicates and account for animals nested within them.",
+          "receipts": [
+            "r1"
+          ]
+        }
+      ],
+      "receipts": [
+        "r1"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 656,
+        "output_tokens": 36,
+        "cost_usd": 0.0016,
+        "model": "gpt-4.1-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "inspect_study_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Review saved analysis, allocation, bias safeguards, and planned enrolment in the study's design."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 995,
+        "output_tokens": 117,
+        "cost_usd": 0.002926,
+        "model": "gpt-4.1-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

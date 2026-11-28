@@ -1,0 +1,129 @@
+{
+  "suite": "feasibility",
+  "case": "feasibility-factorial-cardiac-unknowns",
+  "passed": true,
+  "metrics": {
+    "arithmetic_and_calendar_match": true,
+    "missing_inputs": 3,
+    "expected_verdict": "needs_inputs"
+  },
+  "omission": null,
+  "run": {
+    "id": "bf732a978af9f8e2",
+    "parent": null,
+    "agent": "feasibility_planner",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0019072,
+    "tree_cost_usd": 0.0019072,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "The plan needs local information.",
+      "verdict": "needs_inputs",
+      "open_questions": [
+        "Days housed per mouse, including acclimatisation?",
+        "Echo sessions available per scanner day?",
+        "qPCR equipment available?"
+      ],
+      "findings": [
+        {
+          "text": "Days housed per mouse, including acclimatisation?",
+          "agent": "feasibility_planner",
+          "receipts": [
+            "r3"
+          ]
+        },
+        {
+          "text": "Echo sessions available per scanner day?",
+          "agent": "feasibility_planner",
+          "receipts": [
+            "r3"
+          ]
+        },
+        {
+          "text": "qPCR equipment available?",
+          "agent": "feasibility_planner",
+          "receipts": [
+            "r3"
+          ]
+        }
+      ],
+      "next_action": "Days housed per mouse, including acclimatisation?",
+      "receipts": [
+        "r1",
+        "r2",
+        "r3"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 798,
+        "output_tokens": 28,
+        "cost_usd": 0.000364,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "feasibility_inputs",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Read the saved design basis and confirmed local planning assumptions."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1185,
+        "output_tokens": 104,
+        "cost_usd": 0.0006404,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "cost_lookup",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Lookup costs for all required items in the study."
+      },
+      {
+        "step": 5,
+        "tool": "feasibility_calc",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Calculate the feasibility of the saved study plan based on the confirmed local assumptions."
+      },
+      {
+        "step": 6,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1629,
+        "output_tokens": 157,
+        "cost_usd": 0.0009028,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

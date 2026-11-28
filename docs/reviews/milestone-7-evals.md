@@ -1,10 +1,25 @@
-# Milestone 7.8 clean live sweep — 53/62 first attempts passed
+# Milestone 7 live agent evaluations
+
+## Milestone 7.8 follow-up — 58/62 first attempts passed
+
+On 28 November 2026, all 62 cases ran once on `aeb2228`, with no retests. **58 passed and 4 failed**, up from 53/62 in the preceding sweep. **Actual spend was USD 0.7760416 against the USD 3.00 cap.** All 325 requests returned provider usage, including calls from failed cases and panel reviewers. The ledger closed with zero pending requests and zero unconfirmed charges. [Case results](../../evals/agents/live-runs/2026-11-28/042538Z-967f/summary.json) · [Request ledger](../../evals/agents/live-runs/2026-11-28/042538Z-967f/usage.jsonl)
+
+| Case | Result | What happened |
+| --- | --- | --- |
+| Cardio search | Failed | The final report passed validation this time. Five queries returned 81 unique candidates, including **1/3 core papers (33%)**, below the 80% recall threshold. The previous final failed validation, leaving its retrieval recall unknown. [Search report](../../evals/agents/live-runs/2026-11-28/042538Z-967f/search-search-cardio.json) |
+| Claim checker | Failed | The checker reached its 12-turn limit with **18/30 decisions saved** and no accepted final report. It caught **4/10 planted defects**, below the required nine, and correctly marked the previously unresolved primary-interaction estimate as contradicted. Of 20 supported claims, it accepted 12, falsely flagged two and left six unresolved. Six planted defects also remained unresolved. [Saved decisions and validation errors](../../evals/agents/live-runs/2026-11-28/042538Z-967f/claims-writing-claim-checker.json) |
+| Cardio reviewer panel | Passed | All three reviewers and the parent finished. The merged checklist contained 13 issues and matched **5/5 planted major flaws**, including the extrapolation from mice to patients and the unsupported mechanism claim. The previous panel matched 3/5. [Cardio panel](../../evals/agents/live-runs/2026-11-28/042538Z-967f/panel-cardio-reviewer-panel.json) |
+| Clinical reviewer panel | Passed | All three reviewers and the parent finished. The six merged issues covered **5/5 planted major flaws**, including selection on ICU transfer and using transfer as a proxy for illness severity. The previous panel stopped after its relevance reviewer failed validation. [Clinical panel](../../evals/agents/live-runs/2026-11-28/042538Z-967f/panel-clinical-reviewer-panel.json) |
+
+The other two failures were the Statistician’s immortal-time case and the Ethics officer’s vague-refinement case. [Statistician result](../../evals/agents/live-runs/2026-11-28/042538Z-967f/design-statistician-immortal-time.json) · [Ethics result](../../evals/agents/live-runs/2026-11-28/042538Z-967f/ethics-ethics-lab-vague-refinement.json)
+
+## Milestone 7.8 clean live sweep — 53/62 first attempts passed
 
 28 November 2026, Dubai · Tested implementation `f0abc78` · 13 agent suites
 
 All 62 cases received one live attempt on the same implementation. The original invocation dispatched 59 cases and passed 51. Its raw score was 51/62 because three clinical manuscript fixtures stopped during setup before their first model call. The clean checkout lacked the pinned Pyodide bundle used to record manuscript software versions. After all 27 assets passed manifest verification, the clinical reviewer panel and both journal cases received their first live attempts. Those three ran after the consistency rounds. The initial setup records and their first live outcomes are both in the index. The 69 requested repeat outcomes are scored separately. [Case index and cost reconciliation](../../evals/agents/live-runs/2026-11-27/220643Z-b952/scorecard.json) · [Original sweep](../../evals/agents/live-runs/2026-11-27/220643Z-b952/sweep/summary.json) · [First dispatch of the three missing cases](../../evals/agents/live-runs/2026-11-27/220643Z-b952/sweep-continuation/summary.json)
 
-## Results against the pass bars
+### Results against the pass bars
 
 The previous 7.7 first sweep passed 32/62. Its eventual 50/62 combined results from successive revisions and targeted retests. The 7.8 first-attempt score exceeds the 45/62 target and includes an accepted Daniel replication.
 
@@ -30,7 +45,7 @@ The claim checker’s remaining failure was the planted wrong-number claim on th
 
 The cardio panel merged 14 issues. Its three matched major flaws were experimental unit, blinding and multiplicity. It discussed translation and mechanism, but their category or severity did not satisfy the planted major-flaw assertions. In the clinical panel, two reviewers completed and the merge retained nine issues. The relevance reviewer exhausted its two repairs. Its validation details are withheld in the archived diagnostic. [Cardio checklist and parent summary](../../evals/agents/live-runs/2026-11-27/220643Z-b952/sweep/panel-cardio-reviewer-panel.json) · [Clinical panel and child reports](../../evals/agents/live-runs/2026-11-27/220643Z-b952/sweep-continuation/panel-clinical-reviewer-panel.json)
 
-## Novelty and extraction consistency
+### Novelty and extraction consistency
 
 Each repeat used fresh workspaces and the original scientific assertions. A missing verdict is counted separately from a false replication. “Priors” includes Daniel and the five other known papers.
 
@@ -45,7 +60,7 @@ Daniel received a cited replication verdict in all four runs. Across the three r
 
 Extraction cleared the scientific thresholds in repeats 1 and 2. In repeat 2, two visits yielded correct measurements before the verifier stopped, a third produced no measurements, and one field was wrong on visit 11. In repeat 3, 19 requests ended with service errors and no provider usage. All 12 extraction visits stopped on their first request, before any fields or planted-error checks could be verified. That round contributes zero correct fields to the accuracy denominator. The archived errors do not establish a cause for the interruption. No failed case was rerun to improve the headline.
 
-## Spend and reproducibility
+### Spend and reproducibility
 
 | Phase | Provider requests | Cost from reported usage (USD) | Additional maximum for missing usage (USD) |
 | --- | ---: | ---: | ---: |
@@ -58,7 +73,7 @@ Extraction cleared the scientific thresholds in repeats 1 and 2. In repeat 2, tw
 
 The 62 first attempts cost USD 0.8067824 at standard token rates. Across all first attempts and repeats, 744 of 766 requests returned provider token counts. Including any reservations held for missing usage, the maximum total is **USD 2.2911220** against the **USD 3.00** cap. All five ledgers closed, and the request-level charge and reservation audit reconciled them. A fresh checkout needs the pinned runtime before starting a paid campaign. [Runner instructions and tariffs](../ai-provider.md) · [7.6 scientific pass bars](../codex-lifecycle-plan.md#76-evaluation-prove-the-agents-make-results-more-realistic-required-in-every-session)
 
-## Verification and backup
+### Verification and backup
 
 The backup service sets `HOME=/tmp` with `PrivateTmp=true`. The archive walk prunes directories named `.aws` at every depth. An encrypted backup and restore test exercises root and nested credential directories and confirms that a similarly named workspace file survives. The unit test checks the service description and environment. All 628 Python tests passed with `age` required, all 157 JavaScript tests passed, and the offline agent replays passed 62/62. [Backup unit](../../deploy/systemd/evolab-backup.service) · [Backup and restore tests](../../tests/test_workspace_backup.py)
 

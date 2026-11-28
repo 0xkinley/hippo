@@ -1,0 +1,96 @@
+{
+  "suite": "design",
+  "case": "statistician-no-blinding",
+  "passed": true,
+  "metrics": {
+    "expected": [
+      "blinding"
+    ],
+    "detected": [
+      "blinding"
+    ],
+    "false_high": []
+  },
+  "omission": null,
+  "run": {
+    "id": "d4de416d57e9e1d5",
+    "parent": null,
+    "agent": "statistician",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0012544,
+    "tree_cost_usd": 0.0012544,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "Study design review with 16 total animals and lack of blinding",
+      "issues": [
+        {
+          "code": "blinding",
+          "severity": "high",
+          "field": "blinding",
+          "quote": "No blinding. Outcome readers know the assigned group.",
+          "observation": "Outcome assessment is not blinded which may introduce bias in evaluation.",
+          "fix": "Specify who codes treatment and implement procedures to keep outcome assessors blinded.",
+          "receipts": [
+            "r1"
+          ]
+        }
+      ],
+      "receipts": [
+        "r1",
+        "r2"
+      ],
+      "power_status": "insufficient",
+      "sensitivity": [],
+      "reductions": []
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 862,
+        "output_tokens": 68,
+        "cost_usd": 0.0004536,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "inspect_study_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Inspecting the saved study design before final lock."
+      },
+      {
+        "step": 3,
+        "tool": "verified_design_power",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Calculating power for the verified study design."
+      },
+      {
+        "step": 4,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1478,
+        "output_tokens": 131,
+        "cost_usd": 0.0008008,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

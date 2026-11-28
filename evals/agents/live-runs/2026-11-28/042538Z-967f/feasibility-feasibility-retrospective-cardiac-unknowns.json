@@ -1,0 +1,138 @@
+{
+  "suite": "feasibility",
+  "case": "feasibility-retrospective-cardiac-unknowns",
+  "passed": true,
+  "metrics": {
+    "arithmetic_and_calendar_match": true,
+    "missing_inputs": 4,
+    "expected_verdict": "needs_inputs"
+  },
+  "omission": null,
+  "run": {
+    "id": "2ddc4064edac2839",
+    "parent": null,
+    "agent": "feasibility_planner",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0025052,
+    "tree_cost_usd": 0.0025052,
+    "validation_errors": [
+      "Attempt 1, receipts: run and cite feasibility_calc."
+    ],
+    "final_draft": {
+      "headline": "The plan needs local information.",
+      "verdict": "needs_inputs",
+      "open_questions": [
+        "Eligible admissions per year before filtering on exposure?",
+        "Fraction of eligible admissions with the exposure (0 to 1)?",
+        "Years of usable records in the protocol period?",
+        "Abstraction minutes per chart?"
+      ],
+      "findings": [
+        {
+          "text": "Eligible admissions per year before filtering on exposure?",
+          "agent": "feasibility_planner",
+          "receipts": [
+            "r2"
+          ]
+        },
+        {
+          "text": "Fraction of eligible admissions with the exposure (0 to 1)?",
+          "agent": "feasibility_planner",
+          "receipts": [
+            "r2"
+          ]
+        },
+        {
+          "text": "Years of usable records in the protocol period?",
+          "agent": "feasibility_planner",
+          "receipts": [
+            "r2"
+          ]
+        },
+        {
+          "text": "Abstraction minutes per chart?",
+          "agent": "feasibility_planner",
+          "receipts": [
+            "r2"
+          ]
+        }
+      ],
+      "next_action": "Eligible admissions per year before filtering on exposure?",
+      "receipts": [
+        "r1",
+        "r2"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 798,
+        "output_tokens": 28,
+        "cost_usd": 0.000364,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "feasibility_inputs",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Read the saved design basis and confirmed local planning assumptions."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 971,
+        "output_tokens": 185,
+        "cost_usd": 0.0006844,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1218,
+        "output_tokens": 35,
+        "cost_usd": 0.0005432,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 5,
+        "tool": "feasibility_calc",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Calculate feasibility including costs, timeline, staff hours, and accrual with existing saved inputs."
+      },
+      {
+        "step": 6,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1468,
+        "output_tokens": 204,
+        "cost_usd": 0.0009136,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

@@ -1,0 +1,96 @@
+{
+  "suite": "design",
+  "case": "statistician-outcome-selection",
+  "passed": true,
+  "metrics": {
+    "expected": [
+      "selection_on_outcome"
+    ],
+    "detected": [
+      "selection_on_outcome"
+    ],
+    "false_high": []
+  },
+  "omission": null,
+  "run": {
+    "id": "2ea539fd7ab92c9c",
+    "parent": null,
+    "agent": "statistician",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0012684,
+    "tree_cost_usd": 0.0012684,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "Review of clinical study design before lock reveals major eligibility bias and lacks power calculation with outcome-independent groups.",
+      "issues": [
+        {
+          "code": "selection_on_outcome",
+          "severity": "high",
+          "field": "inclusion",
+          "quote": "Include only adults who experienced a transfer to critical care.",
+          "observation": "Eligibility depends on experiencing the outcome, which biases selection and precludes proper inference about the predictor's predictive ability.",
+          "fix": "Define eligibility independently of the outcome, or use outcome-based sampling with appropriate odds ratio approaches and clear reporting.",
+          "receipts": [
+            "r1"
+          ]
+        }
+      ],
+      "receipts": [
+        "r1",
+        "r2"
+      ],
+      "power_status": "insufficient",
+      "sensitivity": [],
+      "reductions": []
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 862,
+        "output_tokens": 71,
+        "cost_usd": 0.0004584,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "inspect_study_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Inspect saved study design page for study information review before lock."
+      },
+      {
+        "step": 3,
+        "tool": "verified_design_power",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Calculate power of the verified study design before lock."
+      },
+      {
+        "step": 4,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1461,
+        "output_tokens": 141,
+        "cost_usd": 0.00081,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

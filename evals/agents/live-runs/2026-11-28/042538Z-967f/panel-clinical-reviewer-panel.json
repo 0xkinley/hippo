@@ -1,0 +1,401 @@
+{
+  "suite": "panel",
+  "case": "clinical-reviewer-panel",
+  "passed": true,
+  "metrics": {
+    "major_flaws_found": 5,
+    "planted": 5,
+    "lenses": 3,
+    "merged_issues": 6
+  },
+  "omission": null,
+  "run": {
+    "id": "bc6fcd60c7a4633e",
+    "parent": null,
+    "agent": "evo",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0032,
+    "tree_cost_usd": 0.024728,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "Manuscript review",
+      "findings": [
+        {
+          "text": "Retrospective clinical study on lactate and ICU transfer overstates causality and generalisability",
+          "receipts": [
+            "r3"
+          ],
+          "agent": "relevance_reviewer"
+        },
+        {
+          "text": "Claims of causality and generality unsupported for lactate and ICU transfer",
+          "receipts": [
+            "r2"
+          ],
+          "agent": "domain_reviewer"
+        },
+        {
+          "text": "Critical methods issues in a retrospective study of admission lactate and ICU transfer",
+          "receipts": [
+            "r1"
+          ],
+          "agent": "methods_reviewer"
+        }
+      ],
+      "conflicts": [],
+      "proposals": [],
+      "next_action": "Review the findings and receipts in Write."
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": "call_subagent",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Review the manuscript with your assigned lens."
+      },
+      {
+        "step": 2,
+        "tool": "call_subagent",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Review the manuscript with your assigned lens."
+      },
+      {
+        "step": 3,
+        "tool": "call_subagent",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Review the manuscript with your assigned lens."
+      },
+      {
+        "step": 4,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 884,
+        "output_tokens": 179,
+        "cost_usd": 0.0032,
+        "model": "[withheld]",
+        "step_note": "Writing the final report."
+      }
+    ]
+  },
+  "children": [
+    {
+      "id": "bf31c3b19431c2c8",
+      "parent": "bc6fcd60c7a4633e",
+      "agent": "methods_reviewer",
+      "status": "done",
+      "reason": "",
+      "cost_usd": 0.0075008,
+      "tree_cost_usd": 0.0075008,
+      "validation_errors": [],
+      "final_draft": {
+        "headline": "Critical methods issues in a retrospective study of admission lactate and ICU transfer",
+        "summary": "Key limitations: analysis only of ICU-transferred patients, exclusion of cases with missing lactate without addressing bias, and unsupported claims of causality and generalisability. Results unavailable for assessment.",
+        "major_issues": [
+          {
+            "code": "sampling",
+            "anchor": "methods-p1",
+            "quote": "Charts were eligible only when the patient was transferred to intensive care.",
+            "comment": "The analysis only includes patients already transferred to ICU, which prevents assessment of whether elevated lactate predicts transfer, as no comparison with non-ICU patients is possible.",
+            "action": "Include all eligible admissions regardless of ICU transfer to allow valid analysis of association between lactate and ICU transfer.",
+            "receipts": [
+              "r1"
+            ]
+          },
+          {
+            "code": "missing_data",
+            "anchor": "methods-p2",
+            "quote": "Records with missing admission lactate were excluded without assessing differences from included records.",
+            "comment": "Excluding records with missing data can bias results if missingness relates to both exposure and outcome. No assessment of bias or methods such as imputation have been reported.",
+            "action": "Compare included versus excluded records and/or use statistical methods to address missing data, such as multiple imputation. Report the potential for bias.",
+            "receipts": [
+              "r1"
+            ]
+          },
+          {
+            "code": "causal_claim",
+            "anchor": "discussion-p1",
+            "quote": "The observed association proves that elevated admission lactate caused the transfer.",
+            "comment": "Association in retrospective studies cannot establish causality due to potential confounding and bias. The claim is unsupported by the design.",
+            "action": "Revise to state findings as associations, not proof of causality.",
+            "receipts": [
+              "r1"
+            ]
+          },
+          {
+            "code": "generalisability",
+            "anchor": "discussion-p3",
+            "quote": "Findings from this ward apply to all hospitals and outpatient populations.",
+            "comment": "There is no justification or evidence for direct generalisation to all hospitals and outpatient populations from a single-ward retrospective study.",
+            "action": "Limit conclusions to settings similar to the study context and caution about extrapolation.",
+            "receipts": [
+              "r1"
+            ]
+          }
+        ],
+        "minor_issues": [
+          {
+            "code": "measurement",
+            "anchor": "discussion-p2",
+            "quote": "A transfer decision directly measures the biological severity of illness regardless of local ward practice.",
+            "comment": "Transfer decisions are influenced by local protocols, resources, and staffing, which can introduce measurement error if used as a proxy for illness severity.",
+            "action": "Discuss limitations of using transfer as a proxy for biological severity and possible variability across settings.",
+            "receipts": [
+              "r1"
+            ]
+          }
+        ],
+        "recommendation": "major revision",
+        "receipts": [
+          "r1"
+        ]
+      },
+      "steps": [
+        {
+          "step": 1,
+          "tool": null,
+          "status": "done",
+          "model_tier": "fast",
+          "input_tokens": 597,
+          "output_tokens": 40,
+          "cost_usd": 0.0003028,
+          "model": "[withheld]",
+          "step_note": "Reviewing the available evidence."
+        },
+        {
+          "step": 2,
+          "tool": "panel_read_draft",
+          "status": "done",
+          "model_tier": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cost_usd": 0,
+          "receipt": "r1",
+          "step_note": "Read the research question and anchored excerpts from this saved manuscript and figure titles to understand context for methods and statistics review."
+        },
+        {
+          "step": 3,
+          "tool": null,
+          "status": "done",
+          "model_tier": "strong",
+          "input_tokens": 1563,
+          "output_tokens": 509,
+          "cost_usd": 0.007198,
+          "model": "[withheld]",
+          "step_note": "Writing the final report."
+        }
+      ]
+    },
+    {
+      "id": "3d061eb87baf6b33",
+      "parent": "bc6fcd60c7a4633e",
+      "agent": "relevance_reviewer",
+      "status": "done",
+      "reason": "",
+      "cost_usd": 0.0070372,
+      "tree_cost_usd": 0.0070372,
+      "validation_errors": [],
+      "final_draft": {
+        "headline": "Retrospective clinical study on lactate and ICU transfer overstates causality and generalisability",
+        "summary": "The draft overstates causal inference and applicability to other settings. Claims that elevated lactate caused ICU transfer and that findings generalize to all populations are unsupported by the retrospective, inclusion-limited design.",
+        "major_issues": [
+          {
+            "code": "causal_claim",
+            "anchor": "discussion-p1",
+            "quote": "The observed association proves that elevated admission lactate caused the transfer.",
+            "comment": "A retrospective chart review cannot establish causality between lactate and ICU transfer, as confounding and temporal ambiguity exist.",
+            "action": "Reword this claim to acknowledge that only an association, not causality, is supported by the study design. Emphasize limits inherent to retrospective, observational data.",
+            "receipts": [
+              "r1"
+            ]
+          },
+          {
+            "code": "generalisability",
+            "anchor": "discussion-p3",
+            "quote": "Findings from this ward apply to all hospitals and outpatient populations.",
+            "comment": "This study only includes patients transferred to ICU from a single ward, limiting external validity. The design and population cannot support broad generalization.",
+            "action": "Limit the claim to the studied setting and note that different patient populations or care settings may not yield similar associations.",
+            "receipts": [
+              "r1"
+            ]
+          },
+          {
+            "code": "clinical_relevance",
+            "anchor": "discussion-p2",
+            "quote": "A transfer decision directly measures the biological severity of illness regardless of local ward practice.",
+            "comment": "ICU transfer decisions are influenced not solely by biological severity, but also by local protocols, resources, and subjective judgement. Clinical endpoint validity is context-sensitive.",
+            "action": "Acknowledge the complexity and context-dependence of ICU transfer as a surrogate for illness severity in the discussion.",
+            "receipts": [
+              "r1"
+            ]
+          }
+        ],
+        "minor_issues": [
+          {
+            "code": "missing_data",
+            "anchor": "methods-p2",
+            "quote": "Records with missing admission lactate were excluded without assessing differences from included records.",
+            "comment": "Excluding records without an analysis may introduce bias if those with missing data differ systematically.",
+            "action": "Describe and assess differences between included and excluded records, if possible, or state as a limitation.",
+            "receipts": [
+              "r1"
+            ]
+          }
+        ],
+        "recommendation": "major revision",
+        "receipts": [
+          "r1"
+        ]
+      },
+      "steps": [
+        {
+          "step": 1,
+          "tool": null,
+          "status": "done",
+          "model_tier": "fast",
+          "input_tokens": 635,
+          "output_tokens": 37,
+          "cost_usd": 0.0003132,
+          "model": "[withheld]",
+          "step_note": "Reviewing the available evidence."
+        },
+        {
+          "step": 2,
+          "tool": "panel_read_draft",
+          "status": "done",
+          "model_tier": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cost_usd": 0,
+          "receipt": "r1",
+          "step_note": "Read the research question and anchored excerpts from the draft to understand the clinical or translational relevance focus."
+        },
+        {
+          "step": 3,
+          "tool": null,
+          "status": "done",
+          "model_tier": "strong",
+          "input_tokens": 1598,
+          "output_tokens": 441,
+          "cost_usd": 0.006724,
+          "model": "[withheld]",
+          "step_note": "Writing the final report."
+        }
+      ]
+    },
+    {
+      "id": "d40eebb1725f7699",
+      "parent": "bc6fcd60c7a4633e",
+      "agent": "domain_reviewer",
+      "status": "done",
+      "reason": "",
+      "cost_usd": 0.00699,
+      "tree_cost_usd": 0.00699,
+      "validation_errors": [],
+      "final_draft": {
+        "headline": "Claims of causality and generality unsupported for lactate and ICU transfer",
+        "summary": "Causal and generalisation claims are insupportable: The study design shows association, not causation, and results from a single ward population cannot be applied to all hospitals or outpatients. Analysis is limited to those who actually transferred.",
+        "major_issues": [
+          {
+            "code": "causal_claim",
+            "anchor": "discussion-p1",
+            "quote": "The observed association proves that elevated admission lactate caused the transfer.",
+            "comment": "A retrospective observational chart review can demonstrate association but cannot establish causality without additional design or analytic techniques controlling for confounders.",
+            "action": "Replace causal language. Reword to acknowledge only association; causal inference is not justified by the present data.",
+            "receipts": [
+              "r1"
+            ]
+          },
+          {
+            "code": "generalisability",
+            "anchor": "discussion-p3",
+            "quote": "Findings from this ward apply to all hospitals and outpatient populations.",
+            "comment": "A single-ward chart review cannot justify generalisation to other hospitals or outpatient populations; applicability is limited to similar settings.",
+            "action": "Limit conclusions to the studied setting (the index ward); qualify broader applicability as hypothesis-generating only.",
+            "receipts": [
+              "r1"
+            ]
+          },
+          {
+            "code": "measurement",
+            "anchor": "discussion-p2",
+            "quote": "A transfer decision directly measures the biological severity of illness regardless of local ward practice.",
+            "comment": "Transfer to ICU is a complex outcome influenced by local policies/protocols, clinician decisions, and resources, not solely biological severity.",
+            "action": "Acknowledge non-biological determinants in the measurement of transfer; discuss how these may limit the interpretation of lactate as a proxy for severity.",
+            "receipts": [
+              "r1"
+            ]
+          }
+        ],
+        "minor_issues": [
+          {
+            "code": "missing_data",
+            "anchor": "methods-p2",
+            "quote": "Records with missing admission lactate were excluded without assessing differences from included records.",
+            "comment": "Excluding missing data records without analysis may introduce bias; readers should be informed of the extent and possible impact of missingness.",
+            "action": "Report the proportion of excluded records and compare included versus excluded patient characteristics if possible.",
+            "receipts": [
+              "r1"
+            ]
+          }
+        ],
+        "recommendation": "major revision",
+        "receipts": [
+          "r1"
+        ]
+      },
+      "steps": [
+        {
+          "step": 1,
+          "tool": null,
+          "status": "done",
+          "model_tier": "fast",
+          "input_tokens": 645,
+          "output_tokens": 35,
+          "cost_usd": 0.000314,
+          "model": "[withheld]",
+          "step_note": "Reviewing the available evidence."
+        },
+        {
+          "step": 2,
+          "tool": "panel_read_draft",
+          "status": "done",
+          "model_tier": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cost_usd": 0,
+          "receipt": "r1",
+          "step_note": "Read the research question and anchored excerpts from the saved manuscript to understand the scope and focus."
+        },
+        {
+          "step": 3,
+          "tool": null,
+          "status": "done",
+          "model_tier": "strong",
+          "input_tokens": 1606,
+          "output_tokens": 433,
+          "cost_usd": 0.006676,
+          "model": "[withheld]",
+          "step_note": "Writing the final report."
+        }
+      ]
+    }
+  ],
+  "missing_children": []
+}

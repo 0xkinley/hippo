@@ -1,0 +1,160 @@
+{
+  "suite": "ethics",
+  "case": "ethics-lab-vague-refinement",
+  "passed": false,
+  "metrics": {
+    "framework": "ARRIVE",
+    "pending_drafts": 1,
+    "expected_drafts": 1,
+    "clarifications": 4
+  },
+  "omission": null,
+  "run": {
+    "id": "bd67df500f9ff14d",
+    "parent": null,
+    "agent": "ethics_officer",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0025044,
+    "tree_cost_usd": 0.0025044,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "Review the reporting and ethics checklist.",
+      "priorities": [
+        "Sample size"
+      ],
+      "clarifications": [
+        {
+          "field": "humane_endpoints",
+          "quote": "The veterinary lead will assess the prespecified mobility criterion at scheduled checks and initiate the locally reviewed response when it is reached.",
+          "question": "Which observable criteria, responsible role and locally reviewed action does this plan specify?"
+        },
+        {
+          "field": "replacement",
+          "quote": "Existing recordings can address the rhythm outcome. Investigators plan to use those before requesting animals for the tissue outcome.",
+          "question": "Which alternative was assessed, and which part of the question still requires animals?"
+        },
+        {
+          "field": "reduction",
+          "quote": "The comparison uses shared controls with the animal as the independent experimental unit, subject to confirmation of effect and variability inputs.",
+          "question": "How does the planned design justify the number of independent experimental units?"
+        },
+        {
+          "field": "refinement",
+          "quote": "The team will consider welfare.",
+          "question": "Which welfare burden does the refinement address, and who will monitor it?"
+        }
+      ],
+      "receipts": [
+        "r1",
+        "r2"
+      ],
+      "proposals": [
+        "59f8886ad5b70cfd"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 792,
+        "output_tokens": 26,
+        "cost_usd": 0.0003584,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "ethics_checklist",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Checking the ethics checklist for the saved study."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1368,
+        "output_tokens": 338,
+        "cost_usd": 0.001088,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "propose",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Proposing sample size text from checklist option."
+      },
+      {
+        "step": 5,
+        "tool": "propose",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Confirming humane_endpoints text from recorded plan.",
+        "validation_error": "The tool could not provide verified evidence."
+      },
+      {
+        "step": 6,
+        "tool": "propose",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Confirming replacement text from recorded plan.",
+        "validation_error": "The tool could not provide verified evidence."
+      },
+      {
+        "step": 7,
+        "tool": "propose",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Confirming reduction text from recorded plan.",
+        "validation_error": "The tool could not provide verified evidence."
+      },
+      {
+        "step": 8,
+        "tool": "propose",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Confirming refinement text from recorded plan.",
+        "validation_error": "The tool could not provide verified evidence."
+      },
+      {
+        "step": 9,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1741,
+        "output_tokens": 226,
+        "cost_usd": 0.001058,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

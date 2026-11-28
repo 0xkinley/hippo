@@ -1,0 +1,309 @@
+{
+  "suite": "novelty",
+  "case": "novelty-daniel-cardio",
+  "passed": true,
+  "metrics": {
+    "expected": "replication",
+    "actual": "replication",
+    "citation": "PMID 42977987"
+  },
+  "omission": null,
+  "run": {
+    "id": "49a925e9e87de5f7",
+    "parent": null,
+    "agent": "novelty_checker",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0221948,
+    "tree_cost_usd": 0.0221948,
+    "validation_errors": [
+      "Evidence collection: variations: the design matches published Methods. Choose two distinct substantive changes to sex, population, outcome or timing and call search_novelty_variation for each with the design receipt, field and changed value."
+    ],
+    "final_draft": {
+      "headline": "Cardiac ejection fraction in adult male C57BL/6N mice after doxorubicin and stress, compared to saline, is a replication of published work",
+      "verdict": "replication",
+      "closest_studies": [
+        {
+          "citation": "PMID 42977987",
+          "differences": [
+            "age",
+            "timing",
+            "coexposure"
+          ],
+          "receipts": [
+            "r5",
+            "r6",
+            "r7",
+            "r8"
+          ]
+        }
+      ],
+      "variations": [
+        {
+          "field": "sex",
+          "value": "female",
+          "query": "Doxorubicin AND female",
+          "search_result": "no_records_returned",
+          "receipts": [
+            "r9"
+          ]
+        },
+        {
+          "field": "timing",
+          "value": "Week 3",
+          "query": "Doxorubicin AND Week 3",
+          "search_result": "no_records_returned",
+          "receipts": [
+            "r10"
+          ]
+        }
+      ],
+      "findings": [
+        {
+          "text": "A published study (PMID 42977987) has already tested the effect of doxorubicin and psychosocial stress on cardiac ejection fraction in adult male C57BL/6N mice with a cumulative dose of 24 mg/kg at day 27 (week 4), directly matching the saved design except for minor differences in precise age, wording of coexposure (CSS for stress), and timing.",
+          "agent": "novelty_checker",
+          "receipts": [
+            "r5",
+            "r6",
+            "r7",
+            "r8"
+          ]
+        },
+        {
+          "text": "No studies were found covering the same design using female mice or using week 3 as the timing, indicating these substantive changes have not been tested in the context of doxorubicin and stress effects on cardiac ejection fraction.",
+          "agent": "novelty_checker",
+          "receipts": [
+            "r9",
+            "r10"
+          ]
+        }
+      ],
+      "next_action": "Review the published study (PMID 42977987) if considering minor changes in age, timing, or type of stressor. To gain novelty, consider using female mice or investigating an alternative timepoint such as week 3, as these have not been previously reported.",
+      "receipts": [
+        "r1",
+        "r2",
+        "r3",
+        "r4",
+        "r5",
+        "r6",
+        "r7",
+        "r8",
+        "r9",
+        "r10"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1480,
+        "output_tokens": 25,
+        "cost_usd": 0.000632,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "novelty_design",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Retrieve saved study design fields for novelty check"
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1676,
+        "output_tokens": 338,
+        "cost_usd": 0.0012112,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Search PubMed for studies on doxorubicin and stress effects on cardiac ejection fraction in adult male C57BL/6N mice compared to saline at Week 4"
+      },
+      {
+        "step": 5,
+        "tool": "europepmc_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Search Europe PMC for studies and preprints on doxorubicin and stress effects on cardiac ejection fraction in adult male C57BL/6N mice compared to saline at Week 4"
+      },
+      {
+        "step": 6,
+        "tool": "trials_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "step_note": "Search ClinicalTrials.gov for trials on doxorubicin and stress effects on cardiac ejection fraction in adult male C57BL/6N mice compared to saline at Week 4"
+      },
+      {
+        "step": 7,
+        "tool": "pubmed_search",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "step_note": "Broad PubMed search for doxorubicin and saline as broader query"
+      },
+      {
+        "step": 8,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2495,
+        "output_tokens": 59,
+        "cost_usd": 0.0010924,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 9,
+        "tool": "read_full_text",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r6",
+        "step_note": "Read methods of pubmed article PMID 42977987 on doxorubicin and stress effects in adult C57BL/6N mice"
+      },
+      {
+        "step": 10,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2735,
+        "output_tokens": 44,
+        "cost_usd": 0.0011644,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 11,
+        "tool": "index_novelty_methods",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r7",
+        "step_note": "Index Methods of PMID 42977987 for detailed study design extraction and comparison"
+      },
+      {
+        "step": 12,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 3252,
+        "output_tokens": 141,
+        "cost_usd": 0.0015264,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 13,
+        "tool": "select_novelty_fields",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r8",
+        "step_note": "Select indexed fields from Methods of PMID 42977987 for direct comparison with saved design"
+      },
+      {
+        "step": 14,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 4056,
+        "output_tokens": 14,
+        "cost_usd": 0.0016448,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 15,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 4126,
+        "output_tokens": 112,
+        "cost_usd": 0.0018296,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 16,
+        "tool": "search_novelty_variation",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r9",
+        "step_note": "Check novelty of changing sex from male to female in the saved design"
+      },
+      {
+        "step": 17,
+        "tool": "search_novelty_variation",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r10",
+        "step_note": "Check novelty of changing timing from Week 4 to Week 3 in the saved design"
+      },
+      {
+        "step": 18,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 4449,
+        "output_tokens": 14,
+        "cost_usd": 0.001802,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 19,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 3286,
+        "output_tokens": 590,
+        "cost_usd": 0.011292,
+        "model": "gpt-4.1-2025-04-14",
+        "step_note": "Writing the final report."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

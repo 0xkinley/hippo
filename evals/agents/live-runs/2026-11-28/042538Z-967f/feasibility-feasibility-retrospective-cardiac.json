@@ -1,0 +1,99 @@
+{
+  "suite": "feasibility",
+  "case": "feasibility-retrospective-cardiac",
+  "passed": true,
+  "metrics": {
+    "arithmetic_and_calendar_match": true,
+    "missing_inputs": 0,
+    "expected_verdict": "not_reachable"
+  },
+  "omission": null,
+  "run": {
+    "id": "47d2a4a012caceaf",
+    "parent": null,
+    "agent": "feasibility_planner",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.001476,
+    "tree_cost_usd": 0.001476,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "The required sample exceeds the available allocation.",
+      "verdict": "not_reachable",
+      "open_questions": [],
+      "findings": [
+        {
+          "text": "Review the usable period, eligible admissions or allocation with the study statistician.",
+          "agent": "feasibility_planner",
+          "receipts": [
+            "r2"
+          ]
+        }
+      ],
+      "next_action": "Review the usable period, eligible admissions or allocation with the study statistician.",
+      "receipts": [
+        "r1",
+        "r2"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 798,
+        "output_tokens": 31,
+        "cost_usd": 0.0003688,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "feasibility_inputs",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Read the saved design basis and confirmed local planning assumptions to assess feasibility."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 979,
+        "output_tokens": 51,
+        "cost_usd": 0.0004732,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "feasibility_calc",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Calculate project feasibility using saved design and local assumptions for a clinical study targeting 200 participants over 4 years with 100 admissions per year and 15 minutes per interaction."
+      },
+      {
+        "step": 5,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1213,
+        "output_tokens": 93,
+        "cost_usd": 0.000634,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}
