@@ -168,42 +168,56 @@ class SearchStrategyTests(unittest.TestCase):
         imported = read_json(self.review / "approved-searches.json")["records"]
         self.assertTrue(core.issubset(p["pmid"] for p in imported))
 
-    def test_each_declared_exposure_meaning_needs_its_own_variant(self):
+    def test_each_declared_meaning_needs_its_own_completed_query_pair(self):
+        pmids = [str(i) for i in range(1, 21)]
+        self.enterContext(patch.object(search_strategy.literature, "pubmed_search",
+            return_value={"papers": [], "pmids": pmids, "total": len(pmids)}))
+        self.enterContext(patch.object(search_strategy.literature, "europepmc_search",
+            return_value={"papers": [], "total": 0}))
         ctx = ToolContext(self.store, self.project)
-        with patch.object(search_strategy.literature, "pubmed_search", return_value={"papers": [], "pmids": [], "total": 0}), \
-                patch.object(search_strategy.literature, "europepmc_search", return_value={"papers": [], "total": 0}):
-            for extra in ({}, {"exposure_meanings": []}):
-                first = search_strategy.search_variant(ctx, {"pubmed_query": "stress AND doxorubicin",
-                    "europe_pmc_query": "stress", "method": "confirmed concepts", "filters": [], **extra})
-                self.assertFalse(first.get("exposure_meanings"))
+        for extra in ({}, {"exposure_meanings": []}):
+            first = search_strategy.search_variant(ctx, {"pubmed_query": "stress AND doxorubicin", "europe_pmc_query": "stress",
+                "method": "confirmed concepts", "filters": [], **extra})
+            self.assertFalse(first.get("exposure_meanings"))
+
         receipts = {}
+        ctx = ToolContext(self.store, self.project, evidence=receipts)
+        shared = {"pubmed_query": "doxorubicin AND cardiac[tiab]", "europe_pmc_query": "doxorubicin AND cardiac"}
+        meanings = ["psychosocial stress", "oxidative stress"]
 
-        def add(i, query, **extra):
-            value = {"pubmed_query": query, "europe_pmc_query": query, "method": "synonyms", "filters": [],
-                     "pubmed": [], "europe_pmc": [], "pubmed_hits": 20, "pubmed_returned": 20,
-                     "europe_pmc_hits": 0, "europe_pmc_returned": 0,
-                     "pmids": [str(n) for n in range(i * 20 + 1, i * 20 + 21)], **extra}
-            receipts[str(i)] = {"tool": "search_variant", "value": value}
+        def add(pubmed_query, europe_query, **extra):
+            value = search_strategy.search_variant(ctx, {
+                "pubmed_query": pubmed_query, "europe_pmc_query": europe_query, "method": "synonyms", "filters": [], **extra})
+            receipt = f"r{len(receipts) + 1}"
+            receipts[receipt] = {"id": receipt, "tool": "search_variant", "value": value}
+            return receipt
 
-        meanings = ["stress as a psychosocial factor", "oxidative stress as an agent"]
-        add(0, "stress AND doxorubicin AND heart", exposure_meanings=meanings)
-        add(1, "psychosocial AND doxorubicin")
-        add(2, "stress AND adriamycin AND cardiac")
-        ledger = search_strategy.search_yield(ToolContext(self.store, self.project, evidence=receipts), {})
+        combined = "(psychosocial stress OR oxidative stress) AND doxorubicin"
+        add(combined, combined, exposure_meanings=meanings, meaning_context=shared)
+        first_queries = [f'"psychosocial stress" AND ({query})' for query in shared.values()]
+        add(first_queries[0], combined)
+        add("stress AND adriamycin AND cardiac", "stress AND adriamycin AND cardiac")
+        ledger = search_strategy.search_yield(ctx, {})
         self.assertEqual(ledger["variants_remaining"], 3)
-        gaps = {g["kind"]: g for g in ledger["gaps"]}
-        self.assertEqual(set(gaps), {"unsearched_meanings", "not_saturated"})
-        self.assertEqual(gaps["unsearched_meanings"]["meanings"], [meanings[1]])
-        add(3, "oxidative AND doxorubicin AND heart")
-        ledger = search_strategy.search_yield(ToolContext(self.store, self.project, evidence=receipts), {})
-        self.assertEqual([g["kind"] for g in ledger["gaps"]], ["not_saturated"])
-        receipts.pop("3")
-        for i in range(3, 6):
-            add(i, f"stress AND doxorubicin variant {i}")
-        ledger = search_strategy.search_yield(ToolContext(self.store, self.project, evidence=receipts), {})
+        self.assertEqual(ledger["unsearched_meanings"], meanings)
+        self.assertEqual(ledger["meaning_searches"], [{"meaning": meaning, "receipt": None} for meaning in meanings])
+        gap, = ledger["gaps"]
+        self.assertEqual((gap["kind"], gap["meanings"]), ("unsearched_meanings", meanings))
+
+        first_target = add(*first_queries)
+        second_target = add(*(f'"oxidative stress" AND ({query})' for query in shared.values()))
+        ledger = search_strategy.search_yield(ctx, {})
+        self.assertFalse(ledger["gaps"])
+        self.assertEqual(ledger["meaning_searches"], [
+            {"meaning": meanings[0], "receipt": first_target}, {"meaning": meanings[1], "receipt": second_target}])
+
+        receipts.pop(second_target)
+        for query in ("stress AND doxorubicin AND cardiac", "adriamycin AND heart"):
+            add(query, query)
+        ledger = search_strategy.search_yield(ctx, {})
         self.assertEqual(ledger["unsearched_meanings"], [meanings[1]])
         self.assertEqual(ledger["variants_remaining"], 0)
-        self.assertIn("not searched separately", search_strategy._saturation_note(ledger))
+        self.assertIn("Dedicated searches still needed for oxidative stress.", search_strategy._saturation_note(ledger))
 
     def test_normalized_and_discarded_meanings_are_screened_before_storage(self):
         protected = "private sample label"
@@ -215,8 +229,11 @@ class SearchStrategyTests(unittest.TestCase):
                   method="synonyms", filters=[], exposure_meanings=meanings)
             for meanings in (["private   sample label"], ["acute", "chronic", "oxidative", protected])
         ]
+        invalid.append(_call("search_variant", "Search the literature.", pubmed_query="stress", europe_pmc_query="stress",
+            method="synonyms", filters=[], exposure_meanings=["psychosocial stress", "oxidative stress"],
+            meaning_context={"pubmed_query": protected, "europe_pmc_query": "cardiac"}))
         report = json.loads(original[-1]["output"][0]["content"][0]["text"])
-        replay.responses = iter([original[0], *invalid, *original[1:-1], _final({**report, "receipts": ["r7"]})])
+        replay.responses = iter([original[0], *invalid, *original[1:-1], _final({**report, "receipts": ["r8"]})])
         self.enterContext(patch.object(pubmed_review, "_get", replay.pubmed))
         self.enterContext(patch.object(literature_http, "read", replay.europe))
         with ai_gateway.scope(self.store.root, self.pid, "fixture", purposes={evo.PURPOSE}, literature_search=True):
@@ -224,7 +241,7 @@ class SearchStrategyTests(unittest.TestCase):
                                     project=self.pid, user="fixture", store=self.store, transport=replay.model)
         self.assertEqual(run["status"], "done", run["reason"])
         errors = [s for s in run["steps"] if s["status"] == "error"]
-        self.assertEqual([s["tool_error"]["rule"] for s in errors], ["project_canary"] * 2)
+        self.assertEqual([s["tool_error"]["rule"] for s in errors], ["project_canary"] * len(invalid))
         self.assertTrue(all(s["arguments"] == {} for s in errors))
         self.assertNotIn(protected, json.dumps(run))
         self.assertNotIn("private   sample label", json.dumps(run))
@@ -269,15 +286,15 @@ class SearchStrategyTests(unittest.TestCase):
         measure = _call("search_yield", "Measure the retrieved literature.")
         long_meaning = "stress as a " + "psychosocial " * 12 + "factor"
         meanings = [long_meaning, "oxidative stress as an agent", "physical stress", "heat stress"]
-        first = variant("stress AND doxorubicin", exposure_meanings=meanings)
+        first = variant("stress AND doxorubicin", exposure_meanings=[])
+        descriptive = variant("stress AND doxorubicin", exposure_meanings=meanings)
         second = variant("psychosocial AND doxorubicin")
         third = variant("cardiac stress AND doxorubicin")
         # After the first yield the planner may finish with limited coverage, or search its gaps.
         # The final ledger is created automatically on the sixth successful variant.
         cases = {
             "premature yield": ([first, second, measure, third, measure, _final({"ready_for_synthesis": True})], 3, "r5", 1),
-            "descriptive meanings": ([first, second, third, measure, variant("oxidative AND doxorubicin"),
-                                      variant("physical AND doxorubicin"), variant("adriamycin AND heart")], 6, "r8", 0),
+            "descriptive meanings": ([descriptive, measure, second, third], 6, "r8", 0),
             "duplicate spelling": ([first, variant(" STRESS AND DOXORUBICIN "), second, third, measure,
                                     _final({"ready_for_synthesis": True})], 3, "r5", 1),
         }
@@ -289,8 +306,6 @@ class SearchStrategyTests(unittest.TestCase):
         for case, (calls, count, latest, errors) in cases.items():
             with self.subTest(case=case):
                 note = "The last variant returned more previously retrieved candidates than new candidates. Complete database retrieval was not established for every variant."
-                if count == 3:
-                    note += " Some meanings of the exposure were not searched separately."
                 report = {"headline": "Screen the retrieved candidates.", "adequacy": "limited",
                           "reason": "Ranked searches leave coverage gaps.", "saturation_note": note, "receipts": [latest]}
                 replies = iter([*calls, _final(report)])
@@ -305,13 +320,13 @@ class SearchStrategyTests(unittest.TestCase):
                 self.assertLessEqual(rejected, 2)
                 variants = [r["value"] for r in run["receipts"] if r["tool"] == "search_variant"]
                 self.assertEqual(len(variants), count)
-                shortened, oxidative, physical = variants[0]["exposure_meanings"]
-                self.assertTrue(long_meaning.startswith(shortened) and len(shortened) <= 120)
-                self.assertEqual([oxidative, physical], meanings[1:3])
                 yield_values = [r["value"] for r in run["receipts"] if r["tool"] == "search_yield"]
-                self.assertEqual(yield_values[0]["unsearched_meanings"], meanings[1:3])
-                if count == 6:
-                    self.assertEqual(yield_values[-1]["unsearched_meanings"], [])
+                self.assertTrue(all(not value["unsearched_meanings"] for value in yield_values))
+                if case == "descriptive meanings":
+                    shortened, oxidative, physical = variants[0]["exposure_meanings"]
+                    self.assertTrue(long_meaning.startswith(shortened) and len(shortened) <= 120)
+                    self.assertEqual([oxidative, physical], meanings[1:3])
+                    self.assertEqual([v["target_meaning"] for v in variants[1:4]], [shortened, oxidative, physical])
 
     def test_human_import_includes_each_citation_once_and_respects_review_versions(self):
         replay = LiteratureReplay("cardio")

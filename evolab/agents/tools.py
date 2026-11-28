@@ -25,6 +25,8 @@ def check_public_lookup(tool, args):
             "read_measurement_source": ("pmid",), "open_claim_paper": ("pmid",), "search_journal_studies": ("pmid",)}.get(tool.name)
     if keys:
         fields = {key: args[key] for key in (*keys, "step_note")}
+        if tool.name == "search_variant":
+            fields.update({key: args[key] for key in ("exposure_meanings", "meaning_context") if key in args})
         for key in ("source", "pmid_or_pmcid"):
             if key in fields:
                 reference = fields.pop(key)
