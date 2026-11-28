@@ -1,0 +1,208 @@
+{
+  "suite": "search",
+  "case": "search-blood-pressure",
+  "passed": true,
+  "metrics": {
+    "core": 3,
+    "found": 3,
+    "recall": 1.0,
+    "core_found": [
+      true,
+      true,
+      true
+    ]
+  },
+  "omission": null,
+  "run": {
+    "id": "96b089f95d06caa8",
+    "parent": null,
+    "agent": "search_strategist",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.015208,
+    "tree_cost_usd": 0.015208,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "Adequate literature found for intensive vs. standard blood pressure treatment and cardiovascular outcomes, but not all variants reached saturation.",
+      "adequacy": "limited",
+      "reason": "Multiple query variants for 'intensive versus standard blood pressure treatment' and cardiovascular outcomes yielded 287 unique candidates, indicating good coverage. However, capped retrieval and lack of saturation in returns mean some relevant studies may not have been retrieved, especially given the breadth of the topic.",
+      "saturation_note": "The last variant did not show saturation among the returned candidates. Complete database retrieval was not established for every variant.",
+      "receipts": [
+        "r7"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1228,
+        "output_tokens": 33,
+        "cost_usd": 0.000544,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "get_project",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Retrieve the confirmed research question and intervention details to prepare for literature search."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1339,
+        "output_tokens": 43,
+        "cost_usd": 0.0006044,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "get_project",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Retrieve 'Ask' section for detailed outcome and exposure information related to the research question on blood pressure management and cardiovascular outcomes."
+      },
+      {
+        "step": 5,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1492,
+        "output_tokens": 316,
+        "cost_usd": 0.0011024,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 6,
+        "tool": "search_variant",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "policy_refusal": {
+          "rule": "long_digits",
+          "data_class": "public"
+        }
+      },
+      {
+        "step": 7,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "pubmed_query": "intensive versus standard blood pressure treatment AND cardiovascular outcomes",
+        "europe_pmc_query": "intensive versus standard blood pressure treatment AND cardiovascular outcomes",
+        "filters": [],
+        "step_note": "Search literature comparing intensive versus standard blood pressure treatment on cardiovascular outcomes."
+      },
+      {
+        "step": 8,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "pubmed_query": "intensive blood pressure lowering AND major adverse cardiovascular events OR MACE",
+        "europe_pmc_query": "intensive blood pressure lowering AND major adverse cardiovascular events OR MACE",
+        "filters": [
+          "humans"
+        ],
+        "step_note": "Search literature on intensive blood pressure lowering and major adverse cardiovascular events (MACE)."
+      },
+      {
+        "step": 9,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 5837,
+        "output_tokens": 77,
+        "cost_usd": 0.002458,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 10,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r6",
+        "pubmed_query": "intensive blood pressure lowering AND cardiovascular mortality",
+        "europe_pmc_query": "intensive blood pressure lowering AND cardiovascular mortality",
+        "filters": [
+          "humans"
+        ],
+        "step_note": "Search literature on intensive blood pressure lowering and cardiovascular mortality."
+      },
+      {
+        "step": 11,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 7817,
+        "output_tokens": 36,
+        "cost_usd": 0.0031844,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 12,
+        "tool": "search_yield",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r7",
+        "step_note": "Assess literature search saturation and identify remaining gaps after searching variants for intensive blood pressure management and cardiovascular outcomes."
+      },
+      {
+        "step": 13,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 9451,
+        "output_tokens": 14,
+        "cost_usd": 0.0038028,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 14,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 1268,
+        "output_tokens": 122,
+        "cost_usd": 0.003512,
+        "model": "[withheld]",
+        "step_note": "Writing the final report."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

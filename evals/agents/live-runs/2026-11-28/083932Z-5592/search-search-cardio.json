@@ -1,0 +1,242 @@
+{
+  "suite": "search",
+  "case": "search-cardio",
+  "passed": true,
+  "metrics": {
+    "core": 2,
+    "found": 2,
+    "recall": 1.0,
+    "core_found": [
+      true,
+      true
+    ]
+  },
+  "omission": null,
+  "run": {
+    "id": "440ef4bcd852a5aa",
+    "parent": null,
+    "agent": "search_strategist",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0238248,
+    "tree_cost_usd": 0.0238248,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "Adequate literature found on doxorubicin-induced cardiotoxicity and stress in mice, though retrieval was capped and further synonyms could yield more results.",
+      "adequacy": "limited",
+      "reason": "Six variants retrieved 258 unique candidate records on doxorubicin, various types of stress, and cardiotoxicity in mouse models. Variants captured different stress types (oxidative, psychological, cellular) and interrogated both broad and focused search combinations. However, capped retrieval prevented full exploration of all database records, and some additional relevant studies may exist under alternate title phrases or synonyms not yet queried.",
+      "saturation_note": "The last variant did not show saturation among the returned candidates. Complete database retrieval was not established for every variant.",
+      "receipts": [
+        "r9"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1228,
+        "output_tokens": 34,
+        "cost_usd": 0.0005456,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "get_project",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Retrieve the confirmed research question and main exposure and outcome concepts for literature search."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1347,
+        "output_tokens": 485,
+        "cost_usd": 0.0013148,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "pubmed_query": "stress[Title/Abstract] OR psychological stress[Title/Abstract] OR oxidative stress[Title/Abstract] OR cellular stress[Title/Abstract] AND doxorubicin[Title/Abstract] AND (mice[Title/Abstract] OR mouse[Title/Abstract]) AND (cardiotoxicity[Title/Abstract] OR heart injury[Title/Abstract] OR cardiac function[Title/Abstract])",
+        "europe_pmc_query": "stress OR \"psychological stress\" OR \"oxidative stress\" OR \"cellular stress\" AND doxorubicin AND (mice OR mouse) AND (cardiotoxicity OR \"heart injury\" OR \"cardiac function\")",
+        "filters": [],
+        "step_note": "Search literature on stress (including psychological, oxidative, cellular) and doxorubicin effects on the heart in mice."
+      },
+      {
+        "step": 5,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "pubmed_query": "doxorubicin[Title/Abstract] AND (mice[Title/Abstract] OR mouse[Title/Abstract]) AND (cardiotoxicity[Title/Abstract] OR heart injury[Title/Abstract] OR cardiac function[Title/Abstract])",
+        "europe_pmc_query": "doxorubicin AND (mice OR mouse) AND (cardiotoxicity OR \"heart injury\" OR \"cardiac function\")",
+        "filters": [
+          "animals"
+        ],
+        "step_note": "Search literature on doxorubicin effects on the heart in mice."
+      },
+      {
+        "step": 6,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "pubmed_query": "stress[Title/Abstract] OR oxidative stress[Title/Abstract] AND doxorubicin[Title/Abstract] AND mice[Title/Abstract] AND cardiotoxicity[Title/Abstract]",
+        "europe_pmc_query": "stress OR \"oxidative stress\" AND doxorubicin AND mice AND cardiotoxicity",
+        "filters": [
+          "animals"
+        ],
+        "step_note": "Search literature focusing on oxidative stress and doxorubicin cardiotoxicity in mice."
+      },
+      {
+        "step": 7,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 8682,
+        "output_tokens": 114,
+        "cost_usd": 0.0036552,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 8,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "pubmed_query": "psychological stress[Title/Abstract] AND doxorubicin[Title/Abstract] AND mice[Title/Abstract] AND cardiotoxicity[Title/Abstract]",
+        "europe_pmc_query": "\"psychological stress\" AND doxorubicin AND mice AND cardiotoxicity",
+        "filters": [
+          "animals"
+        ],
+        "step_note": "Search literature focusing on psychological stress and doxorubicin cardiotoxicity in mice."
+      },
+      {
+        "step": 9,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 9534,
+        "output_tokens": 114,
+        "cost_usd": 0.003996,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 10,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r6",
+        "pubmed_query": "cellular stress[Title/Abstract] AND doxorubicin[Title/Abstract] AND mice[Title/Abstract] AND cardiotoxicity[Title/Abstract]",
+        "europe_pmc_query": "\"cellular stress\" AND doxorubicin AND mice AND cardiotoxicity",
+        "filters": [
+          "animals"
+        ],
+        "step_note": "Search literature focusing on cellular stress and doxorubicin cardiotoxicity in mice."
+      },
+      {
+        "step": 11,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 10573,
+        "output_tokens": 38,
+        "cost_usd": 0.00429,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 12,
+        "tool": "search_yield",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r7",
+        "step_note": "Evaluate the literature search yield for studies on stress, doxorubicin, and cardiotoxicity in mice."
+      },
+      {
+        "step": 13,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 12426,
+        "output_tokens": 108,
+        "cost_usd": 0.0051432,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 14,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r8",
+        "pubmed_query": "doxorubicin-induced cardiotoxicity versus doxorubicin cardiotoxicity mice",
+        "europe_pmc_query": "\"doxorubicin-induced cardiotoxicity\" versus \"doxorubicin cardiotoxicity\" mice",
+        "filters": [
+          "animals"
+        ],
+        "step_note": "Search literature using intervention versus comparator style query to capture additional studies on doxorubicin-induced cardiotoxicity in mice."
+      },
+      {
+        "step": 15,
+        "tool": "search_yield",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r9",
+        "step_note": "Calculate the yield of the completed search variants."
+      },
+      {
+        "step": 16,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 1820,
+        "output_tokens": 155,
+        "cost_usd": 0.00488,
+        "model": "gpt-4.1-2025-04-14",
+        "step_note": "Writing the final report."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

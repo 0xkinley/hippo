@@ -1,0 +1,152 @@
+{
+  "suite": "appraisal",
+  "case": "appraisal-observational-cohort",
+  "passed": true,
+  "metrics": {
+    "framework": "Newcastle–Ottawa",
+    "overall_risk": "high",
+    "domains_correct": 3,
+    "domains_scored": 3,
+    "unavailable_unassessed": true,
+    "observed_risks": [
+      "low",
+      "high",
+      "unclear"
+    ],
+    "risk_ok": [
+      true,
+      true,
+      true
+    ],
+    "location_ok": [
+      true,
+      true,
+      true
+    ],
+    "evidence_ok": [
+      true,
+      true,
+      true
+    ]
+  },
+  "omission": null,
+  "run": {
+    "id": "6402d0b00d0ee3ea",
+    "parent": null,
+    "agent": "quality_appraiser",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0031124,
+    "tree_cost_usd": 0.0031124,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "Review the source-linked bias judgements.",
+      "receipts": [
+        "r4"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1008,
+        "output_tokens": 33,
+        "cost_usd": 0.000456,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "appraisal_sources",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "List included PubMed papers and applicability of bias frameworks for appraisal."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1160,
+        "output_tokens": 97,
+        "cost_usd": 0.0006192,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "read_appraisal_source",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Read Methods or fallback for paper Synthetic cohort of adult admissions and readmission for appraisal."
+      },
+      {
+        "step": 5,
+        "tool": "read_appraisal_source",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "step_note": "Read Methods or fallback for paper Synthetic follow-up study of adult readmission for appraisal."
+      },
+      {
+        "step": 6,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1517,
+        "output_tokens": 279,
+        "cost_usd": 0.0010532,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 7,
+        "tool": "assess_bias",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "step_note": "Appraise risk of bias for PMID 99123450 Synthetic cohort of adult admissions and readmission."
+      },
+      {
+        "step": 8,
+        "tool": "assess_bias",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "step_note": "No assessment for PMID 99123451 Synthetic follow-up study of adult readmission as instructed by guidance."
+      },
+      {
+        "step": 9,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2352,
+        "output_tokens": 27,
+        "cost_usd": 0.000984,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

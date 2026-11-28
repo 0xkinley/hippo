@@ -46,22 +46,38 @@ class EvalDiagnosticsTests(unittest.TestCase):
                 public = "judgements 3.reason: number 511 not found in cited receipts r4 for 26551272."
                 private = ("Unknown ID 87654321", "PROTECTED-VALUE for 26551272", "private keyword",
                            "Contact at person@example.com for 26551272", 'Rejected {"patient_rows":26551272}')
-                errors = [public, *private]
+                # The full-text source field, Europe PMC's accession, and registration
+                # numbers are public when a checked receipt identifies them.
+                public_ids = "Sources (26551272/PMC99123450), PPR12345678; trial: DRKS00028521."
+                private += ("Unverified PMC87654321", "No source for PPR87654321 or DRKS87654321.",
+                            "Contact +1 (212) 555-0199 for 26551272", "PMID fraction 26551272.5",
+                            "local-26551272", "PMC99123450-private", "prefixPMC99123450",
+                            r'26551272: invalid source {"title":"private\u0020keyword"}.')
+                errors = [public, public_ids, *private]
                 run = {"id": "a" * 16, "status": "failed", "validation_errors": errors,
-                       "receipts": [{"id": "r1", "tool": "search_variant", "data_class": "public", "value": source}],
+                       "receipts": [{"id": "r1", "tool": "search_variant", "data_class": "public", "value": source},
+                                    {"id": "r3", "tool": "read_full_text", "data_class": "public",
+                                     "value": {"source": "PMC99123450", "sections": [{"text": "Trial DRKS00028521."}]}},
+                                    {"id": "r4", "tool": "europepmc_search", "data_class": "public",
+                                     "value": {"papers": [{"source": "PPR", "reference": "PPR12345678"}]}}],
                        "steps": [{"tool": "search_variant", "receipt_id": "r1", "status": "done"},
                                  {"tool": "assess_bias", "status": "error", "tool_error": {"kind": "validation"},
                                   "result_summary": public}]}
                 saved = diagnostics._snapshot(run, evo.SUMMARISER, screen)
-                self.assertEqual(saved["validation_errors"], [public] + [diagnostics.WITHHELD] * len(private))
+                self.assertEqual(saved["validation_errors"], [public, public_ids] + [diagnostics.WITHHELD] * len(private))
                 self.assertEqual(saved["steps"][1]["validation_error"], public)
                 self.assertEqual(saved["steps"][0]["pubmed_query"], diagnostics.WITHHELD)
                 self.assertEqual(saved["steps"][0]["europe_pmc_query"], source["europe_pmc_query"])
                 # A mixed project still guards unsupported clinical quantities even inside that scorer.
-                run["receipts"].append({"id": "r2", "tool": "get_project", "data_class": "patient_aggregate", "value": {}})
-                run["validation_errors"] = ["The estimated outcome was 0.337."]
+                run["receipts"].append({"id": "r2", "tool": "get_project", "data_class": "patient_aggregate",
+                                        "value": {"summary": 21}})
+                count = "count 511 papers needs a matching count_records receipt."
+                patient_count = "count 21 papers needs a matching count_records receipt."
+                run["validation_errors"] = [public, public_ids, count, patient_count, "The estimated outcome was 0.337.",
+                                            "Unknown ID 87654321", r'26551272: invalid source {"title":"private\u0020keyword"}.']
                 self.assertEqual(diagnostics._snapshot(run, evo.SUMMARISER, screen)["validation_errors"],
-                                 [diagnostics.WITHHELD])
+                                 [public, public_ids, count, "count [withheld] needs a matching count_records receipt.",
+                                  diagnostics.WITHHELD, diagnostics.WITHHELD, diagnostics.WITHHELD])
 
     def test_replay_snapshot_survives_teardown_without_arguments_or_raw_results(self):
         with TemporaryDirectory() as directory, diagnostics.Capture(directory) as capture:

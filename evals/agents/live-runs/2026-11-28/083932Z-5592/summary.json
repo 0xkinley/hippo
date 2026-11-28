@@ -1,0 +1,72 @@
+{
+  "requests": 30,
+  "provider_reports": 30,
+  "pending": 0,
+  "unknown": 0,
+  "input_tokens": 123168,
+  "output_tokens": 3643,
+  "cached_tokens": 7552,
+  "provider_cost_nano_usd": 62691200,
+  "unknown_max_nano_usd": 0,
+  "budget_usd": 0.3,
+  "peak_reserved_or_spent_usd": 0.082498,
+  "upper_bound_usd": 0.0626912,
+  "provider_cost_usd": 0.0626912,
+  "unknown_max_usd": 0.0,
+  "suites": {
+    "search": {
+      "requests": 20,
+      "provider_reports": 20,
+      "pending": 0,
+      "unknown": 0,
+      "input_tokens": 107566,
+      "output_tokens": 2448,
+      "cached_tokens": 5760,
+      "provider_cost_nano_usd": 55076000,
+      "unknown_max_nano_usd": 0
+    },
+    "appraisal": {
+      "requests": 10,
+      "provider_reports": 10,
+      "pending": 0,
+      "unknown": 0,
+      "input_tokens": 15602,
+      "output_tokens": 1195,
+      "cached_tokens": 1792,
+      "provider_cost_nano_usd": 7615200,
+      "unknown_max_nano_usd": 0
+    }
+  },
+  "models": {
+    "gpt-4.1-mini": {
+      "requests": 27,
+      "provider_reports": 27,
+      "pending": 0,
+      "unknown": 0,
+      "input_tokens": 118609,
+      "output_tokens": 3242,
+      "cached_tokens": 7552,
+      "provider_cost_nano_usd": 50365200,
+      "unknown_max_nano_usd": 0
+    },
+    "gpt-4.1": {
+      "requests": 3,
+      "provider_reports": 3,
+      "pending": 0,
+      "unknown": 0,
+      "input_tokens": 4559,
+      "output_tokens": 401,
+      "cached_tokens": 0,
+      "provider_cost_nano_usd": 12326000,
+      "unknown_max_nano_usd": 0
+    }
+  },
+  "passed": [
+    "search-cardio",
+    "search-blood-pressure",
+    "search-heart-failure",
+    "appraisal-observational-cohort",
+    "appraisal-observational-no-full-text"
+  ],
+  "failed": []
+}

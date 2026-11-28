@@ -1,5 +1,40 @@
 # Milestone 7 agent evaluations
 
+## Milestone 7.10
+
+**The candidate missed the acceptance criterion.** On `9cee330`, 11/15 live cases passed, up from 7/15 on `cf199ac`. Cardio fell from 3/3 to 2/3. Every other case held steady or improved. The three rounds used the same implementation and the same five cases. There were no retests.
+
+The 48-run diagnosis found that search and appraisal passed 15% of runs with at least six rejected tool calls and none with ten or more. Each agent had 12 model turns and 30 tool calls. Search rejected 34 yields in 17 runs for lack of saturation and 29 in nine runs for truncated retrieval. Appraisal requested a classification quote 28 times in ten runs, even when the source already identified the design or contained no evidence. Another 46 tool errors appeared as `[withheld]` in the diagnostics.
+
+| Case | Baseline passes | Candidate passes | Baseline rejections/run | Candidate rejections/run |
+| --- | ---: | ---: | ---: | ---: |
+| Cardio search | 3/3 | 2/3 | 4.33 | 0.33 |
+| Blood-pressure search | 0/3 | 2/3 | 7.67 | 0.67 |
+| Heart-failure search | 2/3 | 2/3 | 2.33 | 0.00 |
+| Full-text appraisal | 2/3 | 3/3 | 10.00 | 0.00 |
+| Abstract-only appraisal | 0/3 | 2/3 | 4.00 | 2.67 |
+| **All case runs** | **7/15** | **11/15** | **5.67** | **0.73** |
+
+A rejection is a tool step with status `error`, including policy refusals. The total fell from 85 to 11. No candidate run exhausted the 12-turn budget. Search still required at least 80% recall by study, counting a preprint and its journal article once. Appraisal still required the exact domain ratings, quotes and accepted source locations. The existing benchmark and replay fixtures were unchanged.
+
+| Live round | Passes | Rejected calls | Provider-reported USD | Unconfirmed charge, maximum USD |
+| --- | ---: | ---: | ---: | ---: |
+| [Round 1](../../evals/agents/live-runs/2026-11-28/083104Z-ca56/summary.json) | 1/5 | 1 | 0.0765076 | 0.0241564 |
+| [Round 2](../../evals/agents/live-runs/2026-11-28/083448Z-4fdd/summary.json) | 5/5 | 7 | 0.0752616 | 0 |
+| [Round 3](../../evals/agents/live-runs/2026-11-28/083932Z-5592/summary.json) | 5/5 | 3 | 0.0626912 | 0 |
+
+The three baseline rounds cost USD 0.3041540. The candidate has **USD 0.2144604 in confirmed spend** across 95 of 96 requests. One blood-pressure request ended without provider usage. Including its full reservation brings the upper bound to **USD 0.2386168**. Each round stayed within its own USD 0.30 cap.
+
+All four failures came in round 1. Cardio finished with zero rejected calls and missed the core study with PMID 35942624. Its searches combined psychological and oxidative stress in one block. Both passing rounds ran a separate query for psychological stress with doxorubicin. Blood-pressure search recovered two of three core studies in an intermediate yield before the agent service stopped. The next two rounds retrieved all three and completed their reports. Heart-failure search missed one of its two core studies. The abstract-only appraisal correctly rated Selection low and Comparability high, but rated ascertainment low when the abstract did not describe it. [Cardio queries](../../evals/agents/live-runs/2026-11-28/083104Z-ca56/search-search-cardio.json) · [Blood-pressure trace](../../evals/agents/live-runs/2026-11-28/083104Z-ca56/search-search-blood-pressure.json) · [Abstract-only domain scores](../../evals/agents/live-runs/2026-11-28/083104Z-ca56/appraisal-appraisal-observational-no-full-text.json)
+
+After three successful variants, search returns the deduplicated yield, the remaining variant allowance and specific coverage gaps. It can search another exposure meaning, synonym or intervention-versus-comparator phrase before writing the report. A gap bars an adequate rating. The evaluation now records each successful variant’s exact queries and applied filters.
+
+Appraisal derives the framework and its citation from the paper when screening lacks a design. It resolves a misplaced verbatim quotation within the cited source and checks numerical reasons against the entire receipt. Both source types require quotations for low and high risk. An unreported domain in full-text Methods is unclear. An undescribed domain in the fallback material is not assessable and carries an empty quote. An empty source produces an explicit instruction to leave the paper unassessed.
+
+The archived rounds contain both query strings and the applied filters for all 40 successful variants. All six tool validation errors retained their messages and the five policy refusals retained their rule names. A subsequent exporter-only fix applies the same privacy check when recognizing receipt-backed public identifiers and preserves verified public quantities in mixed clinical diagnostics.
+
+Offline verification passed **64/64 agent benchmarks, 687 Python tests and 161 JavaScript tests**. The Python suite exercised all 32 rating-table combinations and replayed missing classification, misplaced quotes, numerical reasons, early yields, descriptive meanings and attempts to assess a paper with no evidence. Each replay finished within the existing turn budget with at most one rejected call.
+
 ## Milestone 7.9
 
 The five-suite live retest on deployed revision `f4e8b00` passed **15/18 cases**. It cost **USD 0.1179756** under a **USD 0.50** cap, with usage reported for all 76 requests. The Claim checker, Statistician’s immortal-time case and Ethics officer’s vague-refinement case passed. The Quality appraiser recorded a cohort assessment, then hit an unavailable full-text control and failed to finish a report. Cardio search retrieved **0/3** core papers after follow-up queries narrowed to molecular targets. The Statistician’s repeated-measures case detected the flaw in its draft, but the draft failed report validation. [Run summary](../../evals/agents/live-runs/2026-11-28/053927Z-e383/summary.json) · [Usage ledger](../../evals/agents/live-runs/2026-11-28/053927Z-e383/usage.jsonl)

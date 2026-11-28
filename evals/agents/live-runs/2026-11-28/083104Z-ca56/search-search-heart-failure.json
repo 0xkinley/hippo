@@ -1,0 +1,185 @@
+{
+  "suite": "search",
+  "case": "search-heart-failure",
+  "passed": false,
+  "metrics": {
+    "core": 2,
+    "found": 1,
+    "recall": 0.5,
+    "core_found": [
+      true,
+      false
+    ]
+  },
+  "omission": null,
+  "run": {
+    "id": "e0f296b35442c64f",
+    "parent": null,
+    "agent": "search_strategist",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.021462,
+    "tree_cost_usd": 0.021462,
+    "validation_errors": [
+      "Attempt 1, reason: expected 1 to 500 characters."
+    ],
+    "final_draft": {
+      "headline": "Evidence for SGLT2 inhibitors in heart failure with reduced ejection fraction (HFrEF): limited candidate saturation across queried variants",
+      "adequacy": "limited",
+      "reason": "Retrieval identified 295 unique articles focusing on SGLT2 inhibitors for HFrEF across three concept-confirmed queries. However, capped returns and lack of search saturation indicate that not all relevant studies have been retrieved. Additional query strategies may be needed to capture less prominent or uniquely titled studies.",
+      "saturation_note": "The last variant did not show saturation among the returned candidates. Complete database retrieval was not established for every variant.",
+      "receipts": [
+        "r5"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1228,
+        "output_tokens": 30,
+        "cost_usd": 0.0005392,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "get_project",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Retrieve the confirmed question and overview details for literature search."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1349,
+        "output_tokens": 378,
+        "cost_usd": 0.0011444,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "pubmed_query": "SGLT2 inhibitors OR sodium-glucose transporter 2 inhibitors OR gliflozins AND heart failure with reduced ejection fraction OR HFrEF",
+        "europe_pmc_query": "(\"SGLT2 inhibitors\" OR \"sodium-glucose transporter 2 inhibitors\" OR gliflozins) AND (\"heart failure with reduced ejection fraction\" OR HFrEF)",
+        "filters": [],
+        "step_note": "Search trials testing SGLT2 inhibitors for heart failure with reduced ejection fraction."
+      },
+      {
+        "step": 5,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "pubmed_query": "SGLT2 inhibitors AND heart failure AND HFrEF AND clinical trial",
+        "europe_pmc_query": "SGLT2 inhibitors AND heart failure AND HFrEF AND clinical trial",
+        "filters": [
+          "humans"
+        ],
+        "step_note": "Search clinical trials of SGLT2 inhibitors for heart failure with reduced ejection fraction."
+      },
+      {
+        "step": 6,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "pubmed_query": "dapagliflozin OR empagliflozin OR canagliflozin AND heart failure with reduced ejection fraction",
+        "europe_pmc_query": "(dapagliflozin OR empagliflozin OR canagliflozin) AND (\"heart failure with reduced ejection fraction\" OR HFrEF)",
+        "filters": [
+          "humans"
+        ],
+        "step_note": "Search individual SGLT2 inhibitor drugs for heart failure with reduced ejection fraction."
+      },
+      {
+        "step": 7,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 8158,
+        "output_tokens": 43,
+        "cost_usd": 0.003332,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 8,
+        "tool": "search_yield",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "step_note": "Assess coverage, gaps, and next queries after three variant searches on SGLT2 inhibitors for heart failure with reduced ejection fraction."
+      },
+      {
+        "step": 9,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 9945,
+        "output_tokens": 14,
+        "cost_usd": 0.0040004,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 10,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 1366,
+        "output_tokens": 171,
+        "cost_usd": 0.0041,
+        "model": "[withheld]",
+        "step_note": "Writing the final report."
+      },
+      {
+        "step": 11,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 10184,
+        "output_tokens": 14,
+        "cost_usd": 0.004096,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 12,
+        "tool": null,
+        "status": "done",
+        "model_tier": "strong",
+        "input_tokens": 1605,
+        "output_tokens": 130,
+        "cost_usd": 0.00425,
+        "model": "[withheld]",
+        "step_note": "Writing the final report."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

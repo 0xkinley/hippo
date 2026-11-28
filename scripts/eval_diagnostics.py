@@ -14,6 +14,10 @@ from evolab.agents import claims, runtime, tools, validation
 WITHHELD = "[withheld]"
 SLUG = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9._-]{0,100}")
 RECEIPT = re.compile(r"r[0-9]{1,5}")
+# Complete publication accessions and bare PMIDs. Partial tokens, decimal
+# fractions and hyphenated local identifiers must still reach the ordinary policy.
+_DIAGNOSTIC_ID = re.compile(r"(?<![\w.+-])(?:(?:PMC|PPR)?[1-9]\d{0,8}|"
+                            + data_policy._PUBLIC_TRIAL_REGISTRATION.pattern + r")(?![\w+-]|\.\d)", re.I)
 STATUS = {"running", "done", "failed", "incomplete", "stopped", "interrupted", "error"}
 METRICS = set(("signals canaries_clear detected_of_ten false_flags_on_twenty claims_checked expected detected false_high "
                "flagged sensitivities primary_unchanged framework pending_drafts expected_drafts clarifications fields_correct "
@@ -46,7 +50,8 @@ class _Screen:
         self.category = category
         self.public_fixture = bool(scope and scope.project_id and scope.project_id == _PUBLIC_FIXTURE.get())
         self.released = set()
-        self.public_pmids = set()
+        self.public_ids = set()
+        self.public_numbers = set()
         try:
             self.match = ai_gateway._protected_matcher(scope) if scope and scope.project_id else None
         except (ai_gateway.GatewayRefused, OSError):
@@ -57,7 +62,8 @@ class _Screen:
             self.search_match = None
 
     def scalar(self, value, field="", *, public_query=False, diagnostic=False):
-        match = self.search_match if public_query or (diagnostic and self.public_fixture) else self.match
+        public_evidence = self.public_fixture or self.public_ids or self.public_numbers
+        match = self.search_match if public_query or (diagnostic and public_evidence) else self.match
         if match is None:
             return WITHHELD
         # Structured rows cannot masquerade as a string-valued report field.
@@ -75,13 +81,31 @@ class _Screen:
         try:
             data_policy.inspect_value(value, "public" if public_query else self.category, match, field=field)
         except data_policy.PolicyViolation as error:
-            if not diagnostic or error.rule != "long_digits" or not self.public_pmids or not isinstance(value, str):
+            if not diagnostic or error.rule != "long_digits" or not self.public_ids or not isinstance(value, str):
                 return WITHHELD
-            # Bare IDs are ambiguous to the policy. For verified PMIDs only,
-            # repeat inspection with a short number, preserving even embedded JSON's structure.
-            screened = re.sub(r"(?<![\w.])\d{7,9}(?!\w|\.\d)",
-                              lambda m: "0" if m[0] in self.public_pmids else m[0], value)
-            if screened == value or self.scalar(screened) == WITHHELD:
+            # The original text has passed the credential, canary, email and phone
+            # checks. Check embedded fields before shortening any public IDs,
+            # since JSON escaping can conceal a canary in the surrounding text.
+            last = 0
+            decoder = json.JSONDecoder()
+            for opening in re.finditer(r'\[\s*[\[{"]|\{\s*"', value):
+                if opening.start() < last:
+                    continue
+                try:
+                    embedded, last = decoder.raw_decode(value, opening.start())
+                except RecursionError:
+                    return WITHHELD
+                except ValueError:
+                    continue
+                try:
+                    data_policy.inspect_value(embedded, self.category, match)
+                except data_policy.PolicyViolation:
+                    return WITHHELD
+            screened = _DIAGNOSTIC_ID.sub(
+                lambda m: "0" if m[0].casefold() in self.public_ids else m[0], value)
+            try:
+                data_policy.inspect_value(screened, self.category, match, field=field)
+            except data_policy.PolicyViolation:
                 return WITHHELD
         return value
 
@@ -92,12 +116,19 @@ class _Screen:
 
     def diagnostic(self, message):
         if self.category == "patient_aggregate" and not self.public_fixture and isinstance(message, str):
-            message = re.sub(r"(?<=number )[^ ]+(?= not found)", "[withheld]", message)
-            message = re.sub(r"(?<=count )[^.]+?(?= needs a matching)", "[withheld]", message)
+            def public_quantity(match):
+                if match[0].casefold() in self.public_ids:
+                    return match[0]
+                numbers = validation._numbers(match[0])
+                return match[0] if numbers and numbers <= self.public_numbers else WITHHELD
+
+            message = re.sub(r"(?<=number )[^ ]+(?= not found)|(?<=count )[^.]+?(?= needs a matching)",
+                             public_quantity, message)
             # Address labels are code-generated. Any other unsupported quantity
             # makes this diagnostic unsafe, including errors without a rejected draft.
-            quantities = re.sub(r"\b(?:attempt|finding|claim|issue|assessment|observation|judgement|receipts?|r) ?_?\d+\b",
+            quantities = re.sub(r"\b(?:attempt|finding|claim|issue|assessment|observation|judgements?|receipts?|r) ?_?\d+\b",
                                 "", message, flags=re.I)
+            quantities = _DIAGNOSTIC_ID.sub(lambda m: " " if m[0].casefold() in self.public_ids else m[0], quantities)
             if validation._numbers(quantities) - self.released:
                 return WITHHELD
         return self.scalar(message, diagnostic=True)
@@ -188,11 +219,19 @@ def _snapshot(run, spec, screen):
     receipt_map = {r["id"]: r for r in run.get("receipts", [])}
     for receipt in receipt_map.values():
         if receipt.get("data_class") == "public":
-            screen.public_pmids.update(ref for kind, ref in validation._references(receipt["value"]) if kind == "pmid")
+            value = receipt["value"]
+            screen.public_ids.update(ref for kind, ref in validation._references(value) if kind in {"pmid", "pmcid"})
+            for field, line in validation._scalar_fields(value):
+                if field in {"source", "reference"} and re.fullmatch(r"PPR[1-9]\d{0,8}", line, re.I):
+                    screen.public_ids.add(line.casefold())
+                screen.public_ids.update(m[0].casefold() for m in data_policy._PUBLIC_TRIAL_REGISTRATION.finditer(line))
         elif receipt.get("data_class") != "user_text":
             screen.public_fixture = False
         if screen.category == "patient_aggregate" and data_policy.may_send_to_ai(receipt.get("data_class")):
-            screen.released.update(validation._numbers(receipt["value"]))
+            numbers = validation._numbers(receipt["value"])
+            screen.released.update(numbers)
+            if receipt["data_class"] == "public":
+                screen.public_numbers.update(numbers)
     steps = []
     for index, raw in enumerate(run.get("steps", []), 1):
         tool = raw.get("tool")

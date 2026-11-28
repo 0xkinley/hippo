@@ -1,0 +1,255 @@
+{
+  "suite": "appraisal",
+  "case": "appraisal-observational-no-full-text",
+  "passed": true,
+  "metrics": {
+    "framework": "Newcastle–Ottawa",
+    "overall_risk": "high",
+    "domains_correct": 3,
+    "domains_scored": 3,
+    "unavailable_unassessed": true,
+    "observed_risks": [
+      "low",
+      "high",
+      "not assessable"
+    ],
+    "risk_ok": [
+      true,
+      true,
+      true
+    ],
+    "location_ok": [
+      true,
+      true,
+      true
+    ],
+    "evidence_ok": [
+      true,
+      true,
+      true
+    ]
+  },
+  "omission": null,
+  "run": {
+    "id": "bc6e78453f9cb99b",
+    "parent": null,
+    "agent": "quality_appraiser",
+    "status": "done",
+    "reason": "",
+    "cost_usd": 0.0070708,
+    "tree_cost_usd": 0.0070708,
+    "validation_errors": [],
+    "final_draft": {
+      "headline": "Review the source-linked bias judgements.",
+      "receipts": [
+        "r10"
+      ]
+    },
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1008,
+        "output_tokens": 31,
+        "cost_usd": 0.0004528,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "appraisal_sources",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Retrieve list of included papers for risk of bias appraisal."
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1154,
+        "output_tokens": 85,
+        "cost_usd": 0.0005976,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "read_appraisal_source",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "policy_refusal": {
+          "rule": "long_digits",
+          "data_class": "public"
+        }
+      },
+      {
+        "step": 5,
+        "tool": "read_appraisal_source",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "policy_refusal": {
+          "rule": "long_digits",
+          "data_class": "public"
+        }
+      },
+      {
+        "step": 6,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1238,
+        "output_tokens": 111,
+        "cost_usd": 0.0006728,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 7,
+        "tool": "read_appraisal_source",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "step_note": "Read Methods section for risk of bias appraisal of Synthetic inpatient cohort with abstract-only evidence (PMID 99123452)."
+      },
+      {
+        "step": 8,
+        "tool": "read_appraisal_source",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "step_note": "Read Methods section for risk of bias appraisal of Synthetic follow-up record without an abstract (PMID 99123453)."
+      },
+      {
+        "step": 9,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1634,
+        "output_tokens": 213,
+        "cost_usd": 0.0009944,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 10,
+        "tool": "assess_bias",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Appraise risk of bias using Newcastle–Ottawa for Synthetic inpatient cohort with abstract-only evidence (PMID 99123452).",
+        "validation_error": "judgements: address every domain for this paper's study design."
+      },
+      {
+        "step": 11,
+        "tool": "assess_bias",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r7",
+        "step_note": "Leave unassessed Synthetic follow-up record without abstract (PMID 99123453) due to no evidence."
+      },
+      {
+        "step": 12,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1842,
+        "output_tokens": 203,
+        "cost_usd": 0.0010616,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 13,
+        "tool": "assess_bias",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Assess risk of bias for Synthetic inpatient cohort with abstract-only evidence (PMID 99123452) using Newcastle–Ottawa framework.",
+        "validation_error": "judgements 3.quote: For Abstract and saved extraction evidence, use not assessable with an empty quote and location Abstract and saved extraction for an undescribed domain."
+      },
+      {
+        "step": 14,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1910,
+        "output_tokens": 215,
+        "cost_usd": 0.001108,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 15,
+        "tool": "assess_bias",
+        "status": "error",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "step_note": "Assess risk of bias domains for Synthetic inpatient cohort with abstract-only evidence (PMID 99123452) following Newcastle–Ottawa framework.",
+        "validation_error": "judgements 3.quote: For Abstract and saved extraction evidence, use not assessable with an empty quote and location Abstract and saved extraction for an undescribed domain."
+      },
+      {
+        "step": 16,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1978,
+        "output_tokens": 195,
+        "cost_usd": 0.0011032,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 17,
+        "tool": "assess_bias",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r10",
+        "step_note": "Assess risk of bias for Synthetic inpatient cohort (PMID 99123452) using abstract and saved extraction."
+      },
+      {
+        "step": 18,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 2581,
+        "output_tokens": 30,
+        "cost_usd": 0.0010804,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}

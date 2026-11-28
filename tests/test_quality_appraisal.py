@@ -262,8 +262,9 @@ class QualityAppraisalTests(unittest.TestCase):
         write_json(self.review / "pubmed.json", snapshot)
 
         mistakes = ("missing classification", "partial legacy classification", "wrong location",
-                    "numbers in reason", "no evidence", "unsupported number", "invented quote", "wrong paper")
-        rejected_inputs = {"unsupported number": {"reason":"Enrolled 173 patients."},
+                    "numbers in reason", "no evidence", "unsupported number", "invented quote", "wrong paper",
+                    "blank reason")
+        rejected_inputs = {"unsupported number": {"reason":"Enrolled 173 patients."}, "blank reason": {"reason":" "},
                            "invented quote": {"quote":"Never enrolled patients."}, "wrong paper": {"receipt":"r3"}}
         for mistake in mistakes:
             with self.subTest(mistake=mistake):

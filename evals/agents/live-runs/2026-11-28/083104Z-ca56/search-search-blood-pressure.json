@@ -1,0 +1,192 @@
+{
+  "suite": "search",
+  "case": "search-blood-pressure",
+  "passed": false,
+  "metrics": {
+    "core": 3,
+    "found": 0,
+    "recall": 0.0,
+    "core_found": [
+      false,
+      false,
+      false
+    ],
+    "yield_core_found": 2
+  },
+  "omission": null,
+  "run": {
+    "id": "2d7ae768fea5cdda",
+    "parent": null,
+    "agent": "search_strategist",
+    "status": "failed",
+    "reason": "The agent service could not finish this run. Retry when it is available.",
+    "cost_usd": 0.0331908,
+    "tree_cost_usd": 0.0331908,
+    "validation_errors": [],
+    "final_draft": null,
+    "steps": [
+      {
+        "step": 1,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1228,
+        "output_tokens": 28,
+        "cost_usd": 0.000536,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 2,
+        "tool": "get_project",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r1",
+        "step_note": "Retrieve project overview for confirmed question and study type"
+      },
+      {
+        "step": 3,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1339,
+        "output_tokens": 29,
+        "cost_usd": 0.000582,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 4,
+        "tool": "get_project",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r2",
+        "step_note": "Retrieve detailed Ask section to identify exposure and outcome specifics"
+      },
+      {
+        "step": 5,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 1465,
+        "output_tokens": 297,
+        "cost_usd": 0.0010612,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 6,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r3",
+        "pubmed_query": "intensive blood pressure management OR intensive blood pressure control OR intensive hypertension treatment AND cardiovascular outcomes OR cardiovascular events OR cardiovascular mortality",
+        "europe_pmc_query": "intensive blood pressure management OR intensive blood pressure control OR intensive hypertension treatment AND cardiovascular outcomes OR cardiovascular events OR cardiovascular mortality",
+        "filters": [],
+        "step_note": "Search literature for intensive blood pressure management and cardiovascular outcomes"
+      },
+      {
+        "step": 7,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r4",
+        "pubmed_query": "intensive blood pressure control versus standard blood pressure control AND cardiovascular outcomes",
+        "europe_pmc_query": "intensive blood pressure control versus standard blood pressure control AND cardiovascular outcomes",
+        "filters": [
+          "humans"
+        ],
+        "step_note": "Search literature for comparative studies on intensive versus standard blood pressure control and cardiovascular outcomes"
+      },
+      {
+        "step": 8,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r5",
+        "pubmed_query": "intensive hypertension treatment AND cardiovascular events OR cardiovascular mortality",
+        "europe_pmc_query": "intensive hypertension treatment AND cardiovascular events OR cardiovascular mortality",
+        "filters": [
+          "humans"
+        ],
+        "step_note": "Search literature on intensive hypertension treatment and cardiovascular events or mortality"
+      },
+      {
+        "step": 9,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 7546,
+        "output_tokens": 27,
+        "cost_usd": 0.0030616,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 10,
+        "tool": "search_yield",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r6",
+        "step_note": "Evaluate current literature search yield and identify gaps or remaining variants"
+      },
+      {
+        "step": 11,
+        "tool": null,
+        "status": "done",
+        "model_tier": "fast",
+        "input_tokens": 9148,
+        "output_tokens": 84,
+        "cost_usd": 0.0037936,
+        "model": "[withheld]",
+        "step_note": "Reviewing the available evidence."
+      },
+      {
+        "step": 12,
+        "tool": "search_variant",
+        "status": "done",
+        "model_tier": null,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0,
+        "receipt": "r7",
+        "pubmed_query": "intensive blood pressure lowering AND cardiovascular disease prevention",
+        "europe_pmc_query": "intensive blood pressure lowering AND cardiovascular disease prevention",
+        "filters": [
+          "humans"
+        ],
+        "step_note": "Search literature for intensive blood pressure lowering and cardiovascular disease prevention"
+      },
+      {
+        "step": 13,
+        "tool": null,
+        "status": "error",
+        "model_tier": "fast",
+        "input_tokens": 52199,
+        "output_tokens": 2048,
+        "cost_usd": 0.0241564,
+        "step_note": "Reviewing the available evidence."
+      }
+    ]
+  },
+  "children": [],
+  "missing_children": []
+}
