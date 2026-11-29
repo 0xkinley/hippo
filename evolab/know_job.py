@@ -335,7 +335,8 @@ def _collect(store, project, folder):
     attempt("Screening", lambda: screening.run(store, review_id, progress=partial(progress, "Screening"),
                                                 before_record=partial(working_on, "Screening"),
                                                 summarize=False, ask=openai_review.ask, by=openai_review.by,
-                                                is_author=openai_review.is_author, species=fields["species"]))
+                                                is_author=openai_review.is_author, species=fields["species"],
+                                                concepts={key: fields[key] for key in ("exposure", "outcomes")}))
     decisions_path = review_folder / "screening.json"
     screened = read_json(decisions_path) if decisions_path.exists() else {}
     decisions = screened.get("decisions", {}) if screened.get("query") == search["query"] else {}

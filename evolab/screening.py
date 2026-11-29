@@ -21,13 +21,16 @@ DESIGNS = ["randomized trial", "observational study", "case series or report", "
 POPULATIONS = ["human", "animal", "both", "lab only", "unclear"]
 VERSION = 3
 SPECIES_RULE = "hippo species eligibility check"
+TOPIC_RULE = "hippo study relevance check"
+RULE_VERSION = 1
 MANUAL = "hippo researcher screening"
 RESEARCHER_BY = "Included by researcher"
 RESEARCHER_PRODUCER = "hippo researcher inclusion"
+_NORMALIZE_HYPHENS = str.maketrans({mark: "-" for mark in "‐‑‒–—−"})
 SPECIES_TERMS = {
-    "mouse": r"mouse|mice|murine|mus musculus",
-    "rat": r"rats?|rattus (?:norvegicus|rattus)",
-    "human": r"humans?|homo sapiens|women|men",
+    "mouse": r"mouse|mice|murine|mus musculus|c57bl/?6[a-z]*|balb/c",
+    "rat": r"rats?|rattus (?:norvegicus|rattus)|wistar|sprague[- ]dawley",
+    "human": r"humans?|homo sapiens|women|men|people",
     "rabbit": r"rabbits?|oryctolagus cuniculus",
     "pig": r"pigs?|swine|porcine|sus scrofa",
     "zebrafish": r"zebrafish|danio rerio",
@@ -61,6 +64,12 @@ def current_labels(decision):
     return current
 
 
+def _outdated_rule_decision(row):
+    return (row.get("rule_version") != RULE_VERSION
+            and (row.get("by") == TOPIC_RULE
+                 or row.get("by") == SPECIES_RULE and row.get("status") == "uncertain"))
+
+
 def is_decision(row, is_author=None):
     row = current_labels(row)
     if row.get("producer") == MANUAL:
@@ -78,12 +87,15 @@ def is_decision(row, is_author=None):
         if original.get("version") == 2 and original.get("producer") == "hippo screening":
             author = original.get("ai_by", original.get("by"))
             return is_author is None or is_author(author)
+        if (_outdated_rule_decision(original) and original.get("version") == VERSION
+                and original.get("producer") == "hippo screening"):
+            return is_author is None or is_author(original.get("ai_by"))
         row = original
-    if row.get("status") not in STATUSES or not row.get("by"):
+    if row.get("status") not in STATUSES or not row.get("by") or _outdated_rule_decision(row):
         return False
     if is_author is None:
         return row.get("producer") == "hippo screening" and row.get("version") == VERSION
-    author = row.get("ai_by") if row["by"] == SPECIES_RULE else row["by"]
+    author = row.get("ai_by") if row["by"] in (SPECIES_RULE, TOPIC_RULE) else row["by"]
     return row.get("producer") == "hippo screening" and row.get("version") == VERSION and is_author(author)
 
 
@@ -193,36 +205,146 @@ def set_inclusion(store, review_id, pmid, *, digest, include, note=""):
         return True
 
 
-def _species_names(text):
-    return {name for name, terms in SPECIES_TERMS.items() if re.search(rf"\b(?:{terms})\b", text, re.I)}
+_SECTION = re.compile(
+    r"^\s*(background|introduction|objectives?|aims?|purpose|methods?|results?|findings|conclusions?)\s*:",
+    re.I,
+)
+_BACKGROUND = re.compile(r"^\s*(?:in )?(?:prior|previous|earlier) (?:studies|research|reports?)\b|"
+                         r"\b(?:is|are) (?:widely|commonly|often) used\b", re.I)
+_STUDY_ACTION = re.compile(
+    r"\b(?:tested|studied|included|randomi[sz]ed|enrolled|recruited|receiv\w+|treat\w+|administer\w+|"
+    r"underwent|used|assigned|compared|expos\w+|given|evaluat\w+|assess\w+|measur\w+|"
+    r"reported|found|increas\w+|decreas\w+|higher|lower|rose|fell|unchanged)\b",
+    re.I,
+)
+_JOINT_COMPARISON = re.compile(r"\b(?:together|in combination|joint effects?|interaction between)\b", re.I)
+_NO_JOINT_ARM = re.compile(
+    r"\bno (?:group|arm|animals?|participants?|subjects?)\b[^.!?]{0,95}"
+    r"\b(?:received|took|were given|were exposed to)\b[^.!?]{0,85}\b(?:together|in combination|jointly)\b|"
+    r"\b(?:combination|joint effects?|combined treatment)\b[^.!?]{0,30}"
+    r"\b(?:not|never) (?:tested|studied|administered|given|evaluated)\b",
+    re.I,
+)
+_SGLT2_LABEL = r"(?:sglt[- ]?2|sodium[- ]glucose co[- ]?transporter[- ]?2)"
+_SGLT2_CLASS = rf"(?:{_SGLT2_LABEL}(?:[- ]?is?| (?:inhibitors?|inhibition))?|gliflozins?)"
+_SGLT2_DRUGS = r"(?:empagliflozin|dapagliflozin|canagliflozin|ertugliflozin|bexagliflozin)"
+_NEGATED_TOPIC = re.compile(
+    r"^\s+(?:(?:was|were|is|are)\s+)?(?:not|never)\s+"
+    r"(?:administered|given|used|measured|assessed|tested|studied|evaluated)"
+    r"(?:\s+(?:in (?:this|the) (?:study|trial|cohort)|(?:in|to) any [\w -]+))?\s*[.!?]?\s*$",
+    re.I,
+)
+_CLINICAL_POPULATION = re.compile(r"\b(?:patients?|participants?)\b", re.I)
 
 
-def _check_species(record, species, quote):
-    """Accept a model inclusion only with a source passage identifying the eligible population."""
+def _source_passages(record):
+    """Distinguish study statements from other eligible quotations."""
+    section = ""
+    for block in record.get("abstract") or []:
+        for sentence in re.split(r"(?<=[.!?])\s+|[\r\n]+", block):
+            if heading := _SECTION.match(sentence):
+                section = heading[1].casefold()
+                sentence = sentence[heading.end():].strip()
+            if (not sentence.strip() or section.startswith(("background", "introduction", "objective", "aim", "purpose"))
+                    or _BACKGROUND.search(sentence)):
+                continue
+            yield sentence, section.startswith(("method", "result", "finding")) or bool(_STUDY_ACTION.search(sentence))
+
+
+def _species_names(text, *, studied=False):
+    text = text.translate(_NORMALIZE_HYPHENS)
+    names = set()
+    for name, terms in SPECIES_TERMS.items():
+        if re.search(rf"\b(?:{terms})\b", text, re.I) and not (studied and re.search(
+                rf"\b(?:no|without)\s+(?:live\s+)?(?:{terms})\b|"
+                rf"\b(?:{terms})\s+(?:(?:were|was)\s+)?(?:not|never)\s+(?:studied|included|used|enrolled|tested)\b",
+                text, re.I)):
+            names.add(name)
+    return names
+
+
+def _topic_pattern(label):
+    label = label.translate(_NORMALIZE_HYPHENS).casefold()
+    label = re.sub(r"\s+(?:exposure|treatment|therapy|use)$", "", label.strip().strip(" .?()"))
+    if re.fullmatch(_SGLT2_CLASS, label):
+        # A class question can be supported by a named member. A drug-specific
+        # question still requires that drug, rather than a sibling or the class.
+        return re.compile(rf"(?<!\w)(?:{_SGLT2_CLASS}|{_SGLT2_DRUGS})(?!\w)", re.I)
+    words = re.findall(r"[^\W_]+", label)
+    joined = r"[\s-]+".join(map(re.escape, words))
+    return re.compile(rf"(?<!\w){joined}(?!\w)", re.I) if joined else None
+
+
+def _topic_contradiction(record, concepts, question):
+    """Flag explicit contradictions without treating an unrecognized synonym as missing evidence."""
+    passages = [text.translate(_NORMALIZE_HYPHENS) for text, is_study in _source_passages(record) if is_study]
+    if _JOINT_COMPARISON.search(question) and any(_NO_JOINT_ARM.search(text) for text in passages):
+        return "The study reports that no group received the exposures together."
+    for key, name in (("exposure", "exposure or intervention"), ("outcomes", "outcome")):
+        label = concepts.get(key, "")
+        if not label.strip():
+            continue
+        groups = re.split(r"\s+and\s+|,\s+|;\s*|\s+\+\s+", label, flags=re.I)
+        contradicted_groups = []
+        for group in groups:
+            patterns = [_topic_pattern(option) for option in re.split(r"\s+or\s+", group, flags=re.I)]
+            contradicted = []
+            for pattern in patterns:
+                # One control arm can omit a treatment while another arm receives it.
+                matches = [bool(_NEGATED_TOPIC.match(text[match.end():])) for text in passages
+                           for match in pattern.finditer(text)] if pattern else []
+                contradicted.append(bool(matches) and all(matches))
+            contradicted_groups.append(all(contradicted))
+        if (any if key == "exposure" else all)(contradicted_groups):
+            return f"The study reports that the requested {name} was not studied."
+    return ""
+
+
+def _check_species(record, species, quote, population):
+    """Return a verified species quotation or a decision for unresolved eligibility."""
     required = _species_names(species)
     source = " ".join((record["title"], *(record.get("abstract") or []))).casefold()
     indexed = " ".join(record.get("indexing") or [])
     observed = _species_names(source + " " + indexed)
+    passages = list(_source_passages(record))
+    candidates = [record["title"], *(text for text, _ in passages)]
+    named_study = [(text, _species_names(text, studied=True)) for text, is_study in passages if is_study]
+    studied = set().union(*(names for _, names in named_study))
+    title_species = _species_names(record["title"], studied=True)
     excerpt = " ".join(quote.casefold().split())
-    verbatim = bool(excerpt) and excerpt in " ".join(source.split())
+    attributed = [text for text in candidates if excerpt and excerpt in " ".join(text.casefold().split())]
     if required:
-        if verbatim:
+        if studied and not studied & required:
+            return "", ("excluded", f"The required species is {species}. "
+                        f"The study passages describe {', '.join(sorted(studied))}.")
+        clinical = (required == {"human"} and observed <= {"human"}
+                    and ("human" in observed or population == "human"))
+        if attributed:
             quoted = _species_names(excerpt)
-            if quoted and quoted <= required:
-                return None
-            if (required == {"human"} and observed == {"human"} and not quoted
-                    and re.search(r"\b(?:patients?|participants?)\b", excerpt)):
-                return None
+            if quoted and quoted <= required and any(quoted <= _species_names(text, studied=True) for text in attributed):
+                return quote, None
+            if clinical and _CLINICAL_POPULATION.search(excerpt):
+                return quote, None
+        if observed & required and (studied | title_species) <= required:
+            named = [*named_study, (record["title"], title_species)]
+            for text, names in named:
+                if names:
+                    return text, None
+        if clinical:
+            for text, is_study in passages:
+                if is_study and _CLINICAL_POPULATION.search(text):
+                    return text, None
         if observed and not observed & required:
-            return ("excluded", f"The required species is {species}. The source identifies {', '.join(sorted(observed))} "
-                                "and gives no evidence that the requested species was studied.")
-    elif verbatim and re.search(rf"\b{re.escape(species.casefold())}\b", excerpt):
-        return None
-    return ("uncertain", f"A directly quoted passage confirming the studied population as {species} is missing. "
-                         "Check the full text before including this paper.")
+            return "", ("excluded", f"The required species is {species}. The source identifies "
+                        f"{', '.join(sorted(observed))} and gives no evidence that the requested species was studied.")
+    elif attributed and re.search(rf"\b{re.escape(species.casefold())}\b", excerpt):
+        return quote, None
+    return "", ("uncertain", f"A directly quoted passage confirming the studied population as {species} is missing. "
+                "Check the full text before including this paper.")
 
 
-def screen_record(question, criteria, record, send=None, *, ask=None, by=None, species="", reader="first", opinions=None):
+def screen_record(question, criteria, record, send=None, *, ask=None, by=None, species="", reader="first", opinions=None,
+                  concepts=None):
     schema = {"type": "object", "additionalProperties": False, "properties": {
         "status": {"type": "string", "enum": STATUSES}, "reason": {"type": "string"},
         "design": {"type": "string", "enum": DESIGNS}, "population": {"type": "string", "enum": POPULATIONS}},
@@ -239,7 +361,10 @@ def screen_record(question, criteria, record, send=None, *, ask=None, by=None, s
     abstract = " ".join(record.get("abstract") or [])
     if ask is None:
         abstract = abstract[:3000]
-    parts = [{"class": "user_text", "data": {"question": question, "eligibility": criteria, "species": species}},
+    scope = {"question": question, "eligibility": criteria, "species": species}
+    if concepts:
+        scope["confirmed_concepts"] = concepts
+    parts = [{"class": "user_text", "data": scope},
              {"class": "public", "data": {"title": record["title"], "types": record.get("types") or [],
                                           "abstract": abstract or "NO ABSTRACT AVAILABLE"}}]
     prompt = ("You screen papers for a literature review. Use only the supplied title, abstract, and publication types. "
@@ -247,6 +372,9 @@ def screen_record(question, criteria, record, send=None, *, ask=None, by=None, s
               "drug or exposure named in the question) and reports results on the question's outcome. If the paper studies a "
               "different treatment and mentions the question's subject only as a comparison, positive control or background, "
               "or studies a different outcome, mark it excluded and say so.\n"
+              "Recognize established synonyms, spelling variants and abbreviations of an exposure or species. "
+              "For a drug-class question, a named member can qualify. For a specific drug, require that drug. "
+              "When the review names multiple outcomes, a paper can contribute results for any one of them.\n"
               "When the question asks whether two exposures interact, require a group exposed to both and a "
               "comparison that addresses their joint effect. Match the kind of exposure and population in the question. "
               "A shared word in the abstract does not establish eligibility. Exclude non-original articles when "
@@ -288,12 +416,15 @@ def screen_record(question, criteria, record, send=None, *, ask=None, by=None, s
                 "by": (by or openai_review.by)(model),
                 "producer": "hippo screening", "version": VERSION, "screened_at": utc_now(), "digest": record["digest"]}
     if status == "included" and species:
-        override = _check_species(record, species, data["species_quote"])
+        species_quote, override = _check_species(record, species, data["species_quote"], data["population"])
         if override:
             decision.update(ai_by=decision["by"], ai_status=status, ai_reason=reason, by=SPECIES_RULE,
-                            status=override[0], reason=override[1])
+                            status=override[0], reason=override[1], rule_version=RULE_VERSION)
         else:
-            decision["species_quote"] = data["species_quote"]
+            decision["species_quote"] = species_quote
+    if decision["status"] == "included" and concepts and (contradiction := _topic_contradiction(record, concepts, question)):
+        decision.update(ai_by=decision["by"], ai_status=status, ai_reason=reason, by=TOPIC_RULE,
+                        status="uncertain", reason=contradiction, rule_version=RULE_VERSION)
     return decision
 
 
@@ -312,7 +443,8 @@ def agreement(decisions):
 
 
 def _double_screen(question, criteria, record, partial, checkpoint, send, **options):
-    if partial.get("digest") != record["digest"] or partial.get("criteria") != criteria:
+    if (partial.get("digest") != record["digest"] or partial.get("criteria") != criteria
+            or any(_outdated_rule_decision(row) for row in partial.get("passes", ()))):
         partial.clear()
         partial.update(digest=record["digest"], criteria=criteria, passes=[])
     passes = partial["passes"]
@@ -364,7 +496,7 @@ def synthesize(question, included, send=None):
 
 
 def run(store, identifier, send=None, *, progress=None, before_record=None, summarize=True, ask=None, by=None,
-        is_author=None, species=""):
+        is_author=None, species="", concepts=None):
     """Screen every unscreened record, then redraft the summary. Returns nothing; read the review view."""
     plan = review_plan.load(store, identifier)
     folder = store.root / "review-plans" / plan.get("protocol_id", identifier)
@@ -403,7 +535,8 @@ def run(store, identifier, send=None, *, progress=None, before_record=None, summ
             partial.pop("ai_refusal", None)
             try:
                 decision = _double_screen(plan["question"], screening["criteria"], record, partial,
-                                          lambda: write_json(path, screening), send, ask=ask, by=by, species=species)
+                                          lambda: write_json(path, screening), send, ask=ask, by=by, species=species,
+                                          concepts=concepts)
                 screening["screening_in_progress"].pop(record["pmid"])
             except (ai_gateway.GatewayRefused, ai_gateway.ProviderContentRefused) as exc:
                 # Part zero is the shared question and criteria. Only the source and
