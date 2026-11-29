@@ -686,10 +686,50 @@ class KnowJobTests(unittest.TestCase):
 
     def test_abandoned_worker_can_resume_after_process_restart(self):
         self.confirm()
-        write_json(self.folder / "know-job.json", {**know_job.IDLE, "status": "running", "step": "Screening"})
-        self.assertEqual(know_job.status(self.store, self.id)["status"], "stopped")
+        transport = self.ask.side_effect
+
+        def stop_after_first_extraction(method, url, body, timeout):
+            prompt = body["input"]
+            if "screen papers" not in prompt:
+                self.assertIn("Paper 1", prompt)
+                know_job.stop(self.store, self.id)
+            return transport(method, url, body, timeout)
+
+        self.ask.side_effect = stop_after_first_extraction
+        know_job.start(self.store, self.id)
+        self.assertEqual(self.wait()["status"], "stopped")
+        with file_lock(self.folder / "know-worker.lock", blocking=True):
+            self.assertEqual([row["pmid"] for row in evidence.load_rows(self.folder)], ["1"])
+            path = self.folder / "know-job.json"
+            write_json(path, {**read_json(path), "status": "running"})
+
+        restarted = Store(self.store.root)
+        self.assertEqual(know_job.status(restarted, self.id)["status"], "stopped")
+        self.ask.side_effect = transport
+        self.asked.clear()
+        know_job.start(restarted, self.id)
+        self.assertEqual(self.wait()["status"], "done")
+        self.assertEqual(len(self.asked), 1)
+        self.assertIn("Paper 2", self.asked[0])
+        self.assertEqual(self.requests, ["esearch.fcgi", "efetch.fcgi"])
+
+    def test_pause_after_pubmed_batch_and_resume_uses_saved_records(self):
+        self.confirm()
+        fetch = pubmed_review._fetch_batch
+
+        def stop_after_checkpoint(*args, **kwargs):
+            records = fetch(*args, **kwargs)
+            know_job.stop(self.store, self.id)
+            return records
+
+        with patch.object(pubmed_review, "_fetch_batch", side_effect=stop_after_checkpoint):
+            know_job.start(self.store, self.id)
+            stopped = self.wait()
+        self.assertEqual((stopped["status"], stopped["step"], stopped["done"]), ("stopped", "PubMed", 2))
+        self.assertEqual(self.asked, [])
         know_job.start(self.store, self.id)
         self.assertEqual(self.wait()["status"], "done")
+        self.assertEqual(self.requests, ["esearch.fcgi", "efetch.fcgi"])
 
     def test_start_response_failure_keeps_worker_ownership(self):
         self.confirm()

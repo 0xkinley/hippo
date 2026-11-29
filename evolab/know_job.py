@@ -248,7 +248,7 @@ def _collect(store, project, folder):
     errors, timing = {}, {}
     shared_stop = None
 
-    def progress(step, done, total, *, allow_stop=True):
+    def progress(step, done, total):
         percent = know_progress.percent(step, done, total)
         eta = None
         if step in ("Screening", "Extraction") and total:
@@ -264,7 +264,7 @@ def _collect(store, project, folder):
                    "Extraction": f"Checked {done} of {total} included papers for evidence."}[step]
         state = _update(folder, step=step, done=done, total=total, percent=percent,
                         eta_minutes=eta, message=message, errors=dict(errors), current_paper=None)
-        if state["status"] == "stopping" and allow_stop:
+        if state["status"] == "stopping":
             raise _StopRequested
 
     def working_on(step, record):
@@ -300,7 +300,7 @@ def _collect(store, project, folder):
     snapshot = review_folder / "pubmed.json"
     progress("PubMed", 0, 0)
     if not snapshot.exists():
-        attempt("PubMed", lambda: pubmed_review.run(store, review_id, progress=partial(progress, "PubMed", allow_stop=False)))
+        attempt("PubMed", lambda: pubmed_review.run(store, review_id, progress=partial(progress, "PubMed")))
         if _read_job(folder)["status"] == "stopping":
             raise _StopRequested
 
