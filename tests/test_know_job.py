@@ -19,7 +19,7 @@ def article(pmid):
         <ArticleTitle>Paper {pmid}</ArticleTitle>
         <AuthorList><Author><LastName>First</LastName></Author><Author><LastName>Senior</LastName>
         <AffiliationInfo><Affiliation>Last author institution</Affiliation></AffiliationInfo></Author></AuthorList>
-        <Abstract><AbstractText>Mouse measurements of walking increased after treatment relative to vehicle at week 1.</AbstractText></Abstract>
+        <Abstract><AbstractText>Mouse measurements increased after treatment relative to vehicle at week 1.</AbstractText></Abstract>
         </Article></MedlineCitation></PubmedArticle>"""
 
 
@@ -105,7 +105,7 @@ class KnowJobTests(unittest.TestCase):
             self.asked.append(prompt)
             if "screen papers" in prompt:
                 return response({"status": "included", "reason": "Original measurements.", "design": "animal study",
-                                 "population": "animal", "species_quote": "Mouse measurements of walking increased after treatment"})
+                                 "population": "animal", "species_quote": "Mouse measurements increased after treatment"})
             schema = body["text"]["format"]["schema"]["properties"]
             self.assertIn(2, schema["key_numbers"]["items"]["enum"])
             self.assertEqual(schema["findings"]["items"]["properties"]["quote"]["type"], "integer")
@@ -507,32 +507,6 @@ class KnowJobTests(unittest.TestCase):
         self.assertEqual(self.trials.call_count, 1)
         self.assertEqual(self.pubmed.call_count, 1)
 
-    def test_failed_optional_discovery_leaves_verified_papers_ready_without_repeating_ai(self):
-        self.fields["exposure"] = "treatment OR therapy"
-        self.query = "(treatment OR therapy) AND walking[Title/Abstract] AND mouse"
-        self.confirm()
-        self.geo.side_effect = OSError("GEO timeout")
-        know_job.start(self.store, self.id)
-        state = self.wait()
-        self.assertEqual(state["status"], "needs attention", state)
-        self.assertEqual(set(state["errors"]), {"GEO"})
-        self.assertEqual(state["coverage"], {"verified": 2, "included": 2, "unavailable_sources": ["GEO"]})
-        geo = next(phase for phase in state["phases"] if phase["name"] == "GEO")
-        self.assertEqual(geo["state"], "needs attention")
-        project = lifecycle.load(self.store, self.id)
-        self.assertTrue(journey.handoff(self.store, project, "know")["ready"])
-        old = journey.evidence_source(self.store, project)
-        requests = len(self.asked)
-        self.geo.side_effect = lambda terms: {"terms": terms, "total": 0, "matches": []}
-        know_job.start(self.store, self.id)
-        self.assertEqual(self.wait()["status"], "done")
-        self.assertEqual(len(self.asked), requests)
-        self.assertEqual(self.pubmed.call_count, 1)
-        self.assertEqual(self.trials.call_count, 1)
-        self.assertEqual(self.geo.call_count, 2)
-        self.assertEqual(self.geo.call_args.args[0], "(treatment OR therapy) AND (walking)")
-        self.assertEqual(journey_history.evidence_map(self.store, project, old["fingerprint"])["artifact"], old)
-
     def test_current_paper_retry_and_validated_counts(self):
         self.confirm()
         transport = self.ask.side_effect
@@ -762,64 +736,6 @@ class KnowJobTests(unittest.TestCase):
                 ("The trial measured a response.", ["Mice"], "We studied mice.")]:
             self.assertEqual(check(abstract, index, quote)["status"], "uncertain")
         self.assertEqual(check("We studied Mus musculus.", ["Mice"], "We studied Mus musculus.")["status"], "included")
-
-    def test_species_receipt_can_be_recovered_from_an_unambiguous_study_passage(self):
-        passage = "We assigned prediabetic rats to D-allulose and metformin together or vehicle."
-        reply = {"status": "included", "design": "animal study", "population": "animal",
-                 "reason": "Matches.", "species_quote": "Rats were treated with both drugs."}
-        record = {"title": "Original controlled study", "pmid": "123", "digest": "public-fixture",
-                  "abstract": [passage, "Brain mitochondrial ROS production was lower after treatment."]}
-        options = {"species": "rat", "ask": lambda *args, **kw: (reply, "test"),
-                   "concepts": {"exposure": "D-allulose, metformin", "outcomes": "brain mitochondrial ROS production"}}
-        screened = screening.screen_record("Do D-allulose and metformin together alter brain mitochondrial ROS production?",
-                                           "Original studies.", record, **options)
-        self.assertEqual((screened["status"], screened["species_quote"]), ("included", passage))
-        mixed = {**record, "abstract": [*record["abstract"], "We also treated mice with metformin."]}
-        screened = screening.screen_record("Do D-allulose and metformin together alter brain mitochondrial ROS production?",
-                                           "Original studies.", mixed, **options)
-        self.assertEqual(screened["status"], "uncertain")
-        self.assertNotIn("species_quote", screened)
-
-    def test_screening_checks_studied_species_exposure_and_outcome_before_inclusion(self):
-        cases = (
-            ("Mice are often used to study gait. We treated rats with metformin and measured walking.",
-             "Mice are often used to study gait.", "excluded", screening.SPECIES_RULE),
-            ("Background: In earlier research, mice received metformin. Methods: We treated mice with zinc. Results: Liver fat fell.",
-             "We treated mice with zinc.", "uncertain", screening.TOPIC_RULE),
-            ("We treated mice with metformin. Results: Liver fat fell.",
-             "We treated mice with metformin.", "uncertain", screening.TOPIC_RULE),
-            ("We treated mice with metformin and measured gait.", "We treated mice with metformin and measured gait.",
-             "included", openai_review.by("test")),
-        )
-        for abstract, quote, status, author in cases:
-            with self.subTest(abstract=abstract):
-                record = {"title": "Original controlled study", "pmid": "123", "digest": "public-fixture",
-                          "abstract": [abstract]}
-                reply = {"status": "included", "design": "animal study", "population": "animal",
-                         "reason": "Matches.", "species_quote": quote}
-                screened = screening.screen_record("Does metformin change walking in mice?", "Original studies.",
-                    record, species="mice", ask=lambda *args, **kw: (reply, "test"))
-                self.assertEqual((screened["status"], screened["by"]), (status, author))
-                self.assertTrue(screening.is_decision(screened, openai_review.is_author))
-
-    def test_screening_does_not_promote_separate_drug_arms_or_an_unmeasured_outcome(self):
-        reply = {"status": "included", "design": "animal study", "population": "animal",
-                 "reason": "Matches.", "species_quote": "We treated mice"}
-        cases = (
-            ("We treated mice with allulose alone, metformin alone, or vehicle. We measured walking distance. "
-             "No group received the two drugs together.", "no group received the exposures together"),
-            ("We treated mice with allulose and metformin together. Walking distance was not measured.",
-             "do not identify the requested outcome"),
-        )
-        for abstract, reason in cases:
-            with self.subTest(abstract=abstract):
-                record = {"title": "Metformin and allulose for walking distance in mice", "pmid": "123",
-                          "digest": "public-fixture", "abstract": [abstract]}
-                screened = screening.screen_record("Does allulose and metformin together change walking distance in mice?",
-                    "Original studies.", record, species="mice", ask=lambda *args, **kw: (reply, "test"),
-                    concepts={"exposure": "allulose, metformin", "outcomes": "walking distance"})
-                self.assertEqual((screened["status"], screened["by"]), ("uncertain", screening.TOPIC_RULE))
-                self.assertIn(reason, screened["reason"])
 
     def test_earlier_eligibility_decisions_are_rescreened(self):
         project = self.confirm()

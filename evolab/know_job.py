@@ -5,8 +5,7 @@ from functools import partial
 import math
 import time
 
-from . import (datasources, evidence, geo_search, know_progress, lifecycle, openai_review, pubmed_review,
-               screening, search_concepts, trial_results)
+from . import datasources, evidence, geo_search, know_progress, lifecycle, openai_review, pubmed_review, screening, trial_results
 from . import ai_gateway, hosting
 from .public_errors import validation_message
 from .storage import file_lock, read_json, utc_now, write_json
@@ -249,7 +248,7 @@ def _collect(store, project, folder):
     errors, timing = {}, {}
     shared_stop = None
 
-    def progress(step, done, total):
+    def progress(step, done, total, *, allow_stop=True):
         percent = know_progress.percent(step, done, total)
         eta = None
         if step in ("Screening", "Extraction") and total:
@@ -265,7 +264,7 @@ def _collect(store, project, folder):
                    "Extraction": f"Checked {done} of {total} included papers for evidence."}[step]
         state = _update(folder, step=step, done=done, total=total, percent=percent,
                         eta_minutes=eta, message=message, errors=dict(errors), current_paper=None)
-        if state["status"] == "stopping":
+        if state["status"] == "stopping" and allow_stop:
             raise _StopRequested
 
     def working_on(step, record):
@@ -301,14 +300,14 @@ def _collect(store, project, folder):
     snapshot = review_folder / "pubmed.json"
     progress("PubMed", 0, 0)
     if not snapshot.exists():
-        attempt("PubMed", lambda: pubmed_review.run(store, review_id, progress=partial(progress, "PubMed")))
+        attempt("PubMed", lambda: pubmed_review.run(store, review_id, progress=partial(progress, "PubMed", allow_stop=False)))
         if _read_job(folder)["status"] == "stopping":
             raise _StopRequested
 
     # Species, strain and comparison are intentionally omitted from discovery terms so
     # an animal question can also find human trials and GEO deposits.
     fields = project["question_structured"]
-    terms = search_concepts.pubmed_query((fields["exposure"], fields["outcomes"]), group_each=True)
+    terms = " AND ".join(dict.fromkeys(s for s in (fields["exposure"], fields["outcomes"]) if s))
     terms = terms or project["query"]
 
     def trials():
@@ -336,8 +335,7 @@ def _collect(store, project, folder):
     attempt("Screening", lambda: screening.run(store, review_id, progress=partial(progress, "Screening"),
                                                 before_record=partial(working_on, "Screening"),
                                                 summarize=False, ask=openai_review.ask, by=openai_review.by,
-                                                is_author=openai_review.is_author, species=fields["species"],
-                                                concepts={key: fields[key] for key in ("exposure", "outcomes")}))
+                                                is_author=openai_review.is_author, species=fields["species"]))
     decisions_path = review_folder / "screening.json"
     screened = read_json(decisions_path) if decisions_path.exists() else {}
     decisions = screened.get("decisions", {}) if screened.get("query") == search["query"] else {}

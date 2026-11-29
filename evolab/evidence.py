@@ -5,7 +5,7 @@ import textwrap
 from collections import defaultdict
 from itertools import combinations, islice
 
-from . import ai_gateway, evidence_grounding, openai_review
+from . import ai_gateway, openai_review
 from .public_errors import PublicValidationError, validation_message
 from .review_plan import CITATION_ID
 from .storage import file_lock, read_json, utc_now, write_json
@@ -17,7 +17,7 @@ CONFIDENCE = ("low", "medium", "high")
 CONTEXT = ("intervention", "comparator", "time_point", "species", "cell_system")
 TEXT = {"type": "string", "maxLength": 400}
 UNVERIFIED_N = "not verified"
-EXTRACTION_VALIDATION = 3
+EXTRACTION_VALIDATION = 2
 
 
 def _object(fields):
@@ -53,8 +53,7 @@ For combined interventions, separate the component names with " + ".
 Name the comparator if identifiable. Direction means increase/decrease of the measured variable in the
 intervention group relative to that comparator. Use unclear if the comparison or its result is unclear.
 Use 'no clear difference' only for an explicitly reported null comparison. Set quote to the ID of the source
-passage that names this endpoint and states this direction for its comparison. Use the source's name
-or defined abbreviation for the endpoint. Keep each finding's species specific to that comparison.
+passage that best supports this specific measured finding. Keep each finding's species specific to that comparison.
 For cell culture set species to cells and copy the specific cell line or primary cell name into cell_system.
 Leave cell_system empty for other populations or when the specific system is absent. Set the paper's
 species to mixed when it contains multiple study systems. Do not invent findings or sample sizes.
@@ -121,57 +120,6 @@ def _schema_message(error):
     return f"{location}: invalid {error.reason} for the required extraction schema."
 
 
-_CHANGE_TERMS = {
-    "increase": r"increas\w*|ris(?:e|es|ing|en)|rose|higher|elevat\w*|raised|grew",
-    "decrease": r"decreas\w*|fell|fall(?:s|ing|en)?|lower(?:ed)?|reduc\w*|declin\w*|dropped",
-    "no clear difference": (r"unchanged|(?:no|without)(?:\s+\w+){0,3}\s+(?:difference|change)s?"
-                            r"|(?:did|were|was)\s+not(?:\s+\w+){0,2}\s+(?:differ\w*|change\w*)"
-                            r"|(?:were|was)\s+(?:similar|comparable)"),
-}
-_DIRECTION = re.compile(
-    "|".join(r"(?P<" + name + r">\b(?:" + _CHANGE_TERMS[direction] + r")\b)"
-             for name, direction in (("null_result", "no clear difference"),
-                                     ("increase", "increase"), ("decrease", "decrease"))),
-    re.I,
-)
-_CLAUSE = re.compile(r"\s*;\s*|(?<=[.!?])\s+|(?:,?\s+)\b(?:but|whereas|while|however)\b\s+", re.I)
-_NEGATION = re.compile(r"\b(?:not|never|no|without|failed to)\b(?:\s+\w+){0,3}[\s-]*$", re.I)
-_PREDICATE = re.compile(r"\b(?:was|were|has|have|had|did|measur\w*)\b", re.I)
-_JOINED = re.compile(r"\s*,?\s+and\s+", re.I)
-
-
-def _stated_directions(text):
-    return {"no clear difference" if match.lastgroup == "null_result" else match.lastgroup
-            for match in _DIRECTION.finditer(text)
-            if match.lastgroup == "null_result" or not _NEGATION.search(text[:match.start()])}
-
-
-def _result_clauses(quote):
-    for sentence in _CLAUSE.split(quote):
-        start = 0
-        for position in _JOINED.finditer(sentence):
-            left, right = sentence[start:position.start()], sentence[position.end():]
-            if (_PREDICATE.search(left) or _DIRECTION.search(left)) and re.match(r"\w+\s+", right) and not _DIRECTION.match(right):
-                if _PREDICATE.search(right) or _DIRECTION.search(right):
-                    yield left
-                    start = position.end()
-        yield sentence[start:]
-
-
-def _check_finding(item, source, location):
-    endpoint, quote = item["endpoint"], item["quote"]
-    matching = [clause for clause in _result_clauses(quote) if evidence_grounding.mentions(endpoint, clause, source=source)]
-    if not matching:
-        raise PublicValidationError(f"{location}.quote: choose a passage naming the measured endpoint.")
-    stated = set().union(*(_stated_directions(clause) for clause in matching))
-    if item["direction"] != "unclear" and stated != {item["direction"]}:
-        # A named endpoint can be retained when its direction is ambiguous or unstated.
-        if not stated or len(stated) > 1:
-            return {**item, "direction": "unclear"}
-        raise PublicValidationError(f"{location}.direction: choose a passage supporting this direction for the endpoint.")
-    return item
-
-
 def _checked_fields(draft, schema, source, passages):
     """Check each scientific field independently. A finding and its citation are indivisible."""
     checked, problems = {}, {}
@@ -201,8 +149,6 @@ def _checked_fields(draft, schema, source, passages):
                     ai_gateway.check_agent_data([{"class": "public", "data": item}])
                     raise PublicValidationError(f"n: {item} is not identifiable as the included study population in the title or abstract.")
                 item = _validate(item, spec["items"] if is_list else spec, source, name, location)
-                if name == "findings":
-                    item = _check_finding(item, source, location)
                 # Model-generated scientific fields must also be safe to retain in the review.
                 ai_gateway.check_agent_data([{"class": "public", "data": item}])
                 valid.append(item)

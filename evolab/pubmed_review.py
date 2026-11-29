@@ -2,7 +2,6 @@
 
 import hashlib
 import json
-import re
 import time
 from urllib.parse import urlencode
 import xml.etree.ElementTree as ET
@@ -10,15 +9,6 @@ import xml.etree.ElementTree as ET
 from . import literature_http, openai_review, review_plan
 from .screening import agreement, DEFAULT_CRITERIA, MANUAL, current_labels, is_decision, pending_reason, summary_fingerprint
 from .storage import file_lock, read_json, utc_now, write_json
-
-
-_PUBMED_ID = re.compile(r"[0-9]{1,12}")
-_RETRIEVAL_LIMIT = 9999
-_FETCH_BATCH = 100
-
-
-def _digest(value):
-    return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
 
 
 def _get(endpoint, **params):
@@ -62,7 +52,7 @@ def parse_records(raw):
         lab = _text(article, "AuthorList/Author[last()]/AffiliationInfo/Affiliation")
         if lab:
             record["lab"] = lab
-        record["digest"] = _digest(record)
+        record["digest"] = hashlib.sha256(json.dumps(record, sort_keys=True).encode()).hexdigest()
         records[pmid] = record
     return records
 
@@ -132,83 +122,33 @@ def merge_approved(folder, snapshot):
         snapshot["records"].extend(r for r in read_json(path)["records"] if r["pmid"] not in seen)
 
 
-def _checkpoint(path):
-    try:
-        return read_json(path)
-    except (FileNotFoundError, json.JSONDecodeError, UnicodeError):
-        return None
-
-
-def _valid_ids(ids):
-    return (isinstance(ids, list) and len(ids) <= _RETRIEVAL_LIMIT
-            and all(isinstance(pmid, str) and _PUBMED_ID.fullmatch(pmid) for pmid in ids)
-            and len(set(ids)) == len(ids))
-
-
-def _retrieval(path, query, get):
-    saved = _checkpoint(path)
-    if isinstance(saved, dict):
-        manifest = saved.get("manifest")
-        if (isinstance(manifest, dict) and manifest.get("query") == query and _valid_ids(manifest.get("ids"))
-                and isinstance(manifest.get("translation"), str) and isinstance(manifest.get("searched_at"), str)
-                and saved.get("digest") == _digest(manifest)):
-            return saved
-
-    result = json.loads(get("esearch.fcgi", term=query, retmode="json", retmax=_RETRIEVAL_LIMIT))["esearchresult"]
-    count, ids = int(result["count"]), result["idlist"]
-    if count > _RETRIEVAL_LIMIT:
-        raise ValueError("This query exceeds PubMed’s 9,999-record retrieval limit. Narrow the search terms.")
-    if result.get("errorlist") or not _valid_ids(ids) or len(ids) != count:
-        raise ValueError("PubMed returned an invalid query or an incomplete list of identifiers.")
-    manifest = {"query": query, "ids": ids, "searched_at": utc_now(), "translation": result.get("querytranslation") or ""}
-    saved = {"manifest": manifest, "digest": _digest(manifest)}
-    write_json(path, saved)
-    return saved
-
-
-def _fetch_batch(path, manifest_digest, batch, get):
-    saved = _checkpoint(path)
-    if isinstance(saved, dict) and saved.get("retrieval") == manifest_digest:
-        rows = saved.get("records")
-        if (isinstance(rows, list) and all(isinstance(row, dict) for row in rows)
-                and [row.get("pmid") for row in rows] == batch
-                and all(row.get("digest") == _digest({k: v for k, v in row.items() if k != "digest"}) for row in rows)):
-            return rows
-
-    time.sleep(.36)
-    fetched = parse_records(get("efetch.fcgi", id=",".join(batch), retmode="xml"))
-    if set(fetched) != set(batch):
-        raise ValueError("PubMed did not return all requested citations. Please retry.")
-    rows = [fetched[pmid] for pmid in batch]
-    write_json(path, {"retrieval": manifest_digest, "records": rows})
-    return rows
-
-
 def run(store, identifier, get=_get, progress=None):
     plan, folder, screening = _paths(store, identifier)
     query = screening.get("query", plan["terms"])
-    checkpoint = folder / "pubmed-retrieval"
-    manifest_path = checkpoint / "manifest.json"
     with file_lock(folder / "pubmed.lock", blocking=True):
         try:
-            retrieval = _retrieval(manifest_path, query, get)
-            manifest = retrieval["manifest"]
-            ids, records = manifest["ids"], []
+            result = json.loads(get("esearch.fcgi", term=query, retmode="json", retmax=9999))["esearchresult"]
+            count, ids = int(result["count"]), result["idlist"]
+            if count > 9999:
+                raise ValueError("This query exceeds PubMed’s 9,999-record retrieval limit. Narrow the search terms.")
+            if result.get("errorlist") or len(ids) != count or len(set(ids)) != count or any(not i.isdecimal() for i in ids):
+                raise ValueError("PubMed returned an invalid query or an incomplete list of identifiers.")
+            records = {}
             if progress:
-                progress(0, len(ids))
-            for start in range(0, len(ids), _FETCH_BATCH):
-                batch = ids[start:start + _FETCH_BATCH]
-                records.extend(_fetch_batch(checkpoint / f"{start}.json", retrieval["digest"], batch, get))
+                progress(0, count)
+            for start in range(0, count, 100):
+                time.sleep(.36)
+                batch = ids[start:start + 100]
+                fetched = parse_records(get("efetch.fcgi", id=",".join(batch), retmode="xml"))
+                if set(fetched) != set(batch):
+                    raise ValueError("PubMed did not return all requested citations. Please retry.")
+                records.update(fetched)
                 if progress:
-                    progress(len(records), len(ids))
-            snapshot = {"searched_at": manifest["searched_at"], "query": query, "translation": manifest["translation"],
-                        "records": records}
-        except (KeyError, TypeError, ET.ParseError, json.JSONDecodeError) as error:
+                    progress(len(records), count)
+            snapshot = {"searched_at": utc_now(), "query": query, "translation": result.get("querytranslation", ""),
+                        "records": [records[i] for i in ids]}
+        except (KeyError, ET.ParseError, json.JSONDecodeError) as error:
             raise ValueError("PubMed returned an unreadable response. Please retry.") from error
         merge_approved(folder, snapshot)
         write_json(folder / "pubmed.json", snapshot)
-        manifest_path.unlink(missing_ok=True)
-        for path in checkpoint.glob("*.json"):
-            if path.stem.isdecimal():
-                path.unlink(missing_ok=True)
         return view(store, identifier)

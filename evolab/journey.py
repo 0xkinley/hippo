@@ -120,12 +120,8 @@ def _evidence(store, project, search, question):
         citations = [row for row in citations if row["pmid"] in verified]
         payload.update(rows=rows, full_text=citations, unverified=sorted(included.keys() - verified))
         details["coverage"] = coverage
-        summary = f"Evidence verified for {coverage['verified']} of {coverage['included']} included papers."
-        if coverage["verified"] < coverage["included"]:
-            summary += " The remaining papers are listed in Know for review."
-        if unavailable := coverage.get("unavailable_sources"):
-            payload["unavailable_sources"] = unavailable
-            summary += f" Know could not reach {', '.join(unavailable)}."
+        summary = (f"Evidence verified for {coverage['verified']} of {coverage['included']} included papers. "
+                   "The remaining papers are still listed in Know for review.")
     timestamps = [saved.get("updated"), snapshot_index.get("searched_at"), search.get("confirmed_at")]
     timestamps.extend(row.get("checked_at") for row in rows)
     timestamps.extend(row.get("updated", row.get("created")) for row in citations)

@@ -10,7 +10,6 @@ let currentMap = null;
 let knowNerdMode = false;
 
 const askFieldKeys = ["population", "exposure", "comparison", "outcomes", "time_frame", "species", "strain", "sex"];
-const askEdited = new WeakSet();
 
 function lcPath(id, suffix = "") {
   return "/api/research-projects/" + encodeURIComponent(id) + suffix;
@@ -646,7 +645,7 @@ function askView(p, job) {
   const rerun = job.status !== "idle" && !locked;
   const correction = locked ? null : p.ask_correction;
   const draft = p.question_draft || {}, fields = correction?.fields || p.question_structured || draft.fields || {};
-  const draftNote = [p.question_by || draft.by, draft.reason, draft.notice].filter(Boolean).join(" · ");
+  const by = p.question_by || draft.by;
   const readOnly = locked ? ' readonly' : '';
   const field = ([key, title]) => '<label>' + escapeHTML(title) + '<input name="' + key +
     '" maxlength="300" value="' + escapeHTML(fields[key]) + '"' + readOnly + '></label>';
@@ -669,9 +668,9 @@ function askView(p, job) {
       '<button type="button" class="secondary" data-lc="edit-question">Edit (creates version ' + (version + 1) + ')</button>' :
       p.confirmed_at ? '<p>Search version ' + version + '</p>' : '') +
     (correction ? '<p>Hippo separated the stated exposures from the outcome. Check the suggestion before searching again.</p>' : '') +
-    (draftNote && !versioned ? '<p class="lc-by" role="status">' + escapeHTML(draftNote) + '</p>' : '') +
-    (!p.confirmed_at ? '<div class="split-line"><button type="button" class="secondary" data-lc="draft">' +
-      (draft.by && !draft.reason ? 'Suggest fields again with AI' : 'Suggest fields with AI') + '</button></div>' : '') +
+    (by && !versioned ? '<p class="lc-by">' + escapeHTML(by) + '</p>' : '') +
+    (draft.reason ? '<p>' + escapeHTML(draft.reason) + '</p>' : '') +
+    (!p.confirmed_at ? '<div class="split-line"><button type="button" class="secondary" data-lc="draft">Suggest fields with AI</button></div>' : '') +
     '<form id="lc-ask" data-rerun="' + rerun + '"' + (versioned ? ' hidden' : '') + '><div class="lc-fields">' + primary.map(field).join("") + '</div>' + outcomeOption +
     (extras.length ? '<details class="lc-disclosure"><summary>Add detail</summary><div class="lc-fields">' +
       extras.map(field).join("") + '</div></details>' : '') +
@@ -717,13 +716,8 @@ function phaseRow(phase) {
 }
 
 function knowJobMessage(job) {
-  if (job.coverage) {
-    const {verified, included, unavailable_sources = []} = job.coverage;
-    const scope = unavailable_sources.length ?
-      " The following sources are unavailable: " + unavailable_sources.join(", ") + "." : "";
-    return verified + " of " + included + " included papers have a verified extraction." +
-      scope + " You can take those papers into Frame.";
-  }
+  if (job.coverage) return job.coverage.verified + " of " + job.coverage.included +
+    " included papers have a verified extraction. You can take those papers into Frame.";
   return job.message?.startsWith("Waiting for AI rate limit") ? "Working…" : job.message || "";
 }
 
@@ -772,14 +766,8 @@ function jobActions(p, job) {
     controls = '<button class="secondary" data-lc="stop">' + pause + '</button>';
   }
   else if (job.status === "stopping") controls = '<button class="secondary" disabled>Stopping…</button>';
-  else if (job.coverage && p.journey) {
-    const hasSources = job.coverage.unavailable_sources?.length;
-    const hasPapers = job.coverage.verified < job.coverage.included;
-    const retry = hasSources ? (hasPapers ? "Retry unavailable sources and papers" : "Retry unavailable sources") :
-      "Retry papers needing review";
-    controls = '<a class="primary" href="' + escapeHTML(lcJourneyHref(p, "frame")) +
-      '">Go ahead: frame with verified papers</a><button class="secondary" data-lc="start">' + retry + '</button>';
-  }
+  else if (job.coverage && p.journey) controls = '<a class="primary" href="' + escapeHTML(lcJourneyHref(p, "frame")) +
+    '">Go ahead: frame with verified papers</a><button class="secondary" data-lc="start">Retry papers needing review</button>';
   else if (job.status !== "done" && p.confirmed_at) controls = '<button class="primary" data-lc="start">' +
     (started ? "Resume search" : "Start evidence search") + '</button>';
   else if (!p.confirmed_at) controls = '<a class="primary" href="' + lcHref(p.id, "ask") + '">Confirm question first</a>';
@@ -1056,10 +1044,6 @@ function askData(form) {
   return Object.fromEntries(askFieldKeys.map(key => [key, form.elements[key]?.value.trim() || ""]));
 }
 
-function askFormState(form) {
-  return JSON.stringify([askFieldKeys.map(key => form.elements[key]?.value), form.elements.query.value, form.dataset.editVersion]);
-}
-
 function showAskQuery(form, message) {
   form.querySelector("[data-ask-query]").open = true;
   form.querySelector("#lc-query-help").textContent = message;
@@ -1222,7 +1206,7 @@ function matrixTable(matrix, endpoint = "all") {
 function matrixView(matrix, partial = false, project = null, coverage = null) {
   if (!matrix?.columns.length || !matrix.rows.length) return '<p>The matrix will appear when a reviewed paper supplies an outcome and comparison.</p>' +
     (project && !partial ? '<a class="primary" href="' + lcHref(project.id, 'ask') + '">Widen the search</a>' : '');
-  const notice = coverage ? 'These leads come from the verified extractions. They can change after the remaining checks.' :
+  const notice = coverage ? 'These leads come from the verified extractions. They can change when the remaining papers are checked.' :
     'The search is still incomplete. These leads can change as more papers are checked.';
   return '<div id="lc-map-explorer">' + (partial ? '<p class="lc-partial-map">' + notice + '</p>' : '') +
     '<div id="lc-map-body">' + opportunityShortlist(matrix, partial ? null : project) + '</div>' +
@@ -1427,11 +1411,8 @@ function reviewFindings(map, rows, partial, summary = {}, coverage = null) {
   const assessedSource = summary.appraisal?.studies.find(paper => paper.pmid === finding?.pmid);
   const limitation = assessedSource?.judgements.find(judgement => judgement.risk === assessedSource.risk);
   const agreement = map.established?.[0], dispute = map.disagree?.[0];
-  const deferred = !coverage ? 'Screening and extraction are still in progress.' :
-    coverage.verified < coverage.included ? 'Some included papers still need an extraction review.' :
-      'Some supplementary sources still need to be searched.';
-  let comparisonScope = partial ? '<p>' + deferred + '</p>' :
-    '<p>This review found no pair of papers with opposing results for the same comparison.</p>';
+  let comparisonScope = partial ? '<p>' + (coverage ? 'Some included papers still need an extraction review.' :
+    'Screening and extraction are still in progress.') + '</p>' : '<p>This review found no pair of papers with opposing results for the same comparison.</p>';
   if (dispute) comparisonScope = '<p>Papers disagree about ' + escapeHTML(dispute.endpoint) + ' under comparable conditions.</p>';
   else if (agreement) comparisonScope = '<p>At least two papers reported the same direction for ' + escapeHTML(agreement.endpoint) + ' under comparable conditions.</p>';
   const receipts = '<details class="lc-disclosure"><summary>Show the receipts</summary>' +
@@ -1801,61 +1782,33 @@ document.addEventListener("click", async event => {
   if (!p) return;
   const path = lcPath(p.id), hash = location.hash;
   const ownsView = () => location.hash === hash;
-  let original = button.textContent;
+  const original = button.textContent;
   button.disabled = true;
   try {
     if (action === "draft") {
       button.textContent = "Drafting fields…";
       const form = document.querySelector("#lc-ask");
-      const before = askFormState(form);
-      const previous = p.question_draft;
-      const result = await api(path + "/ask/draft", previous?.by && !previous.reason ? {refresh:true} : {});
-      if (!ownsView() || form !== document.querySelector("#lc-ask")) return;
-      if (result.reason) {
-        lcNotice(result.reason, button);
-        return;
-      }
+      const controls = [...form.elements].filter(el => !el.disabled);
+      controls.forEach(el => { el.disabled = true; });
+      let result;
+      try { result = await api(path + "/ask/draft", {}); }
+      finally { controls.forEach(el => { el.disabled = false; }); }
+      if (!ownsView()) return;
       lifecycleProject = {...p, question_draft:result};
-      original = "Suggest fields again with AI";
-      if (before !== askFormState(form)) {
-        lcNotice("Your edits were kept. Ask for suggestions again when you finish editing.", button);
-        return;
-      }
       for (const [key, value] of Object.entries(result.fields)) {
-        const field = form.elements[key];
-        if (field && !askEdited.has(field) && (!field.value || field.value === previous?.fields?.[key])) {
-          field.value = value;
-        }
+        if (form.elements[key]) form.elements[key].value = value;
       }
-      const query = form.elements.query;
-      const manualQuery = askEdited.has(query) || (query.value && query.value !== previous?.query);
-      const fields = askData(form);
-      const matchesDraft = askFieldKeys.every(key => fields[key] === (result.fields[key] || ""));
-      if (!manualQuery) query.value = matchesDraft ? result.query : "";
-      form.dataset.needsQuery = String(!manualQuery && !matchesDraft);
-      form.querySelector("#lc-query-help").textContent = manualQuery ?
-        "Your search terms were kept. Review them alongside the suggested fields." :
-        matchesDraft ? "" : "Build a query from the suggested fields and your edits.";
+      document.querySelector("#lc-ask").elements.query.value = result.query;
+      form.dataset.needsQuery = "false";
       let source = button.closest(".panel-body").querySelector(".lc-by");
-      if (!source) {
-        source = document.createElement("p");
-        source.className = "lc-by";
-        source.setAttribute("role", "status");
-        button.parentNode.before(source);
-      }
-      source.textContent = [result.by || "unverified", result.notice].filter(Boolean).join(" · ");
+      if (!source) { source = document.createElement("p"); source.className = "lc-by"; button.parentNode.before(source); }
+      source.textContent = [result.by || "unverified", result.reason].filter(Boolean).join(" · ");
       lcNotice("", button);
     } else if (action === "query") {
       const form = button.form, fields = askData(form);
-      const before = askFormState(form);
       const result = await api(path + "/ask/query", {fields});
-      if (ownsView() && form === document.querySelector("#lc-ask")) {
-        if (before !== askFormState(form)) {
-          lcNotice("Your edits were kept. Build the query again to use the latest fields.", button);
-          return;
-        }
+      if (ownsView()) {
         form.elements.query.value = result.query;
-        askEdited.delete(form.elements.query);
         form.dataset.needsQuery = "false";
         showAskQuery(form, "Review the exact terms. You can edit them here.");
         lcNotice("", button);
@@ -1923,14 +1876,9 @@ document.addEventListener("click", async event => {
 document.addEventListener("input", event => {
   const form = event.target.closest("#lc-ask");
   if (!form) return;
-  askEdited.add(event.target);
-  form.dataset.editVersion = String(Number(form.dataset.editVersion || 0) + 1);
   if (askFieldKeys.includes(event.target.name)) {
-    const manualQuery = askEdited.has(form.elements.query);
-    form.dataset.needsQuery = String(!manualQuery);
-    form.querySelector("#lc-query-help").textContent = manualQuery ?
-      "Your search terms are unchanged. Review them alongside the edited fields." :
-      "Build a query from the edited fields or enter your own search terms.";
+    form.dataset.needsQuery = "true";
+    form.querySelector("#lc-query-help").textContent = "Build a query from the edited fields or enter your own search terms.";
   } else if (event.target.name === "query") {
     form.dataset.needsQuery = "false";
   }
@@ -1955,34 +1903,19 @@ document.addEventListener("submit", async event => {
       const fields = askData(form);
       const rerun = form.dataset.rerun === "true";
       if (!form.elements.query.value.trim() || form.dataset.needsQuery === "true") {
-        const before = askFormState(form);
         const generated = await api(lcPath(p.id, "/ask/query"), {fields});
-        if (location.hash !== hash || form !== document.querySelector("#lc-ask")) return;
-        if (before !== askFormState(form)) {
-          lcNotice("Your edits were kept. Build the query again to use the latest fields.", button);
-          return;
-        }
         form.elements.query.value = generated.query;
-        askEdited.delete(form.elements.query);
         form.dataset.needsQuery = "false";
         lcNotice("", button);
         showAskQuery(form, "Review the generated terms, then confirm when you are ready.");
         return;
       }
-      if (!form.querySelector("[data-ask-query]").open) {
-        showAskQuery(form, rerun ? "Review the exact terms before starting the next search version." :
-          "Review the exact terms before continuing.");
+      if (rerun && !form.querySelector("[data-ask-query]").open) {
+        showAskQuery(form, "Review the exact terms before starting the next search version.");
         return;
       }
-      form.dataset.editVersion = String(Number(form.dataset.editVersion || 0) + 1);
-      const controls = [...form.elements].filter(el => !el.disabled);
-      controls.forEach(el => { el.disabled = true; });
-      try {
-        await api(lcPath(p.id, rerun ? "/ask/rerun" : "/ask/confirm"),
-          {fields, query:form.elements.query.value.trim(), review_id:p.review_id});
-      } finally {
-        controls.forEach(el => { el.disabled = false; });
-      }
+      await api(lcPath(p.id, rerun ? "/ask/rerun" : "/ask/confirm"),
+        {fields, query:form.elements.query.value.trim(), review_id:p.review_id});
       if (location.hash === hash) location.hash = lcHref(p.id, "know");
     } else if (form.id === "lc-correction") {
       await api(lcPath(p.id, "/evidence/" + encodeURIComponent(form.dataset.pmid)),

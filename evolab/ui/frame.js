@@ -125,11 +125,8 @@ function frameIdeaForm(project, lens) {
 
 function frameCoverageView(coverage) {
   if (!coverage) return '';
-  const sources = coverage.unavailable_sources?.length ?
-    ' The evidence search could not reach ' + escapeHTML(coverage.unavailable_sources.join(", ")) + '.' : '';
-  const extractions = coverage.verified < coverage.included ? ' Later extractions may change these opportunities.' : '';
   return '<p class="lc-partial-map">Frame uses ' + escapeHTML(coverage.verified) + ' verified extractions from ' +
-    escapeHTML(coverage.included) + ' included papers.' + sources + extractions + '</p>';
+    escapeHTML(coverage.included) + ' included papers. Later extractions may change these opportunities.</p>';
 }
 
 function frameShortlistView(project, state, requestedPlan) {

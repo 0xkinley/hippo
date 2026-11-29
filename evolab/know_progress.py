@@ -7,7 +7,6 @@ from .storage import read_json
 
 SOURCES = {"ClinicalTrials.gov": ("trials", "trial with posted results", "trials with posted results"),
            "GEO": ("geo", "GEO series", "GEO series"), "OpenML": ("openml", "catalog match", "catalog matches")}
-_SUPPLEMENTARY = {"ClinicalTrials.gov", "GEO"}
 PHASES = {"PubMed": (0, 10), "ClinicalTrials.gov": (10, 15), "GEO": (15, 20),
           "OpenML": (20, 25), "Screening": (25, 75), "Extraction": (75, 99)}
 
@@ -83,23 +82,16 @@ def saved_counts(folder, review):
 
 
 def _partial_frame_coverage(state, counts, phases):
-    """Use verified papers when only extraction review or an optional source still needs attention."""
-    errors = set(state.get("errors", {}))
-    missing_sources = errors & _SUPPLEMENTARY
+    """Allow Frame to use the verified subset after the extraction queue was attempted."""
     if (state["status"] != "needs attention" or state.get("screening_version") != screening.VERSION
-            or not errors or errors - _SUPPLEMENTARY - {"Extraction"}
+            or set(state.get("errors", {})) != {"Extraction"}
             or state.get("extraction_pause")
-            or any(phase["state"] != "done" for phase in phases
-                   if phase["name"] not in missing_sources | {"Extraction"})):
+            or any(phase["state"] != "done" for phase in phases if phase["name"] != "Extraction")):
         return None
     verified, included = counts["extracted"], counts["included"]
-    if (counts["attempted"] != included or counts["awaiting"] or not 0 < verified <= included
-            or (verified < included) != ("Extraction" in errors)):
-        return None
-    coverage = {"verified": verified, "included": included}
-    if missing_sources:
-        coverage["unavailable_sources"] = sorted(missing_sources)
-    return coverage
+    if counts["attempted"] == included and not counts["awaiting"] and 0 < verified < included:
+        return {"verified": verified, "included": included}
+    return None
 
 
 def reconcile(job, counts):

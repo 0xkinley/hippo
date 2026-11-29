@@ -5,14 +5,7 @@ import unittest
 from unittest.mock import patch
 
 from evolab import pubmed_review, review_plan, server, source_fit
-from evolab.storage import Store, read_json, write_json
-
-
-def _articles(ids):
-    citations = (f"<PubmedArticle><MedlineCitation><PMID>{pmid}</PMID>"
-                 f"<Article><ArticleTitle>Article {pmid}</ArticleTitle></Article></MedlineCitation></PubmedArticle>"
-                 for pmid in ids)
-    return "<PubmedArticleSet>" + "".join(citations) + "</PubmedArticleSet>"
+from evolab.storage import Store, write_json
 
 
 class ReviewSourcesTests(unittest.TestCase):
@@ -62,70 +55,6 @@ class ReviewSourcesTests(unittest.TestCase):
             changed = run(xml.replace(b"Trial", b"Revised trial"))
             self.assertEqual(changed["counts"]["pending"], 1)
             self.assertFalse(changed["summary"])
-
-    def test_review_resume_reuses_only_batches_bound_to_the_saved_query(self):
-        folder = self.store.root / "review-plans" / self.plan["id"]
-        ids = [str(i) for i in range(1, 121)]
-        calls = []
-        fail_last = True
-
-        def get(endpoint, **params):
-            if endpoint == "esearch.fcgi":
-                calls.append(("search", params["term"]))
-                return json.dumps({"esearchresult": {"count": len(ids), "idlist": ids}})
-            batch = params["id"].split(",")
-            calls.append(("batch", batch[0]))
-            return _articles(batch[:-1] if fail_last and batch[0] == "101" else batch)
-
-        with patch.object(pubmed_review.time, "sleep"):
-            with self.assertRaisesRegex(ValueError, "did not return all requested citations"):
-                pubmed_review.run(self.store, self.plan["id"], get)
-            self.assertFalse((folder / "pubmed.json").exists())
-            self.assertIsNone(pubmed_review.view(self.store, self.plan["id"])["searched_at"])
-            self.assertEqual(calls, [("search", self.plan["terms"]), ("batch", "1"), ("batch", "101")])
-            fail_last = False
-            calls.clear()
-            received = pubmed_review.run(self.store, self.plan["id"], get)
-            self.assertEqual(calls, [("batch", "101")])
-            self.assertEqual([row["pmid"] for row in received["rows"]], ids)
-
-            calls.clear()
-            fail_last = True
-            with self.assertRaisesRegex(ValueError, "did not return all requested citations"):
-                pubmed_review.run(self.store, self.plan["id"], get)
-            self.assertEqual(calls[0], ("search", self.plan["terms"]))
-            changed = "(vitamin B12 OR cyanocobalamin) AND sepsis[Title/Abstract]"
-            write_json(folder / "screening.json", {"query": changed})
-            fail_last = False
-            calls.clear()
-            pubmed_review.run(self.store, self.plan["id"], get)
-            self.assertEqual(calls, [("search", changed), ("batch", "1"), ("batch", "101")])
-
-    def test_pubmed_resume_fetches_a_checkpoint_with_a_changed_citation(self):
-        folder = self.store.root / "review-plans" / self.plan["id"]
-        ids = [str(i) for i in range(1, 102)]
-        calls = []
-        fail_last = True
-
-        def get(endpoint, **params):
-            if endpoint == "esearch.fcgi":
-                return json.dumps({"esearchresult": {"count": len(ids), "idlist": ids}})
-            batch = params["id"].split(",")
-            calls.append(batch[0])
-            return _articles([] if fail_last and batch[0] == "101" else batch)
-
-        with patch.object(pubmed_review.time, "sleep"):
-            with self.assertRaises(ValueError):
-                pubmed_review.run(self.store, self.plan["id"], get)
-            first = folder / "pubmed-retrieval" / "0.json"
-            changed = read_json(first)
-            changed["records"][0]["title"] = "Wrong title"
-            write_json(first, changed)
-            calls.clear()
-            fail_last = False
-            result = pubmed_review.run(self.store, self.plan["id"], get)
-        self.assertEqual(calls, ["1", "101"])
-        self.assertEqual(result["rows"][0]["title"], "Article 1")
 
     def test_descriptive_answer_uses_observed_rows_across_different_outcomes(self):
         tables = {"a": (["V1", "Class"], [["20", "1"], ["bad", "2"]], {"source": {"id": 1480}}),
