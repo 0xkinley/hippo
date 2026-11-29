@@ -7,7 +7,7 @@ from evolab import evidence, opportunity_plan
 
 
 RECORD = {"pmid": "11", "title": "Plant extract in mice", "digest": "abc", "lab": "Unit A",
-          "abstract": ["The experiment included 24 mice. After one week mass increased in extract-treated mice relative to vehicle."]}
+          "abstract": ["The experiment included 24 mice. After one week body mass increased in extract-treated mice relative to vehicle."]}
 FINDING = {"species": "mouse", "cell_system": "", "intervention": "extract", "comparator": "vehicle", "endpoint": "mass",
            "time_point": "one week", "direction": "increase", "quote": RECORD["abstract"][0].split(". ")[1]}
 OUTPUT = {"species": "mouse", "strain": "", "sex": "", "age": "", "model": "", "n": 24,
@@ -287,13 +287,48 @@ class EvidenceTests(unittest.TestCase):
                 self.assertTrue(evidence.usable(restored))
 
     def test_conflicting_directions_on_repair_are_held_for_review(self):
+        passage = "After one week body mass decreased in extract-treated mice relative to vehicle."
+        source = {**RECORD, "abstract": [*RECORD["abstract"], passage]}
         initial = {**OUTPUT, "findings": [FINDING, {**FINDING, "quote":999}]}
-        reversed_finding = {**FINDING, "direction": "decrease"}
+        reversed_finding = {**FINDING, "direction": "decrease", "quote": 4}
         replies = iter((initial, {**OUTPUT, "findings": [reversed_finding]}))
-        repaired = evidence.extract_record(RECORD, lambda *args: fake(next(replies))(*args))
+        repaired = evidence.extract_record(source, lambda *args: fake(next(replies))(*args))
         self.assertFalse(evidence.usable(repaired))
         self.assertIn("different directions for the same comparison", repaired["reason"])
         self.assertEqual(repaired["findings"], [{**FINDING, "direction": "unclear"}])
+
+    def test_finding_needs_its_own_endpoint_and_direction_in_the_cited_passage(self):
+        source = {**RECORD, "abstract": ["Mass rose by 20%. Walking distance fell by 5%."]}
+        proposal = {**FINDING, "endpoint": "walking distance", "time_point": "", "direction": "increase"}
+        for passage, message in ((2, r"findings\[0\]\.quote"), (3, r"findings\[0\]\.direction")):
+            with self.subTest(passage=passage):
+                row = evidence.extract_record(source, fake({**OUTPUT, "n": None, "key_numbers": [2, 3],
+                                                            "findings": [{**proposal, "quote": passage}]}))
+                self.assertFalse(evidence.usable(row))
+                self.assertRegex(row["reason"], message)
+                self.assertEqual(row["findings"], [])
+        corrected = evidence.extract_record(source, fake({**OUTPUT, "n": None, "key_numbers": [2, 3],
+            "findings": [{**proposal, "direction": "decrease", "quote": 3}]}))
+        self.assertTrue(evidence.usable(corrected))
+        self.assertEqual(corrected["findings"][0]["direction"], "decrease")
+
+    def test_finding_marks_uncertain_direction_and_recognizes_defined_abbreviations(self):
+        cases = (
+            ("Walking distance was measured, and body mass increased.", "gait distance", "increase", "unclear"),
+            ("Walking distance did not significantly increase.", "gait distance", "increase", "unclear"),
+            ("There was no significant difference in walking distance.", "gait distance",
+             "no clear difference", "no clear difference"),
+            ("Reactive oxygen species (ROS) were measured. ROS levels fell.", "reactive oxygen species",
+             "decrease", "decrease"),
+        )
+        for abstract, endpoint, direction, expected in cases:
+            with self.subTest(endpoint=endpoint, passage=abstract):
+                source = {**RECORD, "abstract": [abstract]}
+                quote = 3 if "ROS levels" in abstract else 2
+                row = evidence.extract_record(source, fake({**OUTPUT, "n": None, "key_numbers": [],
+                    "findings": [{**FINDING, "endpoint": endpoint, "direction": direction, "time_point": "", "quote": quote}]}))
+                self.assertTrue(evidence.usable(row), row.get("reason"))
+                self.assertEqual(row["findings"][0]["direction"], expected)
 
     def test_unstated_cell_identity_does_not_block_a_source_checked_finding(self):
         dose = "Cell growth increased after exposure."

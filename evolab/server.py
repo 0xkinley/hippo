@@ -607,7 +607,8 @@ def serve(store, port, *, hosting_options=None):
                 project = lifecycle.update_stage(self.store, identifier, action[1], payload, manual=True)
                 result = lifecycle.present(self.store, project)
             elif action == ["ask", "draft"] and method == "POST":
-                self.process("Drafting the research question", partial(lifecycle.propose, self.store, identifier))
+                self.process("Drafting the research question", partial(
+                    lifecycle.propose, self.store, identifier, refresh=payload.get("refresh", False)))
                 return
             elif action == ["ask", "query"] and method == "POST":
                 result = {"query": lifecycle.build_query(payload.get("fields"), project)}

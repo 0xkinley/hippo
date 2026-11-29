@@ -130,6 +130,25 @@ test("verified papers can go to Frame while unresolved extractions stay visible"
   }
 });
 
+test("verified papers can go to Frame while a supplementary source is unavailable", () => {
+  const project = {id:"project", confirmed_at:"yesterday", journey:{},
+    study_flow:{stages:{know:{}, frame:{}}}};
+  const coverage = {verified:4, included:4, unavailable_sources:["GEO"]};
+  const job = {status:"needs attention", step:"GEO", phases:[phase("GEO", "needs attention", "Source timed out.")],
+    errors:{}, coverage};
+  const html = context.jobPanel(project, job);
+  assert.match(html, /4 of 4 included papers have a verified extraction/);
+  assert.match(html, /following sources are unavailable: GEO/);
+  assert.match(html, /href="#research\/project\/frame">Go ahead: frame with verified papers/);
+  assert.match(html, /data-lc="start">Retry unavailable sources/);
+  assert.doesNotMatch(html, /Retry papers needing review|Search complete/);
+
+  const map = {matrix:{rows:[], columns:[]}};
+  const findings = context.reviewFindings(map, [], true, {}, coverage);
+  assert.match(findings, /Some supplementary sources still need to be searched/);
+  assert.doesNotMatch(findings, /papers still need an extraction review/);
+});
+
 test("Hippo's next step labels a partial handoff as verified evidence available", () => {
   const next = {stage:"frame", publication_count:16, reason:"Choose an opportunity to frame."};
   const partial = context.evoView({...next, label:"Go ahead: frame with verified papers",

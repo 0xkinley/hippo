@@ -139,7 +139,7 @@ def build_query(data, project=None):
     )
     if not query:
         raise ValueError("Enter at least one searchable concept or edit the question fields.")
-    return query
+    return text_field(query, "PubMed query", 1000, 1)
 
 
 def _split_exposures(project, fields):
@@ -154,10 +154,13 @@ def _split_exposures(project, fields):
     return {**fields, "exposure":exposures, "outcomes":outcome}
 
 
-def propose(store, identifier):
+def propose(store, identifier, *, refresh=False):
+    if type(refresh) is not bool:
+        raise ValueError("Choose whether to request a new AI suggestion.")
     project = load(store, identifier)
-    if project.get("question_draft") and not project["question_draft"].get("reason"):
-        return project["question_draft"]
+    previous = project.get("question_draft")
+    if previous and not previous.get("reason") and (not refresh or project["confirmed_at"]):
+        return previous
     prompt = (
         "Extract only concepts explicitly stated in this research question. Use short searchable noun phrases. "
         "Keep the population or experimental model, the exposure or intervention, the comparison, the measured "
@@ -165,7 +168,9 @@ def propose(store, identifier):
         "duplicating them in population. Preserve modifiers that define each exposure. Include all agents or "
         "conditions explicitly named as exposures, even when one modifies another or appears in a phrase "
         "such as an agent-induced outcome. Put the agent in exposure and the observed condition in outcomes. "
-        "Separate multiple exposures with commas. Keep outcomes at the level of detail stated in the question. "
+        "Write OR between explicit alternatives in any field. Use commas between ideas the question requires "
+        "together. Keep a named comparator in comparison, even if you also mention multiple exposures. "
+        "Keep outcomes at the level of detail stated in the question and reuse the question's own wording. "
         "Do not infer a comparator, measurement, duration, strain or sex. Use an empty string for every "
         "unspecified field. Return all eight required strings as JSON. Leave fields outside this study's list blank.\n"
         + "Applicable fields: " + ", ".join(study_types.for_project(project)["question_fields"]) + "."
@@ -173,23 +178,37 @@ def propose(store, identifier):
     try:
         raw, model = openai_review.ask([{"class": "user_text", "text": project["question"]}], FIELD_SCHEMA, ASK_SEND,
                                       purpose="Structure research question", instructions=prompt)
-        fields = _split_exposures(project, validate_fields(raw, project))
+        fields, omitted = search_concepts.draft_fields(project["question"], validate_fields(raw, project))
+        fields = _split_exposures(project, fields)
         query = build_query(fields, project)
         draft = {"fields": fields, "query": query, "by": openai_review.by(model), "reason": ""}
+        notes = []
+        if ambiguous := search_concepts.unresolved_concepts(fields):
+            terms = ", ".join(f"“{term}”" for term in ambiguous)
+            draft["ambiguities"] = ambiguous
+            notes.append(f"Clarify {terms} in the question fields if you mean a particular kind.")
+        if omitted:
+            names = ", ".join(field.replace("_", " ") for field in omitted)
+            notes.append(f"Some details suggested by AI were absent from the question and were left out ({names}).")
+        if notes:
+            draft["notice"] = " ".join(notes)
     except (OSError, ValueError, KeyError, TypeError) as error:
         # No inferred assignments when a structured model answer is unavailable.
         fields = dict.fromkeys(FIELDS, "")
         keywords = search_concepts.pubmed_query((project["question"],), group_each=True, question=True)
         message = validation_message(error, "AI could not structure the question.")
-        draft = {"fields": fields, "query": keywords, "by": "hippo editable form",
+        draft = {"fields": fields, "query": keywords if len(keywords) <= 1000 else "", "by": "hippo editable form",
                  "reason": message + " Retry or fill in the concepts before confirming."}
     folder = project_dir(store, identifier)
     with file_lock(folder / "project.lock", blocking=True):
         project = load(store, identifier)
-        if not project["confirmed_at"] and (not project.get("question_draft") or project["question_draft"].get("reason")):
+        current = project.get("question_draft")
+        if project["confirmed_at"] or current != previous:
+            return current or draft
+        if not draft["reason"] or not previous or previous.get("reason"):
             project["question_draft"] = draft
             write_json(folder / "project.json", project)
-        return project["question_draft"] or draft
+        return draft
 
 
 def confirm(store, identifier, payload):
