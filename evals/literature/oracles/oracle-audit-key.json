@@ -1,0 +1,58 @@
+{
+  "91203b2d4ae3": {
+    "arm": "early_lexical",
+    "topic": "fqs-05"
+  },
+  "c3c03e77ba05": {
+    "arm": "early_lexical",
+    "topic": "fqs-05"
+  },
+  "2fd04405de87": {
+    "arm": "citation_increment",
+    "topic": "fqs-05"
+  },
+  "9f280cf34a73": {
+    "arm": "citation_increment",
+    "topic": "fqs-05"
+  },
+  "7620a53e5c5a": {
+    "arm": "early_lexical",
+    "topic": "fqs-08"
+  },
+  "e14cc68c83a5": {
+    "arm": "early_lexical",
+    "topic": "fqs-08"
+  },
+  "c9497b6f6f33": {
+    "arm": "citation_increment",
+    "topic": "fqs-08"
+  },
+  "ad03cc65f49a": {
+    "arm": "citation_increment",
+    "topic": "fqs-08"
+  },
+  "2ff64d3e4cb8": {
+    "arm": "early_lexical",
+    "topic": "fqs-12"
+  },
+  "54a90d0a50b7": {
+    "arm": "early_lexical",
+    "topic": "fqs-12"
+  },
+  "32039bfd71da": {
+    "arm": "citation_increment",
+    "topic": "fqs-12"
+  },
+  "8be3a076851e": {
+    "arm": "citation_increment",
+    "topic": "fqs-12"
+  },
+  "7a93b362659a": {
+    "arm": "early_lexical",
+    "topic": "fqs-02"
+  },
+  "85987b5e7142": {
+    "arm": "early_lexical",
+    "topic": "fqs-02"
+  }
+}

@@ -1,0 +1,713 @@
+[
+  {
+    "id": "population-doxy-pep",
+    "domain": "clinical_prevention",
+    "question": "For men who have sex with men, does taking an antibiotic after sex reduce new bacterial sexually transmitted infections compared with usual prevention alone?",
+    "source_url": "https://www.cdc.gov/mmwr/volumes/73/rr/rr7302a1.htm",
+    "source_note": "CDC's 2024 evidence review distinguishes event-driven prophylaxis from daily prophylaxis, and compares randomized studies in different populations.",
+    "challenges": [
+      "post-exposure versus daily prevention",
+      "acronyms",
+      "population near-match"
+    ],
+    "fields": {
+      "population": "men who have sex with men",
+      "exposure": "taking a preventive antibiotic after sex",
+      "comparison": "usual prevention without an antibiotic after sex",
+      "outcomes": "new bacterial sexually transmitted infections",
+      "time_frame": "",
+      "species": "",
+      "strain": "",
+      "sex": ""
+    },
+    "paraphrases": [
+      {
+        "id": "paraphrase",
+        "question": "Does event-driven prophylaxis lower bacterial STI incidence in MSM?",
+        "fields": {
+          "population": "MSM",
+          "exposure": "event-driven preventive antibiotic use",
+          "comparison": "usual prevention without an antibiotic after sex",
+          "outcomes": "bacterial STI incidence",
+          "time_frame": "",
+          "species": "",
+          "strain": "",
+          "sex": ""
+        }
+      }
+    ],
+    "references": [
+      {
+        "pmid": "29229440",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Randomized IPERGAY substudy assigned men to doxycycline after sex or no prophylaxis and recorded incident bacterial infections."
+      },
+      {
+        "pmid": "37018493",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "The US randomized DoxyPEP study assessed postexposure prophylaxis against incident bacterial STIs in the target population; the enrolled group also included transgender women."
+      },
+      {
+        "pmid": "38118022",
+        "relevance": 2,
+        "eligibility": "related",
+        "why": "The Kenyan randomized trial tested the same preventive strategy in cisgender women. It is informative for comparison, but the population differs."
+      }
+    ],
+    "split": "development"
+  },
+  {
+    "id": "population-lung-ct",
+    "domain": "clinical_prevention",
+    "question": "In adults with a substantial smoking history, does offering repeated low-dose chest CT screening reduce deaths from lung cancer compared with chest radiography or no screening?",
+    "source_url": "https://pubmed.ncbi.nlm.nih.gov/33687468/",
+    "source_note": "The USPSTF evidence review evaluates lung cancer screening mortality, distinguishes screening modalities, and synthesizes trials with different control groups.",
+    "challenges": [
+      "abbreviations",
+      "different comparators",
+      "cause-specific mortality"
+    ],
+    "fields": {
+      "population": "adults with a substantial smoking history",
+      "exposure": "repeated low-dose chest CT screening",
+      "comparison": "chest radiography or no screening",
+      "outcomes": "deaths from lung cancer",
+      "time_frame": "",
+      "species": "",
+      "strain": "",
+      "sex": ""
+    },
+    "paraphrases": [
+      {
+        "id": "paraphrase",
+        "question": "Among people with a long smoking history, do regular low-dose scans cut lung cancer mortality?",
+        "fields": {
+          "population": "people with long smoking histories",
+          "exposure": "regular low-dose lung scans",
+          "comparison": "chest radiography or no screening",
+          "outcomes": "lung cancer mortality",
+          "time_frame": "",
+          "species": "",
+          "strain": "",
+          "sex": ""
+        }
+      }
+    ],
+    "references": [
+      {
+        "pmid": "21714641",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "NLST compared low-dose CT with chest radiography in a randomized high-risk cohort and reported lung-cancer mortality."
+      },
+      {
+        "pmid": "31995683",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "NELSON assigned high-risk individuals to volume-based CT screening or no screening and reported lung-cancer mortality."
+      },
+      {
+        "pmid": "22031728",
+        "relevance": 2,
+        "eligibility": "related",
+        "why": "PLCO reported lung-cancer mortality after screening with chest radiographs versus usual care; it had no low-dose CT intervention."
+      }
+    ],
+    "split": "validation"
+  },
+  {
+    "id": "population-salt-substitution",
+    "domain": "clinical_prevention",
+    "question": "When older adults or adults at high cardiovascular risk replace ordinary salt with a potassium-containing substitute, do they experience fewer strokes or major cardiovascular events?",
+    "source_url": "https://pubmed.ncbi.nlm.nih.gov/38588546/",
+    "source_note": "The 2024 systematic review of long-term salt substitution evaluates cardiovascular events and mortality across populations and settings.",
+    "challenges": [
+      "household and institutional settings",
+      "surrogate versus clinical endpoint",
+      "exposure terminology"
+    ],
+    "fields": {
+      "population": "older adults or adults at high cardiovascular risk",
+      "exposure": "replacing ordinary salt with a potassium-containing substitute",
+      "comparison": "continued use of ordinary salt",
+      "outcomes": "stroke or major cardiovascular events",
+      "time_frame": "",
+      "species": "",
+      "strain": "",
+      "sex": ""
+    },
+    "paraphrases": [
+      {
+        "id": "paraphrase",
+        "question": "Do lower-sodium potassium salt replacements affect hard cardiovascular outcomes in older people?",
+        "fields": {
+          "population": "older adults at risk of cardiovascular disease",
+          "exposure": "lower-sodium potassium salt replacements",
+          "comparison": "continued use of ordinary salt",
+          "outcomes": "major cardiovascular outcomes",
+          "time_frame": "",
+          "species": "",
+          "strain": "",
+          "sex": ""
+        }
+      }
+    ],
+    "references": [
+      {
+        "pmid": "34459569",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "A cluster randomized salt-substitute trial measured stroke and major cardiovascular events among people with stroke history or older people with high blood pressure."
+      },
+      {
+        "pmid": "37055566",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "This care-facility cluster trial compared potassium-containing salt substitute with usual salt and reported cardiovascular events alongside its blood-pressure outcomes."
+      },
+      {
+        "pmid": "38355240",
+        "relevance": 2,
+        "eligibility": "related",
+        "why": "This subgroup analysis from the care-facility trial concerns incident hypertension and hypotension. Its outcomes and overlapping participants preclude treating it as independent evidence of cardiovascular events."
+      }
+    ],
+    "split": "development"
+  },
+  {
+    "id": "population-antenatal-rsv",
+    "domain": "clinical_prevention",
+    "question": "Does RSV vaccination during pregnancy reduce medically attended lower respiratory illness caused by RSV in the infant during the first six months?",
+    "source_url": "https://www.cdc.gov/mmwr/volumes/72/wr/mm7241e1.htm",
+    "source_note": "ACIP's maternal-vaccination review specifies infant clinical endpoints and the follow-up windows. A different maternal vaccine trial and a directly administered infant antibody give timing and intervention comparators.",
+    "challenges": [
+      "maternal exposure and infant outcome",
+      "nested time windows",
+      "vaccination versus monoclonal antibody"
+    ],
+    "fields": {
+      "population": "pregnant women and their infants",
+      "exposure": "RSV vaccination during pregnancy",
+      "comparison": "placebo or no maternal vaccination",
+      "outcomes": "medically attended lower respiratory illness caused by RSV in the infant",
+      "time_frame": "first six months after birth",
+      "species": "",
+      "strain": "",
+      "sex": ""
+    },
+    "paraphrases": [
+      {
+        "id": "paraphrase",
+        "question": "Can antenatal immunisation prevent RSV lower-airway disease needing medical attention before a baby is six months old?",
+        "fields": {
+          "population": "pregnant people",
+          "exposure": "antenatal RSV immunisation",
+          "comparison": "placebo or no maternal vaccination",
+          "outcomes": "infant RSV lower-airway disease needing medical attention",
+          "time_frame": "first six months after birth",
+          "species": "",
+          "strain": "",
+          "sex": ""
+        }
+      }
+    ],
+    "references": [
+      {
+        "pmid": "37018474",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "The MATISSE trial evaluated vaccination in pregnancy and reported medically attended RSV lower respiratory tract illness in infants through 180 days."
+      },
+      {
+        "pmid": "32726529",
+        "relevance": 2,
+        "eligibility": "uncertain",
+        "why": "This maternal vaccine trial measured medically significant infant RSV lower respiratory tract infection; its prespecified primary analysis was through 90 days, so assess the full 180-day endpoint separately."
+      },
+      {
+        "pmid": "35235726",
+        "relevance": 2,
+        "eligibility": "related",
+        "why": "This trial administered nirsevimab to the infant. It addresses a similar infant outcome through a different prophylactic intervention."
+      }
+    ],
+    "split": "development"
+  },
+  {
+    "id": "population-hpv-invasive-cancer",
+    "domain": "epidemiology",
+    "question": "Among girls vaccinated against HPV during adolescence, how does the later incidence of invasive cervical cancer compare with that in unvaccinated peers?",
+    "source_url": "https://pubmed.ncbi.nlm.nih.gov/41276264/",
+    "source_note": "The 2025 Cochrane population-impact review covers both invasive cancer and precancer. The recent Swedish extended follow-up is a later update and is listed once.",
+    "challenges": [
+      "long latency",
+      "registry linkage",
+      "lesions versus invasive cancer",
+      "recent follow-up"
+    ],
+    "fields": {
+      "population": "girls vaccinated during adolescence and comparable unvaccinated peers",
+      "exposure": "adolescent HPV vaccination",
+      "comparison": "unvaccinated peers",
+      "outcomes": "incidence of invasive cervical cancer",
+      "time_frame": "follow-up into later adolescence or adulthood",
+      "species": "",
+      "strain": "",
+      "sex": "female"
+    },
+    "paraphrases": [
+      {
+        "id": "paraphrase",
+        "question": "In registry cohorts, is vaccination against human papillomavirus before adulthood associated with fewer subsequent invasive cervical cancers?",
+        "fields": {
+          "population": "adolescents in registry cohorts",
+          "exposure": "vaccination against human papillomavirus",
+          "comparison": "unvaccinated peers",
+          "outcomes": "invasive cervical carcinoma",
+          "time_frame": "follow-up into later adolescence or adulthood",
+          "species": "",
+          "strain": "",
+          "sex": "female"
+        }
+      }
+    ],
+    "references": [
+      {
+        "pmid": "33876216",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Danish registry linkage measured invasive cervical cancer after HPV vaccination and examined risk by age at vaccination."
+      },
+      {
+        "pmid": "41740992",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "The 2026 Swedish extended follow-up evaluated invasive cervical cancer, including vaccination-age strata. It updates the earlier Swedish cohort."
+      },
+      {
+        "pmid": "39989876",
+        "relevance": 2,
+        "eligibility": "related",
+        "why": "A Swedish population cohort compared vaccination and high-grade cervical lesions. A precancer endpoint alone cannot answer the invasive-cancer question."
+      }
+    ],
+    "split": "validation"
+  },
+  {
+    "id": "population-fine-particles",
+    "domain": "epidemiology",
+    "question": "Across adult populations, is greater long-term exposure to fine outdoor particles associated with higher all-cause mortality?",
+    "source_url": "https://pubmed.ncbi.nlm.nih.gov/39399882/",
+    "source_note": "The updated WHO air-quality evidence review distinguishes long-term particulate exposures and mortality endpoints. References include more than one cohort design.",
+    "challenges": [
+      "everyday terminology versus PM2.5",
+      "acute versus chronic exposure",
+      "all-cause endpoint"
+    ],
+    "fields": {
+      "population": "adult populations",
+      "exposure": "long-term exposure to fine outdoor particles",
+      "comparison": "lower long-term exposure",
+      "outcomes": "all-cause mortality",
+      "time_frame": "",
+      "species": "",
+      "strain": "",
+      "sex": ""
+    },
+    "paraphrases": [
+      {
+        "id": "paraphrase",
+        "question": "Is sustained exposure to ambient PM2.5 associated with a greater risk of death from any cause in adults?",
+        "fields": {
+          "population": "adults",
+          "exposure": "sustained exposure to ambient PM2.5",
+          "comparison": "lower long-term exposure",
+          "outcomes": "death from any cause",
+          "time_frame": "",
+          "species": "",
+          "strain": "",
+          "sex": ""
+        }
+      }
+    ],
+    "references": [
+      {
+        "pmid": "28657878",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "The Medicare cohort estimated long-term ambient fine-particulate exposure and all-cause mortality in older adults."
+      },
+      {
+        "pmid": "31339350",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "A representative adult US cohort linked fine particulate air exposure to mortality, including all-cause mortality."
+      },
+      {
+        "pmid": "29279932",
+        "relevance": 2,
+        "eligibility": "related",
+        "why": "The Medicare case-crossover analysis used exposure on the day of death and the preceding day. It tests short-term effects rather than sustained exposure."
+      }
+    ],
+    "split": "development"
+  },
+  {
+    "id": "population-heat-preterm",
+    "domain": "epidemiology",
+    "question": "Does a short spell of extreme outdoor heat near the end of pregnancy increase the likelihood of birth before 37 weeks?",
+    "source_url": "https://pubmed.ncbi.nlm.nih.gov/42686824/",
+    "source_note": "This recent systematic review evaluates extreme heat, preterm birth, exposure definitions and effect modifiers; the endpoints need to be distinguished from early-term birth.",
+    "challenges": [
+      "exposure lags",
+      "numerical gestational threshold",
+      "regional heat definitions",
+      "recent study"
+    ],
+    "fields": {
+      "population": "pregnancies at risk of preterm delivery",
+      "exposure": "short spell of extreme outdoor heat",
+      "comparison": "cooler periods in the same locations",
+      "outcomes": "birth before 37 gestational weeks",
+      "time_frame": "days before delivery",
+      "species": "",
+      "strain": "",
+      "sex": ""
+    },
+    "paraphrases": [
+      {
+        "id": "paraphrase",
+        "question": "Are heatwaves shortly before delivery associated with preterm rather than term birth?",
+        "fields": {
+          "population": "people who are pregnant",
+          "exposure": "heatwaves shortly before delivery",
+          "comparison": "cooler periods in the same locations",
+          "outcomes": "preterm birth",
+          "time_frame": "days before delivery",
+          "species": "",
+          "strain": "",
+          "sex": ""
+        }
+      }
+    ],
+    "references": [
+      {
+        "pmid": "38787560",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "This US metropolitan-area cohort separately measured births before 37 weeks and early-term births following heat waves."
+      },
+      {
+        "pmid": "40392097",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "An eight-state case-crossover analysis assessed acute heat waves and separately defined preterm and early-term deliveries."
+      },
+      {
+        "pmid": "29901701",
+        "relevance": 2,
+        "eligibility": "related",
+        "why": "This temperature study assessed low birth weight among term births. It cannot establish the requested preterm-delivery outcome."
+      }
+    ],
+    "split": "development"
+  },
+  {
+    "id": "population-water-fluoride",
+    "domain": "public_health",
+    "question": "When a municipality stops adding fluoride to its water, does tooth decay in schoolchildren increase relative to a city that continues fluoridation?",
+    "source_url": "https://pubmed.ncbi.nlm.nih.gov/39362658/",
+    "source_note": "The 2024 Cochrane review distinguishes initiation and cessation of community fluoridation and considers caries outcomes and study design. Primary records below have different comparison and outcome definitions.",
+    "challenges": [
+      "withdrawal of an intervention",
+      "natural experiment",
+      "clinical versus claims endpoints"
+    ],
+    "fields": {
+      "population": "schoolchildren in municipalities with previously fluoridated water",
+      "exposure": "cessation of community water fluoridation",
+      "comparison": "a municipality continuing water fluoridation",
+      "outcomes": "dental caries in schoolchildren",
+      "time_frame": "after fluoridation stops",
+      "species": "",
+      "strain": "",
+      "sex": ""
+    },
+    "paraphrases": [
+      {
+        "id": "paraphrase",
+        "question": "What happens to children's caries after municipal fluoridation ends compared with a community that keeps it?",
+        "fields": {
+          "population": "children in communities with fluoridated water",
+          "exposure": "ending municipal fluoridation",
+          "comparison": "a municipality continuing water fluoridation",
+          "outcomes": "dental cavities",
+          "time_frame": "after fluoridation stops",
+          "species": "",
+          "strain": "",
+          "sex": ""
+        }
+      }
+    ],
+    "references": [
+      {
+        "pmid": "34309045",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "The Canadian comparison assessed grade-two schoolchildren seven to eight years after cessation and included a city with continuing fluoridation."
+      },
+      {
+        "pmid": "38389035",
+        "relevance": 2,
+        "eligibility": "related",
+        "why": "The Canadian comparison measured dental treatment under general anesthesia, a severe treatment outcome rather than population-wide tooth decay."
+      },
+      {
+        "pmid": "30545358",
+        "relevance": 2,
+        "eligibility": "uncertain",
+        "why": "Juneau data concern caries-related procedures among Medicaid participants. Verify a contemporaneous comparison municipality and whether clinical caries is separately available."
+      }
+    ],
+    "split": "validation"
+  },
+  {
+    "id": "population-naloxone-mortality",
+    "domain": "public_health",
+    "question": "Do communities that distribute take-home naloxone with overdose-response education have lower opioid overdose death rates than communities with little or no distribution?",
+    "source_url": "https://pubmed.ncbi.nlm.nih.gov/40133970/",
+    "source_note": "The review of community naloxone distribution distinguishes survival after individual reversals from community mortality. The protocol asks for rates at the community level.",
+    "challenges": [
+      "community-level denominator",
+      "quasi-experimental designs",
+      "distribution versus emergency administration"
+    ],
+    "fields": {
+      "population": "communities affected by opioid overdose",
+      "exposure": "take-home naloxone distribution with overdose-response education",
+      "comparison": "little or no community distribution",
+      "outcomes": "community opioid overdose death rate",
+      "time_frame": "",
+      "species": "",
+      "strain": "",
+      "sex": ""
+    },
+    "paraphrases": [
+      {
+        "id": "paraphrase",
+        "question": "Does community bystander training and distribution of overdose reversal kits change population-level opioid mortality?",
+        "fields": {
+          "population": "communities affected by opioid overdose",
+          "exposure": "bystander training and distribution of overdose reversal kits",
+          "comparison": "little or no community distribution",
+          "outcomes": "population-level opioid mortality",
+          "time_frame": "",
+          "species": "",
+          "strain": "",
+          "sex": ""
+        }
+      }
+    ],
+    "references": [
+      {
+        "pmid": "23372174",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "The Massachusetts interrupted time series compared overdose death rates across communities with different implementation of overdose education and nasal naloxone distribution."
+      },
+      {
+        "pmid": "31494440",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "A North Carolina county-level study examined opioid overdose deaths by intensity of community naloxone kit distribution."
+      },
+      {
+        "pmid": "39207758",
+        "relevance": 2,
+        "eligibility": "uncertain",
+        "why": "This study links pharmacy standing-order dispensing to community death rates. Verify whether distribution included the specified overdose-response education."
+      }
+    ],
+    "split": "development"
+  },
+  {
+    "id": "population-smoke-free-policies",
+    "domain": "public_health",
+    "question": "After an indoor smoke-free law takes effect, do emergency admissions for acute coronary syndromes change compared with the pre-law trend or a region without the law?",
+    "source_url": "https://pubmed.ncbi.nlm.nih.gov/26842828/",
+    "source_note": "The Cochrane review of legislative smoking bans considers cardiovascular and respiratory outcomes. The target is the population-level coronary admission outcome.",
+    "challenges": [
+      "policy implementation date",
+      "hospital admissions",
+      "before-after and external controls"
+    ],
+    "fields": {
+      "population": "communities covered by indoor smoke-free legislation",
+      "exposure": "implementation of an indoor smoke-free law",
+      "comparison": "pre-law trend or region without the law",
+      "outcomes": "emergency admissions for acute coronary syndromes",
+      "time_frame": "",
+      "species": "",
+      "strain": "",
+      "sex": ""
+    },
+    "paraphrases": [
+      {
+        "id": "paraphrase",
+        "question": "Do laws restricting secondhand smoke indoors alter acute coronary hospitalization rates?",
+        "fields": {
+          "population": "populations exposed to indoor secondhand smoke",
+          "exposure": "laws restricting indoor smoking",
+          "comparison": "pre-law trend or region without the law",
+          "outcomes": "acute coronary hospitalization",
+          "time_frame": "",
+          "species": "",
+          "strain": "",
+          "sex": ""
+        }
+      }
+    ],
+    "references": [
+      {
+        "pmid": "18669427",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Scottish hospitals tracked admissions for acute coronary syndrome before and after smoke-free legislation."
+      },
+      {
+        "pmid": "22278857",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "An Irish longitudinal study assessed admissions for acute coronary syndromes around implementation of the national smoking ban."
+      },
+      {
+        "pmid": "22383660",
+        "relevance": 2,
+        "eligibility": "related",
+        "why": "This national workplace smoking-ban study measured acute pulmonary admissions. It supplies related policy evidence with a different hospital outcome."
+      }
+    ],
+    "split": "development"
+  },
+  {
+    "id": "population-housing-warmth",
+    "domain": "public_health",
+    "question": "In households with existing respiratory problems, do insulation or heating upgrades reduce wheeze and other respiratory symptoms compared with no immediate upgrade?",
+    "source_url": "https://pubmed.ncbi.nlm.nih.gov/23450585/",
+    "source_note": "The Cochrane housing-improvement review highlights warmth and energy efficiency and populations with existing health needs. The intervention and comparator need to be checked for each report.",
+    "challenges": [
+      "complex intervention alternatives",
+      "symptoms versus lung function",
+      "qualifying controls"
+    ],
+    "fields": {
+      "population": "households with existing respiratory problems",
+      "exposure": "insulation or heating upgrades",
+      "comparison": "no immediate upgrade",
+      "outcomes": "wheeze or other respiratory symptoms",
+      "time_frame": "",
+      "species": "",
+      "strain": "",
+      "sex": ""
+    },
+    "paraphrases": [
+      {
+        "id": "paraphrase",
+        "question": "When people with respiratory symptoms live in cold homes, can improving thermal comfort reduce those symptoms?",
+        "fields": {
+          "population": "people with respiratory symptoms in cold homes",
+          "exposure": "improving thermal comfort",
+          "comparison": "no immediate upgrade",
+          "outcomes": "respiratory symptoms",
+          "time_frame": "",
+          "species": "",
+          "strain": "",
+          "sex": ""
+        }
+      }
+    ],
+    "references": [
+      {
+        "pmid": "17324975",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "The household insulation cluster trial enrolled communities with respiratory symptoms in the household, compared with controls, and reported wheeze."
+      },
+      {
+        "pmid": "18812366",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "A randomized trial in children with asthma compared improved heating against controls and evaluated reported respiratory symptoms as well as lung function."
+      },
+      {
+        "pmid": "11114752",
+        "relevance": 2,
+        "eligibility": "uncertain",
+        "why": "A pilot in children with asthma evaluated symptoms before and after improving damp houses. Eligibility depends on the presence of a concurrent untreated comparison."
+      }
+    ],
+    "split": "validation"
+  },
+  {
+    "id": "population-drinking-water-diarrhoea",
+    "domain": "public_health",
+    "question": "For young children in low-income settings, does providing chlorinated drinking water reduce episodes of diarrhoea compared with usual drinking water?",
+    "source_url": "https://pubmed.ncbi.nlm.nih.gov/35780792/",
+    "source_note": "The Lancet systematic review evaluates drinking-water, sanitation and handwashing interventions for child diarrhoea. Individually assigned water arms and point-of-collection treatment are relevant to the stated question.",
+    "challenges": [
+      "British and US spelling",
+      "multi-arm trials",
+      "site of water treatment",
+      "clinical versus infection markers"
+    ],
+    "fields": {
+      "population": "young children in low-income settings",
+      "exposure": "providing chlorinated drinking water",
+      "comparison": "usual drinking water",
+      "outcomes": "episodes of diarrhoea in children",
+      "time_frame": "",
+      "species": "",
+      "strain": "",
+      "sex": ""
+    },
+    "paraphrases": [
+      {
+        "id": "paraphrase",
+        "question": "Does chlorination of a child's drinking water lower diarrheal illness in resource-limited communities?",
+        "fields": {
+          "population": "children in resource-limited communities",
+          "exposure": "chlorination of drinking water",
+          "comparison": "usual drinking water",
+          "outcomes": "diarrheal illness",
+          "time_frame": "",
+          "species": "",
+          "strain": "",
+          "sex": ""
+        }
+      }
+    ],
+    "references": [
+      {
+        "pmid": "31402005",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "The cluster trial provided chlorination at the point of collection and compared child diarrhoea with an active control in urban Bangladesh."
+      },
+      {
+        "pmid": "29396217",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "The rural Bangladesh factorial intervention trial included a water-treatment arm using chlorination and separately reported childhood diarrhoea."
+      },
+      {
+        "pmid": "42990674",
+        "relevance": 2,
+        "eligibility": "related",
+        "why": "A Kenyan follow-up assessed enteric pathogen seroconversion across intervention arms; serologic exposure is a different endpoint from symptomatic diarrhoea."
+      }
+    ],
+    "split": "development"
+  }
+]

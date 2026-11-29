@@ -1,0 +1,131 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "HSRE scientific question for retrieval",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "original_wording", "entities", "relations", "constraints", "frames", "uncertainties"],
+  "properties": {
+    "schema_version": {"const": "0.1"},
+    "original_wording": {"type": "string", "minLength": 1},
+    "protocol_ref": {
+      "type": "object",
+      "description": "Optional immutable reference. The protocol itself is outside this representation.",
+      "additionalProperties": false,
+      "required": ["id", "sha256"],
+      "properties": {"id": {"$ref": "#/$defs/id"}, "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}}
+    },
+    "entities": {"type": "array", "items": {"$ref": "#/$defs/entity"}},
+    "relations": {"type": "array", "items": {"$ref": "#/$defs/relation"}},
+    "constraints": {"type": "array", "items": {"$ref": "#/$defs/constraint"}},
+    "frames": {"type": "array", "items": {"$ref": "#/$defs/frame"}},
+    "uncertainties": {"type": "array", "items": {"$ref": "#/$defs/uncertainty"}}
+  },
+  "$defs": {
+    "id": {"type": "string", "minLength": 1},
+    "span": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start", "end", "text"],
+      "properties": {
+        "start": {"type": "integer", "minimum": 0},
+        "end": {"type": "integer", "minimum": 1},
+        "text": {"type": "string", "minLength": 1}
+      },
+      "description": "Half-open Unicode code-point range in original_wording. Validate end > start and exact source text separately."
+    },
+    "grounding": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/span"}},
+    "status": {"enum": ["explicit", "composed", "unresolved"]},
+    "entity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label", "type", "grounding", "status"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "label": {"type": "string", "minLength": 1},
+        "type": {"enum": ["population", "organism", "cell", "condition", "intervention", "exposure", "measurement", "mechanism", "material", "context", "study_design", "assay", "attribute", "event", "unknown"]},
+        "grounding": {"$ref": "#/$defs/grounding"},
+        "status": {"$ref": "#/$defs/status"},
+        "terminology": {"type": "array", "items": {"$ref": "#/$defs/terminology"}}
+      }
+    },
+    "terminology": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scheme", "edition", "identifier", "relation"],
+      "properties": {
+        "scheme": {"type": "string"}, "edition": {"type": "string"}, "identifier": {"type": "string"},
+        "relation": {"enum": ["equivalent", "broader", "narrower", "related", "ambiguous"]},
+        "source": {"type": "string"}
+      }
+    },
+    "relation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "subject", "predicate", "object", "grounding", "status"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "subject": {"$ref": "#/$defs/id"},
+        "object": {"$ref": "#/$defs/id"},
+        "via": {"$ref": "#/$defs/id"},
+        "predicate": {"enum": ["compares_with", "evaluates", "associated_with", "affects", "uses_reference_standard", "mediates", "measured_by", "adjusted_for", "excludes", "has_characteristic", "occurs_in", "reported_by", "precedes", "includes"]},
+        "status": {"$ref": "#/$defs/status"},
+        "direction": {"enum": ["higher", "lower", "different", "unspecified"]},
+        "modality": {"enum": ["question", "researcher_assumption", "unknown"]},
+        "grounding": {"$ref": "#/$defs/grounding"}
+      }
+    },
+    "constraint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "target", "kind", "operator", "grounding"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "target": {"$ref": "#/$defs/id"},
+        "kind": {"enum": ["numeric", "temporal"]},
+        "operator": {"enum": ["eq", "lt", "lte", "gt", "gte", "within", "duration", "range", "season", "before", "after", "approximately", "same_admission"]},
+        "value": {"type": ["number", "string"]},
+        "max": {"type": "number"},
+        "unit": {"type": "string"},
+        "anchor": {"$ref": "#/$defs/id"},
+        "grounding": {"$ref": "#/$defs/grounding"}
+      },
+      "allOf": [
+        {"if": {"properties": {"operator": {"const": "range"}}},
+         "then": {"required": ["value", "max", "unit"], "properties": {"value": {"type": "number"}}}},
+        {"if": {"properties": {"kind": {"const": "numeric"}}},
+         "then": {"required": ["value", "unit"], "properties": {"value": {"type": "number"}}}}
+      ]
+    },
+    "frame": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "intent", "role_bindings"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "intent": {"enum": ["comparison", "effect", "association", "diagnostic", "mechanism", "description", "measurement", "methods", "unknown"]},
+        "relations": {"type": "array", "items": {"$ref": "#/$defs/id"}, "uniqueItems": true},
+        "role_bindings": {"type": "array", "items": {"$ref": "#/$defs/role_binding"}, "uniqueItems": true}
+      }
+    },
+    "role_binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entity_id", "role"],
+      "properties": {
+        "entity_id": {"$ref": "#/$defs/id"},
+        "role": {"enum": ["population", "intervention", "comparator", "exposure", "outcome", "condition", "reference_standard", "mediator", "context", "species", "strain", "sex", "study_design", "measurement_method", "exclusion", "adjustment"]}
+      }
+    },
+    "uncertainty": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["question", "grounding"],
+      "properties": {
+        "question": {"type": "string", "minLength": 1},
+        "targets": {"type": "array", "items": {"$ref": "#/$defs/id"}, "uniqueItems": true},
+        "alternatives": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+        "grounding": {"$ref": "#/$defs/grounding"}
+      }
+    }
+  }
+}

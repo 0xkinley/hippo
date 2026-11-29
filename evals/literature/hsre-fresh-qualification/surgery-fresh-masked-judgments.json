@@ -1,0 +1,81 @@
+{
+  "interpretation": [
+    {
+      "token": "4a2a5f249c0d3a3",
+      "grade": "sound",
+      "reason": "The roles distinguish bladder removal for cancer, the robot-assisted and open arms, and complications during the first three months. The outcome retains a stray fragment of the comparative wording, but the endpoint and follow-up window remain clear."
+    },
+    {
+      "token": "373fafb8a7ce500",
+      "grade": "sound",
+      "reason": "The roles distinguish routine cataract removal, partial use of a femtosecond laser, standard ultrasound-based surgery, and the two outcomes of visual clarity at three months and surgical complication frequency."
+    },
+    {
+      "token": "9c96a551fd558b6",
+      "grade": "sound",
+      "reason": "The roles preserve the adult nonsecreting adenoma population, the endoscopic versus microscopic transsphenoidal comparison, and both complete tumor removal and postoperative pituitary hormone function."
+    },
+    {
+      "token": "b557aad346ef8fb",
+      "grade": "misread",
+      "reason": "The population retains severe aortic narrowing and low surgical risk, but the exposure merges both treatment arms with five-year death and stroke. There is no distinct intervention, comparator, or outcome role."
+    }
+  ],
+  "papers": [
+    {
+      "token": "6ddfee78569b4ad",
+      "grade": "off_topic",
+      "reason": "The review describes nephroureterectomy with bladder cuff excision for upper tract urothelial carcinoma. The reported robotic outcomes concern a different operation and cancer site from bladder removal."
+    },
+    {
+      "token": "90bcb41fde9a3f4",
+      "grade": "related",
+      "reason": "The consensus review compares robot-assisted and open radical cystectomy for bladder cancer and summarizes complication rates. The abstract gives no three-month complication endpoint."
+    },
+    {
+      "token": "cabe199be72b84f",
+      "grade": "off_topic",
+      "reason": "The abstract reports morbidity and recovery after robotic thoracic operations, with a small comparison involving thoracic approaches. It provides no evidence about cystectomy for bladder cancer."
+    },
+    {
+      "token": "dd2cd8125e224a5",
+      "grade": "off_topic",
+      "reason": "The reported complication data concern robot-assisted partial nephrectomy for kidney tumors. The procedure and patient group differ from bladder cancer cystectomy."
+    },
+    {
+      "token": "291dd33f817a8a6",
+      "grade": "off_topic",
+      "reason": "The study quantifies the variability of iris patterns for biometric recognition. It reports no cataract surgery arms or patient outcomes."
+    },
+    {
+      "token": "82b26d6cbdea8fc",
+      "grade": "related",
+      "reason": "The case describes laser-assisted cataract removal in a patient with bilateral zonular dehiscence and reports postoperative eyesight. It provides no standard ultrasound comparison, routine patient cohort, or three-month visual assessment."
+    },
+    {
+      "token": "bb095030c340817",
+      "grade": "off_topic",
+      "reason": "The cohort includes ultrasound cataract surgery, but compares it with extracapsular extraction or other biometric control groups and measures one-month iris identification. It has no femtosecond laser arm or requested outcome."
+    },
+    {
+      "token": "061eef44068ced4",
+      "grade": "off_topic",
+      "reason": "The study examines perioperative septicemia and myocardial infarction in open-heart surgery patients given balloon pump support. It supplies no low-risk severe aortic stenosis cohort or catheter versus surgical valve replacement comparison."
+    },
+    {
+      "token": "5c1d141adc06965",
+      "grade": "uncertain",
+      "reason": "The title concerns infective endocarditis surgery in the setting of low- to intermediate-risk transcatheter valve replacement. The abstract is absent, leaving the arms, indication, and five-year endpoints unverified."
+    },
+    {
+      "token": "991f7b8cd4f51fc",
+      "grade": "off_topic",
+      "reason": "The study estimates global procedure volumes and their association with life expectancy. It provides no data about the specified patients, valve replacement arms, or five-year clinical endpoints."
+    },
+    {
+      "token": "a232f3c0e28e1a5",
+      "grade": "off_topic",
+      "reason": "The study evaluates a system for predicting intraoperative hypoxaemia under general anaesthesia. It reports no aortic valve treatment comparison or long-term death or stroke data."
+    }
+  ]
+}

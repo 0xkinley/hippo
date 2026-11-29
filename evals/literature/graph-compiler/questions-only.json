@@ -1,0 +1,62 @@
+[
+  {
+    "id": "fqs-02",
+    "domain": "surgery",
+    "question": "If seizures still start in the temporal lobe despite trying at least two seizure medicines, are patients more likely to go a year without disabling seizures if they have an operation to remove the focus or if they continue with medicine alone?"
+  },
+  {
+    "id": "fqs-12",
+    "domain": "surgery",
+    "question": "In primary hyperparathyroidism, when a scan points to one overactive gland, can the surgeon look on just that side of the neck and still bring calcium back to normal as reliably as checking both sides? How often does calcium fall low enough to need treatment?"
+  },
+  {
+    "id": "fqs-03",
+    "domain": "surgery",
+    "question": "For someone with a non-small-cell lung cancer no more than two centimeters across near the outer edge of the lung, with no involved nodes, how do the chances of the cancer returning or of surviving several years compare if the surgeon takes a wedge or segment instead of the whole lobe?"
+  },
+  {
+    "id": "fqs-07",
+    "domain": "surgery",
+    "question": "For people with poor blood flow to the foot severe enough to cause pain at rest or a wound that will not heal, how does starting with a leg bypass instead of opening the artery from inside affect the chances of major amputation or death over the next few years?"
+  },
+  {
+    "id": "fqs-06",
+    "domain": "surgery",
+    "question": "When loss of blood supply to the heart has left the mitral valve leaking badly enough for surgery, how do survival and the chance of another valve operation compare if surgeons repair the valve or replace it?"
+  },
+  {
+    "id": "fqs-05",
+    "domain": "surgery",
+    "question": "A man has a groin hernia that causes little or no discomfort. If he waits and has it repaired only when it starts causing trouble, how does his pain over the next year or two compare with getting it fixed now, and how often does waiting end in an operation?"
+  },
+  {
+    "id": "fqs-08",
+    "domain": "surgery",
+    "question": "When eye drops no longer control glaucoma, which operation keeps pressure down and avoids further glaucoma surgery over five years, implanting a nonvalved drainage tube or making a drainage opening with trabeculectomy?"
+  },
+  {
+    "id": "fqs-09",
+    "domain": "surgery",
+    "question": "A patient has just torn their Achilles tendon. If both treatment plans include rehabilitation, how often does the tendon tear again, and how well does the patient regain function after surgical repair compared with treatment in a brace without an operation?"
+  },
+  {
+    "id": "fqg-01",
+    "domain": "diagnostics",
+    "question": "If people with diabetes have photos taken of the back of their eyes, how accurately can software flag signs of eye disease serious enough for a referral, compared with an expert assessment?"
+  },
+  {
+    "id": "fqg-05",
+    "domain": "epidemiology",
+    "question": "Are adults whose hearing tests show impairment more likely to develop dementia over the following years than adults who test in the normal range?"
+  },
+  {
+    "id": "fqg-10",
+    "domain": "animal",
+    "question": "When mice are given the hormone FGF21, does it change how much they choose a sweet drink or food over the alternatives?"
+  },
+  {
+    "id": "fqg-11",
+    "domain": "cell_molecular",
+    "question": "If erastin is causing cells from a human tumor to die in the lab, can adding ferrostatin-1 keep more of those cells alive?"
+  }
+]

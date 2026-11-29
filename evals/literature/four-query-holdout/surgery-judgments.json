@@ -1,0 +1,284 @@
+[
+  {
+    "id": "fqs-01",
+    "source_url": "https://link.springer.com/article/10.1007/s10143-024-02292-5",
+    "source_note": "Systematic review of surgical evacuation for traumatic acute subdural bleeding. Initial injury severity can influence the operation chosen in observational studies.",
+    "references": [
+      {
+        "pmid": "37092792",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "The RESCUE-ASDH randomized trial directly compared the two bone-flap strategies at evacuation. It assessed functional recovery on the extended Glasgow Outcome Scale through 12 months."
+      },
+      {
+        "pmid": "37600483",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "An independently enrolled CENTER-TBI prospective observational cohort compared primary decompressive craniectomy with craniotomy during traumatic acute subdural hematoma evacuation and measured six-month functional status."
+      }
+    ]
+  },
+  {
+    "id": "fqs-02",
+    "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6591702/",
+    "source_note": "Cochrane review of epilepsy surgery includes randomized comparisons of surgery with continued medical therapy in temporal lobe epilepsy. The studies enrolled patients at different points after medication failure.",
+    "references": [
+      {
+        "pmid": "11484687",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "The Canadian randomized trial compared temporal-lobe resection with continued drug treatment and measured freedom from seizures that impaired awareness at one year."
+      },
+      {
+        "pmid": "22396514",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "The independent ERSET trial enrolled patients with mesial temporal lobe epilepsy soon after failure of two drug regimens. It compared anteromesial temporal resection plus drug therapy with drug therapy alone and assessed freedom from disabling seizures in year two."
+      }
+    ]
+  },
+  {
+    "id": "fqs-03",
+    "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12581064/",
+    "source_note": "Systematic review of sublobar resection and lobectomy for small clinical stage IA non-small-cell lung cancer. Segmentectomy and wedge resection represent different techniques within the sublobar category.",
+    "references": [
+      {
+        "pmid": "36780674",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "The North American randomized trial compared sublobar resection, including wedge or segmentectomy, with lobectomy for peripheral tumors at most 2 cm after confirming negative hilar and mediastinal nodes. It reported recurrence, disease-free survival, and overall survival."
+      },
+      {
+        "pmid": "35461558",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "A separate Japanese phase 3 trial randomized patients with small peripheral clinical stage IA tumors to segmentectomy or lobectomy and reported local relapse, relapse-free survival, and overall survival."
+      },
+      {
+        "pmid": "38617767",
+        "relevance": 2,
+        "eligibility": "related",
+        "why": "A retrospective series compared all three resections and reported recurrence and survival for clinical stage IA tumors up to 2 cm. The series was defined by stage and size without an explicit peripheral tumor restriction in the abstract."
+      }
+    ]
+  },
+  {
+    "id": "fqs-04",
+    "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11456012/",
+    "source_note": "Systematic review of adenotonsillectomy versus observation in children with obstructive sleep apnea. Sleep study thresholds and age distributions vary.",
+    "references": [
+      {
+        "pmid": "23692173",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "The CHAT randomized trial assigned school-age children with obstructive sleep apnea to early surgery or watchful waiting with supportive care and measured polysomnography and quality of life at seven months."
+      },
+      {
+        "pmid": "32463430",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "An independent Swedish randomized trial enrolled two- to four-year-olds with mild to moderate obstructive sleep apnea and compared adenotonsillectomy with observation using sleep-study measures and quality of life at six months."
+      },
+      {
+        "pmid": "38051326",
+        "relevance": 2,
+        "eligibility": "related",
+        "why": "The PATS randomized trial compared the same strategies and assessed quality of life and breathing at 12 months. Its milder sleep-disordered breathing entry criteria also included children without definite obstructive sleep apnea."
+      }
+    ]
+  },
+  {
+    "id": "fqs-05",
+    "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5809582/",
+    "source_note": "International HerniaSurge guideline includes randomized comparisons of observation and elective repair for men with little or no inguinal hernia symptoms. Crossover and pain endpoints inform the same decision.",
+    "references": [
+      {
+        "pmid": "16418463",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "A North American randomized trial recruited men with minimally symptomatic inguinal hernias, compared watchful waiting with repair, and measured pain interfering with activity and crossover to surgery."
+      },
+      {
+        "pmid": "28350567",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "An independently randomized Dutch study enrolled men aged 50 or older with mild or no symptoms and compared pain and crossover at two years after assigning early repair or observation."
+      },
+      {
+        "pmid": "16858177",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "The Scottish randomized study enrolled men with asymptomatic inguinal hernias and compared pain and other outcomes after elective repair or observation, including later surgery in the observation group."
+      }
+    ]
+  },
+  {
+    "id": "fqs-06",
+    "source_url": "https://www.jacc.org/doi/10.1016/j.jacc.2017.03.011",
+    "source_note": "AHA and ACC guideline update reviews repair and replacement in severe symptomatic secondary ischemic mitral regurgitation. The surgical trials and cohorts use different selection criteria.",
+    "references": [
+      {
+        "pmid": "26550689",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "The Cardiothoracic Surgical Trials Network randomized patients with severe ischemic regurgitation to repair or replacement and tracked mortality and mitral reoperation through two years. This report extends the initial one-year results from the same participants."
+      },
+      {
+        "pmid": "23127376",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "The independent Italian multicenter propensity-matched cohort compared the two operations in chronic ischemic regurgitation with impaired ventricular function and reported long-term survival and valve-related repeat operations."
+      },
+      {
+        "pmid": "19752354",
+        "relevance": 2,
+        "eligibility": "related",
+        "why": "The Canadian surgical cohort directly compared repair with replacement in ischemic mitral regurgitation and assessed long-term survival. The report centered on mortality and did not address the requested repeat-operation outcome."
+      }
+    ]
+  },
+  {
+    "id": "fqs-07",
+    "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/pmid/38743805/",
+    "source_note": "The 2024 multi-society peripheral artery disease guideline discusses bypass and endovascular strategies in chronic limb-threatening ischemia. Arterial anatomy and suitability of a vein conduit vary across trials.",
+    "references": [
+      {
+        "pmid": "36342173",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "The BEST-CLI randomized trial assigned patients with chronic limb-threatening ischemia and infrainguinal disease to surgical or endovascular revascularization. The primary composite included above-ankle amputation, major limb reintervention, or death."
+      },
+      {
+        "pmid": "37116524",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "The independent BASIL-2 randomized trial compared a vein-bypass-first and endovascular-first strategy in patients needing below-knee revascularization. Its primary outcome was major amputation or death."
+      },
+      {
+        "pmid": "16325694",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "The original BASIL randomized trial independently compared bypass-first surgery with balloon-angioplasty-first treatment for severe infrainguinal limb ischemia, with amputation-free survival as a primary endpoint."
+      }
+    ]
+  },
+  {
+    "id": "fqs-08",
+    "source_url": "https://www.aaojournal.org/article/S0161-6420%2823%2900719-4/fulltext",
+    "source_note": "American Academy of Ophthalmology evidence report reviews aqueous shunts with extraocular reservoirs. The two tube-versus-trabeculectomy randomized cohorts differ by previous incisional eye surgery.",
+    "references": [
+      {
+        "pmid": "22245458",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "The TVT randomized trial enrolled eyes with uncontrolled glaucoma after prior cataract and/or filtering surgery and compared a nonvalved Baerveldt tube with mitomycin-augmented trabeculectomy. It measured five-year pressure and reoperations."
+      },
+      {
+        "pmid": "35835337",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "The independent Primary TVT randomized trial compared the same operations in eyes without previous incisional eye surgery and measured five-year pressure and surgical failure, including reoperation."
+      }
+    ]
+  },
+  {
+    "id": "fqs-09",
+    "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8445578/",
+    "source_note": "Network meta-analysis of randomized treatments for acute Achilles rupture. Timing of motion and weight-bearing varies among the postoperative and nonoperative rehabilitation regimens.",
+    "references": [
+      {
+        "pmid": "35417636",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "An independent Norwegian randomized trial compared open repair, minimally invasive repair, and nonoperative care after acute rupture. It assessed 12-month patient-reported function and rerupture."
+      },
+      {
+        "pmid": "21037028",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "The Canadian multicenter randomized trial used an accelerated functional rehabilitation protocol in both surgical and nonsurgical arms and recorded reruptures and functional outcomes."
+      },
+      {
+        "pmid": "20802094",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "The Swedish randomized trial compared surgery with nonsurgical treatment, used early mobilization in both arms, and measured reruptures and Achilles-specific function for a year."
+      }
+    ]
+  },
+  {
+    "id": "fqs-10",
+    "source_url": "https://pogsinc.org/wp-content/uploads/2024/04/CPG-on-Pelvic-Organ-Prolapse-2023-Final.pdf",
+    "source_note": "Philippine Obstetrical and Gynecological Society guideline compares transvaginal native-tissue uterus preservation with vaginal hysterectomy and vaginal suspension. Definitions of recurrence differ across studies.",
+    "references": [
+      {
+        "pmid": "26206451",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "The Dutch SAVE U randomized trial enrolled women with prolapse stage 2 or greater and compared native-tissue sacrospinous hysteropexy with vaginal hysterectomy plus uterosacral suspension. At one year it assessed apical recurrence with bulge symptoms or repeat surgery."
+      },
+      {
+        "pmid": "19834635",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "An earlier independent Dutch randomized study enrolled women with stage 2 to 4 uterine descent and compared sacrospinous hysteropexy with vaginal hysterectomy. It reported recurrence of stage 2 or greater prolapse in the apical compartment at one year."
+      },
+      {
+        "pmid": "42809684",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "An independent retrospective Spanish cohort compared native-tissue sacrospinous hysteropexy with vaginal hysterectomy in symptomatic primary prolapse and tracked symptomatic recurrence or retreatment over several years."
+      }
+    ]
+  },
+  {
+    "id": "fqs-11",
+    "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8683710/",
+    "source_note": "Cochrane review of prophylactic abdominal drainage after pancreatic surgery. Preventive placement is a separate surgical decision from the timing of drain removal or subsequent treatment of a fluid collection.",
+    "references": [
+      {
+        "pmid": "24374513",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "An independently randomized multicenter study enrolled pancreaticoduodenectomy patients only and compared routine intraperitoneal drainage with no drain, recording pancreatic complications and the need for later intervention."
+      },
+      {
+        "pmid": "27513157",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "The PANDRA randomized trial compared drain placement and omission after pancreatic head resection with pancreaticojejunostomy. It explicitly reported clinically relevant fistula and radiologic or operative reintervention."
+      },
+      {
+        "pmid": "11573042",
+        "relevance": 2,
+        "eligibility": "related",
+        "why": "An earlier randomized trial compared routine drainage with no drainage and included patients who had pancreaticoduodenectomy as well as distal resections. Its main results combined operations and predated current fistula grading."
+      }
+    ]
+  },
+  {
+    "id": "fqs-12",
+    "source_url": "https://www.cochrane.org/evidence/CD010787_minimally-invasive-parathyroidectomy-versus-bilateral-neck-exploration-primary-hyperparathyroidism",
+    "source_note": "Cochrane review compares image-guided minimally invasive parathyroidectomy with bilateral neck exploration and assesses normalization of calcium and perioperative safety. Studies use different localization and hormone-testing protocols.",
+    "references": [
+      {
+        "pmid": "12409657",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "A Swedish prospective randomized trial compared scan- and hormone-guided unilateral exploration with bilateral exploration. It assessed surgical cure and calcium treatment for postoperative symptoms, with a separate analysis for solitary adenoma."
+      },
+      {
+        "pmid": "16392100",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "An independent randomized trial assigned patients with an identified single tumor matching preoperative localization to unilateral or bilateral exploration and measured persistent hypercalcemia and return of calcium to normal."
+      },
+      {
+        "pmid": "16491770",
+        "relevance": 2,
+        "eligibility": "related",
+        "why": "A small prospective comparison in women assessed calcium normalization after localized focused surgery or bilateral exploration. Only part of enrollment was randomized and the abstract does not report treatment for postoperative hypocalcemia."
+      }
+    ]
+  }
+]

@@ -1,0 +1,635 @@
+[
+  {
+    "schema_version": "0.1",
+    "original_wording": "After a first episode of uncomplicated diverticulitis, how do recurrence over 2 years and quality of life at 12 months differ between elective sigmoid resection and observation?",
+    "entities": [
+      {
+        "id": "p",
+        "label": "first uncomplicated diverticulitis episode",
+        "type": "population",
+        "status": "explicit",
+        "grounding": [
+          {
+            "start": 8,
+            "end": 53,
+            "text": "first episode of uncomplicated diverticulitis"
+          }
+        ]
+      },
+      {
+        "id": "i",
+        "label": "elective sigmoid resection",
+        "type": "intervention",
+        "status": "explicit",
+        "grounding": [
+          {
+            "start": 134,
+            "end": 160,
+            "text": "elective sigmoid resection"
+          }
+        ]
+      },
+      {
+        "id": "c",
+        "label": "observation",
+        "type": "intervention",
+        "status": "explicit",
+        "grounding": [
+          {
+            "start": 165,
+            "end": 176,
+            "text": "observation"
+          }
+        ]
+      },
+      {
+        "id": "o",
+        "label": "diverticulitis recurrence",
+        "type": "measurement",
+        "status": "explicit",
+        "grounding": [
+          {
+            "start": 62,
+            "end": 72,
+            "text": "recurrence"
+          }
+        ]
+      },
+      {
+        "id": "o2",
+        "label": "quality of life",
+        "type": "measurement",
+        "status": "explicit",
+        "grounding": [
+          {
+            "start": 90,
+            "end": 105,
+            "text": "quality of life"
+          }
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "id": "r1",
+        "subject": "i",
+        "predicate": "compares_with",
+        "object": "c",
+        "modality": "question",
+        "status": "explicit",
+        "grounding": [
+          {
+            "start": 119,
+            "end": 176,
+            "text": "differ between elective sigmoid resection and observation"
+          }
+        ]
+      },
+      {
+        "id": "r2",
+        "subject": "i",
+        "predicate": "evaluates",
+        "object": "o",
+        "modality": "question",
+        "status": "explicit",
+        "grounding": [
+          {
+            "start": 62,
+            "end": 85,
+            "text": "recurrence over 2 years"
+          },
+          {
+            "start": 119,
+            "end": 133,
+            "text": "differ between"
+          }
+        ]
+      },
+      {
+        "id": "r3",
+        "subject": "i",
+        "predicate": "evaluates",
+        "object": "o2",
+        "modality": "question",
+        "status": "explicit",
+        "grounding": [
+          {
+            "start": 90,
+            "end": 118,
+            "text": "quality of life at 12 months"
+          },
+          {
+            "start": 119,
+            "end": 133,
+            "text": "differ between"
+          }
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "id": "b1",
+        "target": "o",
+        "kind": "temporal",
+        "operator": "duration",
+        "value": 2,
+        "unit": "year",
+        "grounding": [
+          {
+            "start": 73,
+            "end": 85,
+            "text": "over 2 years"
+          }
+        ]
+      },
+      {
+        "id": "b2",
+        "target": "o2",
+        "kind": "temporal",
+        "operator": "eq",
+        "value": 12,
+        "unit": "month",
+        "grounding": [
+          {
+            "start": 106,
+            "end": 118,
+            "text": "at 12 months"
+          }
+        ]
+      }
+    ],
+    "frames": [
+      {
+        "id": "question",
+        "intent": "comparison",
+        "relations": [
+          "r1",
+          "r2",
+          "r3"
+        ],
+        "role_bindings": [
+          {
+            "entity_id": "p",
+            "role": "population"
+          },
+          {
+            "entity_id": "i",
+            "role": "intervention"
+          },
+          {
+            "entity_id": "c",
+            "role": "comparator"
+          },
+          {
+            "entity_id": "o",
+            "role": "outcome"
+          },
+          {
+            "entity_id": "o2",
+            "role": "outcome"
+          }
+        ]
+      }
+    ],
+    "uncertainties": []
+  },
+  {
+    "schema_version": "0.1",
+    "original_wording": "Among people age 65 or older who have never smoked, is residential nitrogen dioxide of at least 20 ppb associated with new asthma during 5 years of follow-up?",
+    "entities": [
+      {
+        "id": "p",
+        "label": "older adults who have never smoked",
+        "type": "population",
+        "status": "explicit",
+        "grounding": [
+          {
+            "start": 6,
+            "end": 50,
+            "text": "people age 65 or older who have never smoked"
+          }
+        ]
+      },
+      {
+        "id": "x",
+        "label": "prior smoking",
+        "type": "attribute",
+        "status": "explicit",
+        "grounding": [
+          {
+            "start": 33,
+            "end": 50,
+            "text": "have never smoked"
+          }
+        ]
+      },
+      {
+        "id": "i",
+        "label": "residential nitrogen dioxide",
+        "type": "exposure",
+        "status": "explicit",
+        "grounding": [
+          {
+            "start": 55,
+            "end": 83,
+            "text": "residential nitrogen dioxide"
+          }
+        ]
+      },
+      {
+        "id": "o",
+        "label": "incident asthma",
+        "type": "measurement",
+        "status": "explicit",
+        "grounding": [
+          {
+            "start": 119,
+            "end": 129,
+            "text": "new asthma"
+          }
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "id": "r1",
+        "subject": "p",
+        "predicate": "excludes",
+        "object": "x",
+        "modality": "question",
+        "status": "explicit",
+        "grounding": [
+          {
+            "start": 33,
+            "end": 50,
+            "text": "have never smoked"
+          }
+        ]
+      },
+      {
+        "id": "r2",
+        "subject": "i",
+        "predicate": "associated_with",
+        "object": "o",
+        "modality": "question",
+        "status": "explicit",
+        "grounding": [
+          {
+            "start": 52,
+            "end": 129,
+            "text": "is residential nitrogen dioxide of at least 20 ppb associated with new asthma"
+          }
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "id": "b1",
+        "target": "p",
+        "kind": "numeric",
+        "operator": "gte",
+        "value": 65,
+        "unit": "year",
+        "grounding": [
+          {
+            "start": 13,
+            "end": 28,
+            "text": "age 65 or older"
+          }
+        ]
+      },
+      {
+        "id": "b2",
+        "target": "i",
+        "kind": "numeric",
+        "operator": "gte",
+        "value": 20,
+        "unit": "ppb",
+        "grounding": [
+          {
+            "start": 87,
+            "end": 102,
+            "text": "at least 20 ppb"
+          }
+        ]
+      },
+      {
+        "id": "b3",
+        "target": "o",
+        "kind": "temporal",
+        "operator": "duration",
+        "value": 5,
+        "unit": "year",
+        "grounding": [
+          {
+            "start": 130,
+            "end": 157,
+            "text": "during 5 years of follow-up"
+          }
+        ]
+      }
+    ],
+    "frames": [
+      {
+        "id": "question",
+        "intent": "association",
+        "relations": [
+          "r1",
+          "r2"
+        ],
+        "role_bindings": [
+          {
+            "entity_id": "p",
+            "role": "population"
+          },
+          {
+            "entity_id": "x",
+            "role": "exclusion"
+          },
+          {
+            "entity_id": "i",
+            "role": "exposure"
+          },
+          {
+            "entity_id": "o",
+            "role": "outcome"
+          }
+        ]
+      }
+    ],
+    "uncertainties": []
+  },
+  {
+    "schema_version": "0.1",
+    "original_wording": "How does mechanical stretch affect YAP nuclear localization in cultured human fibroblasts, and is actin tension a mediator?",
+    "entities": [
+      {
+        "id": "p",
+        "label": "cultured human fibroblasts",
+        "type": "cell",
+        "status": "explicit",
+        "grounding": [
+          {
+            "start": 63,
+            "end": 89,
+            "text": "cultured human fibroblasts"
+          }
+        ]
+      },
+      {
+        "id": "i",
+        "label": "mechanical stretch",
+        "type": "exposure",
+        "status": "explicit",
+        "grounding": [
+          {
+            "start": 9,
+            "end": 27,
+            "text": "mechanical stretch"
+          }
+        ]
+      },
+      {
+        "id": "m",
+        "label": "actin tension",
+        "type": "mechanism",
+        "status": "explicit",
+        "grounding": [
+          {
+            "start": 98,
+            "end": 111,
+            "text": "actin tension"
+          }
+        ]
+      },
+      {
+        "id": "o",
+        "label": "YAP nuclear localization",
+        "type": "measurement",
+        "status": "explicit",
+        "grounding": [
+          {
+            "start": 35,
+            "end": 59,
+            "text": "YAP nuclear localization"
+          }
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "id": "r1",
+        "subject": "i",
+        "predicate": "affects",
+        "object": "o",
+        "modality": "question",
+        "status": "explicit",
+        "grounding": [
+          {
+            "start": 4,
+            "end": 59,
+            "text": "does mechanical stretch affect YAP nuclear localization"
+          }
+        ]
+      },
+      {
+        "id": "r2",
+        "subject": "m",
+        "predicate": "mediates",
+        "object": "o",
+        "via": "i",
+        "modality": "question",
+        "status": "explicit",
+        "grounding": [
+          {
+            "start": 95,
+            "end": 122,
+            "text": "is actin tension a mediator"
+          }
+        ]
+      }
+    ],
+    "constraints": [],
+    "frames": [
+      {
+        "id": "question",
+        "intent": "mechanism",
+        "relations": [
+          "r1",
+          "r2"
+        ],
+        "role_bindings": [
+          {
+            "entity_id": "p",
+            "role": "population"
+          },
+          {
+            "entity_id": "i",
+            "role": "exposure"
+          },
+          {
+            "entity_id": "m",
+            "role": "mediator"
+          },
+          {
+            "entity_id": "o",
+            "role": "outcome"
+          }
+        ]
+      }
+    ],
+    "uncertainties": []
+  },
+  {
+    "schema_version": "0.1",
+    "original_wording": "Do patients with the same condition do better after the newer operation than with the usual one?",
+    "entities": [
+      {
+        "id": "p",
+        "label": "patients with an unspecified condition",
+        "type": "population",
+        "status": "unresolved",
+        "grounding": [
+          {
+            "start": 3,
+            "end": 35,
+            "text": "patients with the same condition"
+          }
+        ]
+      },
+      {
+        "id": "i",
+        "label": "newer operation",
+        "type": "intervention",
+        "status": "unresolved",
+        "grounding": [
+          {
+            "start": 56,
+            "end": 71,
+            "text": "newer operation"
+          }
+        ]
+      },
+      {
+        "id": "c",
+        "label": "usual operation",
+        "type": "intervention",
+        "status": "unresolved",
+        "grounding": [
+          {
+            "start": 86,
+            "end": 95,
+            "text": "usual one"
+          }
+        ]
+      },
+      {
+        "id": "o",
+        "label": "unspecified improvement",
+        "type": "measurement",
+        "status": "unresolved",
+        "grounding": [
+          {
+            "start": 36,
+            "end": 45,
+            "text": "do better"
+          }
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "id": "r1",
+        "subject": "i",
+        "predicate": "compares_with",
+        "object": "c",
+        "modality": "question",
+        "status": "unresolved",
+        "grounding": [
+          {
+            "start": 56,
+            "end": 95,
+            "text": "newer operation than with the usual one"
+          }
+        ]
+      },
+      {
+        "id": "r2",
+        "subject": "i",
+        "predicate": "evaluates",
+        "object": "o",
+        "modality": "question",
+        "status": "unresolved",
+        "grounding": [
+          {
+            "start": 36,
+            "end": 71,
+            "text": "do better after the newer operation"
+          }
+        ]
+      }
+    ],
+    "constraints": [],
+    "frames": [
+      {
+        "id": "question",
+        "intent": "unknown",
+        "relations": [
+          "r1",
+          "r2"
+        ],
+        "role_bindings": [
+          {
+            "entity_id": "p",
+            "role": "population"
+          },
+          {
+            "entity_id": "i",
+            "role": "intervention"
+          },
+          {
+            "entity_id": "c",
+            "role": "comparator"
+          },
+          {
+            "entity_id": "o",
+            "role": "outcome"
+          }
+        ]
+      }
+    ],
+    "uncertainties": [
+      {
+        "question": "Condition, newer and usual operations, and outcome are unresolved.",
+        "targets": [
+          "p",
+          "i",
+          "c",
+          "o"
+        ],
+        "grounding": [
+          {
+            "start": 21,
+            "end": 35,
+            "text": "same condition"
+          },
+          {
+            "start": 56,
+            "end": 71,
+            "text": "newer operation"
+          },
+          {
+            "start": 86,
+            "end": 95,
+            "text": "usual one"
+          },
+          {
+            "start": 36,
+            "end": 45,
+            "text": "do better"
+          }
+        ]
+      }
+    ]
+  }
+]

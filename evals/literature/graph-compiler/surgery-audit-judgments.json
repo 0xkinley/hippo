@@ -1,0 +1,52 @@
+[
+  {
+    "token": "paper-13e950206f9f18",
+    "grade": "related",
+    "reason": "Reports rerupture and functional recovery after primary repair. Bracing treats the subsequent rerupture, so it offers secondary evidence about outcomes after repair."
+  },
+  {
+    "token": "paper-989a5f3ba54fb7",
+    "grade": "off_topic",
+    "reason": "Studies multiple-ligament knee injury. The Achilles tendon appears as a potential graft source."
+  },
+  {
+    "token": "paper-128d4ad104e0a1",
+    "grade": "related",
+    "reason": "Discusses repair and replacement across mitral valve diseases and includes considerations for ischemic mitral regurgitation. The abstract provides general surgical context."
+  },
+  {
+    "token": "paper-8931afff85975d",
+    "grade": "off_topic",
+    "reason": "Examines repair and replacement outcomes in neonates and infants, whose valve disease and growth considerations differ from the requested ischemic population."
+  },
+  {
+    "token": "paper-de651198041f01",
+    "grade": "direct",
+    "reason": "Compares repair with replacement in severe ischemic mitral regurgitation and specifies mortality and reoperation as outcomes. The abstract gives a mortality estimate and reports regurgitation recurrence separately."
+  },
+  {
+    "token": "paper-fac0bd9b97212f",
+    "grade": "related",
+    "reason": "Discusses general mitral surgery survival and reintervention in young patients. Its comparative evidence centers on replacement prostheses and valve-in-valve treatment."
+  },
+  {
+    "token": "paper-fc0441bdfa63c2",
+    "grade": "related",
+    "reason": "Compares repair with replacement and reports survival in older adults undergoing mitral valve surgery. The abstract summarizes results across surgical indications."
+  },
+  {
+    "token": "paper-196de76a8f6bb4",
+    "grade": "off_topic",
+    "reason": "Stratifies recurrence after NSCLC resection among patients with involved nodes. The groups are defined by nodal classification."
+  },
+  {
+    "token": "paper-6a2f41d12bbc77",
+    "grade": "related",
+    "reason": "Studies occult nodal involvement in clinical stage IA peripheral NSCLC, which informs identifying the requested node-negative population. Its outcome is nodal metastasis at staging."
+  },
+  {
+    "token": "paper-802b9c5e5784b1",
+    "grade": "off_topic",
+    "reason": "Studies one nonsurgical treatment regimen for unresectable, locally advanced NSCLC."
+  }
+]

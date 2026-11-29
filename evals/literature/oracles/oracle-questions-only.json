@@ -1,0 +1,42 @@
+[
+  {
+    "id": "fqs-05",
+    "domain": "surgery",
+    "question": "A man has a groin hernia that causes little or no discomfort. If he waits and has it repaired only when it starts causing trouble, how does his pain over the next year or two compare with getting it fixed now, and how often does waiting end in an operation?"
+  },
+  {
+    "id": "fqs-08",
+    "domain": "surgery",
+    "question": "When eye drops no longer control glaucoma, which operation keeps pressure down and avoids further glaucoma surgery over five years, implanting a nonvalved drainage tube or making a drainage opening with trabeculectomy?"
+  },
+  {
+    "id": "fqs-12",
+    "domain": "surgery",
+    "question": "In primary hyperparathyroidism, when a scan points to one overactive gland, can the surgeon look on just that side of the neck and still bring calcium back to normal as reliably as checking both sides? How often does calcium fall low enough to need treatment?"
+  },
+  {
+    "id": "fqs-02",
+    "domain": "surgery",
+    "question": "If seizures still start in the temporal lobe despite trying at least two seizure medicines, are patients more likely to go a year without disabling seizures if they have an operation to remove the focus or if they continue with medicine alone?"
+  },
+  {
+    "id": "fqg-02",
+    "domain": "diagnostics",
+    "question": "If someone might have coronary artery disease, how well can a calculation from their CT scan tell which narrowings limit blood flow, compared with a pressure measurement taken inside the artery?"
+  },
+  {
+    "id": "fqg-08",
+    "domain": "public_health",
+    "question": "After a state starts offering paid time off to new parents, do babies tend to be breastfed for longer than in states that do not introduce the same benefit?"
+  },
+  {
+    "id": "fqg-09",
+    "domain": "animal",
+    "question": "In mice bred to develop the amyloid plaques seen in Alzheimer’s disease, does living in a cage with extra things to explore change how much plaque builds up in the brain?"
+  },
+  {
+    "id": "fqg-12",
+    "domain": "cell_molecular",
+    "question": "If you grow human mesenchymal stem cells on a firmer surface, do they show more signs of turning into bone-forming cells than they do on a softer surface?"
+  }
+]

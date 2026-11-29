@@ -1,0 +1,326 @@
+[
+  {
+    "id": "surg-01",
+    "source_url": "https://ascopubs.org/doi/abs/10.1200/JCO-25-00099",
+    "source_note": "ASCO guideline update on sentinel lymph node biopsy and omission of completion dissection in clinically node-negative disease with limited sentinel metastasis. Breast surgery and radiation schedules vary among studies.",
+    "references": [
+      {
+        "pmid": "28898379",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Randomized comparison in women with cT1-2 tumors and one or two positive sentinel nodes after breast-conserving surgery. Reports overall survival and regional recurrence at ten years."
+      },
+      {
+        "pmid": "35552930",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Independent randomized comparison in T1-2 disease with one or two sentinel node macrometastases. Includes breast-conserving surgery and mastectomy and reports relapse and survival."
+      },
+      {
+        "pmid": "36076127",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Multicenter primary retrospective comparative cohort with one or two positive sentinel nodes. Reports recurrence-free survival and includes a breast-conserving subgroup as well as mastectomy."
+      },
+      {
+        "pmid": "24587029",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Independent SEER cohort with directly matched axillary options and survival endpoints in the narrower invasive lobular histology subgroup."
+      }
+    ]
+  },
+  {
+    "id": "surg-02",
+    "source_url": "https://pubmed.ncbi.nlm.nih.gov/31147117/",
+    "source_note": "Systematic review of endovascular and open repair with long-term mortality, reintervention, and secondary rupture endpoints.",
+    "references": [
+      {
+        "pmid": "35560049",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Medicare-linked vascular registry cohort of first-time elective repairs. Compares six-year mortality, rupture, and reintervention."
+      },
+      {
+        "pmid": "37224305",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Retrospective propensity-matched elective intact-aneurysm cohort reporting survival and vascular reintervention through long-term follow-up."
+      },
+      {
+        "pmid": "27743617",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Randomized intact-aneurysm comparison with mortality and secondary procedures followed for roughly 15 years."
+      }
+    ]
+  },
+  {
+    "id": "surg-03",
+    "source_url": "https://pubmed.ncbi.nlm.nih.gov/28942940/",
+    "source_note": "Systematic review of propensity-matched observational comparisons of pump strategy with long-term mortality after CABG.",
+    "references": [
+      {
+        "pmid": "30236310",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "New Jersey surgical registry compares pump strategies with long-term all-cause mortality and morbidity, including ten-year outcomes."
+      },
+      {
+        "pmid": "27118313",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Independent regional Italian registry with propensity-matched isolated coronary revascularization and all-cause death at five years."
+      },
+      {
+        "pmid": "21714951",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Consecutive isolated CABG cohort with a propensity-adjusted comparison of survival over up to ten years."
+      }
+    ]
+  },
+  {
+    "id": "surg-04",
+    "source_url": "https://pubmed.ncbi.nlm.nih.gov/40022103/",
+    "source_note": "Systematic review of randomized comparisons of robotic and laparoscopic rectal cancer operations, including operative conversion and postoperative safety.",
+    "references": [
+      {
+        "pmid": "29067426",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "International randomized trial compares robotic and conventional laparoscopic rectal cancer resection, with conversion as the primary endpoint and complications recorded."
+      },
+      {
+        "pmid": "36087608",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Independent multicenter randomized comparison in middle and low rectal cancer reporting conversion to open surgery and postoperative complications."
+      },
+      {
+        "pmid": "29065737",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "US Premier Healthcare database propensity-matched study directly compares perioperative complications and open conversion for the two approaches."
+      }
+    ]
+  },
+  {
+    "id": "surg-05",
+    "source_url": "https://pubmed.ncbi.nlm.nih.gov/35388663/",
+    "source_note": "Systematic review of diabetes remission after sleeve gastrectomy and Roux-en-Y gastric bypass at one, three, and five years. Remission and relapse definitions vary.",
+    "references": [
+      {
+        "pmid": "32129809",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Multicenter primary electronic-record cohort of adults with type 2 diabetes compares remission and relapse through five years."
+      },
+      {
+        "pmid": "40185112",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Five-year report of an independent randomized comparison in participants with obesity and type 2 diabetes, with remission and weight change reported."
+      },
+      {
+        "pmid": "22968072",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Clinical comparative cohort of patients with preoperative type 2 diabetes reports remission and recurrence over roughly three years."
+      },
+      {
+        "pmid": "29340676",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Independent randomized obesity surgery trial reports five-year remission in its preoperative type 2 diabetes subgroup. The primary endpoint is weight loss."
+      }
+    ]
+  },
+  {
+    "id": "surg-06",
+    "source_url": "https://pubmed.ncbi.nlm.nih.gov/36849239/",
+    "source_note": "Systematic review of randomized decompression and instrumented fusion comparisons in degenerative lumbar spondylolisthesis.",
+    "references": [
+      {
+        "pmid": "39111800",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Five-year randomized trial report among patients with symptomatic stenosis and degenerative spondylolisthesis. Measures disability with ODI and subsequent lumbar surgery."
+      },
+      {
+        "pmid": "27074067",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Independent randomized comparison in symptomatic stenosis with stable degenerative slippage. Reports disability and subsequent operations through follow-up."
+      },
+      {
+        "pmid": "33862593",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Multicenter Quality Outcomes Database clinical cohort directly compares decompression alone and decompression with fusion for grade I slips. Reports adjusted 24-month disability outcomes."
+      }
+    ]
+  },
+  {
+    "id": "surg-07",
+    "source_url": "https://www.auanet.org/documents/Guidelines/PDF/Renal-Mass-JU-Pt1.pdf",
+    "source_note": "AUA guideline for localized renal masses discusses partial and radical nephrectomy and renal functional outcomes, with a specific small-mass cT1a recommendation.",
+    "references": [
+      {
+        "pmid": "16945768",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Retrospective cohort of solitary renal cortical masses 4 cm or smaller with an intact contralateral kidney. Compares eGFR-defined new CKD after partial and radical nephrectomy."
+      },
+      {
+        "pmid": "19758688",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Independent clinical cohort for renal tumors 4 cm or smaller compares eGFR-defined incident CKD after the two operations."
+      },
+      {
+        "pmid": "33394541",
+        "relevance": 2,
+        "eligibility": "uncertain",
+        "why": "Multicenter direct comparison of renal function after surgery, but the reported clinical T1 cohort admits tumors up to 7 cm. A fully separable 4 cm or smaller effect estimate was not confirmed."
+      },
+      {
+        "pmid": "29018140",
+        "relevance": 2,
+        "eligibility": "related",
+        "why": "Veterans cohort directly compares nephrectomy extent and incident CKD, but the population is broader than localized tumors 4 cm or smaller."
+      }
+    ]
+  },
+  {
+    "id": "surg-08",
+    "source_url": "https://pubmed.ncbi.nlm.nih.gov/31103828/",
+    "source_note": "Systematic review of lobectomy versus total thyroidectomy for low-risk papillary cancer, with recurrence and survival estimates. Risk definitions and use of radioactive iodine vary.",
+    "references": [
+      {
+        "pmid": "30375260",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Propensity-matched comparative cohort of 1-4 cm papillary cancers excluding lateral nodal and distant metastases. Reports disease-free survival after nearly ten years. Some patients had other adverse features."
+      },
+      {
+        "pmid": "36303039",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Dutch national cancer registry cohort limited to low-risk 1-4 cm papillary cancer, with direct long-term recurrence comparisons."
+      },
+      {
+        "pmid": "27677707",
+        "relevance": 2,
+        "eligibility": "uncertain",
+        "why": "Independent propensity-matched cN0/M0 cohort includes a 1-5 cm size range and reports recurrence-free survival. A separate estimate for the 1-4 cm population was not confirmed."
+      }
+    ]
+  },
+  {
+    "id": "surg-09",
+    "source_url": "https://pubmed.ncbi.nlm.nih.gov/30593662/",
+    "source_note": "Systematic review comparing endoscopic and microscopic ear surgery in pediatric patients. Focus here is simple membrane repair, closure, and audiometry.",
+    "references": [
+      {
+        "pmid": "24816224",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Retrospective type I tympanoplasty cohort in children compares the two techniques using the same graft type and reports graft success and air-bone gap."
+      },
+      {
+        "pmid": "36166975",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Independent pediatric comparative cohort with closure rates and hearing measurements in transcanal endoscopic and microscopic groups."
+      },
+      {
+        "pmid": "28304079",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Independent consecutive pediatric perforation repair series compares graft closure for endoscope- and microscope-guided operations. Closure is the pertinent reported outcome."
+      }
+    ]
+  },
+  {
+    "id": "surg-10",
+    "source_url": "https://link.springer.com/article/10.1186/s13017-022-00457-5",
+    "source_note": "World Society of Emergency Surgery consensus on nonoperative splenic injury care. High-grade cohorts vary in baseline lesion severity, CT vascular findings, and access to rescue embolization.",
+    "references": [
+      {
+        "pmid": "32936242",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Multicenter randomized prophylactic embolization versus surveillance with rescue available. Measures spleen salvage at one month among adults with high-risk stable blunt injuries."
+      },
+      {
+        "pmid": "22673236",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Retrospective stable adult cohort comparing angioembolization with observation without initial embolization. Reports nonoperative failure with separate high-grade strata."
+      },
+      {
+        "pmid": "39511010",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Independent English major trauma center registry compares management and salvage by injury grade. Treatment selection is observational and the cohort admits several injury grades."
+      }
+    ]
+  },
+  {
+    "id": "surg-11",
+    "source_url": "https://pubmed.ncbi.nlm.nih.gov/25347635/",
+    "source_note": "Systematic review of speech outcomes and secondary surgery after Furlow and straight-line intravelar repair. Cleft phenotype and speech assessment timing differ among primary studies.",
+    "references": [
+      {
+        "pmid": "9832228",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Comparative primary palatoplasty cohort with blinded speech evaluation at age three after either Furlow or longitudinal closure with palatal muscle reorientation."
+      },
+      {
+        "pmid": "33485752",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Retrospective comparison of the two primary soft palate techniques examining speech outcomes in a narrower unilateral cleft lip and palate population."
+      },
+      {
+        "pmid": "37982999",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Independent primary palatoplasty chart review compares the two approaches for hypernasality, nasal air emission, and overall velopharyngeal adequacy."
+      },
+      {
+        "pmid": "38406020",
+        "relevance": 2,
+        "eligibility": "related",
+        "why": "Compares the same repairs but focuses on fistula, palate length, and immediate complications instead of later speech."
+      }
+    ]
+  },
+  {
+    "id": "surg-12",
+    "source_url": "https://pubmed.ncbi.nlm.nih.gov/37145263/",
+    "source_note": "Joint ESGO/ESTRO/ESP clinical guideline on management of cervical cancer. The comparison concerns radical hysterectomy for early-stage disease and oncologic follow-up.",
+    "references": [
+      {
+        "pmid": "38810208",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Final randomized trial report compares overall and disease-free survival after minimally invasive or open radical hysterectomy at 4.5 years."
+      },
+      {
+        "pmid": "30379613",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Independent US cohort comparing survival after the two surgical routes in adults with early-stage cervical cancer."
+      },
+      {
+        "pmid": "32788262",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "European multicenter comparative cohort restricted to the narrower FIGO 2009 stage IB1 disease subgroup with 4.5-year disease-free survival and death outcomes."
+      }
+    ]
+  }
+]

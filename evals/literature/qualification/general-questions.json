@@ -1,0 +1,226 @@
+[
+  {
+    "id": "general-01",
+    "domain": "diagnostics",
+    "question": "For adults who already have symptoms that could be bowel cancer, how often does a stool blood test miss a cancer or raise a false alarm if 10 micrograms per gram counts as positive?",
+    "fields": {
+      "population": "Adults with symptoms of possible colorectal cancer",
+      "exposure": "Quantitative fecal immunochemical test at a cutoff of 10 micrograms hemoglobin per gram of stool",
+      "comparison": "Colorectal cancer diagnosis established by diagnostic work-up or follow-up",
+      "outcomes": "Diagnostic sensitivity, specificity and false negatives for colorectal cancer",
+      "time_frame": "",
+      "species": "Humans",
+      "strain": "",
+      "sex": ""
+    },
+    "study_type": "clinical_retrospective",
+    "paraphrases": [
+      {
+        "id": "general-01-p1",
+        "question": "What are the false-positive and false-negative rates for a fecal immunochemical test in patients with possible colorectal cancer symptoms, using 10 µg of hemoglobin per gram of stool as the cutoff?",
+        "fields": {
+          "population": "Symptomatic adults being evaluated for possible bowel cancer",
+          "exposure": "FIT positive at 10 µg Hb/g feces or above",
+          "comparison": "Cancer status confirmed through investigation or subsequent clinical follow-up",
+          "outcomes": "Missed colorectal cancers and positive test results in adults without colorectal cancer",
+          "time_frame": "",
+          "species": "Humans",
+          "strain": "",
+          "sex": ""
+        }
+      }
+    ]
+  },
+  {
+    "id": "general-02",
+    "domain": "diagnostics",
+    "question": "When an adult comes to the emergency department with possible pneumonia, how well does a bedside lung ultrasound pick it up compared with a chest X-ray?",
+    "fields": {
+      "population": "Adults presenting to an emergency department with suspected pneumonia",
+      "exposure": "Bedside lung ultrasonography",
+      "comparison": "Chest radiography, with CT or final clinical diagnosis as reference",
+      "outcomes": "Diagnostic accuracy for pneumonia including sensitivity and specificity",
+      "time_frame": "Initial emergency assessment",
+      "species": "Humans",
+      "strain": "",
+      "sex": ""
+    },
+    "study_type": "clinical_retrospective"
+  },
+  {
+    "id": "general-03",
+    "domain": "therapies",
+    "question": "For adults starting a blood thinner for atrial fibrillation without valve disease, is serious bleeding less common on apixaban than on rivaroxaban?",
+    "fields": {
+      "population": "Adults with nonvalvular atrial fibrillation initiating oral anticoagulation",
+      "exposure": "Starting apixaban",
+      "comparison": "Starting rivaroxaban",
+      "outcomes": "Major bleeding, including serious gastrointestinal or intracranial bleeding",
+      "time_frame": "Follow-up after treatment initiation",
+      "species": "Humans",
+      "strain": "",
+      "sex": ""
+    },
+    "study_type": "clinical_retrospective"
+  },
+  {
+    "id": "general-04",
+    "domain": "therapies",
+    "question": "Among people with type 2 diabetes, are hospital stays for heart failure less common after starting an SGLT2 inhibitor than after starting a DPP-4 inhibitor?",
+    "fields": {
+      "population": "Adults with type 2 diabetes receiving glucose-lowering therapy in routine care",
+      "exposure": "Initiation of a sodium-glucose cotransporter 2 inhibitor",
+      "comparison": "Initiation of a dipeptidyl peptidase 4 inhibitor",
+      "outcomes": "Hospital admission for heart failure",
+      "time_frame": "Follow-up after treatment initiation",
+      "species": "Humans",
+      "strain": "",
+      "sex": ""
+    },
+    "study_type": "clinical_retrospective"
+  },
+  {
+    "id": "general-05",
+    "domain": "epidemiology",
+    "question": "Do adults whose diets contain more ultra-processed food develop type 2 diabetes more often over the following years?",
+    "fields": {
+      "population": "Adults without diabetes at the start of follow-up",
+      "exposure": "Higher habitual consumption of ultra-processed foods",
+      "comparison": "Lower habitual consumption of ultra-processed foods",
+      "outcomes": "New diagnosis of type 2 diabetes",
+      "time_frame": "Multi-year follow-up",
+      "species": "Humans",
+      "strain": "",
+      "sex": ""
+    },
+    "study_type": "clinical_retrospective"
+  },
+  {
+    "id": "general-06",
+    "domain": "epidemiology",
+    "question": "Are women who work night shifts more likely to develop breast cancer than women who don't work nights, especially if they keep that schedule for years?",
+    "fields": {
+      "population": "Adult women without breast cancer at baseline or before their index diagnosis",
+      "exposure": "Occupational night shifts including rotating night shifts and longer-term exposure",
+      "comparison": "No occupational night shift exposure or daytime-only workers",
+      "outcomes": "Incidence of invasive breast cancer",
+      "time_frame": "Multi-year exposure or follow-up",
+      "species": "Humans",
+      "strain": "",
+      "sex": "Female"
+    },
+    "study_type": "clinical_retrospective"
+  },
+  {
+    "id": "general-07",
+    "domain": "public_health",
+    "question": "When a high school moves its first bell later in the morning, do students get more sleep on school nights?",
+    "fields": {
+      "population": "Adolescents enrolled in high school",
+      "exposure": "School or district delays the morning start time",
+      "comparison": "Schedule before the delay or comparable schools that retain an earlier start",
+      "outcomes": "School-night sleep duration measured by actigraphy or reported by students",
+      "time_frame": "School days following implementation",
+      "species": "Humans",
+      "strain": "",
+      "sex": ""
+    },
+    "study_type": "clinical_retrospective"
+  },
+  {
+    "id": "general-08",
+    "domain": "public_health",
+    "question": "Do places that require everyone on a motorcycle to wear a helmet see fewer head injuries or deaths from motorcycle crashes than places with a weaker rule or periods after the rule is lifted?",
+    "fields": {
+      "population": "Motorcycle operators and passengers in jurisdictions with differing helmet laws or a change in law",
+      "exposure": "Universal all-rider motorcycle helmet requirement",
+      "comparison": "Partial or absent requirement, including repeal periods",
+      "outcomes": "Motorcycle crash head injuries, head injury hospitalization or motorcycle crash fatalities",
+      "time_frame": "Before versus after policy change or during comparable time periods",
+      "species": "Humans",
+      "strain": "",
+      "sex": ""
+    },
+    "study_type": "clinical_retrospective"
+  },
+  {
+    "id": "general-09",
+    "domain": "animal",
+    "question": "If mice are already eating a high-fat diet, does adding fructose make more fat build up in their livers than feeding them the high-fat diet alone?",
+    "fields": {
+      "population": "Mice fed a high-fat diet",
+      "exposure": "High-fat diet with added fructose",
+      "comparison": "High-fat diet without added fructose",
+      "outcomes": "Hepatic steatosis, histologic liver fat or hepatic triglyceride accumulation",
+      "time_frame": "After several weeks of feeding",
+      "species": "Mus musculus",
+      "strain": "C57BL/6",
+      "sex": "Male"
+    },
+    "study_type": "lab_animal"
+  },
+  {
+    "id": "general-10",
+    "domain": "animal",
+    "question": "If adult mice spend a few weeks unable to put weight on their back legs, do they lose the spongy bone in those legs compared with mice that can walk normally?",
+    "fields": {
+      "population": "Skeletally mature mice",
+      "exposure": "Hindlimb unloading by tail suspension",
+      "comparison": "Normally weight-bearing animals",
+      "outcomes": "Trabecular bone mass or bone volume fraction in the femur or tibia",
+      "time_frame": "Within a few weeks of unloading",
+      "species": "Mus musculus",
+      "strain": "C57BL/6J",
+      "sex": ""
+    },
+    "study_type": "lab_animal",
+    "paraphrases": [
+      {
+        "id": "general-10-p1",
+        "question": "In adult C57BL/6J mice, what happens to cancellous bone volume in the femur or tibia after several weeks of hindlimb suspension versus normal weight bearing?",
+        "fields": {
+          "population": "Adult C57BL/6J mice",
+          "exposure": "Hindlimb suspension to unload the rear legs",
+          "comparison": "Ambulatory weight-bearing controls",
+          "outcomes": "Cancellous bone loss in hindlimb long bones",
+          "time_frame": "Several weeks after suspension starts",
+          "species": "Mouse",
+          "strain": "C57BL/6J",
+          "sex": ""
+        }
+      }
+    ]
+  },
+  {
+    "id": "general-11",
+    "domain": "cell_molecular",
+    "question": "In neurons grown from stem cells made from people with C9orf72-related ALS, can antisense treatment reduce the clumps of RNA that collect inside the cell nucleus?",
+    "fields": {
+      "population": "Induced pluripotent stem cell-derived neurons from people with C9orf72 repeat-expansion-associated ALS",
+      "exposure": "Antisense oligonucleotide treatment targeting the C9orf72 transcript or expanded repeat",
+      "comparison": "Untreated cells or control oligonucleotide",
+      "outcomes": "Burden of nuclear repeat RNA foci in patient-derived neurons",
+      "time_frame": "",
+      "species": "Humans",
+      "strain": "",
+      "sex": ""
+    },
+    "study_type": "lab_animal"
+  },
+  {
+    "id": "general-12",
+    "domain": "cell_molecular",
+    "question": "In skin cells grown from people with Hutchinson–Gilford progeria, can blocking farnesyltransferase make the misshapen cell nuclei look more normal?",
+    "fields": {
+      "population": "Cultured patient-derived skin fibroblasts from people with Hutchinson–Gilford progeria syndrome",
+      "exposure": "Pharmacologic inhibition of farnesyltransferase",
+      "comparison": "Untreated or vehicle-treated progeria fibroblasts",
+      "outcomes": "Nuclear shape, nuclear blebbing or the proportion of abnormally shaped nuclei",
+      "time_frame": "",
+      "species": "Humans",
+      "strain": "",
+      "sex": ""
+    },
+    "study_type": "lab_animal"
+  }
+]

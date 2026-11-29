@@ -1,0 +1,202 @@
+[
+  {
+    "id": "hsreb-s01",
+    "source_url": "https://pubmed.ncbi.nlm.nih.gov/30901746/",
+    "source_note": "The prospective comparison measured tumor removal and postoperative hormone function. The other reports compare these operations in separate single-center cohorts.",
+    "references": [
+      {
+        "pmid": "30901746",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Prospective multicenter comparison in nonfunctioning pituitary adenomas. Measured complete removal on postoperative imaging and new pituitary hormone deficiencies at six months."
+      },
+      {
+        "pmid": "35230574",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Retrospective comparison of the two techniques in 514 patients having their first surgery for nonfunctioning adenomas. Reports extent of removal and recovery of pituitary hormone axes."
+      },
+      {
+        "pmid": "21456922",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Consecutive series of 164 patients with newly diagnosed nonfunctioning adenomas. Compares the endonasal endoscopic and sublabial microscopic approaches for complete removal and postoperative endocrine outcomes."
+      }
+    ]
+  },
+  {
+    "id": "hsreb-s02",
+    "source_url": "https://pubmed.ncbi.nlm.nih.gov/33301926/",
+    "source_note": "This multicenter trial and two independent trials compared the two replacements in older adults. Fracture and age eligibility varied across trials.",
+    "references": [
+      {
+        "pmid": "33301926",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Randomized adults aged at least 70 with displaced three- or four-part fractures to reverse shoulder arthroplasty or hemiarthroplasty. Measured shoulder function and range of motion at two years."
+      },
+      {
+        "pmid": "33470595",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Independent randomized comparison in older patients with dislocated three- or four-part proximal humerus fractures. Reports movement and shoulder function scores at six and twelve months."
+      },
+      {
+        "pmid": "38960139",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Independent multicenter randomized comparison in patients aged at least 65 with acute, unreconstructible three- or four-part fractures. Reports Constant shoulder scores at one year and follow-up through two years."
+      }
+    ]
+  },
+  {
+    "id": "hsreb-s03",
+    "source_url": "https://pubmed.ncbi.nlm.nih.gov/37874020/",
+    "source_note": "The five-year randomized comparisons cover balloon-expandable and self-expanding valves. Trials used different stroke definitions and low-risk eligibility criteria.",
+    "references": [
+      {
+        "pmid": "37874020",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Five-year follow-up of a randomized trial in low-surgical-risk patients with severe symptomatic aortic stenosis. Reports death and stroke separately after catheter-based or surgical valve replacement."
+      },
+      {
+        "pmid": "40158212",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Independent multicenter randomized trial of catheter-based replacement with a self-expanding valve versus surgery. Its five-year report gives all-cause mortality and disabling stroke as separate outcomes and as a composite."
+      },
+      {
+        "pmid": "30704298",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Independent Nordic randomized trial in patients aged at least 70 with isolated severe aortic stenosis and low average predicted surgical risk. The five-year report compares mortality and stroke after either procedure."
+      }
+    ]
+  },
+  {
+    "id": "hsreb-s04",
+    "source_url": "https://pubmed.ncbi.nlm.nih.gov/35569079/",
+    "source_note": "The anchor trial studied fully intracorporeal robotic urinary diversion. Other randomized comparisons used different reconstruction techniques and definitions of postoperative complications.",
+    "references": [
+      {
+        "pmid": "35569079",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "UK multicenter randomized comparison of intracorporeal robot-assisted radical cystectomy and open radical cystectomy in nonmetastatic bladder cancer. Reports postoperative complication types and ninety-day recovery."
+      },
+      {
+        "pmid": "25496767",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Single-center randomized comparison with ninety-day grade 2 to 5 complications as the primary endpoint. Both approaches included urinary diversion."
+      },
+      {
+        "pmid": "40080805",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Secondary analysis of an independent randomized trial comparing ninety-day overall and major complications and readmissions after robot-assisted or open radical cystectomy."
+      },
+      {
+        "pmid": "26272237",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Three-arm randomized comparison that included both open and robotic radical cystectomy for bladder cancer. Reports complication rates graded at thirty and ninety days."
+      }
+    ]
+  },
+  {
+    "id": "hsreb-s05",
+    "source_url": "https://pubmed.ncbi.nlm.nih.gov/33511963/",
+    "source_note": "Independent randomized comparisons report three-month visual acuity and perioperative complications. They include parallel-group and paired-eye designs.",
+    "references": [
+      {
+        "pmid": "33511963",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Multicenter randomized trial of femtosecond laser-assisted cataract surgery versus phacoemulsification. Measured unaided distance vision at three months and recorded surgical complications."
+      },
+      {
+        "pmid": "31954466",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Independent French multicenter randomized comparison. Its three-month outcome combined corrected distance vision, refractive measures and freedom from severe perioperative complications."
+      },
+      {
+        "pmid": "32066559",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Randomized paired-eye trial analysis comparing laser-assisted and conventional phacoemulsification surgery in the same participants. Reports corrected and uncorrected distance vision and complications through three months."
+      }
+    ]
+  },
+  {
+    "id": "hsreb-s06",
+    "source_url": "https://pubmed.ncbi.nlm.nih.gov/24499812/",
+    "source_note": "The multicenter trial required a healthy opposite tube. The observational comparisons cover broader patient groups and may reflect differences in preexisting tubal damage.",
+    "references": [
+      {
+        "pmid": "24499812",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Randomized patients with a tubal pregnancy and a healthy opposite tube to salpingotomy or salpingectomy. Followed ongoing pregnancy by natural conception and repeat ectopic pregnancy for up to thirty-six months."
+      },
+      {
+        "pmid": "26351180",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Hospital cohort comparing salpingostomy, salpingectomy and tubal anastomosis. Reports first intrauterine pregnancy and recurrent ectopic pregnancy by procedure over the postoperative follow-up."
+      },
+      {
+        "pmid": "22818285",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Population-based cohort that reported subsequent spontaneous intrauterine pregnancy at twenty-four months separately after salpingectomy or salpingostomy. Also evaluated recurrent ectopic pregnancy, with the surgical groups pooled for the recurrence rate in the abstract."
+      }
+    ]
+  },
+  {
+    "id": "hsreb-s07",
+    "source_url": "https://pubmed.ncbi.nlm.nih.gov/29459021/",
+    "source_note": "The randomized trial assessed recurrence directly, while the nationwide study used repeat surgery for recurrence as its endpoint. The studies cover complementary ranges of defect size.",
+    "references": [
+      {
+        "pmid": "29459021",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Multicenter randomized comparison of mesh and suture repair for primary umbilical hernias measuring one to four centimeters. Assessed recurrence clinically or by ultrasound with follow-up through thirty months."
+      },
+      {
+        "pmid": "35306587",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Nationwide Danish cohort comparing elective mesh and suture repair of umbilical hernias one centimeter wide or smaller. Reports operations for recurrence after either initial repair."
+      }
+    ]
+  },
+  {
+    "id": "hsreb-s08",
+    "source_url": "https://pubmed.ncbi.nlm.nih.gov/26352529/",
+    "source_note": "The randomized comparisons report complications and measures of early recovery after distal gastrectomy. They differ in which recovery measures were collected.",
+    "references": [
+      {
+        "pmid": "26352529",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Korean multicenter randomized comparison in patients with clinical stage I gastric cancer. Reports overall, wound and major abdominal complications in the first thirty days after distal gastrectomy."
+      },
+      {
+        "pmid": "27718137",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Independent Japanese multicenter randomized comparison for clinical stage IA or IB gastric cancer. Reports in-hospital grade 3 or 4 complications and early recovery measures after distal gastrectomy."
+      },
+      {
+        "pmid": "11821829",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Smaller randomized trial in patients with early gastric cancer comparing the two distal gastrectomy approaches. Measured return of bowel function and walking, early pain and postoperative lung function."
+      }
+    ]
+  }
+]

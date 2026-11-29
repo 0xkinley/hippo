@@ -1,0 +1,338 @@
+[
+  {
+    "id": "fqg-01",
+    "source_url": "https://pubmed.ncbi.nlm.nih.gov/31304320/",
+    "source_note": "Independent screenings use expert grading to test automated identification of referral-level retinal disease. Study definitions of the referral threshold differ.",
+    "references": [
+      {
+        "pmid": "31304320",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Prospective primary care study compared an autonomous screening system with reading-center assessment for more-than-mild diabetic retinopathy and reported sensitivity and specificity."
+      },
+      {
+        "pmid": "34779843",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Prospective evaluation at primary care and eye care sites compared automated results with standardized reading-center grading and reported sensitivity and specificity for levels warranting referral."
+      },
+      {
+        "pmid": "32174153",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Valencia screening program compared autonomous grading with adjudicated ophthalmologist grading for referral-level retinopathy and reported both accuracy measures."
+      },
+      {
+        "pmid": "32606081",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Prospective English screening-service evaluation used human grading as its reference and estimated performance for referable diabetic retinopathy across consecutive screens."
+      }
+    ]
+  },
+  {
+    "id": "fqg-02",
+    "source_url": "https://pubmed.ncbi.nlm.nih.gov/22032711/",
+    "source_note": "Prospective accuracy studies compare CT-based calculations with invasive measurements. They report performance by patient, by vessel, or both.",
+    "references": [
+      {
+        "pmid": "22032711",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Prospective multicenter study measured diagnostic accuracy by vessel against invasive fractional flow reserve in people with suspected or known coronary artery disease."
+      },
+      {
+        "pmid": "22922562",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Blinded core laboratories compared CT-derived and invasive fractional flow reserve in stable patients and reported per-patient diagnostic performance."
+      },
+      {
+        "pmid": "24486266",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Prospective multicenter diagnostic study measured sensitivity, specificity and discrimination for CT-derived fractional flow reserve using invasive measurements as the reference."
+      }
+    ]
+  },
+  {
+    "id": "fqg-03",
+    "source_url": "https://pubmed.ncbi.nlm.nih.gov/29171821/",
+    "source_note": "Placebo-controlled trials measure changes in monthly migraine days in episodic migraine, including people with previous preventive treatment failures.",
+    "references": [
+      {
+        "pmid": "29171821",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Randomized episodic migraine trial compared erenumab with placebo and reported mean monthly migraine days and the proportion whose count fell by at least half."
+      },
+      {
+        "pmid": "29471679",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Separate randomized trial in adults with episodic migraine assessed change in migraine days per month over three months."
+      },
+      {
+        "pmid": "31612482",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Randomized dose-ranging study in Japanese adults with episodic migraine measured changes in monthly migraine days against placebo."
+      },
+      {
+        "pmid": "30360965",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Randomized placebo comparison measured reduction in monthly migraine days in adults whose previous attempts at prevention had been unsuccessful."
+      }
+    ]
+  },
+  {
+    "id": "fqg-04",
+    "source_url": "https://pubmed.ncbi.nlm.nih.gov/33328044/",
+    "source_note": "Randomized trials compare digital cognitive behavioral therapy with online sleep education and report insomnia symptom scores.",
+    "references": [
+      {
+        "pmid": "33328044",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Large Norwegian randomized study used online sleep education as its control and change in Insomnia Severity Index score at nine weeks as its primary endpoint."
+      },
+      {
+        "pmid": "39257295",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Australian randomized community study compared a self-guided interactive program with online sleep education and reported insomnia severity and remission at eight weeks."
+      },
+      {
+        "pmid": "30264137",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Online randomized study measured insomnia symptoms with the Sleep Condition Indicator and compared the digital therapy with sleep hygiene education."
+      },
+      {
+        "pmid": "40681664",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Trial in older adults reported insomnia severity after random allocation to self-guided online therapy, therapy with optional support, or online patient education."
+      }
+    ]
+  },
+  {
+    "id": "fqg-05",
+    "source_url": "https://pubmed.ncbi.nlm.nih.gov/21320988/",
+    "source_note": "Longitudinal cohorts test hearing objectively before identifying incident dementia through in-person assessments, algorithms, or records.",
+    "references": [
+      {
+        "pmid": "21320988",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Prospective Baltimore aging study used pure-tone thresholds and tracked newly diagnosed dementia in people who began follow-up dementia-free."
+      },
+      {
+        "pmid": "27071780",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Prospective cohort of older adults compared incident dementia across categories defined by pure-tone audiometry over nine years."
+      },
+      {
+        "pmid": "38175662",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Southern Denmark population cohort linked objective hearing status from audiometry records to newly recorded dementia diagnoses."
+      },
+      {
+        "pmid": "34288382",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "UK Biobank prospective cohort compared subsequent dementia incidence across baseline speech-in-noise performance categories."
+      }
+    ]
+  },
+  {
+    "id": "fqg-06",
+    "source_url": "https://pubmed.ncbi.nlm.nih.gov/30735068/",
+    "source_note": "Longitudinal cohorts link residential vegetation measures to first depression during follow-up. Measures of vegetation and depression vary across studies.",
+    "references": [
+      {
+        "pmid": "30735068",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Prospective U.S. cohort followed women initially free of depression and compared the incidence of depression across satellite-measured levels of vegetation near their homes."
+      },
+      {
+        "pmid": "38885140",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Longitudinal Chinese cohort assessed residential vegetation using satellite imagery and tracked incident depression using interviews and self-reports."
+      },
+      {
+        "pmid": "34914979",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "The Yinzhou cohort used vegetation measures around participants’ addresses and tracked new depression diagnoses in local health records."
+      }
+    ]
+  },
+  {
+    "id": "fqg-07",
+    "source_url": "https://pubmed.ncbi.nlm.nih.gov/26738745/",
+    "source_note": "Policy evaluations use household purchases and point-of-sale volumes to measure changes after implementation.",
+    "references": [
+      {
+        "pmid": "26738745",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Mexican household purchase panel compared observed taxed beverage purchases after implementation with estimated purchases absent the policy."
+      },
+      {
+        "pmid": "33463850",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Four-city household receipt analysis compared changes in purchased amounts with changes in neighboring and matched comparison areas."
+      },
+      {
+        "pmid": "38180765",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Five-city store data analysis compared changes in the volume purchased in taxed areas with synthetic controls."
+      },
+      {
+        "pmid": "32070906",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Seattle evaluation used store scanner data and a comparison area to estimate changes in taxed beverage volume sold."
+      }
+    ]
+  },
+  {
+    "id": "fqg-08",
+    "source_url": "https://pubmed.ncbi.nlm.nih.gov/30359107/",
+    "source_note": "Quasi-experimental analyses use policy timing and comparison jurisdictions to examine breastfeeding duration or continuation.",
+    "references": [
+      {
+        "pmid": "30359107",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "California and New Jersey policy analysis used other states as controls and assessed duration of breastfeeding and exclusive breastfeeding at six months."
+      },
+      {
+        "pmid": "37812832",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "California policy study used federal survey data to estimate changes in the likelihood that infants were exclusively breastfed for at least six months."
+      },
+      {
+        "pmid": "39918879",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Analysis of staggered implementation in six states used a distinct surveillance data source and directly estimated change in breastfeeding duration in weeks."
+      }
+    ]
+  },
+  {
+    "id": "fqg-09",
+    "source_url": "https://pubmed.ncbi.nlm.nih.gov/15766532/",
+    "source_note": "Controlled studies measured brain plaque after enriched and standard housing. Results include both increases and decreases in plaque burden.",
+    "references": [
+      {
+        "pmid": "15766532",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Directly compared housing conditions in transgenic mice expressing APP and presenilin variants and reported reductions in cerebral amyloid deposits with enrichment."
+      },
+      {
+        "pmid": "14692698",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Direct enriched versus standard cage comparison in APP and presenilin transgenic mice reported increased amyloid plaque burden."
+      },
+      {
+        "pmid": "16877355",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Compared plaque burden in TgCRND8 mice after four months in enriched and standard housing."
+      }
+    ]
+  },
+  {
+    "id": "fqg-10",
+    "source_url": "https://pubmed.ncbi.nlm.nih.gov/26724858/",
+    "source_note": "Controlled animal experiments test whether administered FGF21 changes selection of sweet solutions or foods under different dietary conditions.",
+    "references": [
+      {
+        "pmid": "26724858",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Mouse experiments measured sugar and noncaloric sweetener intake after administering FGF21, alongside complementary comparisons using altered endogenous signaling."
+      },
+      {
+        "pmid": "26724861",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Controlled administration experiments measured sweet preference in mice and compared FGF21 treatment with controls."
+      },
+      {
+        "pmid": "37469453",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Compared FGF21 with control treatment in mice offered standard and sweet-fat diets and reported the resulting food preference separately by sex."
+      }
+    ]
+  },
+  {
+    "id": "fqg-11",
+    "source_url": "https://pubmed.ncbi.nlm.nih.gov/22632970/",
+    "source_note": "Cell-culture studies test whether the addition of ferrostatin-1 changes cell death after erastin exposure in human cancer cells.",
+    "references": [
+      {
+        "pmid": "22632970",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Demonstrated that ferrostatin-1 protects cultured human cancer cells against erastin-triggered ferroptotic death."
+      },
+      {
+        "pmid": "33351681",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Cultured human A549 lung cancer cells showed rescue of erastin-induced ferroptosis when treated with ferrostatin-1."
+      },
+      {
+        "pmid": "31173656",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Human rhabdomyosarcoma cell experiments measured erastin-induced death and showed protection with ferrostatin-1."
+      }
+    ]
+  },
+  {
+    "id": "fqg-12",
+    "source_url": "https://pubmed.ncbi.nlm.nih.gov/20939067/",
+    "source_note": "Cell-culture experiments compare substrates of different stiffness and measure bone-lineage differentiation. Matrix composition and other physical cues differ across studies.",
+    "references": [
+      {
+        "pmid": "20939067",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Human mesenchymal stem cells cultured on two stiffness levels were compared using bone-lineage marker expression and mineralization."
+      },
+      {
+        "pmid": "24857499",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Adult human bone marrow mesenchymal cells were cultured on tunable hydrogels and assessed for osteogenic as well as adipogenic differentiation."
+      },
+      {
+        "pmid": "18753317",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Substrate experiments evaluated how stiffness interacts with adhesive proteins to affect bone-lineage markers in human mesenchymal stem cells."
+      },
+      {
+        "pmid": "24556045",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Human mesenchymal stem cell experiments varied substrate stiffness and cell geometry and measured the resulting degree of osteogenic differentiation."
+      }
+    ]
+  }
+]

@@ -1,0 +1,2158 @@
+[
+  {
+    "id": "int-01-a",
+    "entities": [
+      {
+        "id": "p",
+        "label": "adults undergoing total knee replacement",
+        "type": "population",
+        "roles": [
+          "population"
+        ],
+        "evidence": [
+          "adults undergoing total knee arthroplasty"
+        ],
+        "aliases": [
+          "adults undergoing total knee replacement",
+          "adults undergoing total knee arthroplasty"
+        ]
+      },
+      {
+        "id": "i",
+        "label": "periarticular infiltration",
+        "type": "intervention",
+        "roles": [
+          "intervention"
+        ],
+        "evidence": [
+          "periarticular infiltration"
+        ],
+        "aliases": [
+          "periarticular infiltration"
+        ]
+      },
+      {
+        "id": "c",
+        "label": "adductor canal block",
+        "type": "intervention",
+        "roles": [
+          "comparator"
+        ],
+        "evidence": [
+          "adductor canal block"
+        ],
+        "aliases": [
+          "adductor canal block"
+        ]
+      },
+      {
+        "id": "o",
+        "label": "opioid use",
+        "type": "measurement",
+        "roles": [
+          "outcome"
+        ],
+        "evidence": [
+          "opioid use"
+        ],
+        "aliases": [
+          "opioid use",
+          "opioid consumption"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "subject": "i",
+        "predicate": "compares_with",
+        "object": "c"
+      },
+      {
+        "subject": "i",
+        "predicate": "evaluates",
+        "object": "o"
+      }
+    ],
+    "constraints": [
+      {
+        "target": "o",
+        "kind": "temporal",
+        "operator": "within",
+        "value": 48,
+        "unit": "hour",
+        "evidence": "within 48 hours of surgery",
+        "anchor": "surgery"
+      }
+    ],
+    "uncertainties": []
+  },
+  {
+    "id": "int-01-b",
+    "entities": [
+      {
+        "id": "p",
+        "label": "adults undergoing total knee replacement",
+        "type": "population",
+        "roles": [
+          "population"
+        ],
+        "evidence": [
+          "total knee replacement",
+          "adults"
+        ],
+        "aliases": [
+          "adults undergoing total knee replacement",
+          "adults undergoing total knee arthroplasty",
+          "adults after total knee replacement"
+        ]
+      },
+      {
+        "id": "i",
+        "label": "periarticular infiltration",
+        "type": "intervention",
+        "roles": [
+          "intervention"
+        ],
+        "evidence": [
+          "periarticular infiltration"
+        ],
+        "aliases": [
+          "periarticular infiltration"
+        ]
+      },
+      {
+        "id": "c",
+        "label": "adductor canal block",
+        "type": "intervention",
+        "roles": [
+          "comparator"
+        ],
+        "evidence": [
+          "adductor canal block"
+        ],
+        "aliases": [
+          "adductor canal block"
+        ]
+      },
+      {
+        "id": "o",
+        "label": "opioid use",
+        "type": "measurement",
+        "roles": [
+          "outcome"
+        ],
+        "evidence": [
+          "opioid use"
+        ],
+        "aliases": [
+          "opioid use",
+          "opioid consumption"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "subject": "i",
+        "predicate": "compares_with",
+        "object": "c"
+      },
+      {
+        "subject": "i",
+        "predicate": "evaluates",
+        "object": "o"
+      }
+    ],
+    "constraints": [
+      {
+        "target": "o",
+        "kind": "temporal",
+        "operator": "within",
+        "value": 48,
+        "unit": "hour",
+        "evidence": "in the first 48 hours after a total knee replacement",
+        "anchor": "surgery"
+      }
+    ],
+    "uncertainties": []
+  },
+  {
+    "id": "int-02-a",
+    "entities": [
+      {
+        "id": "p",
+        "label": "adults with symptomatic gallstones",
+        "type": "population",
+        "roles": [
+          "population"
+        ],
+        "evidence": [
+          "adults with symptomatic gallstones"
+        ],
+        "aliases": [
+          "adults with symptomatic gallstones"
+        ]
+      },
+      {
+        "id": "x",
+        "label": "common bile duct stones",
+        "type": "condition",
+        "roles": [
+          "exclusion"
+        ],
+        "evidence": [
+          "common bile duct stones"
+        ],
+        "aliases": [
+          "common bile duct stones"
+        ]
+      },
+      {
+        "id": "i",
+        "label": "same-admission cholecystectomy",
+        "type": "intervention",
+        "roles": [
+          "intervention"
+        ],
+        "evidence": [
+          "cholecystectomy happens during the same admission"
+        ],
+        "aliases": [
+          "same-admission cholecystectomy",
+          "cholecystectomy during the same admission",
+          "cholecystectomy during index admission",
+          "cholecystectomy happens during the same admission"
+        ]
+      },
+      {
+        "id": "c",
+        "label": "cholecystectomy after discharge",
+        "type": "intervention",
+        "roles": [
+          "comparator"
+        ],
+        "evidence": [
+          "cholecystectomy",
+          "after discharge"
+        ],
+        "aliases": [
+          "cholecystectomy after discharge",
+          "post-discharge cholecystectomy"
+        ]
+      },
+      {
+        "id": "o",
+        "label": "conversion to open surgery",
+        "type": "measurement",
+        "roles": [
+          "outcome"
+        ],
+        "evidence": [
+          "conversion to open surgery"
+        ],
+        "aliases": [
+          "conversion to open surgery"
+        ]
+      },
+      {
+        "id": "o2",
+        "label": "readmission",
+        "type": "measurement",
+        "roles": [
+          "outcome"
+        ],
+        "evidence": [
+          "readmission"
+        ],
+        "aliases": [
+          "readmission"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "subject": "p",
+        "predicate": "excludes",
+        "object": "x"
+      },
+      {
+        "subject": "i",
+        "predicate": "compares_with",
+        "object": "c"
+      },
+      {
+        "subject": "i",
+        "predicate": "evaluates",
+        "object": "o"
+      },
+      {
+        "subject": "i",
+        "predicate": "evaluates",
+        "object": "o2"
+      }
+    ],
+    "constraints": [
+      {
+        "target": "o",
+        "kind": "temporal",
+        "operator": "within",
+        "value": 30,
+        "unit": "day",
+        "evidence": "by 30 days"
+      },
+      {
+        "target": "o2",
+        "kind": "temporal",
+        "operator": "within",
+        "value": 30,
+        "unit": "day",
+        "evidence": "by 30 days"
+      }
+    ],
+    "uncertainties": []
+  },
+  {
+    "id": "int-02-b",
+    "entities": [
+      {
+        "id": "p",
+        "label": "adults with symptomatic gallstones",
+        "type": "population",
+        "roles": [
+          "population"
+        ],
+        "evidence": [
+          "adults with symptomatic gallstones"
+        ],
+        "aliases": [
+          "adults with symptomatic gallstones"
+        ]
+      },
+      {
+        "id": "x",
+        "label": "common bile duct stones",
+        "type": "condition",
+        "roles": [
+          "exclusion"
+        ],
+        "evidence": [
+          "common bile duct stones"
+        ],
+        "aliases": [
+          "common bile duct stones"
+        ]
+      },
+      {
+        "id": "i",
+        "label": "same-admission cholecystectomy",
+        "type": "intervention",
+        "roles": [
+          "intervention"
+        ],
+        "evidence": [
+          "same-admission cholecystectomy"
+        ],
+        "aliases": [
+          "same-admission cholecystectomy",
+          "cholecystectomy during the same admission",
+          "cholecystectomy during index admission"
+        ]
+      },
+      {
+        "id": "c",
+        "label": "cholecystectomy after discharge",
+        "type": "intervention",
+        "roles": [
+          "comparator"
+        ],
+        "evidence": [
+          "cholecystectomy after discharge"
+        ],
+        "aliases": [
+          "cholecystectomy after discharge",
+          "post-discharge cholecystectomy"
+        ]
+      },
+      {
+        "id": "o",
+        "label": "conversion to open surgery",
+        "type": "measurement",
+        "roles": [
+          "outcome"
+        ],
+        "evidence": [
+          "conversion to open surgery"
+        ],
+        "aliases": [
+          "conversion to open surgery"
+        ]
+      },
+      {
+        "id": "o2",
+        "label": "readmission",
+        "type": "measurement",
+        "roles": [
+          "outcome"
+        ],
+        "evidence": [
+          "readmission"
+        ],
+        "aliases": [
+          "readmission"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "subject": "p",
+        "predicate": "excludes",
+        "object": "x"
+      },
+      {
+        "subject": "i",
+        "predicate": "compares_with",
+        "object": "c"
+      },
+      {
+        "subject": "i",
+        "predicate": "evaluates",
+        "object": "o"
+      },
+      {
+        "subject": "i",
+        "predicate": "evaluates",
+        "object": "o2"
+      }
+    ],
+    "constraints": [
+      {
+        "target": "o",
+        "kind": "temporal",
+        "operator": "within",
+        "value": 30,
+        "unit": "day",
+        "evidence": "within 30 days"
+      },
+      {
+        "target": "o2",
+        "kind": "temporal",
+        "operator": "within",
+        "value": 30,
+        "unit": "day",
+        "evidence": "within 30 days"
+      }
+    ],
+    "uncertainties": []
+  },
+  {
+    "id": "int-03-a",
+    "entities": [
+      {
+        "id": "p",
+        "label": "first uncomplicated diverticulitis episode",
+        "type": "population",
+        "roles": [
+          "population"
+        ],
+        "evidence": [
+          "first episode of uncomplicated diverticulitis"
+        ],
+        "aliases": [
+          "first uncomplicated diverticulitis episode",
+          "first episode of uncomplicated diverticulitis"
+        ]
+      },
+      {
+        "id": "i",
+        "label": "elective sigmoid resection",
+        "type": "intervention",
+        "roles": [
+          "intervention"
+        ],
+        "evidence": [
+          "elective sigmoid resection"
+        ],
+        "aliases": [
+          "elective sigmoid resection"
+        ]
+      },
+      {
+        "id": "c",
+        "label": "observation",
+        "type": "intervention",
+        "roles": [
+          "comparator"
+        ],
+        "evidence": [
+          "observation"
+        ],
+        "aliases": [
+          "observation"
+        ]
+      },
+      {
+        "id": "o",
+        "label": "diverticulitis recurrence",
+        "type": "measurement",
+        "roles": [
+          "outcome"
+        ],
+        "evidence": [
+          "recurrence"
+        ],
+        "aliases": [
+          "diverticulitis recurrence",
+          "recurrence"
+        ]
+      },
+      {
+        "id": "o2",
+        "label": "quality of life",
+        "type": "measurement",
+        "roles": [
+          "outcome"
+        ],
+        "evidence": [
+          "quality of life"
+        ],
+        "aliases": [
+          "quality of life"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "subject": "i",
+        "predicate": "compares_with",
+        "object": "c"
+      },
+      {
+        "subject": "i",
+        "predicate": "evaluates",
+        "object": "o"
+      },
+      {
+        "subject": "i",
+        "predicate": "evaluates",
+        "object": "o2"
+      }
+    ],
+    "constraints": [
+      {
+        "target": "o",
+        "kind": "temporal",
+        "operator": "duration",
+        "value": 2,
+        "unit": "year",
+        "evidence": "over 2 years"
+      },
+      {
+        "target": "o2",
+        "kind": "temporal",
+        "operator": "eq",
+        "value": 12,
+        "unit": "month",
+        "evidence": "at 12 months"
+      }
+    ],
+    "uncertainties": []
+  },
+  {
+    "id": "int-03-b",
+    "entities": [
+      {
+        "id": "p",
+        "label": "first uncomplicated diverticulitis episode",
+        "type": "population",
+        "roles": [
+          "population"
+        ],
+        "evidence": [
+          "first uncomplicated diverticulitis episode"
+        ],
+        "aliases": [
+          "first uncomplicated diverticulitis episode",
+          "first episode of uncomplicated diverticulitis"
+        ]
+      },
+      {
+        "id": "i",
+        "label": "observation",
+        "type": "intervention",
+        "roles": [
+          "intervention"
+        ],
+        "evidence": [
+          "observation"
+        ],
+        "aliases": [
+          "observation"
+        ]
+      },
+      {
+        "id": "c",
+        "label": "elective sigmoid resection",
+        "type": "intervention",
+        "roles": [
+          "comparator"
+        ],
+        "evidence": [
+          "elective sigmoid resection"
+        ],
+        "aliases": [
+          "elective sigmoid resection"
+        ]
+      },
+      {
+        "id": "o",
+        "label": "diverticulitis recurrence",
+        "type": "measurement",
+        "roles": [
+          "outcome"
+        ],
+        "evidence": [
+          "chance of recurrence"
+        ],
+        "aliases": [
+          "diverticulitis recurrence",
+          "recurrence",
+          "chance of recurrence"
+        ]
+      },
+      {
+        "id": "o2",
+        "label": "quality of life",
+        "type": "measurement",
+        "roles": [
+          "outcome"
+        ],
+        "evidence": [
+          "quality of life"
+        ],
+        "aliases": [
+          "quality of life"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "subject": "i",
+        "predicate": "compares_with",
+        "object": "c"
+      },
+      {
+        "subject": "i",
+        "predicate": "evaluates",
+        "object": "o"
+      },
+      {
+        "subject": "i",
+        "predicate": "evaluates",
+        "object": "o2"
+      }
+    ],
+    "constraints": [
+      {
+        "target": "o",
+        "kind": "temporal",
+        "operator": "duration",
+        "value": 2,
+        "unit": "year",
+        "evidence": "over two years"
+      },
+      {
+        "target": "o2",
+        "kind": "temporal",
+        "operator": "eq",
+        "value": 1,
+        "unit": "year",
+        "evidence": "at one year"
+      }
+    ],
+    "uncertainties": []
+  },
+  {
+    "id": "int-04-a",
+    "entities": [
+      {
+        "id": "p",
+        "label": "colorectal surgery",
+        "type": "context",
+        "roles": [
+          "context"
+        ],
+        "evidence": [
+          "colorectal surgery"
+        ],
+        "aliases": [
+          "colorectal surgery"
+        ]
+      },
+      {
+        "id": "i",
+        "label": "oral antibiotic bowel preparation",
+        "type": "intervention",
+        "roles": [
+          "intervention"
+        ],
+        "evidence": [
+          "oral antibiotic bowel preparation"
+        ],
+        "aliases": [
+          "oral antibiotic bowel preparation"
+        ]
+      },
+      {
+        "id": "c",
+        "label": "mechanical bowel preparation alone",
+        "type": "intervention",
+        "roles": [
+          "comparator"
+        ],
+        "evidence": [
+          "mechanical bowel preparation alone"
+        ],
+        "aliases": [
+          "mechanical bowel preparation alone",
+          "mechanical bowel preparation only"
+        ]
+      },
+      {
+        "id": "o",
+        "label": "postoperative infection",
+        "type": "measurement",
+        "roles": [
+          "outcome"
+        ],
+        "evidence": [
+          "postoperative infection"
+        ],
+        "aliases": [
+          "postoperative infection",
+          "surgical site infection"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "subject": "i",
+        "predicate": "compares_with",
+        "object": "c"
+      },
+      {
+        "subject": "i",
+        "predicate": "evaluates",
+        "object": "o"
+      },
+      {
+        "subject": "o",
+        "predicate": "occurs_in",
+        "object": "p"
+      }
+    ],
+    "constraints": [
+      {
+        "target": "o",
+        "kind": "temporal",
+        "operator": "within",
+        "value": 30,
+        "unit": "day",
+        "evidence": "30-day postoperative infection",
+        "anchor": "surgery"
+      }
+    ],
+    "uncertainties": []
+  },
+  {
+    "id": "int-05-a",
+    "entities": [
+      {
+        "id": "p",
+        "label": "adults with benign thyroid nodules",
+        "type": "population",
+        "roles": [
+          "population"
+        ],
+        "evidence": [
+          "adults with benign thyroid nodules"
+        ],
+        "aliases": [
+          "adults with benign thyroid nodules"
+        ]
+      },
+      {
+        "id": "i",
+        "label": "transoral endoscopic thyroidectomy",
+        "type": "intervention",
+        "roles": [
+          "intervention"
+        ],
+        "evidence": [
+          "transoral endoscopic thyroidectomy"
+        ],
+        "aliases": [
+          "transoral endoscopic thyroidectomy"
+        ]
+      },
+      {
+        "id": "c",
+        "label": "open thyroidectomy",
+        "type": "intervention",
+        "roles": [
+          "comparator"
+        ],
+        "evidence": [
+          "open thyroidectomy"
+        ],
+        "aliases": [
+          "open thyroidectomy"
+        ]
+      },
+      {
+        "id": "o",
+        "label": "visible scars",
+        "type": "measurement",
+        "roles": [
+          "outcome"
+        ],
+        "evidence": [
+          "visible scars"
+        ],
+        "aliases": [
+          "visible scars",
+          "visible scarring",
+          "scar visibility"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "subject": "i",
+        "predicate": "compares_with",
+        "object": "c"
+      },
+      {
+        "subject": "i",
+        "predicate": "evaluates",
+        "object": "o"
+      }
+    ],
+    "constraints": [],
+    "uncertainties": []
+  },
+  {
+    "id": "int-06-a",
+    "entities": [
+      {
+        "id": "p",
+        "label": "women with stress urinary incontinence",
+        "type": "population",
+        "roles": [
+          "population"
+        ],
+        "evidence": [
+          "stress urinary incontinence",
+          "women"
+        ],
+        "aliases": [
+          "women with stress urinary incontinence"
+        ]
+      },
+      {
+        "id": "s",
+        "label": "randomized trials",
+        "type": "study_design",
+        "roles": [
+          "study_design"
+        ],
+        "evidence": [
+          "randomized trials"
+        ],
+        "aliases": [
+          "randomized trials",
+          "randomized controlled trials"
+        ]
+      },
+      {
+        "id": "i",
+        "label": "retropubic sling",
+        "type": "intervention",
+        "roles": [
+          "intervention"
+        ],
+        "evidence": [
+          "retropubic sling"
+        ],
+        "aliases": [
+          "retropubic sling"
+        ]
+      },
+      {
+        "id": "c",
+        "label": "transobturator sling",
+        "type": "intervention",
+        "roles": [
+          "comparator"
+        ],
+        "evidence": [
+          "transobturator sling"
+        ],
+        "aliases": [
+          "transobturator sling"
+        ]
+      },
+      {
+        "id": "o",
+        "label": "reoperation",
+        "type": "measurement",
+        "roles": [
+          "outcome"
+        ],
+        "evidence": [
+          "reoperation rates"
+        ],
+        "aliases": [
+          "reoperation",
+          "reoperation rates"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "subject": "i",
+        "predicate": "compares_with",
+        "object": "c"
+      },
+      {
+        "subject": "i",
+        "predicate": "evaluates",
+        "object": "o"
+      },
+      {
+        "subject": "o",
+        "predicate": "reported_by",
+        "object": "s"
+      }
+    ],
+    "constraints": [
+      {
+        "target": "o",
+        "kind": "temporal",
+        "operator": "eq",
+        "value": 5,
+        "unit": "year",
+        "evidence": "at 5 years"
+      }
+    ],
+    "uncertainties": []
+  },
+  {
+    "id": "int-07-a",
+    "entities": [
+      {
+        "id": "p",
+        "label": "adults with exertional dyspnea",
+        "type": "population",
+        "roles": [
+          "population"
+        ],
+        "evidence": [
+          "adults with exertional dyspnea"
+        ],
+        "aliases": [
+          "adults with exertional dyspnea"
+        ]
+      },
+      {
+        "id": "i",
+        "label": "lung ultrasound",
+        "type": "intervention",
+        "roles": [
+          "intervention"
+        ],
+        "evidence": [
+          "lung ultrasound"
+        ],
+        "aliases": [
+          "lung ultrasound"
+        ]
+      },
+      {
+        "id": "c",
+        "label": "chest radiography",
+        "type": "intervention",
+        "roles": [
+          "comparator"
+        ],
+        "evidence": [
+          "chest radiography"
+        ],
+        "aliases": [
+          "chest radiography",
+          "chest x-ray"
+        ]
+      },
+      {
+        "id": "o",
+        "label": "heart failure diagnostic accuracy",
+        "type": "measurement",
+        "roles": [
+          "outcome"
+        ],
+        "evidence": [
+          "identify heart failure more accurately"
+        ],
+        "aliases": [
+          "heart failure diagnostic accuracy",
+          "diagnostic accuracy for heart failure",
+          "identify heart failure more accurately"
+        ]
+      },
+      {
+        "id": "r",
+        "label": "echocardiography",
+        "type": "assay",
+        "roles": [
+          "reference_standard"
+        ],
+        "evidence": [
+          "echocardiography"
+        ],
+        "aliases": [
+          "echocardiography"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "subject": "i",
+        "predicate": "compares_with",
+        "object": "c"
+      },
+      {
+        "subject": "i",
+        "predicate": "evaluates",
+        "object": "o"
+      },
+      {
+        "subject": "o",
+        "predicate": "uses_reference_standard",
+        "object": "r"
+      }
+    ],
+    "constraints": [],
+    "uncertainties": []
+  },
+  {
+    "id": "int-08-a",
+    "entities": [
+      {
+        "id": "p",
+        "label": "older adults who have never smoked",
+        "type": "population",
+        "roles": [
+          "population"
+        ],
+        "evidence": [
+          "people age 65 or older who have never smoked"
+        ],
+        "aliases": [
+          "older adults who have never smoked",
+          "people aged 65 and older who have never smoked",
+          "people age 65 or older who have never smoked"
+        ]
+      },
+      {
+        "id": "x",
+        "label": "prior smoking",
+        "type": "attribute",
+        "roles": [
+          "exclusion"
+        ],
+        "evidence": [
+          "have never smoked"
+        ],
+        "aliases": [
+          "prior smoking",
+          "smoking history",
+          "history of smoking",
+          "ever smoking",
+          "smoking",
+          "have never smoked"
+        ]
+      },
+      {
+        "id": "i",
+        "label": "residential nitrogen dioxide",
+        "type": "exposure",
+        "roles": [
+          "exposure"
+        ],
+        "evidence": [
+          "residential nitrogen dioxide"
+        ],
+        "aliases": [
+          "residential nitrogen dioxide"
+        ]
+      },
+      {
+        "id": "o",
+        "label": "incident asthma",
+        "type": "measurement",
+        "roles": [
+          "outcome"
+        ],
+        "evidence": [
+          "new asthma"
+        ],
+        "aliases": [
+          "incident asthma",
+          "new asthma"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "subject": "p",
+        "predicate": "excludes",
+        "object": "x"
+      },
+      {
+        "subject": "i",
+        "predicate": "associated_with",
+        "object": "o"
+      }
+    ],
+    "constraints": [
+      {
+        "target": "p",
+        "kind": "numeric",
+        "operator": "gte",
+        "value": 65,
+        "unit": "year",
+        "evidence": "age 65 or older"
+      },
+      {
+        "target": "i",
+        "kind": "numeric",
+        "operator": "gte",
+        "value": 20,
+        "unit": "ppb",
+        "evidence": "at least 20 ppb"
+      },
+      {
+        "target": "o",
+        "kind": "temporal",
+        "operator": "duration",
+        "value": 5,
+        "unit": "year",
+        "evidence": "during 5 years of follow-up"
+      }
+    ],
+    "uncertainties": []
+  },
+  {
+    "id": "int-08-b",
+    "entities": [
+      {
+        "id": "p",
+        "label": "older adults who have never smoked",
+        "type": "population",
+        "roles": [
+          "population"
+        ],
+        "evidence": [
+          "never-smoking people aged 65 and over"
+        ],
+        "aliases": [
+          "older adults who have never smoked",
+          "people aged 65 and older who have never smoked",
+          "never-smoking people aged 65 and over"
+        ]
+      },
+      {
+        "id": "x",
+        "label": "prior smoking",
+        "type": "attribute",
+        "roles": [
+          "exclusion"
+        ],
+        "evidence": [
+          "never-smoking"
+        ],
+        "aliases": [
+          "prior smoking",
+          "smoking history",
+          "history of smoking",
+          "ever smoking",
+          "smoking",
+          "never-smoking"
+        ]
+      },
+      {
+        "id": "i",
+        "label": "residential nitrogen dioxide",
+        "type": "exposure",
+        "roles": [
+          "exposure"
+        ],
+        "evidence": [
+          "residential nitrogen dioxide"
+        ],
+        "aliases": [
+          "residential nitrogen dioxide"
+        ]
+      },
+      {
+        "id": "o",
+        "label": "incident asthma",
+        "type": "measurement",
+        "roles": [
+          "outcome"
+        ],
+        "evidence": [
+          "incident asthma"
+        ],
+        "aliases": [
+          "incident asthma",
+          "new asthma"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "subject": "p",
+        "predicate": "excludes",
+        "object": "x"
+      },
+      {
+        "subject": "i",
+        "predicate": "associated_with",
+        "object": "o"
+      }
+    ],
+    "constraints": [
+      {
+        "target": "p",
+        "kind": "numeric",
+        "operator": "gte",
+        "value": 65,
+        "unit": "year",
+        "evidence": "aged 65 and over"
+      },
+      {
+        "target": "i",
+        "kind": "numeric",
+        "operator": "gte",
+        "value": 20,
+        "unit": "ppb",
+        "evidence": "20 ppb or higher"
+      },
+      {
+        "target": "o",
+        "kind": "temporal",
+        "operator": "duration",
+        "value": 5,
+        "unit": "year",
+        "evidence": "Over five years of follow-up"
+      }
+    ],
+    "uncertainties": []
+  },
+  {
+    "id": "int-09-a",
+    "entities": [
+      {
+        "id": "p",
+        "label": "mice",
+        "type": "organism",
+        "roles": [
+          "population",
+          "species"
+        ],
+        "evidence": [
+          "mice"
+        ],
+        "aliases": [
+          "mice",
+          "mouse"
+        ]
+      },
+      {
+        "id": "st",
+        "label": "C57BL/6J",
+        "type": "attribute",
+        "roles": [
+          "strain"
+        ],
+        "evidence": [
+          "C57BL/6J"
+        ],
+        "aliases": [
+          "C57BL/6J"
+        ]
+      },
+      {
+        "id": "sx",
+        "label": "female",
+        "type": "attribute",
+        "roles": [
+          "sex"
+        ],
+        "evidence": [
+          "female"
+        ],
+        "aliases": [
+          "female"
+        ]
+      },
+      {
+        "id": "diet",
+        "label": "high-fat diet",
+        "type": "context",
+        "roles": [
+          "context"
+        ],
+        "evidence": [
+          "high-fat diet"
+        ],
+        "aliases": [
+          "high-fat diet"
+        ]
+      },
+      {
+        "id": "i",
+        "label": "voluntary wheel running",
+        "type": "intervention",
+        "roles": [
+          "intervention"
+        ],
+        "evidence": [
+          "voluntary wheel running"
+        ],
+        "aliases": [
+          "voluntary wheel running"
+        ]
+      },
+      {
+        "id": "o",
+        "label": "skeletal muscle mitochondrial density",
+        "type": "measurement",
+        "roles": [
+          "outcome"
+        ],
+        "evidence": [
+          "skeletal muscle mitochondrial density"
+        ],
+        "aliases": [
+          "skeletal muscle mitochondrial density"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "subject": "p",
+        "predicate": "has_characteristic",
+        "object": "st"
+      },
+      {
+        "subject": "p",
+        "predicate": "has_characteristic",
+        "object": "sx"
+      },
+      {
+        "subject": "p",
+        "predicate": "has_characteristic",
+        "object": "diet"
+      },
+      {
+        "subject": "i",
+        "predicate": "affects",
+        "object": "o"
+      }
+    ],
+    "constraints": [
+      {
+        "target": "p",
+        "kind": "numeric",
+        "operator": "eq",
+        "value": 12,
+        "unit": "week",
+        "evidence": "12-week-old"
+      }
+    ],
+    "uncertainties": []
+  },
+  {
+    "id": "int-10-a",
+    "entities": [
+      {
+        "id": "p",
+        "label": "cultured human fibroblasts",
+        "type": "cell",
+        "roles": [
+          "population"
+        ],
+        "evidence": [
+          "cultured human fibroblasts"
+        ],
+        "aliases": [
+          "cultured human fibroblasts",
+          "human fibroblast culture",
+          "human fibroblasts"
+        ]
+      },
+      {
+        "id": "i",
+        "label": "mechanical stretch",
+        "type": "exposure",
+        "roles": [
+          "exposure"
+        ],
+        "evidence": [
+          "mechanical stretch"
+        ],
+        "aliases": [
+          "mechanical stretch"
+        ]
+      },
+      {
+        "id": "m",
+        "label": "actin tension",
+        "type": "mechanism",
+        "roles": [
+          "mediator"
+        ],
+        "evidence": [
+          "actin tension"
+        ],
+        "aliases": [
+          "actin tension"
+        ]
+      },
+      {
+        "id": "o",
+        "label": "YAP nuclear localization",
+        "type": "measurement",
+        "roles": [
+          "outcome"
+        ],
+        "evidence": [
+          "YAP nuclear localization"
+        ],
+        "aliases": [
+          "YAP nuclear localization",
+          "nuclear localization of YAP"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "subject": "i",
+        "predicate": "affects",
+        "object": "o"
+      },
+      {
+        "subject": "m",
+        "predicate": "mediates",
+        "object": "o",
+        "via": "i"
+      }
+    ],
+    "constraints": [],
+    "uncertainties": []
+  },
+  {
+    "id": "int-10-b",
+    "entities": [
+      {
+        "id": "p",
+        "label": "cultured human fibroblasts",
+        "type": "cell",
+        "roles": [
+          "population"
+        ],
+        "evidence": [
+          "human fibroblast culture"
+        ],
+        "aliases": [
+          "cultured human fibroblasts",
+          "human fibroblast culture",
+          "human fibroblasts"
+        ]
+      },
+      {
+        "id": "i",
+        "label": "mechanical stretch",
+        "type": "exposure",
+        "roles": [
+          "exposure"
+        ],
+        "evidence": [
+          "mechanical stretch"
+        ],
+        "aliases": [
+          "mechanical stretch"
+        ]
+      },
+      {
+        "id": "m",
+        "label": "actin tension",
+        "type": "mechanism",
+        "roles": [
+          "mediator"
+        ],
+        "evidence": [
+          "actin tension"
+        ],
+        "aliases": [
+          "actin tension"
+        ]
+      },
+      {
+        "id": "o",
+        "label": "YAP nuclear localization",
+        "type": "measurement",
+        "roles": [
+          "outcome"
+        ],
+        "evidence": [
+          "nuclear localization of YAP"
+        ],
+        "aliases": [
+          "YAP nuclear localization",
+          "nuclear localization of YAP"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "subject": "i",
+        "predicate": "affects",
+        "object": "o"
+      },
+      {
+        "subject": "m",
+        "predicate": "mediates",
+        "object": "o",
+        "via": "i"
+      }
+    ],
+    "constraints": [],
+    "uncertainties": []
+  },
+  {
+    "id": "int-11-a",
+    "entities": [
+      {
+        "id": "p",
+        "label": "collagen-coated hydrogels",
+        "type": "material",
+        "roles": [
+          "context"
+        ],
+        "evidence": [
+          "collagen-coated hydrogels"
+        ],
+        "aliases": [
+          "collagen-coated hydrogels"
+        ]
+      },
+      {
+        "id": "i",
+        "label": "substrate stiffness",
+        "type": "exposure",
+        "roles": [
+          "exposure"
+        ],
+        "evidence": [
+          "substrate stiffness"
+        ],
+        "aliases": [
+          "substrate stiffness"
+        ]
+      },
+      {
+        "id": "o",
+        "label": "fibroblast migration",
+        "type": "measurement",
+        "roles": [
+          "outcome"
+        ],
+        "evidence": [
+          "fibroblast migration"
+        ],
+        "aliases": [
+          "fibroblast migration"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "subject": "i",
+        "predicate": "associated_with",
+        "object": "o"
+      },
+      {
+        "subject": "i",
+        "predicate": "occurs_in",
+        "object": "p"
+      }
+    ],
+    "constraints": [
+      {
+        "target": "i",
+        "kind": "numeric",
+        "operator": "range",
+        "value": 2,
+        "unit": "kPa",
+        "evidence": "between 2 and 10 kPa",
+        "max": 10
+      },
+      {
+        "target": "o",
+        "kind": "temporal",
+        "operator": "eq",
+        "value": 24,
+        "unit": "hour",
+        "evidence": "at 24 hours"
+      }
+    ],
+    "uncertainties": []
+  },
+  {
+    "id": "int-12-a",
+    "entities": [
+      {
+        "id": "p",
+        "label": "first-year university students",
+        "type": "population",
+        "roles": [
+          "population"
+        ],
+        "evidence": [
+          "first-year university students"
+        ],
+        "aliases": [
+          "first-year university students"
+        ]
+      },
+      {
+        "id": "c",
+        "label": "rural campuses",
+        "type": "context",
+        "roles": [
+          "context"
+        ],
+        "evidence": [
+          "rural campuses"
+        ],
+        "aliases": [
+          "rural campuses"
+        ]
+      },
+      {
+        "id": "o",
+        "label": "food insecurity prevalence",
+        "type": "measurement",
+        "roles": [
+          "outcome"
+        ],
+        "evidence": [
+          "How common",
+          "food insecurity"
+        ],
+        "aliases": [
+          "food insecurity prevalence",
+          "prevalence of food insecurity"
+        ]
+      },
+      {
+        "id": "m",
+        "label": "USDA six-item module",
+        "type": "assay",
+        "roles": [
+          "measurement_method"
+        ],
+        "evidence": [
+          "six-item USDA module"
+        ],
+        "aliases": [
+          "USDA six-item module",
+          "six-item USDA module",
+          "six-item USDA food security module"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "subject": "o",
+        "predicate": "occurs_in",
+        "object": "p"
+      },
+      {
+        "subject": "p",
+        "predicate": "occurs_in",
+        "object": "c"
+      },
+      {
+        "subject": "o",
+        "predicate": "measured_by",
+        "object": "m"
+      }
+    ],
+    "constraints": [],
+    "uncertainties": []
+  },
+  {
+    "id": "int-13-a",
+    "entities": [
+      {
+        "id": "p",
+        "label": "primary-school children",
+        "type": "population",
+        "roles": [
+          "population"
+        ],
+        "evidence": [
+          "primary-school children"
+        ],
+        "aliases": [
+          "primary-school children"
+        ]
+      },
+      {
+        "id": "i",
+        "label": "lead exposure",
+        "type": "exposure",
+        "roles": [
+          "exposure"
+        ],
+        "evidence": [
+          "higher lead exposure"
+        ],
+        "aliases": [
+          "lead exposure",
+          "higher lead exposure"
+        ]
+      },
+      {
+        "id": "o",
+        "label": "need for attention support",
+        "type": "measurement",
+        "roles": [
+          "outcome"
+        ],
+        "evidence": [
+          "needing help with attention"
+        ],
+        "aliases": [
+          "need for attention support",
+          "attention difficulties",
+          "needing help with attention"
+        ]
+      },
+      {
+        "id": "z",
+        "label": "household income",
+        "type": "attribute",
+        "roles": [
+          "adjustment"
+        ],
+        "evidence": [
+          "household income"
+        ],
+        "aliases": [
+          "household income"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "subject": "i",
+        "predicate": "associated_with",
+        "object": "o"
+      },
+      {
+        "subject": "o",
+        "predicate": "adjusted_for",
+        "object": "z"
+      }
+    ],
+    "constraints": [],
+    "uncertainties": []
+  },
+  {
+    "id": "int-14-a",
+    "entities": [
+      {
+        "id": "p",
+        "label": "bumblebees",
+        "type": "organism",
+        "roles": [
+          "population",
+          "species"
+        ],
+        "evidence": [
+          "bumblebees"
+        ],
+        "aliases": [
+          "bumblebees",
+          "bumble bees",
+          "bumblebee"
+        ]
+      },
+      {
+        "id": "c",
+        "label": "gardens",
+        "type": "context",
+        "roles": [
+          "context"
+        ],
+        "evidence": [
+          "gardens"
+        ],
+        "aliases": [
+          "gardens"
+        ]
+      },
+      {
+        "id": "o",
+        "label": "distance from nests",
+        "type": "measurement",
+        "roles": [
+          "outcome"
+        ],
+        "evidence": [
+          "distance bumblebees travel from their nests"
+        ],
+        "aliases": [
+          "distance from nests",
+          "travel distance from the nest",
+          "foraging distance from the nest",
+          "distance bumblebees travel from their nests"
+        ]
+      },
+      {
+        "id": "s",
+        "label": "field studies",
+        "type": "study_design",
+        "roles": [
+          "study_design"
+        ],
+        "evidence": [
+          "field studies"
+        ],
+        "aliases": [
+          "field studies"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "subject": "o",
+        "predicate": "occurs_in",
+        "object": "p"
+      },
+      {
+        "subject": "p",
+        "predicate": "occurs_in",
+        "object": "c"
+      },
+      {
+        "subject": "o",
+        "predicate": "reported_by",
+        "object": "s"
+      }
+    ],
+    "constraints": [
+      {
+        "target": "o",
+        "kind": "temporal",
+        "operator": "season",
+        "value": "spring",
+        "unit": "season",
+        "evidence": "during spring"
+      }
+    ],
+    "uncertainties": []
+  },
+  {
+    "id": "int-15-a",
+    "entities": [
+      {
+        "id": "p",
+        "label": "people with type 2 diabetes",
+        "type": "population",
+        "roles": [
+          "population"
+        ],
+        "evidence": [
+          "people with type 2 diabetes"
+        ],
+        "aliases": [
+          "people with type 2 diabetes"
+        ]
+      },
+      {
+        "id": "s",
+        "label": "prospective cohorts",
+        "type": "study_design",
+        "roles": [
+          "study_design"
+        ],
+        "evidence": [
+          "prospective cohorts"
+        ],
+        "aliases": [
+          "prospective cohorts",
+          "prospective cohort studies",
+          "prospective studies"
+        ]
+      },
+      {
+        "id": "i",
+        "label": "HbA1c change",
+        "type": "exposure",
+        "roles": [
+          "exposure"
+        ],
+        "evidence": [
+          "change in HbA1c"
+        ],
+        "aliases": [
+          "HbA1c change",
+          "change in HbA1c"
+        ]
+      },
+      {
+        "id": "o",
+        "label": "eGFR decline",
+        "type": "measurement",
+        "roles": [
+          "outcome"
+        ],
+        "evidence": [
+          "eGFR decline"
+        ],
+        "aliases": [
+          "eGFR decline",
+          "fall in eGFR",
+          "decline in eGFR"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "subject": "i",
+        "predicate": "associated_with",
+        "object": "o"
+      },
+      {
+        "subject": "o",
+        "predicate": "reported_by",
+        "object": "s"
+      }
+    ],
+    "constraints": [
+      {
+        "target": "i",
+        "kind": "temporal",
+        "operator": "duration",
+        "value": 6,
+        "unit": "month",
+        "evidence": "from baseline to 6 months",
+        "anchor": "baseline"
+      },
+      {
+        "target": "o",
+        "kind": "temporal",
+        "operator": "eq",
+        "value": 2,
+        "unit": "year",
+        "evidence": "at 2 years"
+      }
+    ],
+    "uncertainties": []
+  },
+  {
+    "id": "int-15-b",
+    "entities": [
+      {
+        "id": "p",
+        "label": "people with type 2 diabetes",
+        "type": "population",
+        "roles": [
+          "population"
+        ],
+        "evidence": [
+          "people with type 2 diabetes"
+        ],
+        "aliases": [
+          "people with type 2 diabetes"
+        ]
+      },
+      {
+        "id": "s",
+        "label": "prospective cohorts",
+        "type": "study_design",
+        "roles": [
+          "study_design"
+        ],
+        "evidence": [
+          "prospective studies"
+        ],
+        "aliases": [
+          "prospective cohorts",
+          "prospective cohort studies",
+          "prospective studies"
+        ]
+      },
+      {
+        "id": "i",
+        "label": "HbA1c change",
+        "type": "exposure",
+        "roles": [
+          "exposure"
+        ],
+        "evidence": [
+          "change in HbA1c"
+        ],
+        "aliases": [
+          "HbA1c change",
+          "change in HbA1c"
+        ]
+      },
+      {
+        "id": "o",
+        "label": "eGFR decline",
+        "type": "measurement",
+        "roles": [
+          "outcome"
+        ],
+        "evidence": [
+          "fall in eGFR"
+        ],
+        "aliases": [
+          "eGFR decline",
+          "fall in eGFR",
+          "decline in eGFR"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "subject": "i",
+        "predicate": "associated_with",
+        "object": "o"
+      },
+      {
+        "subject": "o",
+        "predicate": "reported_by",
+        "object": "s"
+      }
+    ],
+    "constraints": [
+      {
+        "target": "i",
+        "kind": "temporal",
+        "operator": "duration",
+        "value": 6,
+        "unit": "month",
+        "evidence": "six-month change in HbA1c from baseline",
+        "anchor": "baseline"
+      },
+      {
+        "target": "o",
+        "kind": "temporal",
+        "operator": "eq",
+        "value": 2,
+        "unit": "year",
+        "evidence": "at year two"
+      }
+    ],
+    "uncertainties": []
+  },
+  {
+    "id": "int-16-a",
+    "entities": [
+      {
+        "id": "p",
+        "label": "patients with an unspecified condition",
+        "type": "population",
+        "roles": [
+          "population"
+        ],
+        "evidence": [
+          "patients with the same condition"
+        ],
+        "aliases": [
+          "patients with an unspecified condition",
+          "patients with the same condition"
+        ]
+      },
+      {
+        "id": "i",
+        "label": "newer operation",
+        "type": "intervention",
+        "roles": [
+          "intervention"
+        ],
+        "evidence": [
+          "newer operation"
+        ],
+        "aliases": [
+          "newer operation",
+          "unspecified newer operation"
+        ]
+      },
+      {
+        "id": "c",
+        "label": "usual operation",
+        "type": "intervention",
+        "roles": [
+          "comparator"
+        ],
+        "evidence": [
+          "usual one"
+        ],
+        "aliases": [
+          "usual operation",
+          "usual one",
+          "unspecified usual operation"
+        ]
+      },
+      {
+        "id": "o",
+        "label": "unspecified improvement",
+        "type": "measurement",
+        "roles": [
+          "outcome"
+        ],
+        "evidence": [
+          "do better"
+        ],
+        "aliases": [
+          "unspecified improvement",
+          "better outcomes",
+          "do better"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "subject": "i",
+        "predicate": "compares_with",
+        "object": "c"
+      },
+      {
+        "subject": "i",
+        "predicate": "evaluates",
+        "object": "o"
+      }
+    ],
+    "constraints": [],
+    "uncertainties": [
+      "Condition, newer and usual operations, and outcome are unresolved."
+    ]
+  }
+]

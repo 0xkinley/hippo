@@ -1,0 +1,42 @@
+[
+  {
+    "id": "hsreb-g01",
+    "domain": "diagnostics",
+    "question": "An adult is being checked for celiac disease. If the tissue transglutaminase IgA result has to reach ten times the lab’s upper normal limit to count as positive, how many cases does it pick up or miss compared with a biopsy of the small intestine?"
+  },
+  {
+    "id": "hsreb-g02",
+    "domain": "diagnostics",
+    "question": "Someone comes in with a swollen joint and gout is one possibility. How reliably can ultrasound signs of urate deposits tell whether it’s gout, using crystals found under the microscope in joint fluid as the benchmark?"
+  },
+  {
+    "id": "hsreb-g03",
+    "domain": "therapies",
+    "question": "If creams have not brought an adult’s moderate or severe atopic eczema under control, how much does adding dupilumab or using it on its own improve the skin over the next few months compared with a placebo?"
+  },
+  {
+    "id": "hsreb-g04",
+    "domain": "therapies",
+    "question": "Can iron tablets ease persistent tiredness in women whose iron stores are low but whose hemoglobin is normal? What happened in comparisons with dummy pills?"
+  },
+  {
+    "id": "hsreb-g05",
+    "domain": "epidemiology",
+    "question": "Over years of follow-up, do women who smoke cigarettes get rheumatoid arthritis more often than women who have never smoked, and does risk vary with how long or how heavily they have smoked?"
+  },
+  {
+    "id": "hsreb-g06",
+    "domain": "public_health",
+    "question": "When chain fast-food restaurants have to print calorie counts on their menus, do customers buy fewer calories per order than they did before the labels went up or than customers at chains without labels?"
+  },
+  {
+    "id": "hsreb-g07",
+    "domain": "animal",
+    "question": "After an adult zebrafish loses part of its tail fin, what happens to the new growth if the beta-catenin branch of Wnt signaling is switched off during recovery?"
+  },
+  {
+    "id": "hsreb-g08",
+    "domain": "cell_molecular",
+    "question": "When adrenergic receptors on human brown fat cells grown in the lab are stimulated, how does the cells’ heat-producing respiration change?"
+  }
+]

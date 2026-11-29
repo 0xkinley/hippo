@@ -1,0 +1,208 @@
+[
+  {
+    "id": "hsreb-g01",
+    "source_url": "https://pubmed.ncbi.nlm.nih.gov/33139268/",
+    "source_note": "The studies tested the same high antibody threshold against duodenal biopsy in adult cohorts with different probabilities of celiac disease.",
+    "references": [
+      {
+        "pmid": "33139268",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Three distinct adult cohorts compared the tenfold IgA tTG cutoff with Marsh 3 duodenal histology and reported diagnostic performance separately by cohort."
+      },
+      {
+        "pmid": "40371200",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Retrospective adult endoscopy cohort included paired antibody and duodenal biopsy data and estimated sensitivity and specificity at ten times the upper limit of normal."
+      },
+      {
+        "pmid": "35722610",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Adult patients with newly positive IgA tTG results had biopsy-based evaluations of the diagnostic accuracy of the tenfold cutoff."
+      }
+    ]
+  },
+  {
+    "id": "hsreb-g02",
+    "source_url": "https://pubmed.ncbi.nlm.nih.gov/27748084/",
+    "source_note": "Crystal microscopy served as the reference in these patient studies. Ultrasound findings were evaluated alone, in combination or both.",
+    "references": [
+      {
+        "pmid": "27748084",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "A multicenter study of consecutive patients with a swollen joint compared double contour, tophus and snowstorm signs with monosodium urate crystal analysis."
+      },
+      {
+        "pmid": "28275814",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Consecutive acute arthritis patients had ultrasound of the most inflamed joint, with accuracy assessed for individual ultrasound features against aspirate crystal microscopy."
+      },
+      {
+        "pmid": "24510062",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "A series of patients with acute monoarthritis or oligoarthritis compared individual and combined ultrasound signs with monosodium urate crystals in aspirated fluid."
+      },
+      {
+        "pmid": "26995154",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Ambulatory patients with knee or first metatarsophalangeal effusions underwent ultrasound and polarized light microscopy, supporting estimates of overall ultrasound sensitivity and specificity."
+      }
+    ]
+  },
+  {
+    "id": "hsreb-g03",
+    "source_url": "https://pubmed.ncbi.nlm.nih.gov/27690741/",
+    "source_note": "Randomized trials assessed skin severity after roughly three to four months, either with study drug alone or with the same background topical treatment for both groups.",
+    "references": [
+      {
+        "pmid": "27690741",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Two placebo-controlled phase 3 trials in adults whose disease was inadequately controlled by topicals measured skin clearing and eczema severity after 16 weeks of dupilumab monotherapy."
+      },
+      {
+        "pmid": "28478972",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Adults with inadequate response to topical corticosteroids were randomized to dupilumab or placebo on the same topical background, with eczema severity and skin clearing assessed at 16 weeks."
+      },
+      {
+        "pmid": "29193016",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Adults with difficult-to-treat disease were randomized to dupilumab or placebo with topical steroids, with 16-week change in eczema severity serving as the primary comparison."
+      },
+      {
+        "pmid": "25006719",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Early controlled adult trials included a 12-week dupilumab monotherapy comparison that reported eczema severity and physician-assessed skin clearing."
+      }
+    ]
+  },
+  {
+    "id": "hsreb-g04",
+    "source_url": "https://pubmed.ncbi.nlm.nih.gov/22777991/",
+    "source_note": "Both trials enrolled nonanemic women with unexplained fatigue and used an oral intervention. One restricted enrollment to low ferritin and the other reported the low-ferritin subgroup.",
+    "references": [
+      {
+        "pmid": "22777991",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Adults with fatigue, low ferritin and normal hemoglobin were randomized to oral ferrous sulfate or placebo with fatigue measured after 12 weeks."
+      },
+      {
+        "pmid": "12763985",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "A four-week randomized trial tested oral ferrous sulfate against placebo and reported patient-rated fatigue including by baseline ferritin subgroup."
+      }
+    ]
+  },
+  {
+    "id": "hsreb-g05",
+    "source_url": "https://pubmed.ncbi.nlm.nih.gov/30790475/",
+    "source_note": "These separate cohorts used smoking histories to compare new rheumatoid arthritis diagnoses among women and evaluated intensity, duration or both.",
+    "references": [
+      {
+        "pmid": "30790475",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Two nursing cohorts collected repeated smoking measures and confirmed new rheumatoid arthritis by medical record review, with comparisons by smoking status and pack-years."
+      },
+      {
+        "pmid": "23607815",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "The Swedish Mammography Cohort estimated new rheumatoid arthritis risk in relation to cigarettes per day and years of smoking, using never smokers as the reference."
+      },
+      {
+        "pmid": "11959057",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "The Iowa Women’s Health Study followed postmenopausal women and assessed rheumatoid arthritis incidence in relation to smoking status, intensity and duration."
+      }
+    ]
+  },
+  {
+    "id": "hsreb-g06",
+    "source_url": "https://pubmed.ncbi.nlm.nih.gov/38100109/",
+    "source_note": "Studies based on actual purchases evaluated the effect of implementing menu calorie labeling with differences in locations, comparison groups and follow-up.",
+    "references": [
+      {
+        "pmid": "38100109",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "A quasi-experimental analysis of national chain transactions compared calories per order after local labeling policies with matched comparison restaurants."
+      },
+      {
+        "pmid": "31666218",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "An interrupted time series of transactions from a large Southern US fast-food franchise estimated changes in calories purchased per transaction after menu labeling."
+      },
+      {
+        "pmid": "21791497",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Cross-sectional surveys collected customer receipts at New York City fast-food chains before and after the mandatory labeling policy and compared calories purchased."
+      },
+      {
+        "pmid": "26526247",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "A five-year follow-up study analyzed fast-food receipts in New York City and a comparison city to estimate sustained changes in calories purchased after the mandate."
+      }
+    ]
+  },
+  {
+    "id": "hsreb-g07",
+    "source_url": "https://pubmed.ncbi.nlm.nih.gov/17185322/",
+    "source_note": "The experiments interfere with canonical Wnt signaling and assess adult tail-fin regrowth or the proliferative response that builds the regenerate.",
+    "references": [
+      {
+        "pmid": "17185322",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Controlled zebrafish experiments perturbed canonical Wnt signaling and measured the formation and proliferation of regenerative progenitors and tail-fin outgrowth."
+      },
+      {
+        "pmid": "21829525",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "In adult zebrafish, inhibition of Wnt–beta-catenin signaling during tail-fin regeneration blocked outgrowth, with a separate comparison after removal of the inhibition."
+      },
+      {
+        "pmid": "24485658",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Tissue-specific interference with canonical Wnt signaling in the regenerating tail fin revealed effects on progenitor proliferation and differentiation."
+      }
+    ]
+  },
+  {
+    "id": "hsreb-g08",
+    "source_url": "https://pubmed.ncbi.nlm.nih.gov/29178600/",
+    "source_note": "Cell-culture experiments used adrenergic stimulation to evaluate thermogenesis through respiration or mitochondrial uncoupling in human brown adipocytes.",
+    "references": [
+      {
+        "pmid": "29178600",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Differentiated cells derived from human brown fat were tested for norepinephrine-stimulated mitochondrial uncoupling, with a beta-adrenergic blocker as a control."
+      },
+      {
+        "pmid": "32755608",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Experiments in cultured human brown adipocytes tested how stimulation and inhibition of beta-adrenergic receptor subtypes affect thermogenesis."
+      }
+    ]
+  }
+]

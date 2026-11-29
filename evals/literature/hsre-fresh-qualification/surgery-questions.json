@@ -1,0 +1,42 @@
+[
+  {
+    "id": "hsreb-s01",
+    "domain": "surgery",
+    "question": "For an adult with a pituitary adenoma that doesn't secrete excess hormones, does using an endoscope for transsphenoidal surgery change how often the entire tumor comes out or how well the pituitary makes hormones afterward, compared with using a microscope?"
+  },
+  {
+    "id": "hsreb-s02",
+    "domain": "surgery",
+    "question": "For older adults with a displaced fracture near the shoulder that breaks the upper arm bone into three or four pieces, how much shoulder movement and function do they regain in the first year or two with a reverse shoulder replacement compared with replacing just the humeral head?"
+  },
+  {
+    "id": "hsreb-s03",
+    "domain": "surgery",
+    "question": "For adults with severe narrowing of the aortic valve who are at low risk from surgery, how do the chances of death or stroke over five years compare if they get the new valve through a catheter or through open-heart surgery?"
+  },
+  {
+    "id": "hsreb-s04",
+    "domain": "surgery",
+    "question": "When the bladder is removed to treat cancer, are complications during the first three months more or less common after robot-assisted surgery than after an open operation?"
+  },
+  {
+    "id": "hsreb-s05",
+    "domain": "surgery",
+    "question": "For routine cataract removal, does using a femtosecond laser for part of the operation change how clearly people see three months later or how often there are surgical complications, compared with standard ultrasound-based surgery?"
+  },
+  {
+    "id": "hsreb-s06",
+    "domain": "surgery",
+    "question": "After surgery for a pregnancy in one fallopian tube, how do the chances of a later pregnancy in the uterus or another ectopic pregnancy compare between keeping the affected tube and removing it?"
+  },
+  {
+    "id": "hsreb-s07",
+    "domain": "surgery",
+    "question": "For adults having a first repair of a small belly button hernia, how often does the hernia come back over the next few years if the surgeon reinforces the repair with mesh, compared with closing it with stitches alone?"
+  },
+  {
+    "id": "hsreb-s08",
+    "domain": "surgery",
+    "question": "For people having the lower part of the stomach removed for stage I cancer, how do early complications and recovery compare when surgeons use laparoscopy or do an open operation?"
+  }
+]

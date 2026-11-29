@@ -1,0 +1,11 @@
+[
+  {"label":"total knee replacement","mesh":"D019645","triggers":["total knee arthroplasty","total knee replacement"]},
+  {"label":"cholecystectomy","mesh":"D002763","triggers":["cholecystectomy"]},
+  {"label":"diverticulitis","mesh":"D004238","triggers":["diverticulitis"]},
+  {"label":"echocardiography","mesh":"D004452","triggers":["echocardiography"]},
+  {"label":"nitrogen dioxide","mesh":"D009585","triggers":["nitrogen dioxide"]},
+  {"label":"asthma","mesh":"D001249","triggers":["asthma"]},
+  {"label":"C57BL/6J","mesh":"D008810","triggers":["C57BL/6J"],"relation":"parent"},
+  {"label":"HbA1c","mesh":"D006442","triggers":["HbA1c","glycated hemoglobin"],"relation":"related"},
+  {"label":"eGFR","mesh":"D005919","triggers":["eGFR","estimated glomerular filtration rate"],"relation":"related"}
+]

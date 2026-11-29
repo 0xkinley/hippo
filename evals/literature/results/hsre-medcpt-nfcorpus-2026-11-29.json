@@ -1,0 +1,2057 @@
+{
+  "dataset": "BEIR NFCorpus, official test split",
+  "source": "https://public.ukp.informatik.tu-darmstadt.de/thakur/BEIR/datasets/nfcorpus.zip",
+  "provenance": "Boteva et al. ECIR 2016; Thakur et al. NeurIPS 2021 BEIR conversion",
+  "scope": "Nutrition-focused, link-derived relevance judgments; no surgical qualification.",
+  "documents": 3633,
+  "test_queries": 323,
+  "coverage": {
+    "positive_query_document_pairs": 12334,
+    "in_corpus_positive_pairs": 12334,
+    "queries_with_any_coverage": 323,
+    "queries_fully_covered": 323
+  },
+  "metrics": {
+    "bm25": {
+      "all": {
+        "ndcg@10": 0.322299,
+        "precision@10": 0.23096,
+        "recall@10": 0.15418,
+        "recall@100": 0.249306
+      },
+      "within_corpus": {
+        "ndcg@10": 0.322299,
+        "precision@10": 0.23096,
+        "recall@10": 0.15418,
+        "recall@100": 0.249306
+      }
+    },
+    "medcpt": {
+      "all": {
+        "ndcg@10": 0.365487,
+        "precision@10": 0.269659,
+        "recall@10": 0.182781,
+        "recall@100": 0.348763
+      },
+      "within_corpus": {
+        "ndcg@10": 0.365487,
+        "precision@10": 0.269659,
+        "recall@10": 0.182781,
+        "recall@100": 0.348763
+      }
+    },
+    "hybrid_rrf": {
+      "all": {
+        "ndcg@10": 0.367766,
+        "precision@10": 0.267183,
+        "recall@10": 0.181755,
+        "recall@100": 0.343952
+      },
+      "within_corpus": {
+        "ndcg@10": 0.367766,
+        "precision@10": 0.267183,
+        "recall@10": 0.181755,
+        "recall@100": 0.343952
+      }
+    }
+  },
+  "seals": {
+    "observations_sha256": "667bf4079807bf502764474f80fbcf991be676bb76569c2b14443cb0731d2933",
+    "qrels_sha256": "f8fba6ef3d4dd9c3a242a8ba4ae38276fc3622fce7dcbae764766d564542fd2a"
+  },
+  "retrieval": {
+    "candidate_depth": 100,
+    "query_encoder": {
+      "device": "cpu",
+      "mps_fallback": false,
+      "batch_size": 1,
+      "elapsed_seconds": 10.060004,
+      "torch": "2.9.1",
+      "numpy": "2.4.4"
+    },
+    "article_index": {
+      "device": "cpu",
+      "mps_fallback": false,
+      "batch_size": 16,
+      "elapsed_seconds": 221.245839,
+      "torch": "2.9.1",
+      "numpy": "2.4.4"
+    },
+    "lexical_build_seconds": 0.10963633400388062,
+    "latency": {
+      "bm25": {
+        "p50_ms": 0.666,
+        "p95_ms": 3.447
+      },
+      "query_encoding": {
+        "p50_ms": 29.75,
+        "p95_ms": 33.779
+      },
+      "dense_scan": {
+        "p50_ms": 0.425,
+        "p95_ms": 0.571
+      },
+      "medcpt": {
+        "p50_ms": 30.169,
+        "p95_ms": 34.188
+      },
+      "hybrid_rrf": {
+        "p50_ms": 32.122,
+        "p95_ms": 36.287
+      }
+    },
+    "resources": {
+      "peak_rss_bytes": 741638144,
+      "cpu_user_seconds": 12.015393,
+      "cpu_system_seconds": 1.371055
+    },
+    "prepared_sha256": "62889a8f41a7d3c99bbdd1fbbec3e9331e8e73b02eccc27955cb6652f1fca4ed",
+    "index_sha256": "380234e0e4bc6e848220f0ff5a6069d256b7e9c6606f35a0357c1c1180d9d7af",
+    "queries_sha256": "5659f9774c208dc4f08d29e1491dba697f81e5b9bb62b70a2fcc2b98910e20c8"
+  },
+  "incremental_at_10_totals": {
+    "dense_only": 362,
+    "lexical_only": 237,
+    "hybrid_new_vs_bm25": 224
+  },
+  "incremental_at_10_by_query": [
+    {
+      "query_id": "PLAIN-2",
+      "dense_only": 3,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 2
+    },
+    {
+      "query_id": "PLAIN-12",
+      "dense_only": 3,
+      "lexical_only": 1,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-23",
+      "dense_only": 3,
+      "lexical_only": 5,
+      "hybrid_new_vs_bm25": 2
+    },
+    {
+      "query_id": "PLAIN-33",
+      "dense_only": 4,
+      "lexical_only": 1,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-44",
+      "dense_only": 2,
+      "lexical_only": 1,
+      "hybrid_new_vs_bm25": 3
+    },
+    {
+      "query_id": "PLAIN-56",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-68",
+      "dense_only": 1,
+      "lexical_only": 1,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-78",
+      "dense_only": 1,
+      "lexical_only": 1,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-91",
+      "dense_only": 1,
+      "lexical_only": 2,
+      "hybrid_new_vs_bm25": 2
+    },
+    {
+      "query_id": "PLAIN-102",
+      "dense_only": 1,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-112",
+      "dense_only": 3,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-123",
+      "dense_only": 0,
+      "lexical_only": 1,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-133",
+      "dense_only": 2,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-143",
+      "dense_only": 5,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 2
+    },
+    {
+      "query_id": "PLAIN-153",
+      "dense_only": 5,
+      "lexical_only": 2,
+      "hybrid_new_vs_bm25": 4
+    },
+    {
+      "query_id": "PLAIN-165",
+      "dense_only": 3,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 2
+    },
+    {
+      "query_id": "PLAIN-175",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-186",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-196",
+      "dense_only": 1,
+      "lexical_only": 1,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-207",
+      "dense_only": 4,
+      "lexical_only": 2,
+      "hybrid_new_vs_bm25": 2
+    },
+    {
+      "query_id": "PLAIN-217",
+      "dense_only": 4,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-227",
+      "dense_only": 0,
+      "lexical_only": 1,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-238",
+      "dense_only": 1,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-248",
+      "dense_only": 3,
+      "lexical_only": 1,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-259",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-270",
+      "dense_only": 2,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-280",
+      "dense_only": 1,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-291",
+      "dense_only": 1,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-307",
+      "dense_only": 1,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-320",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-332",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-344",
+      "dense_only": 3,
+      "lexical_only": 1,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-358",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-371",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-383",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-395",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-407",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-418",
+      "dense_only": 0,
+      "lexical_only": 1,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-430",
+      "dense_only": 1,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-441",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-457",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-468",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-478",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-488",
+      "dense_only": 1,
+      "lexical_only": 1,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-499",
+      "dense_only": 0,
+      "lexical_only": 2,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-510",
+      "dense_only": 1,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-520",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-531",
+      "dense_only": 6,
+      "lexical_only": 4,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-541",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-551",
+      "dense_only": 2,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 2
+    },
+    {
+      "query_id": "PLAIN-561",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-571",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-583",
+      "dense_only": 2,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 2
+    },
+    {
+      "query_id": "PLAIN-593",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-603",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-613",
+      "dense_only": 1,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-623",
+      "dense_only": 3,
+      "lexical_only": 1,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-634",
+      "dense_only": 0,
+      "lexical_only": 1,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-645",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-660",
+      "dense_only": 4,
+      "lexical_only": 4,
+      "hybrid_new_vs_bm25": 3
+    },
+    {
+      "query_id": "PLAIN-671",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-681",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-691",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-701",
+      "dense_only": 0,
+      "lexical_only": 1,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-711",
+      "dense_only": 4,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-721",
+      "dense_only": 3,
+      "lexical_only": 3,
+      "hybrid_new_vs_bm25": 2
+    },
+    {
+      "query_id": "PLAIN-731",
+      "dense_only": 0,
+      "lexical_only": 3,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-741",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-751",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-761",
+      "dense_only": 1,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-771",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-782",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-792",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-806",
+      "dense_only": 3,
+      "lexical_only": 2,
+      "hybrid_new_vs_bm25": 2
+    },
+    {
+      "query_id": "PLAIN-817",
+      "dense_only": 1,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-827",
+      "dense_only": 5,
+      "lexical_only": 6,
+      "hybrid_new_vs_bm25": 5
+    },
+    {
+      "query_id": "PLAIN-838",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-850",
+      "dense_only": 1,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-872",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-882",
+      "dense_only": 6,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 6
+    },
+    {
+      "query_id": "PLAIN-892",
+      "dense_only": 0,
+      "lexical_only": 2,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-902",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-913",
+      "dense_only": 0,
+      "lexical_only": 1,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-924",
+      "dense_only": 6,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 6
+    },
+    {
+      "query_id": "PLAIN-934",
+      "dense_only": 4,
+      "lexical_only": 5,
+      "hybrid_new_vs_bm25": 4
+    },
+    {
+      "query_id": "PLAIN-946",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-956",
+      "dense_only": 3,
+      "lexical_only": 2,
+      "hybrid_new_vs_bm25": 2
+    },
+    {
+      "query_id": "PLAIN-966",
+      "dense_only": 0,
+      "lexical_only": 1,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-977",
+      "dense_only": 1,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-987",
+      "dense_only": 0,
+      "lexical_only": 1,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-997",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1008",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1018",
+      "dense_only": 0,
+      "lexical_only": 2,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1028",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1039",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1050",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-1066",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1088",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1098",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1109",
+      "dense_only": 5,
+      "lexical_only": 1,
+      "hybrid_new_vs_bm25": 3
+    },
+    {
+      "query_id": "PLAIN-1119",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1130",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1141",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1151",
+      "dense_only": 0,
+      "lexical_only": 5,
+      "hybrid_new_vs_bm25": 2
+    },
+    {
+      "query_id": "PLAIN-1161",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1172",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1183",
+      "dense_only": 0,
+      "lexical_only": 1,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1193",
+      "dense_only": 1,
+      "lexical_only": 1,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1203",
+      "dense_only": 2,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1214",
+      "dense_only": 5,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 5
+    },
+    {
+      "query_id": "PLAIN-1225",
+      "dense_only": 1,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-1236",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1249",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1262",
+      "dense_only": 1,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-1275",
+      "dense_only": 3,
+      "lexical_only": 2,
+      "hybrid_new_vs_bm25": 2
+    },
+    {
+      "query_id": "PLAIN-1288",
+      "dense_only": 0,
+      "lexical_only": 7,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-1299",
+      "dense_only": 1,
+      "lexical_only": 1,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-1309",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1320",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1331",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1342",
+      "dense_only": 2,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 2
+    },
+    {
+      "query_id": "PLAIN-1353",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1363",
+      "dense_only": 0,
+      "lexical_only": 1,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1374",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1387",
+      "dense_only": 3,
+      "lexical_only": 1,
+      "hybrid_new_vs_bm25": 2
+    },
+    {
+      "query_id": "PLAIN-1398",
+      "dense_only": 5,
+      "lexical_only": 7,
+      "hybrid_new_vs_bm25": 3
+    },
+    {
+      "query_id": "PLAIN-1409",
+      "dense_only": 1,
+      "lexical_only": 2,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-1419",
+      "dense_only": 2,
+      "lexical_only": 1,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-1429",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1441",
+      "dense_only": 3,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-1453",
+      "dense_only": 4,
+      "lexical_only": 3,
+      "hybrid_new_vs_bm25": 6
+    },
+    {
+      "query_id": "PLAIN-1463",
+      "dense_only": 1,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-1473",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1485",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1496",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1506",
+      "dense_only": 1,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-1516",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1527",
+      "dense_only": 2,
+      "lexical_only": 2,
+      "hybrid_new_vs_bm25": 2
+    },
+    {
+      "query_id": "PLAIN-1537",
+      "dense_only": 5,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 3
+    },
+    {
+      "query_id": "PLAIN-1547",
+      "dense_only": 1,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1557",
+      "dense_only": 0,
+      "lexical_only": 1,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-1568",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1579",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1590",
+      "dense_only": 1,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1601",
+      "dense_only": 3,
+      "lexical_only": 2,
+      "hybrid_new_vs_bm25": 2
+    },
+    {
+      "query_id": "PLAIN-1611",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1621",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1635",
+      "dense_only": 6,
+      "lexical_only": 5,
+      "hybrid_new_vs_bm25": 3
+    },
+    {
+      "query_id": "PLAIN-1645",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1656",
+      "dense_only": 0,
+      "lexical_only": 1,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1667",
+      "dense_only": 6,
+      "lexical_only": 5,
+      "hybrid_new_vs_bm25": 4
+    },
+    {
+      "query_id": "PLAIN-1679",
+      "dense_only": 1,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-1690",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1700",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1710",
+      "dense_only": 1,
+      "lexical_only": 1,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1721",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1731",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1741",
+      "dense_only": 5,
+      "lexical_only": 5,
+      "hybrid_new_vs_bm25": 3
+    },
+    {
+      "query_id": "PLAIN-1752",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1762",
+      "dense_only": 3,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 2
+    },
+    {
+      "query_id": "PLAIN-1772",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1784",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1794",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1805",
+      "dense_only": 4,
+      "lexical_only": 3,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-1817",
+      "dense_only": 0,
+      "lexical_only": 1,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-1827",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1837",
+      "dense_only": 9,
+      "lexical_only": 9,
+      "hybrid_new_vs_bm25": 4
+    },
+    {
+      "query_id": "PLAIN-1847",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1857",
+      "dense_only": 0,
+      "lexical_only": 1,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1867",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1877",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1887",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1897",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1909",
+      "dense_only": 1,
+      "lexical_only": 6,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1919",
+      "dense_only": 1,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-1929",
+      "dense_only": 2,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-1940",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1950",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1962",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1972",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1983",
+      "dense_only": 3,
+      "lexical_only": 3,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-1995",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-2009",
+      "dense_only": 2,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 2
+    },
+    {
+      "query_id": "PLAIN-2019",
+      "dense_only": 1,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-2030",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-2040",
+      "dense_only": 2,
+      "lexical_only": 5,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-2051",
+      "dense_only": 3,
+      "lexical_only": 4,
+      "hybrid_new_vs_bm25": 2
+    },
+    {
+      "query_id": "PLAIN-2061",
+      "dense_only": 8,
+      "lexical_only": 8,
+      "hybrid_new_vs_bm25": 3
+    },
+    {
+      "query_id": "PLAIN-2071",
+      "dense_only": 1,
+      "lexical_only": 2,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-2081",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-2092",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-2102",
+      "dense_only": 5,
+      "lexical_only": 4,
+      "hybrid_new_vs_bm25": 5
+    },
+    {
+      "query_id": "PLAIN-2113",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-2124",
+      "dense_only": 4,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 4
+    },
+    {
+      "query_id": "PLAIN-2134",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-2145",
+      "dense_only": 1,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-2156",
+      "dense_only": 2,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 2
+    },
+    {
+      "query_id": "PLAIN-2167",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-2177",
+      "dense_only": 2,
+      "lexical_only": 1,
+      "hybrid_new_vs_bm25": 2
+    },
+    {
+      "query_id": "PLAIN-2187",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-2197",
+      "dense_only": 0,
+      "lexical_only": 2,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-2209",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-2220",
+      "dense_only": 1,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-2230",
+      "dense_only": 0,
+      "lexical_only": 1,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-2240",
+      "dense_only": 1,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-2250",
+      "dense_only": 1,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-2261",
+      "dense_only": 2,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-2271",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-2281",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-2291",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-2301",
+      "dense_only": 1,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-2311",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-2321",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-2332",
+      "dense_only": 5,
+      "lexical_only": 3,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-2343",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-2354",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-2364",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-2375",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-2386",
+      "dense_only": 4,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 3
+    },
+    {
+      "query_id": "PLAIN-2396",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-2408",
+      "dense_only": 2,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 2
+    },
+    {
+      "query_id": "PLAIN-2430",
+      "dense_only": 4,
+      "lexical_only": 1,
+      "hybrid_new_vs_bm25": 3
+    },
+    {
+      "query_id": "PLAIN-2440",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-2450",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-2460",
+      "dense_only": 1,
+      "lexical_only": 1,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-2470",
+      "dense_only": 3,
+      "lexical_only": 1,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-2480",
+      "dense_only": 3,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 2
+    },
+    {
+      "query_id": "PLAIN-2490",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-2500",
+      "dense_only": 1,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-2510",
+      "dense_only": 3,
+      "lexical_only": 1,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-2520",
+      "dense_only": 0,
+      "lexical_only": 4,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-2530",
+      "dense_only": 2,
+      "lexical_only": 2,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-2540",
+      "dense_only": 0,
+      "lexical_only": 1,
+      "hybrid_new_vs_bm25": 2
+    },
+    {
+      "query_id": "PLAIN-2550",
+      "dense_only": 1,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 2
+    },
+    {
+      "query_id": "PLAIN-2560",
+      "dense_only": 2,
+      "lexical_only": 1,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-2570",
+      "dense_only": 2,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 2
+    },
+    {
+      "query_id": "PLAIN-2580",
+      "dense_only": 0,
+      "lexical_only": 1,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-2590",
+      "dense_only": 3,
+      "lexical_only": 1,
+      "hybrid_new_vs_bm25": 2
+    },
+    {
+      "query_id": "PLAIN-2600",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-2610",
+      "dense_only": 1,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-2620",
+      "dense_only": 6,
+      "lexical_only": 4,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-2630",
+      "dense_only": 1,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 3
+    },
+    {
+      "query_id": "PLAIN-2640",
+      "dense_only": 3,
+      "lexical_only": 2,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-2650",
+      "dense_only": 1,
+      "lexical_only": 1,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-2660",
+      "dense_only": 3,
+      "lexical_only": 1,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-2670",
+      "dense_only": 1,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-2680",
+      "dense_only": 2,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-2690",
+      "dense_only": 4,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-2700",
+      "dense_only": 1,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-2710",
+      "dense_only": 3,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 2
+    },
+    {
+      "query_id": "PLAIN-2720",
+      "dense_only": 0,
+      "lexical_only": 2,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-2730",
+      "dense_only": 2,
+      "lexical_only": 2,
+      "hybrid_new_vs_bm25": 2
+    },
+    {
+      "query_id": "PLAIN-2740",
+      "dense_only": 3,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 2
+    },
+    {
+      "query_id": "PLAIN-2750",
+      "dense_only": 1,
+      "lexical_only": 3,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-2760",
+      "dense_only": 2,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-2770",
+      "dense_only": 2,
+      "lexical_only": 4,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-2780",
+      "dense_only": 4,
+      "lexical_only": 1,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-2790",
+      "dense_only": 5,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-2800",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-2810",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-2820",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-2830",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-2840",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-2850",
+      "dense_only": 1,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-2860",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-2870",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-2880",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-2890",
+      "dense_only": 0,
+      "lexical_only": 1,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-2900",
+      "dense_only": 1,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-2910",
+      "dense_only": 1,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-2920",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-2930",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-2940",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-2950",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-2960",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-2970",
+      "dense_only": 1,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-2981",
+      "dense_only": 0,
+      "lexical_only": 1,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-2991",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-3001",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-3014",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-3026",
+      "dense_only": 0,
+      "lexical_only": 1,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-3037",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-3053",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-3063",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-3074",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-3085",
+      "dense_only": 0,
+      "lexical_only": 1,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-3097",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-3116",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-3131",
+      "dense_only": 0,
+      "lexical_only": 1,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-3141",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-3151",
+      "dense_only": 3,
+      "lexical_only": 1,
+      "hybrid_new_vs_bm25": 3
+    },
+    {
+      "query_id": "PLAIN-3161",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-3171",
+      "dense_only": 0,
+      "lexical_only": 2,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-3181",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-3191",
+      "dense_only": 2,
+      "lexical_only": 1,
+      "hybrid_new_vs_bm25": 2
+    },
+    {
+      "query_id": "PLAIN-3201",
+      "dense_only": 0,
+      "lexical_only": 2,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-3211",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-3221",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-3231",
+      "dense_only": 1,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-3241",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-3251",
+      "dense_only": 1,
+      "lexical_only": 1,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-3261",
+      "dense_only": 0,
+      "lexical_only": 1,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-3271",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-3281",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-3292",
+      "dense_only": 0,
+      "lexical_only": 2,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-3302",
+      "dense_only": 1,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-3312",
+      "dense_only": 4,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-3322",
+      "dense_only": 2,
+      "lexical_only": 1,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-3332",
+      "dense_only": 2,
+      "lexical_only": 2,
+      "hybrid_new_vs_bm25": 3
+    },
+    {
+      "query_id": "PLAIN-3342",
+      "dense_only": 1,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-3352",
+      "dense_only": 2,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-3362",
+      "dense_only": 0,
+      "lexical_only": 2,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-3372",
+      "dense_only": 0,
+      "lexical_only": 1,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-3382",
+      "dense_only": 2,
+      "lexical_only": 1,
+      "hybrid_new_vs_bm25": 2
+    },
+    {
+      "query_id": "PLAIN-3392",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-3402",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-3412",
+      "dense_only": 0,
+      "lexical_only": 1,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-3422",
+      "dense_only": 2,
+      "lexical_only": 2,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-3432",
+      "dense_only": 1,
+      "lexical_only": 2,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-3442",
+      "dense_only": 0,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-3452",
+      "dense_only": 0,
+      "lexical_only": 2,
+      "hybrid_new_vs_bm25": 0
+    },
+    {
+      "query_id": "PLAIN-3462",
+      "dense_only": 3,
+      "lexical_only": 2,
+      "hybrid_new_vs_bm25": 1
+    },
+    {
+      "query_id": "PLAIN-3472",
+      "dense_only": 1,
+      "lexical_only": 0,
+      "hybrid_new_vs_bm25": 0
+    }
+  ]
+}

@@ -1,0 +1,416 @@
+[
+  {
+    "id": "general-01",
+    "source_url": "https://doi.org/10.1136/gutjnl-2022-327985",
+    "source_note": "Joint British gastroenterology and colorectal society guidance informed the symptomatic population and choice of threshold. The direct studies use different symptomatic cohorts and confirmation routes.",
+    "references": [
+      {
+        "pmid": "33755051",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Multicenter symptomatic referral study that compared stool testing at the requested cutoff with colonoscopy findings."
+      },
+      {
+        "pmid": "32677733",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Retrospective English primary care cohort reporting accuracy at the exact cutoff with longitudinal record linkage."
+      },
+      {
+        "pmid": "36075395",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Diagnostic study in adults with low-risk symptoms reporting sensitivity and specificity at the exact cutoff."
+      },
+      {
+        "pmid": "36357596",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Separate primary care records cohort reporting cutoff-specific sensitivity in symptomatic patients with at least a year of follow-up."
+      },
+      {
+        "pmid": "26055489",
+        "relevance": 2,
+        "eligibility": "related",
+        "why": "Reports colorectal cancer accuracy at 15 micrograms per gram. Its 10-microgram analysis concerns prediction of advanced neoplasia."
+      }
+    ]
+  },
+  {
+    "id": "general-02",
+    "source_url": "https://pubmed.ncbi.nlm.nih.gov/29189351/",
+    "source_note": "The emergency department diagnostic accuracy evidence review informed the population, imaging comparison and target condition.",
+    "references": [
+      {
+        "pmid": "21030550",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Paired bedside ultrasound and radiography in symptomatic emergency patients, with a final diagnosis reference and CT where clinically indicated."
+      },
+      {
+        "pmid": "24184011",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Adult emergency cohort comparing both scans against the hospital discharge diagnosis."
+      },
+      {
+        "pmid": "25142033",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Emergency cohort with both index scans and CT in all patients, reporting accuracy measures for each modality."
+      },
+      {
+        "pmid": "26345533",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Emergency department comparison of paired lung ultrasound and radiographs against the final diagnosis."
+      },
+      {
+        "pmid": "24742171",
+        "relevance": 2,
+        "eligibility": "related",
+        "why": "Evaluates the same imaging methods for community-acquired pneumonia in a pediatric emergency population."
+      }
+    ]
+  },
+  {
+    "id": "general-03",
+    "source_url": "https://pubmed.ncbi.nlm.nih.gov/31175610/",
+    "source_note": "A review of real-world direct oral anticoagulant comparisons informed the active-comparator and bleeding-safety focus. Studies comparing the two drugs head to head contribute direct evidence.",
+    "references": [
+      {
+        "pmid": "34932078",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "U.S. Medicare new-user study reports major hemorrhagic outcomes in both drug groups."
+      },
+      {
+        "pmid": "32150751",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "U.S. commercial claims cohort directly compared gastrointestinal bleeding or intracranial hemorrhage in adults initiating the two drugs."
+      },
+      {
+        "pmid": "39154873",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Ontario population-based head-to-head cohort reports major bleeding by baseline bleeding risk."
+      },
+      {
+        "pmid": "32539675",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "French national claims cohort reports a head-to-head major bleeding estimate in previously untreated patients."
+      },
+      {
+        "pmid": "21870978",
+        "relevance": 2,
+        "eligibility": "related",
+        "why": "Randomized primary study of apixaban and major bleeding in atrial fibrillation using warfarin as the comparator."
+      }
+    ]
+  },
+  {
+    "id": "general-04",
+    "source_url": "https://www.bmj.com/content/370/bmj.m3342",
+    "source_note": "The Canadian and United Kingdom retrospective study established the active-comparator design and treated heart failure admission as a prespecified secondary outcome. The set spans drug-specific and class-wide estimates.",
+    "references": [
+      {
+        "pmid": "32967856",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Canadian and UK multi-database active-comparator cohort separately reports hospitalization for heart failure."
+      },
+      {
+        "pmid": "30955357",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "U.S. routine-care new-user comparison of empagliflozin and sitagliptin with hospitalization for heart failure as its outcome."
+      },
+      {
+        "pmid": "32559476",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Multinational matched study compared initiation of the two drug classes and reported hospitalization for heart failure separately."
+      },
+      {
+        "pmid": "26378978",
+        "relevance": 2,
+        "eligibility": "related",
+        "why": "Randomized trial reports heart failure admission in type 2 diabetes but compares empagliflozin with placebo."
+      }
+    ]
+  },
+  {
+    "id": "general-05",
+    "source_url": "https://pubmed.ncbi.nlm.nih.gov/40490026/",
+    "source_note": "A dose-response review of prospective cohorts informed the exposure framework and choice of incident type 2 diabetes. The reference studies supply primary estimates from independent populations.",
+    "references": [
+      {
+        "pmid": "31841598",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "French prospective cohort measures consumption and subsequently identified type 2 diabetes."
+      },
+      {
+        "pmid": "36854188",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Three U.S. cohorts supply original incidence estimates, separate from the meta-analysis also reported in the paper."
+      },
+      {
+        "pmid": "40956553",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Three Korean cohorts supply original exposure and incidence estimates, separate from the paper's evidence synthesis."
+      },
+      {
+        "pmid": "42575428",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Australian community cohort documents new type 2 diabetes in adults who were diabetes-free at baseline."
+      },
+      {
+        "pmid": "38418082",
+        "relevance": 2,
+        "eligibility": "related",
+        "why": "Umbrella review discusses incident type 2 diabetes among several outcomes and contributes no original cohort estimate."
+      }
+    ]
+  },
+  {
+    "id": "general-06",
+    "source_url": "https://publications.iarc.who.int/Book-And-Report-Series/Iarc-Monographs-On-The-Identification-Of-Carcinogenic-Hazards-To-Humans/Night-Shift-Work-2020",
+    "source_note": "IARC's night shift work evidence review supplied the occupational exposure premise. The primary reports cover different exposure histories and cohorts and include positive and null estimates.",
+    "references": [
+      {
+        "pmid": "28541391",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Long follow-up in two U.S. cohorts with analyses by years of rotating night shift work."
+      },
+      {
+        "pmid": "31138896",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Independent UK cohort tracks incident invasive cancers and measures several aspects of prior night shift exposure."
+      },
+      {
+        "pmid": "31915142",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Separate U.S. cohort measures occupational schedules and incident breast cancer, including duration of rotating or other night work."
+      },
+      {
+        "pmid": "21852111",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Danish registry-based nested case-control study compares several night shift schedules against permanent day work in nurses."
+      },
+      {
+        "pmid": "34775538",
+        "relevance": 2,
+        "eligibility": "related",
+        "why": "Pooled cohort synthesis addresses breast cancer incidence and mortality but contributes no new primary study population."
+      }
+    ]
+  },
+  {
+    "id": "general-07",
+    "source_url": "https://doi.org/10.1542/peds.2014-1697",
+    "source_note": "The American Academy of Pediatrics policy statement motivated testing an implemented schedule shift and measuring sleep duration. The primary studies include schedule changes at district and single-school levels.",
+    "references": [
+      {
+        "pmid": "32338727",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Tracks objective weekday sleep in high schools that moved start times and schools with unchanged early schedules."
+      },
+      {
+        "pmid": "30547089",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Measures sleep duration with actigraphy before and after a Seattle district high school schedule change."
+      },
+      {
+        "pmid": "33855446",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Separately reports high school weekday sleep duration after a schedule delay in a Colorado district."
+      },
+      {
+        "pmid": "20603459",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Measures school-night sleep in grades 9 through 12 before and after a 30-minute school start delay."
+      },
+      {
+        "pmid": "32338733",
+        "relevance": 2,
+        "eligibility": "related",
+        "why": "Editorial discusses the policy and a qualifying study without providing original student outcome data."
+      }
+    ]
+  },
+  {
+    "id": "general-08",
+    "source_url": "https://pubmed.ncbi.nlm.nih.gov/28526357/",
+    "source_note": "The Community Preventive Services Task Force review informed the policy contrast and injury outcomes. The direct studies include distinct jurisdiction-specific evaluations and a national time series.",
+    "references": [
+      {
+        "pmid": "27854530",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Michigan statewide pre/post repeal comparison links crash and injury data and measures head injury and fatalities."
+      },
+      {
+        "pmid": "18556613",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Pennsylvania state data track head injury hospitalizations and deaths after repeal, compared with the period before repeal."
+      },
+      {
+        "pmid": "1536486",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Nebraska evaluation measures serious head injuries and deaths after reinstatement of comprehensive helmet requirements."
+      },
+      {
+        "pmid": "33108139",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "U.S. pooled time series compares motorcycle crash mortality by whether helmet laws were universal, partial, or absent."
+      },
+      {
+        "pmid": "41769898",
+        "relevance": 2,
+        "eligibility": "related",
+        "why": "Evaluates the same policy contrast using inpatient costs as the endpoint rather than reporting the requested injury or mortality effect."
+      }
+    ]
+  },
+  {
+    "id": "general-09",
+    "source_url": "https://pubmed.ncbi.nlm.nih.gov/26856717/",
+    "source_note": "A fatty liver and dietary fructose evidence review motivated the factorial feeding contrast. The direct articles all include a high-fat-only arm and a high-fat-plus-fructose arm.",
+    "references": [
+      {
+        "pmid": "28972537",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Mouse feeding experiment includes high-fat groups with and without fructose and reports liver lipid endpoints."
+      },
+      {
+        "pmid": "39458565",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Randomized C57BL/6J mouse groups include the requested diet contrast and report hepatic steatosis."
+      },
+      {
+        "pmid": "40187954",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Four-arm C57BL/6 male mouse experiment directly compares dietary fat and fructose alone or combined and measures liver triglycerides and steatosis."
+      },
+      {
+        "pmid": "24972835",
+        "relevance": 2,
+        "eligibility": "related",
+        "why": "Tests a closely matched feeding contrast and outcomes in adult rats."
+      }
+    ]
+  },
+  {
+    "id": "general-10",
+    "source_url": "https://pubmed.ncbi.nlm.nih.gov/21289414/",
+    "source_note": "An animal model review distinguished hindlimb unloading from other methods of limiting weight bearing. The primary set measures cancellous bone changes in C57BL/6J mice, including null results at later time points.",
+    "references": [
+      {
+        "pmid": "12619942",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Uses micro-CT to quantify distal femoral cancellous bone after suspension in skeletally mature C57BL/6J mice alongside a second strain."
+      },
+      {
+        "pmid": "33298965",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Adult C57BL/6J suspension and ground-control groups permit direct comparison of trabecular bone volume at two weeks."
+      },
+      {
+        "pmid": "24127218",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Adult C57BL/6J suspension time course reports femur trabecular volume against controls at two and three weeks."
+      },
+      {
+        "pmid": "22592559",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Longitudinal micro-CT in adult C57BL/6J mice compares trabecular changes during single and repeated unloading cycles with ambulatory controls."
+      },
+      {
+        "pmid": "30551918",
+        "relevance": 2,
+        "eligibility": "related",
+        "why": "Uses one-limb immobilization with a contralateral control instead of the hindlimb suspension model."
+      }
+    ]
+  },
+  {
+    "id": "general-11",
+    "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4362997/",
+    "source_note": "The induced pluripotent stem cell disease modeling review describes primary neuronal rescue studies by two laboratories. Foci treatment effects in patient-derived neurons define eligibility.",
+    "references": [
+      {
+        "pmid": "24154603",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Measures repeat RNA foci in patient-derived motor neurons and tests their reduction with transcript-targeted antisense oligonucleotides."
+      },
+      {
+        "pmid": "24139042",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Independent study reports nuclear foci and antisense rescue experiments in patient-derived neuronal cultures."
+      },
+      {
+        "pmid": "42033225",
+        "relevance": 2,
+        "eligibility": "related",
+        "why": "Measures foci after antisense treatment in patient-derived stem or neural precursor cells before differentiation into mature neurons."
+      }
+    ]
+  },
+  {
+    "id": "general-12",
+    "source_url": "https://www.accessdata.fda.gov/drugsatfda_docs/nda/2020/213969Orig1s000IntegratedR.pdf",
+    "source_note": "FDA's integrated lonafarnib review supplied the mechanism and model context. Primary cultured fibroblast studies were then checked for direct measurements of nuclear shape.",
+    "references": [
+      {
+        "pmid": "16129833",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Reports microscopy-based improvement in nuclear blebbing after treating patient fibroblasts of early and late passage."
+      },
+      {
+        "pmid": "16129834",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Quantifies nuclear shape changes after inhibitor exposure in patient fibroblasts, including the requested syndrome."
+      },
+      {
+        "pmid": "16126733",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Evaluates an inhibitor in multiple model types and directly reports nuclear morphology rescue in patient cells."
+      },
+      {
+        "pmid": "16186497",
+        "relevance": 2,
+        "eligibility": "related",
+        "why": "Tests reversal of nuclear abnormalities in a transfected HeLa model without patient-derived fibroblast data."
+      }
+    ]
+  }
+]

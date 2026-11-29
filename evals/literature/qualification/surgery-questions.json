@@ -1,0 +1,226 @@
+[
+  {
+    "id": "surg-01",
+    "domain": "surgery",
+    "question": "For women with early breast cancer whose armpit nodes looked clear before surgery but who have one or two positive sentinel nodes, how do recurrence and survival compare if they stop after the sentinel node biopsy or go on to a full axillary dissection?",
+    "fields": {
+      "population": "Women with clinically node-negative early invasive breast cancer and one or two metastatic sentinel lymph nodes",
+      "exposure": "Sentinel lymph node biopsy alone",
+      "comparison": "Completion axillary lymph node dissection",
+      "outcomes": "Breast cancer recurrence and overall survival",
+      "time_frame": "Several years after breast surgery",
+      "species": "human",
+      "strain": "",
+      "sex": "female"
+    },
+    "study_type": "clinical_retrospective"
+  },
+  {
+    "id": "surg-02",
+    "domain": "surgery",
+    "question": "When an abdominal aortic aneurysm is repaired before it bursts, how do people who get a stent graft compare with those who have open surgery for survival and needing further procedures years later?",
+    "fields": {
+      "population": "Adults undergoing elective repair of an intact abdominal aortic aneurysm",
+      "exposure": "Endovascular stent graft repair",
+      "comparison": "Open surgical aneurysm repair",
+      "outcomes": "Overall survival and reintervention",
+      "time_frame": "Long-term follow-up after repair",
+      "species": "human",
+      "strain": "",
+      "sex": ""
+    },
+    "study_type": "clinical_retrospective",
+    "paraphrases": [
+      {
+        "id": "surg-02-p1",
+        "question": "After elective repair of a nonruptured AAA, what do longer follow-up studies show about deaths and repeat interventions in EVAR patients versus patients who had an open repair?",
+        "fields": {
+          "population": "Adults with nonruptured abdominal aortic aneurysm undergoing planned repair",
+          "exposure": "EVAR",
+          "comparison": "Open AAA repair",
+          "outcomes": "All-cause mortality and repeat procedures",
+          "time_frame": "Late outcomes after elective repair",
+          "species": "human",
+          "strain": "",
+          "sex": ""
+        }
+      }
+    ]
+  },
+  {
+    "id": "surg-03",
+    "domain": "surgery",
+    "question": "Does doing an isolated coronary bypass on a beating heart change the chance of dying over the next five to ten years compared with using a heart-lung machine?",
+    "fields": {
+      "population": "Adults undergoing isolated coronary artery bypass grafting",
+      "exposure": "Off-pump CABG",
+      "comparison": "On-pump CABG with cardiopulmonary bypass",
+      "outcomes": "All-cause mortality",
+      "time_frame": "5 to 10 years after bypass surgery",
+      "species": "human",
+      "strain": "",
+      "sex": ""
+    },
+    "study_type": "clinical_retrospective"
+  },
+  {
+    "id": "surg-04",
+    "domain": "surgery",
+    "question": "In people having surgery for rectal cancer, does robotic assistance make it less likely that the surgeon has to switch to an open operation or that there are early complications, compared with standard laparoscopy?",
+    "fields": {
+      "population": "Adults undergoing rectal cancer resection",
+      "exposure": "Robot-assisted minimally invasive rectal resection",
+      "comparison": "Conventional laparoscopic rectal resection",
+      "outcomes": "Conversion to open surgery and postoperative complications",
+      "time_frame": "During surgery and early postoperative recovery",
+      "species": "human",
+      "strain": "",
+      "sex": ""
+    },
+    "study_type": "clinical_retrospective"
+  },
+  {
+    "id": "surg-05",
+    "domain": "surgery",
+    "question": "For adults with obesity and type 2 diabetes, how often does diabetes go into remission and then come back in the years after a Roux-en-Y bypass versus a sleeve gastrectomy?",
+    "fields": {
+      "population": "Adults with obesity and preoperative type 2 diabetes",
+      "exposure": "Roux-en-Y gastric bypass",
+      "comparison": "Sleeve gastrectomy",
+      "outcomes": "Type 2 diabetes remission and relapse after remission",
+      "time_frame": "Approximately three to five years after bariatric surgery",
+      "species": "human",
+      "strain": "",
+      "sex": ""
+    },
+    "study_type": "clinical_retrospective"
+  },
+  {
+    "id": "surg-06",
+    "domain": "surgery",
+    "question": "For lumbar stenosis with a degenerative slip, what happens to back-related disability and the need for another spine operation when decompression is done by itself versus with an instrumented fusion?",
+    "fields": {
+      "population": "Adults with symptomatic lumbar spinal stenosis and degenerative lumbar spondylolisthesis",
+      "exposure": "Lumbar decompression without fusion",
+      "comparison": "Lumbar decompression with instrumented fusion",
+      "outcomes": "Back-related disability and subsequent lumbar operation",
+      "time_frame": "Two to five years after surgery",
+      "species": "human",
+      "strain": "",
+      "sex": ""
+    },
+    "study_type": "clinical_retrospective"
+  },
+  {
+    "id": "surg-07",
+    "domain": "surgery",
+    "question": "For a localized kidney mass no larger than four centimeters, how does removing just the tumor compare with taking out the whole kidney in terms of kidney function and new chronic kidney disease?",
+    "fields": {
+      "population": "Adults undergoing surgery for a localized renal mass 4 cm or smaller",
+      "exposure": "Partial nephrectomy",
+      "comparison": "Radical nephrectomy",
+      "outcomes": "Postoperative estimated glomerular filtration rate and new chronic kidney disease",
+      "time_frame": "Postoperative follow-up across months to years",
+      "species": "human",
+      "strain": "",
+      "sex": ""
+    },
+    "study_type": "clinical_retrospective"
+  },
+  {
+    "id": "surg-08",
+    "domain": "surgery",
+    "question": "In adults with low-risk papillary thyroid cancer between one and four centimeters, how often does the cancer return years after removing one lobe compared with removing the whole thyroid?",
+    "fields": {
+      "population": "Adults with low-risk papillary thyroid carcinoma measuring 1 to 4 cm",
+      "exposure": "Thyroid lobectomy",
+      "comparison": "Total thyroidectomy",
+      "outcomes": "Tumor recurrence and recurrence-free survival",
+      "time_frame": "Long-term follow-up after thyroid surgery",
+      "species": "human",
+      "strain": "",
+      "sex": ""
+    },
+    "study_type": "clinical_retrospective"
+  },
+  {
+    "id": "surg-09",
+    "domain": "surgery",
+    "question": "When a child needs an eardrum perforation repaired, how does using an endoscope through the ear canal compare with microscope-guided surgery for getting the hole to close and improving hearing?",
+    "fields": {
+      "population": "Children undergoing repair of a tympanic membrane perforation without ossicular reconstruction",
+      "exposure": "Transcanal endoscopic type I tympanoplasty",
+      "comparison": "Microscopic type I tympanoplasty",
+      "outcomes": "Tympanic membrane closure and hearing improvement",
+      "time_frame": "Postoperative clinical and audiometric follow-up",
+      "species": "human",
+      "strain": "",
+      "sex": ""
+    },
+    "study_type": "clinical_retrospective",
+    "paraphrases": [
+      {
+        "id": "surg-09-p1",
+        "question": "I'm looking for pediatric myringoplasty studies comparing endoscopic with conventional microscopic repair. Do they report differences in graft take and the postoperative air-bone gap?",
+        "fields": {
+          "population": "Pediatric patients with tympanic membrane perforation undergoing myringoplasty",
+          "exposure": "Endoscopic myringoplasty",
+          "comparison": "Conventional microscope-guided myringoplasty",
+          "outcomes": "Graft success and postoperative air-bone gap",
+          "time_frame": "Follow-up after eardrum repair",
+          "species": "human",
+          "strain": "",
+          "sex": ""
+        }
+      }
+    ]
+  },
+  {
+    "id": "surg-10",
+    "domain": "surgery",
+    "question": "In stable adults with a severe blunt injury to the spleen, does adding splenic artery embolization to nonoperative care help save the spleen compared with starting with observation?",
+    "fields": {
+      "population": "Hemodynamically stable adults with high-grade blunt splenic injury eligible for initial nonoperative management",
+      "exposure": "Early splenic artery angioembolization plus nonoperative care",
+      "comparison": "Initial observation with rescue treatment if needed",
+      "outcomes": "Splenic salvage and failure of nonoperative management leading to splenectomy",
+      "time_frame": "Index admission and early post-injury follow-up",
+      "species": "human",
+      "strain": "",
+      "sex": ""
+    },
+    "study_type": "clinical_retrospective"
+  },
+  {
+    "id": "surg-11",
+    "domain": "surgery",
+    "question": "For children having their first cleft palate repair, does Furlow palatoplasty lead to different speech outcomes than straight-line closure with intravelar veloplasty once the children are old enough for speech assessment?",
+    "fields": {
+      "population": "Children undergoing primary cleft palate repair",
+      "exposure": "Furlow double-opposing Z-plasty",
+      "comparison": "Straight-line palatal closure with intravelar veloplasty",
+      "outcomes": "Velopharyngeal function in speech including hypernasality",
+      "time_frame": "Speech assessment in early childhood after primary repair",
+      "species": "human",
+      "strain": "",
+      "sex": ""
+    },
+    "study_type": "clinical_retrospective"
+  },
+  {
+    "id": "surg-12",
+    "domain": "surgery",
+    "question": "For early cervical cancer treated with a radical hysterectomy, how do recurrence and survival compare over the next few years if the operation was laparoscopic or robotic versus done through an open abdominal incision?",
+    "fields": {
+      "population": "Adults undergoing radical hysterectomy for early-stage cervical cancer",
+      "exposure": "Minimally invasive laparoscopic or robotic radical hysterectomy",
+      "comparison": "Open abdominal radical hysterectomy",
+      "outcomes": "Cancer recurrence and overall survival",
+      "time_frame": "Approximately four to five years after surgery",
+      "species": "human",
+      "strain": "",
+      "sex": "female"
+    },
+    "study_type": "clinical_retrospective"
+  }
+]

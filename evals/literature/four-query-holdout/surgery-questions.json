@@ -1,0 +1,226 @@
+[
+  {
+    "id": "fqs-01",
+    "domain": "surgery",
+    "question": "After emergency surgery to clear a fresh blood clot beneath the lining of the brain after a head injury, does leaving the piece of skull off change how well patients recover over the next six to twelve months compared with putting it back right away?",
+    "fields": {
+      "population": "Patients undergoing emergency evacuation of a traumatic acute subdural hematoma",
+      "exposure": "Decompressive craniectomy, leaving the bone flap out",
+      "comparison": "Craniotomy with replacement of the bone flap",
+      "outcomes": "Neurological and functional recovery",
+      "time_frame": "Six to twelve months after surgery",
+      "species": "human",
+      "strain": "",
+      "sex": ""
+    },
+    "study_type": "clinical_retrospective",
+    "paraphrases": [
+      {
+        "id": "fqs-01-p1",
+        "question": "For a traumatic acute subdural hematoma that requires evacuation, how do six- to twelve-month functional outcomes compare between primary decompressive craniectomy and craniotomy with immediate bone-flap replacement?",
+        "fields": {
+          "population": "Patients needing surgery for traumatic acute subdural bleeding",
+          "exposure": "Primary decompressive craniectomy during clot evacuation",
+          "comparison": "Craniotomy and immediate bone-flap replacement",
+          "outcomes": "Functional status after traumatic brain injury",
+          "time_frame": "Six to twelve months after the operation",
+          "species": "human",
+          "strain": "",
+          "sex": ""
+        }
+      }
+    ]
+  },
+  {
+    "id": "fqs-02",
+    "domain": "surgery",
+    "question": "If seizures still start in the temporal lobe despite trying at least two seizure medicines, are patients more likely to go a year without disabling seizures if they have an operation to remove the focus or if they continue with medicine alone?",
+    "fields": {
+      "population": "People with drug-resistant temporal lobe epilepsy",
+      "exposure": "Surgical resection of the temporal seizure focus plus usual antiseizure treatment",
+      "comparison": "Continued antiseizure medicine without surgery",
+      "outcomes": "Freedom from disabling seizures",
+      "time_frame": "First one to two years after treatment assignment",
+      "species": "human",
+      "strain": "",
+      "sex": ""
+    },
+    "study_type": "clinical_retrospective"
+  },
+  {
+    "id": "fqs-03",
+    "domain": "surgery",
+    "question": "For someone with a non-small-cell lung cancer no more than two centimeters across near the outer edge of the lung, with no involved nodes, how do the chances of the cancer returning or of surviving several years compare if the surgeon takes a wedge or segment instead of the whole lobe?",
+    "fields": {
+      "population": "Adults with peripheral non-small-cell lung cancer up to two centimeters and no lymph node involvement",
+      "exposure": "Removal of a lung segment or wedge around the cancer",
+      "comparison": "Removal of the entire affected lung lobe",
+      "outcomes": "Cancer recurrence and overall survival",
+      "time_frame": "Several years after surgery",
+      "species": "human",
+      "strain": "",
+      "sex": ""
+    },
+    "study_type": "clinical_retrospective"
+  },
+  {
+    "id": "fqs-04",
+    "domain": "surgery",
+    "question": "If a sleep study shows that a child has obstructive sleep apnea, does removing the tonsils and adenoids soon improve repeat sleep-study results or the child's quality of life more than monitoring for about half a year?",
+    "fields": {
+      "population": "Children with obstructive sleep apnea confirmed by an overnight sleep study",
+      "exposure": "Early removal of the tonsils and adenoids",
+      "comparison": "Watchful waiting with monitoring or supportive care",
+      "outcomes": "Changes on repeat sleep studies and quality of life",
+      "time_frame": "Approximately six to seven months after assignment",
+      "species": "human",
+      "strain": "",
+      "sex": ""
+    },
+    "study_type": "clinical_retrospective"
+  },
+  {
+    "id": "fqs-05",
+    "domain": "surgery",
+    "question": "A man has a groin hernia that causes little or no discomfort. If he waits and has it repaired only when it starts causing trouble, how does his pain over the next year or two compare with getting it fixed now, and how often does waiting end in an operation?",
+    "fields": {
+      "population": "Adult men with an asymptomatic or minimally symptomatic inguinal hernia",
+      "exposure": "Watchful waiting with surgery if symptoms progress",
+      "comparison": "Planned early inguinal hernia repair",
+      "outcomes": "Hernia-related pain and crossover from watchful waiting to surgery",
+      "time_frame": "First one to two years after assignment",
+      "species": "human",
+      "strain": "",
+      "sex": "male"
+    },
+    "study_type": "clinical_retrospective"
+  },
+  {
+    "id": "fqs-06",
+    "domain": "surgery",
+    "question": "When loss of blood supply to the heart has left the mitral valve leaking badly enough for surgery, how do survival and the chance of another valve operation compare if surgeons repair the valve or replace it?",
+    "fields": {
+      "population": "Adults having mitral surgery for ischemic mitral regurgitation",
+      "exposure": "Surgical repair of the mitral valve",
+      "comparison": "Surgical replacement of the mitral valve",
+      "outcomes": "Overall survival and repeat mitral valve operations",
+      "time_frame": "Two years or more after surgery",
+      "species": "human",
+      "strain": "",
+      "sex": ""
+    },
+    "study_type": "clinical_retrospective"
+  },
+  {
+    "id": "fqs-07",
+    "domain": "surgery",
+    "question": "For people with poor blood flow to the foot severe enough to cause pain at rest or a wound that will not heal, how does starting with a leg bypass instead of opening the artery from inside affect the chances of major amputation or death over the next few years?",
+    "fields": {
+      "population": "Adults with chronic limb-threatening ischemia due to leg artery disease who are candidates for revascularization",
+      "exposure": "Initial surgical bypass to restore blood flow to the leg",
+      "comparison": "Initial endovascular treatment of the leg arteries",
+      "outcomes": "Major amputation and death",
+      "time_frame": "Through the first several years after treatment assignment",
+      "species": "human",
+      "strain": "",
+      "sex": ""
+    },
+    "study_type": "clinical_retrospective"
+  },
+  {
+    "id": "fqs-08",
+    "domain": "surgery",
+    "question": "When eye drops no longer control glaucoma, which operation keeps pressure down and avoids further glaucoma surgery over five years, implanting a nonvalved drainage tube or making a drainage opening with trabeculectomy?",
+    "fields": {
+      "population": "Adults with glaucoma and pressure uncontrolled on medical therapy, with or without previous eye surgery",
+      "exposure": "Implantation of a nonvalved glaucoma drainage tube",
+      "comparison": "Trabeculectomy with mitomycin to limit scarring",
+      "outcomes": "Intraocular pressure control and further glaucoma surgery",
+      "time_frame": "Five years after the procedure",
+      "species": "human",
+      "strain": "",
+      "sex": ""
+    },
+    "study_type": "clinical_retrospective"
+  },
+  {
+    "id": "fqs-09",
+    "domain": "surgery",
+    "question": "A patient has just torn their Achilles tendon. If both treatment plans include rehabilitation, how often does the tendon tear again, and how well does the patient regain function after surgical repair compared with treatment in a brace without an operation?",
+    "fields": {
+      "population": "Adults with a new Achilles tendon rupture",
+      "exposure": "Surgical Achilles tendon repair with rehabilitation",
+      "comparison": "Nonoperative bracing and rehabilitation",
+      "outcomes": "Tendon rerupture and functional recovery",
+      "time_frame": "Approximately one to two years after treatment",
+      "species": "human",
+      "strain": "",
+      "sex": ""
+    },
+    "study_type": "clinical_retrospective",
+    "paraphrases": [
+      {
+        "id": "fqs-09-p1",
+        "question": "In adults recovering from an acute Achilles rupture, what do comparisons of operative repair and functional nonoperative treatment show about rerupture and how the ankle performs after rehabilitation?",
+        "fields": {
+          "population": "Adults treated soon after an Achilles tendon rupture",
+          "exposure": "Operative repair followed by rehabilitation",
+          "comparison": "Functional nonoperative rehabilitation with bracing",
+          "outcomes": "Repeat rupture and ankle function",
+          "time_frame": "Around one to two years after treatment",
+          "species": "human",
+          "strain": "",
+          "sex": ""
+        }
+      }
+    ]
+  },
+  {
+    "id": "fqs-10",
+    "domain": "surgery",
+    "question": "When a woman has a prolapse in which the uterus has dropped into the vagina, is it more likely to come back at the top of the vagina if surgeons keep the uterus and attach it to a pelvic ligament, or if they remove the uterus vaginally and suspend the top of the vagina?",
+    "fields": {
+      "population": "Women with stage two or higher uterine prolapse undergoing vaginal surgery",
+      "exposure": "Vaginal sacrospinous hysteropexy with the uterus left in place",
+      "comparison": "Vaginal hysterectomy with support of the top of the vagina",
+      "outcomes": "Recurrent apical pelvic organ prolapse",
+      "time_frame": "One year or longer after surgery",
+      "species": "human",
+      "strain": "",
+      "sex": "female"
+    },
+    "study_type": "clinical_retrospective"
+  },
+  {
+    "id": "fqs-11",
+    "domain": "surgery",
+    "question": "When surgeons do a Whipple operation, does placing a drain beside the new pancreatic connection change how often patients develop a serious pancreatic leak or need another procedure during recovery, compared with leaving a drain out?",
+    "fields": {
+      "population": "Adults undergoing pancreaticoduodenectomy with a pancreatic anastomosis",
+      "exposure": "Routine prophylactic abdominal drain placed at surgery",
+      "comparison": "No routine operative drain",
+      "outcomes": "Clinically important postoperative pancreatic fistula and need for further intervention",
+      "time_frame": "During initial postoperative recovery and early follow-up",
+      "species": "human",
+      "strain": "",
+      "sex": ""
+    },
+    "study_type": "clinical_retrospective"
+  },
+  {
+    "id": "fqs-12",
+    "domain": "surgery",
+    "question": "In primary hyperparathyroidism, when a scan points to one overactive gland, can the surgeon look on just that side of the neck and still bring calcium back to normal as reliably as checking both sides? How often does calcium fall low enough to need treatment?",
+    "fields": {
+      "population": "Adults having first-time surgery for primary hyperparathyroidism, with a suspected single abnormal gland on preoperative imaging",
+      "exposure": "Focused, scan-guided exploration on one side of the neck",
+      "comparison": "Bilateral neck exploration",
+      "outcomes": "Correction of high blood calcium and postoperative hypocalcemia needing treatment",
+      "time_frame": "Early recovery and postoperative follow-up",
+      "species": "human",
+      "strain": "",
+      "sex": ""
+    },
+    "study_type": "clinical_retrospective"
+  }
+]

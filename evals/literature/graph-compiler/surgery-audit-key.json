@@ -1,0 +1,108 @@
+{
+  "paper-13e950206f9f18": {
+    "id": "fqs-09",
+    "occurrences": [
+      {
+        "arm": "typed_atm",
+        "rank": 1
+      }
+    ]
+  },
+  "paper-989a5f3ba54fb7": {
+    "id": "fqs-09",
+    "occurrences": [
+      {
+        "arm": "typed_atm",
+        "rank": 2
+      }
+    ]
+  },
+  "paper-fac0bd9b97212f": {
+    "id": "fqs-06",
+    "occurrences": [
+      {
+        "arm": "typed_atm",
+        "rank": 1
+      },
+      {
+        "arm": "typed_tiab",
+        "rank": 1
+      }
+    ]
+  },
+  "paper-fc0441bdfa63c2": {
+    "id": "fqs-06",
+    "occurrences": [
+      {
+        "arm": "typed_atm",
+        "rank": 2
+      }
+    ]
+  },
+  "paper-128d4ad104e0a1": {
+    "id": "fqs-06",
+    "occurrences": [
+      {
+        "arm": "typed_atm",
+        "rank": 3
+      }
+    ]
+  },
+  "paper-8931afff85975d": {
+    "id": "fqs-06",
+    "occurrences": [
+      {
+        "arm": "typed_tiab",
+        "rank": 2
+      }
+    ]
+  },
+  "paper-de651198041f01": {
+    "id": "fqs-06",
+    "occurrences": [
+      {
+        "arm": "typed_tiab",
+        "rank": 3
+      }
+    ]
+  },
+  "paper-802b9c5e5784b1": {
+    "id": "fqs-03",
+    "occurrences": [
+      {
+        "arm": "flat_phase1",
+        "rank": 1
+      },
+      {
+        "arm": "typed_atm",
+        "rank": 1
+      }
+    ]
+  },
+  "paper-196de76a8f6bb4": {
+    "id": "fqs-03",
+    "occurrences": [
+      {
+        "arm": "flat_phase1",
+        "rank": 2
+      },
+      {
+        "arm": "typed_atm",
+        "rank": 2
+      }
+    ]
+  },
+  "paper-6a2f41d12bbc77": {
+    "id": "fqs-03",
+    "occurrences": [
+      {
+        "arm": "flat_phase1",
+        "rank": 3
+      },
+      {
+        "arm": "typed_atm",
+        "rank": 3
+      }
+    ]
+  }
+}

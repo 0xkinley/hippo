@@ -1,0 +1,25 @@
+[
+  {
+    "id": "hip-fracture-mobilisation",
+    "domain": "historical-regression",
+    "split": "development",
+    "question": "Is early mobilisation within 24 hours of hip fracture surgery associated with lower 30-day mortality in adults aged 65 and over?",
+    "source_url": "https://academic.oup.com/intqhc/article-abstract/28/6/698/2607794",
+    "source_note": "Previously observed failed search. Keep this case outside the diverse benchmark and independent holdout.",
+    "fields": {
+      "population": "adults aged 65 and over having hip fracture surgery",
+      "exposure": "mobilisation out of bed within 24 hours of surgery",
+      "comparison": "first mobilisation after 24 hours",
+      "outcomes": "death within 30 days of surgery",
+      "time_frame": "30 days after surgery",
+      "species": "",
+      "strain": "",
+      "sex": ""
+    },
+    "challenges": ["embedded time windows", "spelling alternatives", "same concept under different wording"],
+    "references": [
+      {"pmid": "27591269", "relevance": 3, "eligibility": "likely", "why": "Reports mobilisation within 24 hours and mortality at 30 days in patients aged 65 or older."},
+      {"pmid": "32694326", "relevance": 2, "eligibility": "related", "why": "Reports ambulation over three postoperative days. The abstract does not establish a 24-hour comparison."}
+    ]
+  }
+]

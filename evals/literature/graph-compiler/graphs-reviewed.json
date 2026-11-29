@@ -1,0 +1,2823 @@
+[
+  {
+    "case_id": "fqs-02",
+    "graph": {
+      "schema_version": "0.1",
+      "original_wording": "If seizures still start in the temporal lobe despite trying at least two seizure medicines, are patients more likely to go a year without disabling seizures if they have an operation to remove the focus or if they continue with medicine alone?",
+      "entities": [
+        {
+          "id": "population",
+          "label": "patients with persistent temporal-lobe seizures despite prior seizure medicines",
+          "type": "population",
+          "status": "composed",
+          "grounding": [
+            {
+              "start": 3,
+              "end": 90,
+              "text": "seizures still start in the temporal lobe despite trying at least two seizure medicines"
+            },
+            {
+              "start": 96,
+              "end": 104,
+              "text": "patients"
+            }
+          ]
+        },
+        {
+          "id": "prior_medicines",
+          "label": "prior seizure medicines tried",
+          "type": "intervention",
+          "status": "explicit",
+          "grounding": [
+            {
+              "start": 53,
+              "end": 90,
+              "text": "trying at least two seizure medicines"
+            }
+          ]
+        },
+        {
+          "id": "surgery",
+          "label": "surgical removal of the seizure focus",
+          "type": "intervention",
+          "status": "explicit",
+          "grounding": [
+            {
+              "start": 170,
+              "end": 202,
+              "text": "an operation to remove the focus"
+            }
+          ]
+        },
+        {
+          "id": "medicine",
+          "label": "continued treatment with seizure medicine alone",
+          "type": "intervention",
+          "status": "explicit",
+          "grounding": [
+            {
+              "start": 214,
+              "end": 242,
+              "text": "continue with medicine alone"
+            }
+          ]
+        },
+        {
+          "id": "freedom_from_disabling_seizures",
+          "label": "freedom from disabling seizures",
+          "type": "measurement",
+          "status": "explicit",
+          "grounding": [
+            {
+              "start": 120,
+              "end": 156,
+              "text": "go a year without disabling seizures"
+            }
+          ]
+        }
+      ],
+      "relations": [
+        {
+          "id": "r1",
+          "subject": "population",
+          "predicate": "has_characteristic",
+          "object": "prior_medicines",
+          "status": "explicit",
+          "modality": "question",
+          "grounding": [
+            {
+              "start": 45,
+              "end": 90,
+              "text": "despite trying at least two seizure medicines"
+            }
+          ]
+        },
+        {
+          "id": "r2",
+          "subject": "surgery",
+          "predicate": "compares_with",
+          "object": "medicine",
+          "status": "explicit",
+          "modality": "question",
+          "grounding": [
+            {
+              "start": 157,
+              "end": 242,
+              "text": "if they have an operation to remove the focus or if they continue with medicine alone"
+            }
+          ]
+        },
+        {
+          "id": "r3",
+          "subject": "surgery",
+          "predicate": "evaluates",
+          "object": "freedom_from_disabling_seizures",
+          "status": "explicit",
+          "modality": "question",
+          "grounding": [
+            {
+              "start": 105,
+              "end": 156,
+              "text": "more likely to go a year without disabling seizures"
+            },
+            {
+              "start": 157,
+              "end": 242,
+              "text": "if they have an operation to remove the focus or if they continue with medicine alone"
+            }
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "id": "b1",
+          "target": "prior_medicines",
+          "kind": "numeric",
+          "operator": "gte",
+          "grounding": [
+            {
+              "start": 60,
+              "end": 90,
+              "text": "at least two seizure medicines"
+            }
+          ],
+          "value": 2,
+          "unit": "medicine"
+        },
+        {
+          "id": "b2",
+          "target": "freedom_from_disabling_seizures",
+          "kind": "temporal",
+          "operator": "duration",
+          "grounding": [
+            {
+              "start": 120,
+              "end": 156,
+              "text": "go a year without disabling seizures"
+            }
+          ],
+          "value": 1,
+          "unit": "year"
+        }
+      ],
+      "frames": [
+        {
+          "id": "question",
+          "intent": "comparison",
+          "relations": [
+            "r1",
+            "r2",
+            "r3"
+          ],
+          "role_bindings": [
+            {
+              "entity_id": "population",
+              "role": "population"
+            },
+            {
+              "entity_id": "prior_medicines",
+              "role": "context"
+            },
+            {
+              "entity_id": "surgery",
+              "role": "intervention"
+            },
+            {
+              "entity_id": "medicine",
+              "role": "comparator"
+            },
+            {
+              "entity_id": "freedom_from_disabling_seizures",
+              "role": "outcome"
+            }
+          ]
+        }
+      ],
+      "uncertainties": []
+    }
+  },
+  {
+    "case_id": "fqs-12",
+    "graph": {
+      "schema_version": "0.1",
+      "original_wording": "In primary hyperparathyroidism, when a scan points to one overactive gland, can the surgeon look on just that side of the neck and still bring calcium back to normal as reliably as checking both sides? How often does calcium fall low enough to need treatment?",
+      "entities": [
+        {
+          "id": "population",
+          "label": "patients with primary hyperparathyroidism",
+          "type": "population",
+          "status": "explicit",
+          "grounding": [
+            {
+              "start": 3,
+              "end": 30,
+              "text": "primary hyperparathyroidism"
+            }
+          ]
+        },
+        {
+          "id": "localizing_scan",
+          "label": "scan localization to one suspected overactive gland",
+          "type": "context",
+          "status": "explicit",
+          "grounding": [
+            {
+              "start": 37,
+              "end": 74,
+              "text": "a scan points to one overactive gland"
+            }
+          ]
+        },
+        {
+          "id": "focused_exploration",
+          "label": "neck exploration on the scan-indicated side",
+          "type": "intervention",
+          "status": "composed",
+          "grounding": [
+            {
+              "start": 37,
+              "end": 74,
+              "text": "a scan points to one overactive gland"
+            },
+            {
+              "start": 92,
+              "end": 126,
+              "text": "look on just that side of the neck"
+            }
+          ]
+        },
+        {
+          "id": "bilateral_exploration",
+          "label": "exploration of both sides of the neck",
+          "type": "intervention",
+          "status": "composed",
+          "grounding": [
+            {
+              "start": 105,
+              "end": 126,
+              "text": "that side of the neck"
+            },
+            {
+              "start": 181,
+              "end": 200,
+              "text": "checking both sides"
+            }
+          ]
+        },
+        {
+          "id": "calcium_normalization",
+          "label": "frequency of calcium returning to normal",
+          "type": "measurement",
+          "status": "explicit",
+          "grounding": [
+            {
+              "start": 137,
+              "end": 177,
+              "text": "bring calcium back to normal as reliably"
+            }
+          ]
+        },
+        {
+          "id": "low_calcium_requiring_treatment",
+          "label": "frequency of low calcium requiring treatment",
+          "type": "measurement",
+          "status": "explicit",
+          "grounding": [
+            {
+              "start": 202,
+              "end": 258,
+              "text": "How often does calcium fall low enough to need treatment"
+            }
+          ]
+        },
+        {
+          "id": "neck_exploration",
+          "label": "surgical exploration of the neck",
+          "type": "intervention",
+          "status": "composed",
+          "grounding": [
+            {
+              "start": 80,
+              "end": 126,
+              "text": "the surgeon look on just that side of the neck"
+            },
+            {
+              "start": 181,
+              "end": 200,
+              "text": "checking both sides"
+            }
+          ]
+        }
+      ],
+      "relations": [
+        {
+          "id": "r1",
+          "subject": "population",
+          "predicate": "has_characteristic",
+          "object": "localizing_scan",
+          "status": "explicit",
+          "modality": "question",
+          "grounding": [
+            {
+              "start": 0,
+              "end": 74,
+              "text": "In primary hyperparathyroidism, when a scan points to one overactive gland"
+            }
+          ]
+        },
+        {
+          "id": "r2",
+          "subject": "focused_exploration",
+          "predicate": "compares_with",
+          "object": "bilateral_exploration",
+          "status": "explicit",
+          "modality": "question",
+          "grounding": [
+            {
+              "start": 92,
+              "end": 126,
+              "text": "look on just that side of the neck"
+            },
+            {
+              "start": 166,
+              "end": 200,
+              "text": "as reliably as checking both sides"
+            }
+          ]
+        },
+        {
+          "id": "r3",
+          "subject": "focused_exploration",
+          "predicate": "evaluates",
+          "object": "calcium_normalization",
+          "status": "explicit",
+          "modality": "question",
+          "grounding": [
+            {
+              "start": 137,
+              "end": 200,
+              "text": "bring calcium back to normal as reliably as checking both sides"
+            }
+          ]
+        },
+        {
+          "id": "r4",
+          "subject": "neck_exploration",
+          "predicate": "evaluates",
+          "object": "low_calcium_requiring_treatment",
+          "status": "composed",
+          "modality": "question",
+          "grounding": [
+            {
+              "start": 80,
+              "end": 126,
+              "text": "the surgeon look on just that side of the neck"
+            },
+            {
+              "start": 181,
+              "end": 200,
+              "text": "checking both sides"
+            },
+            {
+              "start": 202,
+              "end": 258,
+              "text": "How often does calcium fall low enough to need treatment"
+            }
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "id": "b1",
+          "target": "localizing_scan",
+          "kind": "numeric",
+          "operator": "eq",
+          "grounding": [
+            {
+              "start": 54,
+              "end": 74,
+              "text": "one overactive gland"
+            }
+          ],
+          "value": 1,
+          "unit": "gland"
+        }
+      ],
+      "frames": [
+        {
+          "id": "question",
+          "intent": "comparison",
+          "relations": [
+            "r1",
+            "r2",
+            "r3"
+          ],
+          "role_bindings": [
+            {
+              "entity_id": "population",
+              "role": "population"
+            },
+            {
+              "entity_id": "localizing_scan",
+              "role": "context"
+            },
+            {
+              "entity_id": "focused_exploration",
+              "role": "intervention"
+            },
+            {
+              "entity_id": "bilateral_exploration",
+              "role": "comparator"
+            },
+            {
+              "entity_id": "calcium_normalization",
+              "role": "outcome"
+            }
+          ]
+        },
+        {
+          "id": "low_calcium_frequency",
+          "intent": "description",
+          "relations": [
+            "r1",
+            "r4"
+          ],
+          "role_bindings": [
+            {
+              "entity_id": "population",
+              "role": "population"
+            },
+            {
+              "entity_id": "localizing_scan",
+              "role": "context"
+            },
+            {
+              "entity_id": "neck_exploration",
+              "role": "intervention"
+            },
+            {
+              "entity_id": "low_calcium_requiring_treatment",
+              "role": "outcome"
+            }
+          ]
+        }
+      ],
+      "uncertainties": [
+        {
+          "question": "Is the frequency of low calcium requiring treatment sought for each approach or for the surgical group overall?",
+          "targets": [
+            "focused_exploration",
+            "bilateral_exploration",
+            "low_calcium_requiring_treatment"
+          ],
+          "grounding": [
+            {
+              "start": 202,
+              "end": 258,
+              "text": "How often does calcium fall low enough to need treatment"
+            }
+          ],
+          "alternatives": [
+            "frequency by surgical approach",
+            "overall surgical frequency"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "fqs-03",
+    "graph": {
+      "schema_version": "0.1",
+      "original_wording": "For someone with a non-small-cell lung cancer no more than two centimeters across near the outer edge of the lung, with no involved nodes, how do the chances of the cancer returning or of surviving several years compare if the surgeon takes a wedge or segment instead of the whole lobe?",
+      "entities": [
+        {
+          "id": "population",
+          "label": "people with peripheral non-small-cell lung cancer and no involved nodes",
+          "type": "population",
+          "status": "explicit",
+          "grounding": [
+            {
+              "start": 4,
+              "end": 137,
+              "text": "someone with a non-small-cell lung cancer no more than two centimeters across near the outer edge of the lung, with no involved nodes"
+            }
+          ]
+        },
+        {
+          "id": "lung_tumor",
+          "label": "peripheral non-small-cell lung cancer",
+          "type": "condition",
+          "status": "explicit",
+          "grounding": [
+            {
+              "start": 17,
+              "end": 113,
+              "text": "a non-small-cell lung cancer no more than two centimeters across near the outer edge of the lung"
+            }
+          ]
+        },
+        {
+          "id": "wedge",
+          "label": "wedge resection",
+          "type": "intervention",
+          "status": "explicit",
+          "grounding": [
+            {
+              "start": 227,
+              "end": 248,
+              "text": "surgeon takes a wedge"
+            }
+          ]
+        },
+        {
+          "id": "segment",
+          "label": "segment resection",
+          "type": "intervention",
+          "status": "composed",
+          "grounding": [
+            {
+              "start": 227,
+              "end": 240,
+              "text": "surgeon takes"
+            },
+            {
+              "start": 252,
+              "end": 285,
+              "text": "segment instead of the whole lobe"
+            }
+          ]
+        },
+        {
+          "id": "whole_lobe",
+          "label": "whole-lobe resection",
+          "type": "intervention",
+          "status": "composed",
+          "grounding": [
+            {
+              "start": 227,
+              "end": 240,
+              "text": "surgeon takes"
+            },
+            {
+              "start": 260,
+              "end": 285,
+              "text": "instead of the whole lobe"
+            }
+          ]
+        },
+        {
+          "id": "recurrence",
+          "label": "cancer recurrence",
+          "type": "measurement",
+          "status": "explicit",
+          "grounding": [
+            {
+              "start": 161,
+              "end": 181,
+              "text": "the cancer returning"
+            }
+          ]
+        },
+        {
+          "id": "survival",
+          "label": "survival",
+          "type": "measurement",
+          "status": "explicit",
+          "grounding": [
+            {
+              "start": 188,
+              "end": 211,
+              "text": "surviving several years"
+            }
+          ]
+        }
+      ],
+      "relations": [
+        {
+          "id": "r1",
+          "subject": "wedge",
+          "predicate": "compares_with",
+          "object": "whole_lobe",
+          "status": "explicit",
+          "modality": "question",
+          "grounding": [
+            {
+              "start": 235,
+              "end": 285,
+              "text": "takes a wedge or segment instead of the whole lobe"
+            }
+          ]
+        },
+        {
+          "id": "r2",
+          "subject": "segment",
+          "predicate": "compares_with",
+          "object": "whole_lobe",
+          "status": "explicit",
+          "modality": "question",
+          "grounding": [
+            {
+              "start": 235,
+              "end": 285,
+              "text": "takes a wedge or segment instead of the whole lobe"
+            }
+          ]
+        },
+        {
+          "id": "r3",
+          "subject": "wedge",
+          "predicate": "evaluates",
+          "object": "recurrence",
+          "status": "explicit",
+          "modality": "question",
+          "grounding": [
+            {
+              "start": 146,
+              "end": 181,
+              "text": "the chances of the cancer returning"
+            },
+            {
+              "start": 212,
+              "end": 248,
+              "text": "compare if the surgeon takes a wedge"
+            }
+          ]
+        },
+        {
+          "id": "r4",
+          "subject": "wedge",
+          "predicate": "evaluates",
+          "object": "survival",
+          "status": "explicit",
+          "modality": "question",
+          "grounding": [
+            {
+              "start": 188,
+              "end": 211,
+              "text": "surviving several years"
+            },
+            {
+              "start": 212,
+              "end": 248,
+              "text": "compare if the surgeon takes a wedge"
+            }
+          ]
+        },
+        {
+          "id": "r5",
+          "subject": "segment",
+          "predicate": "evaluates",
+          "object": "recurrence",
+          "status": "explicit",
+          "modality": "question",
+          "grounding": [
+            {
+              "start": 146,
+              "end": 181,
+              "text": "the chances of the cancer returning"
+            },
+            {
+              "start": 212,
+              "end": 259,
+              "text": "compare if the surgeon takes a wedge or segment"
+            }
+          ]
+        },
+        {
+          "id": "r6",
+          "subject": "segment",
+          "predicate": "evaluates",
+          "object": "survival",
+          "status": "explicit",
+          "modality": "question",
+          "grounding": [
+            {
+              "start": 188,
+              "end": 211,
+              "text": "surviving several years"
+            },
+            {
+              "start": 212,
+              "end": 259,
+              "text": "compare if the surgeon takes a wedge or segment"
+            }
+          ]
+        },
+        {
+          "id": "r7",
+          "subject": "population",
+          "predicate": "has_characteristic",
+          "object": "lung_tumor",
+          "status": "explicit",
+          "modality": "question",
+          "grounding": [
+            {
+              "start": 4,
+              "end": 113,
+              "text": "someone with a non-small-cell lung cancer no more than two centimeters across near the outer edge of the lung"
+            }
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "id": "b1",
+          "target": "lung_tumor",
+          "kind": "numeric",
+          "operator": "lte",
+          "grounding": [
+            {
+              "start": 46,
+              "end": 81,
+              "text": "no more than two centimeters across"
+            }
+          ],
+          "value": 2,
+          "unit": "centimeter"
+        },
+        {
+          "id": "b2",
+          "target": "survival",
+          "kind": "temporal",
+          "operator": "duration",
+          "grounding": [
+            {
+              "start": 188,
+              "end": 211,
+              "text": "surviving several years"
+            }
+          ],
+          "value": "several",
+          "unit": "year"
+        }
+      ],
+      "frames": [
+        {
+          "id": "question",
+          "intent": "comparison",
+          "relations": [
+            "r1",
+            "r2",
+            "r3",
+            "r4",
+            "r5",
+            "r6",
+            "r7"
+          ],
+          "role_bindings": [
+            {
+              "entity_id": "population",
+              "role": "population"
+            },
+            {
+              "entity_id": "lung_tumor",
+              "role": "condition"
+            },
+            {
+              "entity_id": "wedge",
+              "role": "intervention"
+            },
+            {
+              "entity_id": "segment",
+              "role": "intervention"
+            },
+            {
+              "entity_id": "whole_lobe",
+              "role": "comparator"
+            },
+            {
+              "entity_id": "recurrence",
+              "role": "outcome"
+            },
+            {
+              "entity_id": "survival",
+              "role": "outcome"
+            }
+          ]
+        }
+      ],
+      "uncertainties": [
+        {
+          "question": "Which duration is meant by several years for survival?",
+          "targets": [
+            "survival"
+          ],
+          "grounding": [
+            {
+              "start": 188,
+              "end": 211,
+              "text": "surviving several years"
+            }
+          ]
+        },
+        {
+          "question": "Are wedge and segment resections to be analyzed separately or as one group?",
+          "targets": [
+            "wedge",
+            "segment",
+            "whole_lobe"
+          ],
+          "grounding": [
+            {
+              "start": 241,
+              "end": 285,
+              "text": "a wedge or segment instead of the whole lobe"
+            }
+          ],
+          "alternatives": [
+            "separate comparisons with whole-lobe resection",
+            "wedge and segment resections grouped for comparison with whole-lobe resection"
+          ]
+        },
+        {
+          "question": "What follow-up duration is intended for cancer recurrence?",
+          "targets": [
+            "recurrence"
+          ],
+          "grounding": [
+            {
+              "start": 146,
+              "end": 211,
+              "text": "the chances of the cancer returning or of surviving several years"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "fqs-07",
+    "graph": {
+      "schema_version": "0.1",
+      "original_wording": "For people with poor blood flow to the foot severe enough to cause pain at rest or a wound that will not heal, how does starting with a leg bypass instead of opening the artery from inside affect the chances of major amputation or death over the next few years?",
+      "entities": [
+        {
+          "id": "population",
+          "label": "people with poor blood flow to the foot severe enough to cause pain at rest or a wound that will not heal",
+          "type": "population",
+          "status": "explicit",
+          "grounding": [
+            {
+              "start": 4,
+              "end": 109,
+              "text": "people with poor blood flow to the foot severe enough to cause pain at rest or a wound that will not heal"
+            }
+          ]
+        },
+        {
+          "id": "bypass",
+          "label": "leg bypass as the initial treatment",
+          "type": "intervention",
+          "status": "explicit",
+          "grounding": [
+            {
+              "start": 120,
+              "end": 146,
+              "text": "starting with a leg bypass"
+            }
+          ]
+        },
+        {
+          "id": "within_artery",
+          "label": "opening the artery from inside as the initial treatment",
+          "type": "intervention",
+          "status": "composed",
+          "grounding": [
+            {
+              "start": 120,
+              "end": 133,
+              "text": "starting with"
+            },
+            {
+              "start": 158,
+              "end": 188,
+              "text": "opening the artery from inside"
+            }
+          ]
+        },
+        {
+          "id": "major_amputation",
+          "label": "risk of major amputation",
+          "type": "measurement",
+          "status": "explicit",
+          "grounding": [
+            {
+              "start": 211,
+              "end": 227,
+              "text": "major amputation"
+            }
+          ]
+        },
+        {
+          "id": "death",
+          "label": "risk of death",
+          "type": "measurement",
+          "status": "explicit",
+          "grounding": [
+            {
+              "start": 231,
+              "end": 236,
+              "text": "death"
+            }
+          ]
+        }
+      ],
+      "relations": [
+        {
+          "id": "r1",
+          "subject": "bypass",
+          "predicate": "compares_with",
+          "object": "within_artery",
+          "status": "explicit",
+          "modality": "question",
+          "grounding": [
+            {
+              "start": 120,
+              "end": 188,
+              "text": "starting with a leg bypass instead of opening the artery from inside"
+            }
+          ]
+        },
+        {
+          "id": "r2",
+          "subject": "bypass",
+          "predicate": "affects",
+          "object": "major_amputation",
+          "status": "explicit",
+          "modality": "question",
+          "grounding": [
+            {
+              "start": 120,
+              "end": 227,
+              "text": "starting with a leg bypass instead of opening the artery from inside affect the chances of major amputation"
+            }
+          ]
+        },
+        {
+          "id": "r3",
+          "subject": "bypass",
+          "predicate": "affects",
+          "object": "death",
+          "status": "explicit",
+          "modality": "question",
+          "grounding": [
+            {
+              "start": 120,
+              "end": 236,
+              "text": "starting with a leg bypass instead of opening the artery from inside affect the chances of major amputation or death"
+            }
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "id": "b1",
+          "target": "major_amputation",
+          "kind": "temporal",
+          "operator": "duration",
+          "grounding": [
+            {
+              "start": 237,
+              "end": 260,
+              "text": "over the next few years"
+            }
+          ],
+          "value": "few",
+          "unit": "year"
+        },
+        {
+          "id": "b2",
+          "target": "death",
+          "kind": "temporal",
+          "operator": "duration",
+          "grounding": [
+            {
+              "start": 237,
+              "end": 260,
+              "text": "over the next few years"
+            }
+          ],
+          "value": "few",
+          "unit": "year"
+        }
+      ],
+      "frames": [
+        {
+          "id": "question",
+          "intent": "effect",
+          "relations": [
+            "r1",
+            "r2",
+            "r3"
+          ],
+          "role_bindings": [
+            {
+              "entity_id": "population",
+              "role": "population"
+            },
+            {
+              "entity_id": "bypass",
+              "role": "intervention"
+            },
+            {
+              "entity_id": "within_artery",
+              "role": "comparator"
+            },
+            {
+              "entity_id": "major_amputation",
+              "role": "outcome"
+            },
+            {
+              "entity_id": "death",
+              "role": "outcome"
+            }
+          ]
+        }
+      ],
+      "uncertainties": [
+        {
+          "question": "Which technique for opening the artery from inside is intended?",
+          "targets": [
+            "within_artery"
+          ],
+          "grounding": [
+            {
+              "start": 158,
+              "end": 188,
+              "text": "opening the artery from inside"
+            }
+          ]
+        },
+        {
+          "question": "Are major amputation and death intended as individual endpoints or as a combined endpoint?",
+          "targets": [
+            "major_amputation",
+            "death"
+          ],
+          "grounding": [
+            {
+              "start": 196,
+              "end": 236,
+              "text": "the chances of major amputation or death"
+            }
+          ],
+          "alternatives": [
+            "separate major amputation and death outcomes",
+            "combined major amputation or death outcome"
+          ]
+        },
+        {
+          "question": "Which duration is meant by the next few years?",
+          "targets": [
+            "major_amputation",
+            "death"
+          ],
+          "grounding": [
+            {
+              "start": 237,
+              "end": 260,
+              "text": "over the next few years"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "fqs-06",
+    "graph": {
+      "schema_version": "0.1",
+      "original_wording": "When loss of blood supply to the heart has left the mitral valve leaking badly enough for surgery, how do survival and the chance of another valve operation compare if surgeons repair the valve or replace it?",
+      "entities": [
+        {
+          "id": "population",
+          "label": "patients with mitral valve leakage from loss of cardiac blood supply that warrants surgery",
+          "type": "population",
+          "status": "explicit",
+          "grounding": [
+            {
+              "start": 5,
+              "end": 97,
+              "text": "loss of blood supply to the heart has left the mitral valve leaking badly enough for surgery"
+            }
+          ]
+        },
+        {
+          "id": "repair",
+          "label": "mitral valve repair",
+          "type": "intervention",
+          "status": "composed",
+          "grounding": [
+            {
+              "start": 177,
+              "end": 193,
+              "text": "repair the valve"
+            },
+            {
+              "start": 52,
+              "end": 64,
+              "text": "mitral valve"
+            }
+          ]
+        },
+        {
+          "id": "replacement",
+          "label": "mitral valve replacement",
+          "type": "intervention",
+          "status": "composed",
+          "grounding": [
+            {
+              "start": 197,
+              "end": 207,
+              "text": "replace it"
+            },
+            {
+              "start": 52,
+              "end": 64,
+              "text": "mitral valve"
+            }
+          ]
+        },
+        {
+          "id": "survival",
+          "label": "survival",
+          "type": "measurement",
+          "status": "explicit",
+          "grounding": [
+            {
+              "start": 106,
+              "end": 114,
+              "text": "survival"
+            }
+          ]
+        },
+        {
+          "id": "repeat_operation",
+          "label": "risk of repeat valve operation",
+          "type": "measurement",
+          "status": "explicit",
+          "grounding": [
+            {
+              "start": 123,
+              "end": 156,
+              "text": "chance of another valve operation"
+            }
+          ]
+        }
+      ],
+      "relations": [
+        {
+          "id": "r1",
+          "subject": "repair",
+          "predicate": "compares_with",
+          "object": "replacement",
+          "status": "explicit",
+          "modality": "question",
+          "grounding": [
+            {
+              "start": 157,
+              "end": 207,
+              "text": "compare if surgeons repair the valve or replace it"
+            }
+          ]
+        },
+        {
+          "id": "r2",
+          "subject": "repair",
+          "predicate": "evaluates",
+          "object": "survival",
+          "status": "explicit",
+          "modality": "question",
+          "grounding": [
+            {
+              "start": 106,
+              "end": 114,
+              "text": "survival"
+            },
+            {
+              "start": 157,
+              "end": 207,
+              "text": "compare if surgeons repair the valve or replace it"
+            }
+          ]
+        },
+        {
+          "id": "r3",
+          "subject": "repair",
+          "predicate": "evaluates",
+          "object": "repeat_operation",
+          "status": "explicit",
+          "modality": "question",
+          "grounding": [
+            {
+              "start": 123,
+              "end": 156,
+              "text": "chance of another valve operation"
+            },
+            {
+              "start": 157,
+              "end": 207,
+              "text": "compare if surgeons repair the valve or replace it"
+            }
+          ]
+        }
+      ],
+      "constraints": [],
+      "frames": [
+        {
+          "id": "question",
+          "intent": "comparison",
+          "relations": [
+            "r1",
+            "r2",
+            "r3"
+          ],
+          "role_bindings": [
+            {
+              "entity_id": "population",
+              "role": "population"
+            },
+            {
+              "entity_id": "repair",
+              "role": "intervention"
+            },
+            {
+              "entity_id": "replacement",
+              "role": "comparator"
+            },
+            {
+              "entity_id": "survival",
+              "role": "outcome"
+            },
+            {
+              "entity_id": "repeat_operation",
+              "role": "outcome"
+            }
+          ]
+        }
+      ],
+      "uncertainties": []
+    }
+  },
+  {
+    "case_id": "fqs-05",
+    "graph": {
+      "schema_version": "0.1",
+      "original_wording": "A man has a groin hernia that causes little or no discomfort. If he waits and has it repaired only when it starts causing trouble, how does his pain over the next year or two compare with getting it fixed now, and how often does waiting end in an operation?",
+      "entities": [
+        {
+          "id": "population",
+          "label": "men with a groin hernia causing little or no discomfort",
+          "type": "population",
+          "status": "explicit",
+          "grounding": [
+            {
+              "start": 0,
+              "end": 60,
+              "text": "A man has a groin hernia that causes little or no discomfort"
+            }
+          ]
+        },
+        {
+          "id": "male",
+          "label": "male",
+          "type": "attribute",
+          "status": "explicit",
+          "grounding": [
+            {
+              "start": 0,
+              "end": 5,
+              "text": "A man"
+            }
+          ]
+        },
+        {
+          "id": "wait",
+          "label": "waiting with repair only when the hernia starts causing trouble",
+          "type": "intervention",
+          "status": "explicit",
+          "grounding": [
+            {
+              "start": 68,
+              "end": 129,
+              "text": "waits and has it repaired only when it starts causing trouble"
+            }
+          ]
+        },
+        {
+          "id": "immediate_repair",
+          "label": "immediate groin hernia repair",
+          "type": "intervention",
+          "status": "composed",
+          "grounding": [
+            {
+              "start": 188,
+              "end": 208,
+              "text": "getting it fixed now"
+            },
+            {
+              "start": 10,
+              "end": 24,
+              "text": "a groin hernia"
+            }
+          ]
+        },
+        {
+          "id": "pain",
+          "label": "his pain",
+          "type": "measurement",
+          "status": "explicit",
+          "grounding": [
+            {
+              "start": 140,
+              "end": 148,
+              "text": "his pain"
+            }
+          ]
+        },
+        {
+          "id": "eventual_operation",
+          "label": "frequency of operation after waiting",
+          "type": "measurement",
+          "status": "explicit",
+          "grounding": [
+            {
+              "start": 214,
+              "end": 256,
+              "text": "how often does waiting end in an operation"
+            }
+          ]
+        }
+      ],
+      "relations": [
+        {
+          "id": "r1",
+          "subject": "population",
+          "predicate": "has_characteristic",
+          "object": "male",
+          "status": "explicit",
+          "modality": "question",
+          "grounding": [
+            {
+              "start": 0,
+              "end": 24,
+              "text": "A man has a groin hernia"
+            }
+          ]
+        },
+        {
+          "id": "r2",
+          "subject": "wait",
+          "predicate": "compares_with",
+          "object": "immediate_repair",
+          "status": "explicit",
+          "modality": "question",
+          "grounding": [
+            {
+              "start": 68,
+              "end": 129,
+              "text": "waits and has it repaired only when it starts causing trouble"
+            },
+            {
+              "start": 175,
+              "end": 208,
+              "text": "compare with getting it fixed now"
+            }
+          ]
+        },
+        {
+          "id": "r3",
+          "subject": "wait",
+          "predicate": "evaluates",
+          "object": "pain",
+          "status": "explicit",
+          "modality": "question",
+          "grounding": [
+            {
+              "start": 140,
+              "end": 182,
+              "text": "his pain over the next year or two compare"
+            },
+            {
+              "start": 68,
+              "end": 129,
+              "text": "waits and has it repaired only when it starts causing trouble"
+            }
+          ]
+        },
+        {
+          "id": "r4",
+          "subject": "wait",
+          "predicate": "evaluates",
+          "object": "eventual_operation",
+          "status": "explicit",
+          "modality": "question",
+          "grounding": [
+            {
+              "start": 214,
+              "end": 256,
+              "text": "how often does waiting end in an operation"
+            }
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "id": "b1",
+          "target": "pain",
+          "kind": "temporal",
+          "operator": "range",
+          "grounding": [
+            {
+              "start": 149,
+              "end": 174,
+              "text": "over the next year or two"
+            }
+          ],
+          "value": 1,
+          "max": 2,
+          "unit": "year"
+        }
+      ],
+      "frames": [
+        {
+          "id": "question",
+          "intent": "comparison",
+          "relations": [
+            "r1",
+            "r2",
+            "r3"
+          ],
+          "role_bindings": [
+            {
+              "entity_id": "population",
+              "role": "population"
+            },
+            {
+              "entity_id": "male",
+              "role": "sex"
+            },
+            {
+              "entity_id": "wait",
+              "role": "intervention"
+            },
+            {
+              "entity_id": "immediate_repair",
+              "role": "comparator"
+            },
+            {
+              "entity_id": "pain",
+              "role": "outcome"
+            }
+          ]
+        },
+        {
+          "id": "operation_after_waiting",
+          "intent": "description",
+          "relations": [
+            "r4"
+          ],
+          "role_bindings": [
+            {
+              "entity_id": "population",
+              "role": "population"
+            },
+            {
+              "entity_id": "male",
+              "role": "sex"
+            },
+            {
+              "entity_id": "wait",
+              "role": "intervention"
+            },
+            {
+              "entity_id": "eventual_operation",
+              "role": "outcome"
+            }
+          ]
+        }
+      ],
+      "uncertainties": []
+    }
+  },
+  {
+    "case_id": "fqs-08",
+    "graph": {
+      "schema_version": "0.1",
+      "original_wording": "When eye drops no longer control glaucoma, which operation keeps pressure down and avoids further glaucoma surgery over five years, implanting a nonvalved drainage tube or making a drainage opening with trabeculectomy?",
+      "entities": [
+        {
+          "id": "population",
+          "label": "patients whose glaucoma is no longer controlled by eye drops",
+          "type": "population",
+          "status": "explicit",
+          "grounding": [
+            {
+              "start": 5,
+              "end": 41,
+              "text": "eye drops no longer control glaucoma"
+            }
+          ]
+        },
+        {
+          "id": "tube",
+          "label": "implantation of a nonvalved drainage tube",
+          "type": "intervention",
+          "status": "explicit",
+          "grounding": [
+            {
+              "start": 132,
+              "end": 168,
+              "text": "implanting a nonvalved drainage tube"
+            }
+          ]
+        },
+        {
+          "id": "trabeculectomy",
+          "label": "trabeculectomy",
+          "type": "intervention",
+          "status": "explicit",
+          "grounding": [
+            {
+              "start": 172,
+              "end": 217,
+              "text": "making a drainage opening with trabeculectomy"
+            }
+          ]
+        },
+        {
+          "id": "pressure",
+          "label": "eye pressure control",
+          "type": "measurement",
+          "status": "explicit",
+          "grounding": [
+            {
+              "start": 59,
+              "end": 130,
+              "text": "keeps pressure down and avoids further glaucoma surgery over five years"
+            }
+          ]
+        },
+        {
+          "id": "repeat_surgery",
+          "label": "avoidance of further glaucoma surgery",
+          "type": "measurement",
+          "status": "explicit",
+          "grounding": [
+            {
+              "start": 83,
+              "end": 114,
+              "text": "avoids further glaucoma surgery"
+            }
+          ]
+        }
+      ],
+      "relations": [
+        {
+          "id": "r1",
+          "subject": "tube",
+          "predicate": "compares_with",
+          "object": "trabeculectomy",
+          "status": "explicit",
+          "modality": "question",
+          "grounding": [
+            {
+              "start": 132,
+              "end": 217,
+              "text": "implanting a nonvalved drainage tube or making a drainage opening with trabeculectomy"
+            }
+          ]
+        },
+        {
+          "id": "r2",
+          "subject": "tube",
+          "predicate": "evaluates",
+          "object": "pressure",
+          "status": "explicit",
+          "modality": "question",
+          "grounding": [
+            {
+              "start": 59,
+              "end": 130,
+              "text": "keeps pressure down and avoids further glaucoma surgery over five years"
+            },
+            {
+              "start": 132,
+              "end": 217,
+              "text": "implanting a nonvalved drainage tube or making a drainage opening with trabeculectomy"
+            }
+          ]
+        },
+        {
+          "id": "r3",
+          "subject": "tube",
+          "predicate": "evaluates",
+          "object": "repeat_surgery",
+          "status": "explicit",
+          "modality": "question",
+          "grounding": [
+            {
+              "start": 83,
+              "end": 130,
+              "text": "avoids further glaucoma surgery over five years"
+            },
+            {
+              "start": 132,
+              "end": 217,
+              "text": "implanting a nonvalved drainage tube or making a drainage opening with trabeculectomy"
+            }
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "id": "b1",
+          "target": "pressure",
+          "kind": "temporal",
+          "operator": "duration",
+          "grounding": [
+            {
+              "start": 59,
+              "end": 130,
+              "text": "keeps pressure down and avoids further glaucoma surgery over five years"
+            }
+          ],
+          "value": 5,
+          "unit": "year"
+        },
+        {
+          "id": "b2",
+          "target": "repeat_surgery",
+          "kind": "temporal",
+          "operator": "duration",
+          "grounding": [
+            {
+              "start": 115,
+              "end": 130,
+              "text": "over five years"
+            }
+          ],
+          "value": 5,
+          "unit": "year"
+        }
+      ],
+      "frames": [
+        {
+          "id": "question",
+          "intent": "comparison",
+          "relations": [
+            "r1",
+            "r2",
+            "r3"
+          ],
+          "role_bindings": [
+            {
+              "entity_id": "population",
+              "role": "population"
+            },
+            {
+              "entity_id": "tube",
+              "role": "intervention"
+            },
+            {
+              "entity_id": "trabeculectomy",
+              "role": "comparator"
+            },
+            {
+              "entity_id": "pressure",
+              "role": "outcome"
+            },
+            {
+              "entity_id": "repeat_surgery",
+              "role": "outcome"
+            }
+          ]
+        }
+      ],
+      "uncertainties": [
+        {
+          "question": "What measure, threshold, and assessment timing are intended for pressure control?",
+          "targets": [
+            "pressure"
+          ],
+          "grounding": [
+            {
+              "start": 59,
+              "end": 130,
+              "text": "keeps pressure down and avoids further glaucoma surgery over five years"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "fqs-09",
+    "graph": {
+      "schema_version": "0.1",
+      "original_wording": "A patient has just torn their Achilles tendon. If both treatment plans include rehabilitation, how often does the tendon tear again, and how well does the patient regain function after surgical repair compared with treatment in a brace without an operation?",
+      "entities": [
+        {
+          "id": "population",
+          "label": "patients with a recent Achilles tendon tear",
+          "type": "population",
+          "status": "explicit",
+          "grounding": [
+            {
+              "start": 0,
+              "end": 45,
+              "text": "A patient has just torn their Achilles tendon"
+            }
+          ]
+        },
+        {
+          "id": "rehabilitation",
+          "label": "rehabilitation included in both treatment plans",
+          "type": "intervention",
+          "status": "explicit",
+          "grounding": [
+            {
+              "start": 50,
+              "end": 93,
+              "text": "both treatment plans include rehabilitation"
+            }
+          ]
+        },
+        {
+          "id": "surgical_repair",
+          "label": "treatment plan with surgical repair of the Achilles tendon",
+          "type": "intervention",
+          "status": "composed",
+          "grounding": [
+            {
+              "start": 24,
+              "end": 45,
+              "text": "their Achilles tendon"
+            },
+            {
+              "start": 50,
+              "end": 93,
+              "text": "both treatment plans include rehabilitation"
+            },
+            {
+              "start": 185,
+              "end": 200,
+              "text": "surgical repair"
+            }
+          ]
+        },
+        {
+          "id": "brace",
+          "label": "treatment plan with a brace and without surgery",
+          "type": "intervention",
+          "status": "composed",
+          "grounding": [
+            {
+              "start": 50,
+              "end": 93,
+              "text": "both treatment plans include rehabilitation"
+            },
+            {
+              "start": 215,
+              "end": 256,
+              "text": "treatment in a brace without an operation"
+            }
+          ]
+        },
+        {
+          "id": "repeat_tear",
+          "label": "frequency of repeat tendon tear",
+          "type": "measurement",
+          "status": "explicit",
+          "grounding": [
+            {
+              "start": 95,
+              "end": 131,
+              "text": "how often does the tendon tear again"
+            }
+          ]
+        },
+        {
+          "id": "function",
+          "label": "functional recovery",
+          "type": "measurement",
+          "status": "explicit",
+          "grounding": [
+            {
+              "start": 137,
+              "end": 178,
+              "text": "how well does the patient regain function"
+            }
+          ]
+        }
+      ],
+      "relations": [
+        {
+          "id": "r1",
+          "subject": "surgical_repair",
+          "predicate": "compares_with",
+          "object": "brace",
+          "status": "explicit",
+          "modality": "question",
+          "grounding": [
+            {
+              "start": 185,
+              "end": 256,
+              "text": "surgical repair compared with treatment in a brace without an operation"
+            }
+          ]
+        },
+        {
+          "id": "r2",
+          "subject": "surgical_repair",
+          "predicate": "includes",
+          "object": "rehabilitation",
+          "status": "explicit",
+          "modality": "question",
+          "grounding": [
+            {
+              "start": 50,
+              "end": 93,
+              "text": "both treatment plans include rehabilitation"
+            },
+            {
+              "start": 185,
+              "end": 200,
+              "text": "surgical repair"
+            }
+          ]
+        },
+        {
+          "id": "r3",
+          "subject": "brace",
+          "predicate": "includes",
+          "object": "rehabilitation",
+          "status": "explicit",
+          "modality": "question",
+          "grounding": [
+            {
+              "start": 50,
+              "end": 93,
+              "text": "both treatment plans include rehabilitation"
+            },
+            {
+              "start": 215,
+              "end": 256,
+              "text": "treatment in a brace without an operation"
+            }
+          ]
+        },
+        {
+          "id": "r4",
+          "subject": "surgical_repair",
+          "predicate": "evaluates",
+          "object": "repeat_tear",
+          "status": "explicit",
+          "modality": "question",
+          "grounding": [
+            {
+              "start": 95,
+              "end": 131,
+              "text": "how often does the tendon tear again"
+            },
+            {
+              "start": 185,
+              "end": 256,
+              "text": "surgical repair compared with treatment in a brace without an operation"
+            }
+          ]
+        },
+        {
+          "id": "r5",
+          "subject": "surgical_repair",
+          "predicate": "evaluates",
+          "object": "function",
+          "status": "explicit",
+          "modality": "question",
+          "grounding": [
+            {
+              "start": 137,
+              "end": 178,
+              "text": "how well does the patient regain function"
+            },
+            {
+              "start": 185,
+              "end": 256,
+              "text": "surgical repair compared with treatment in a brace without an operation"
+            }
+          ]
+        }
+      ],
+      "constraints": [],
+      "frames": [
+        {
+          "id": "question",
+          "intent": "comparison",
+          "relations": [
+            "r1",
+            "r2",
+            "r3",
+            "r4",
+            "r5"
+          ],
+          "role_bindings": [
+            {
+              "entity_id": "population",
+              "role": "population"
+            },
+            {
+              "entity_id": "rehabilitation",
+              "role": "context"
+            },
+            {
+              "entity_id": "surgical_repair",
+              "role": "intervention"
+            },
+            {
+              "entity_id": "brace",
+              "role": "comparator"
+            },
+            {
+              "entity_id": "repeat_tear",
+              "role": "outcome"
+            },
+            {
+              "entity_id": "function",
+              "role": "outcome"
+            }
+          ]
+        }
+      ],
+      "uncertainties": []
+    }
+  },
+  {
+    "case_id": "fqg-01",
+    "graph": {
+      "schema_version": "0.1",
+      "original_wording": "If people with diabetes have photos taken of the back of their eyes, how accurately can software flag signs of eye disease serious enough for a referral, compared with an expert assessment?",
+      "entities": [
+        {
+          "id": "population",
+          "label": "people with diabetes",
+          "type": "population",
+          "status": "explicit",
+          "grounding": [
+            {
+              "start": 3,
+              "end": 23,
+              "text": "people with diabetes"
+            }
+          ]
+        },
+        {
+          "id": "photography",
+          "label": "photography of the back of the eye",
+          "type": "assay",
+          "status": "explicit",
+          "grounding": [
+            {
+              "start": 29,
+              "end": 67,
+              "text": "photos taken of the back of their eyes"
+            }
+          ]
+        },
+        {
+          "id": "software",
+          "label": "software flagging signs of referral-level eye disease on photographs",
+          "type": "assay",
+          "status": "composed",
+          "grounding": [
+            {
+              "start": 29,
+              "end": 67,
+              "text": "photos taken of the back of their eyes"
+            },
+            {
+              "start": 88,
+              "end": 152,
+              "text": "software flag signs of eye disease serious enough for a referral"
+            }
+          ]
+        },
+        {
+          "id": "referable_eye_disease",
+          "label": "eye disease with signs warranting referral",
+          "type": "condition",
+          "status": "explicit",
+          "grounding": [
+            {
+              "start": 102,
+              "end": 152,
+              "text": "signs of eye disease serious enough for a referral"
+            }
+          ]
+        },
+        {
+          "id": "expert",
+          "label": "expert assessment",
+          "type": "assay",
+          "status": "explicit",
+          "grounding": [
+            {
+              "start": 168,
+              "end": 188,
+              "text": "an expert assessment"
+            }
+          ]
+        },
+        {
+          "id": "accuracy",
+          "label": "accuracy of software detection",
+          "type": "measurement",
+          "status": "explicit",
+          "grounding": [
+            {
+              "start": 69,
+              "end": 83,
+              "text": "how accurately"
+            }
+          ]
+        }
+      ],
+      "relations": [
+        {
+          "id": "r2",
+          "subject": "referable_eye_disease",
+          "predicate": "measured_by",
+          "object": "software",
+          "status": "composed",
+          "modality": "question",
+          "grounding": [
+            {
+              "start": 29,
+              "end": 67,
+              "text": "photos taken of the back of their eyes"
+            },
+            {
+              "start": 88,
+              "end": 152,
+              "text": "software flag signs of eye disease serious enough for a referral"
+            }
+          ],
+          "via": "photography"
+        },
+        {
+          "id": "r3",
+          "subject": "software",
+          "predicate": "uses_reference_standard",
+          "object": "expert",
+          "status": "explicit",
+          "modality": "question",
+          "grounding": [
+            {
+              "start": 88,
+              "end": 188,
+              "text": "software flag signs of eye disease serious enough for a referral, compared with an expert assessment"
+            }
+          ]
+        },
+        {
+          "id": "r4",
+          "subject": "software",
+          "predicate": "evaluates",
+          "object": "accuracy",
+          "status": "explicit",
+          "modality": "question",
+          "grounding": [
+            {
+              "start": 69,
+              "end": 152,
+              "text": "how accurately can software flag signs of eye disease serious enough for a referral"
+            }
+          ]
+        }
+      ],
+      "constraints": [],
+      "frames": [
+        {
+          "id": "question",
+          "intent": "diagnostic",
+          "relations": [
+            "r2",
+            "r3",
+            "r4"
+          ],
+          "role_bindings": [
+            {
+              "entity_id": "population",
+              "role": "population"
+            },
+            {
+              "entity_id": "photography",
+              "role": "measurement_method"
+            },
+            {
+              "entity_id": "software",
+              "role": "measurement_method"
+            },
+            {
+              "entity_id": "referable_eye_disease",
+              "role": "condition"
+            },
+            {
+              "entity_id": "expert",
+              "role": "reference_standard"
+            },
+            {
+              "entity_id": "accuracy",
+              "role": "outcome"
+            }
+          ]
+        }
+      ],
+      "uncertainties": [
+        {
+          "question": "Which eye disease and referral threshold are intended?",
+          "targets": [
+            "referable_eye_disease"
+          ],
+          "grounding": [
+            {
+              "start": 111,
+              "end": 152,
+              "text": "eye disease serious enough for a referral"
+            }
+          ]
+        },
+        {
+          "question": "What evidence and criteria does the expert assessment use?",
+          "targets": [
+            "expert"
+          ],
+          "grounding": [
+            {
+              "start": 168,
+              "end": 188,
+              "text": "an expert assessment"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "fqg-05",
+    "graph": {
+      "schema_version": "0.1",
+      "original_wording": "Are adults whose hearing tests show impairment more likely to develop dementia over the following years than adults who test in the normal range?",
+      "entities": [
+        {
+          "id": "population",
+          "label": "adults with hearing test results",
+          "type": "population",
+          "status": "composed",
+          "grounding": [
+            {
+              "start": 4,
+              "end": 46,
+              "text": "adults whose hearing tests show impairment"
+            },
+            {
+              "start": 109,
+              "end": 144,
+              "text": "adults who test in the normal range"
+            }
+          ]
+        },
+        {
+          "id": "impairment",
+          "label": "hearing impairment on testing",
+          "type": "exposure",
+          "status": "explicit",
+          "grounding": [
+            {
+              "start": 17,
+              "end": 46,
+              "text": "hearing tests show impairment"
+            }
+          ]
+        },
+        {
+          "id": "normal",
+          "label": "normal-range hearing on testing",
+          "type": "exposure",
+          "status": "composed",
+          "grounding": [
+            {
+              "start": 17,
+              "end": 30,
+              "text": "hearing tests"
+            },
+            {
+              "start": 120,
+              "end": 144,
+              "text": "test in the normal range"
+            }
+          ]
+        },
+        {
+          "id": "hearing_test",
+          "label": "hearing tests",
+          "type": "assay",
+          "status": "explicit",
+          "grounding": [
+            {
+              "start": 17,
+              "end": 30,
+              "text": "hearing tests"
+            }
+          ]
+        },
+        {
+          "id": "incident_dementia",
+          "label": "new-onset dementia",
+          "type": "measurement",
+          "status": "explicit",
+          "grounding": [
+            {
+              "start": 62,
+              "end": 78,
+              "text": "develop dementia"
+            }
+          ]
+        }
+      ],
+      "relations": [
+        {
+          "id": "r1",
+          "subject": "impairment",
+          "predicate": "compares_with",
+          "object": "normal",
+          "status": "explicit",
+          "modality": "question",
+          "grounding": [
+            {
+              "start": 11,
+              "end": 46,
+              "text": "whose hearing tests show impairment"
+            },
+            {
+              "start": 104,
+              "end": 144,
+              "text": "than adults who test in the normal range"
+            }
+          ]
+        },
+        {
+          "id": "r2",
+          "subject": "impairment",
+          "predicate": "associated_with",
+          "object": "incident_dementia",
+          "status": "explicit",
+          "modality": "question",
+          "grounding": [
+            {
+              "start": 17,
+              "end": 46,
+              "text": "hearing tests show impairment"
+            },
+            {
+              "start": 47,
+              "end": 78,
+              "text": "more likely to develop dementia"
+            },
+            {
+              "start": 104,
+              "end": 144,
+              "text": "than adults who test in the normal range"
+            }
+          ],
+          "direction": "higher"
+        },
+        {
+          "id": "r3",
+          "subject": "impairment",
+          "predicate": "measured_by",
+          "object": "hearing_test",
+          "status": "explicit",
+          "modality": "question",
+          "grounding": [
+            {
+              "start": 17,
+              "end": 46,
+              "text": "hearing tests show impairment"
+            }
+          ]
+        },
+        {
+          "id": "r4",
+          "subject": "normal",
+          "predicate": "measured_by",
+          "object": "hearing_test",
+          "status": "composed",
+          "modality": "question",
+          "grounding": [
+            {
+              "start": 17,
+              "end": 30,
+              "text": "hearing tests"
+            },
+            {
+              "start": 120,
+              "end": 144,
+              "text": "test in the normal range"
+            }
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "id": "b1",
+          "target": "incident_dementia",
+          "kind": "temporal",
+          "operator": "duration",
+          "grounding": [
+            {
+              "start": 17,
+              "end": 46,
+              "text": "hearing tests show impairment"
+            },
+            {
+              "start": 79,
+              "end": 103,
+              "text": "over the following years"
+            },
+            {
+              "start": 120,
+              "end": 144,
+              "text": "test in the normal range"
+            }
+          ],
+          "unit": "year",
+          "anchor": "hearing_test"
+        }
+      ],
+      "frames": [
+        {
+          "id": "question",
+          "intent": "association",
+          "relations": [
+            "r1",
+            "r2",
+            "r3",
+            "r4"
+          ],
+          "role_bindings": [
+            {
+              "entity_id": "population",
+              "role": "population"
+            },
+            {
+              "entity_id": "impairment",
+              "role": "exposure"
+            },
+            {
+              "entity_id": "normal",
+              "role": "comparator"
+            },
+            {
+              "entity_id": "hearing_test",
+              "role": "measurement_method"
+            },
+            {
+              "entity_id": "incident_dementia",
+              "role": "outcome"
+            }
+          ]
+        }
+      ],
+      "uncertainties": [
+        {
+          "question": "How many years of follow-up are intended?",
+          "targets": [
+            "incident_dementia"
+          ],
+          "grounding": [
+            {
+              "start": 79,
+              "end": 103,
+              "text": "over the following years"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "fqg-10",
+    "graph": {
+      "schema_version": "0.1",
+      "original_wording": "When mice are given the hormone FGF21, does it change how much they choose a sweet drink or food over the alternatives?",
+      "entities": [
+        {
+          "id": "mice",
+          "label": "mice",
+          "type": "organism",
+          "status": "explicit",
+          "grounding": [
+            {
+              "start": 5,
+              "end": 9,
+              "text": "mice"
+            }
+          ]
+        },
+        {
+          "id": "fgf21",
+          "label": "administration of FGF21",
+          "type": "intervention",
+          "status": "explicit",
+          "grounding": [
+            {
+              "start": 10,
+              "end": 37,
+              "text": "are given the hormone FGF21"
+            }
+          ]
+        },
+        {
+          "id": "relative_choice",
+          "label": "choice of a sweet drink or food relative to alternatives",
+          "type": "measurement",
+          "status": "explicit",
+          "grounding": [
+            {
+              "start": 54,
+              "end": 118,
+              "text": "how much they choose a sweet drink or food over the alternatives"
+            }
+          ]
+        },
+        {
+          "id": "alternatives",
+          "label": "unspecified alternative drink or food options",
+          "type": "material",
+          "status": "unresolved",
+          "grounding": [
+            {
+              "start": 102,
+              "end": 118,
+              "text": "the alternatives"
+            }
+          ]
+        }
+      ],
+      "relations": [
+        {
+          "id": "r1",
+          "subject": "fgf21",
+          "predicate": "affects",
+          "object": "relative_choice",
+          "status": "explicit",
+          "modality": "question",
+          "grounding": [
+            {
+              "start": 10,
+              "end": 37,
+              "text": "are given the hormone FGF21"
+            },
+            {
+              "start": 39,
+              "end": 118,
+              "text": "does it change how much they choose a sweet drink or food over the alternatives"
+            }
+          ]
+        }
+      ],
+      "constraints": [],
+      "frames": [
+        {
+          "id": "question",
+          "intent": "effect",
+          "relations": [
+            "r1"
+          ],
+          "role_bindings": [
+            {
+              "entity_id": "mice",
+              "role": "population"
+            },
+            {
+              "entity_id": "mice",
+              "role": "species"
+            },
+            {
+              "entity_id": "fgf21",
+              "role": "intervention"
+            },
+            {
+              "entity_id": "relative_choice",
+              "role": "outcome"
+            },
+            {
+              "entity_id": "alternatives",
+              "role": "context"
+            }
+          ]
+        }
+      ],
+      "uncertainties": [
+        {
+          "question": "Does the question refer to drink choice, food choice, or both, and what are the alternative options?",
+          "targets": [
+            "relative_choice",
+            "alternatives"
+          ],
+          "grounding": [
+            {
+              "start": 54,
+              "end": 118,
+              "text": "how much they choose a sweet drink or food over the alternatives"
+            }
+          ]
+        },
+        {
+          "question": "What baseline or control is intended for the change after FGF21 administration?",
+          "targets": [
+            "fgf21",
+            "relative_choice"
+          ],
+          "grounding": [
+            {
+              "start": 10,
+              "end": 37,
+              "text": "are given the hormone FGF21"
+            },
+            {
+              "start": 39,
+              "end": 53,
+              "text": "does it change"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "fqg-11",
+    "graph": {
+      "schema_version": "0.1",
+      "original_wording": "If erastin is causing cells from a human tumor to die in the lab, can adding ferrostatin-1 keep more of those cells alive?",
+      "entities": [
+        {
+          "id": "cells",
+          "label": "human tumor-derived cells",
+          "type": "cell",
+          "status": "explicit",
+          "grounding": [
+            {
+              "start": 22,
+              "end": 46,
+              "text": "cells from a human tumor"
+            }
+          ]
+        },
+        {
+          "id": "laboratory",
+          "label": "laboratory setting",
+          "type": "context",
+          "status": "explicit",
+          "grounding": [
+            {
+              "start": 54,
+              "end": 64,
+              "text": "in the lab"
+            }
+          ]
+        },
+        {
+          "id": "erastin",
+          "label": "erastin exposure",
+          "type": "exposure",
+          "status": "explicit",
+          "grounding": [
+            {
+              "start": 3,
+              "end": 21,
+              "text": "erastin is causing"
+            }
+          ]
+        },
+        {
+          "id": "erastin_without_added_ferrostatin",
+          "label": "erastin exposure without added ferrostatin-1",
+          "type": "exposure",
+          "status": "composed",
+          "grounding": [
+            {
+              "start": 0,
+              "end": 21,
+              "text": "If erastin is causing"
+            },
+            {
+              "start": 70,
+              "end": 100,
+              "text": "adding ferrostatin-1 keep more"
+            }
+          ]
+        },
+        {
+          "id": "ferrostatin",
+          "label": "addition of ferrostatin-1 under erastin exposure",
+          "type": "intervention",
+          "status": "composed",
+          "grounding": [
+            {
+              "start": 0,
+              "end": 21,
+              "text": "If erastin is causing"
+            },
+            {
+              "start": 70,
+              "end": 90,
+              "text": "adding ferrostatin-1"
+            }
+          ]
+        },
+        {
+          "id": "cell_death",
+          "label": "death of human tumor-derived cells",
+          "type": "event",
+          "status": "explicit",
+          "grounding": [
+            {
+              "start": 22,
+              "end": 53,
+              "text": "cells from a human tumor to die"
+            }
+          ]
+        },
+        {
+          "id": "cell_survival",
+          "label": "survival of human tumor-derived cells",
+          "type": "measurement",
+          "status": "explicit",
+          "grounding": [
+            {
+              "start": 91,
+              "end": 121,
+              "text": "keep more of those cells alive"
+            }
+          ]
+        }
+      ],
+      "relations": [
+        {
+          "id": "r1",
+          "subject": "erastin",
+          "predicate": "affects",
+          "object": "cell_death",
+          "status": "explicit",
+          "modality": "researcher_assumption",
+          "grounding": [
+            {
+              "start": 0,
+              "end": 64,
+              "text": "If erastin is causing cells from a human tumor to die in the lab"
+            }
+          ]
+        },
+        {
+          "id": "r2",
+          "subject": "cell_death",
+          "predicate": "occurs_in",
+          "object": "laboratory",
+          "status": "explicit",
+          "modality": "researcher_assumption",
+          "grounding": [
+            {
+              "start": 22,
+              "end": 64,
+              "text": "cells from a human tumor to die in the lab"
+            }
+          ]
+        },
+        {
+          "id": "r3",
+          "subject": "ferrostatin",
+          "predicate": "compares_with",
+          "object": "erastin_without_added_ferrostatin",
+          "status": "composed",
+          "modality": "question",
+          "grounding": [
+            {
+              "start": 0,
+              "end": 64,
+              "text": "If erastin is causing cells from a human tumor to die in the lab"
+            },
+            {
+              "start": 70,
+              "end": 100,
+              "text": "adding ferrostatin-1 keep more"
+            }
+          ]
+        },
+        {
+          "id": "r4",
+          "subject": "ferrostatin",
+          "predicate": "affects",
+          "object": "cell_survival",
+          "status": "explicit",
+          "modality": "question",
+          "grounding": [
+            {
+              "start": 66,
+              "end": 121,
+              "text": "can adding ferrostatin-1 keep more of those cells alive"
+            }
+          ],
+          "direction": "higher"
+        },
+        {
+          "id": "r5",
+          "subject": "ferrostatin",
+          "predicate": "includes",
+          "object": "erastin",
+          "status": "composed",
+          "modality": "question",
+          "grounding": [
+            {
+              "start": 0,
+              "end": 21,
+              "text": "If erastin is causing"
+            },
+            {
+              "start": 70,
+              "end": 90,
+              "text": "adding ferrostatin-1"
+            }
+          ]
+        },
+        {
+          "id": "r6",
+          "subject": "erastin_without_added_ferrostatin",
+          "predicate": "includes",
+          "object": "erastin",
+          "status": "composed",
+          "modality": "question",
+          "grounding": [
+            {
+              "start": 0,
+              "end": 21,
+              "text": "If erastin is causing"
+            },
+            {
+              "start": 70,
+              "end": 100,
+              "text": "adding ferrostatin-1 keep more"
+            }
+          ]
+        }
+      ],
+      "constraints": [],
+      "frames": [
+        {
+          "id": "question",
+          "intent": "effect",
+          "relations": [
+            "r1",
+            "r2",
+            "r3",
+            "r4",
+            "r5",
+            "r6"
+          ],
+          "role_bindings": [
+            {
+              "entity_id": "cells",
+              "role": "population"
+            },
+            {
+              "entity_id": "laboratory",
+              "role": "context"
+            },
+            {
+              "entity_id": "erastin",
+              "role": "exposure"
+            },
+            {
+              "entity_id": "ferrostatin",
+              "role": "intervention"
+            },
+            {
+              "entity_id": "cell_survival",
+              "role": "outcome"
+            },
+            {
+              "entity_id": "erastin_without_added_ferrostatin",
+              "role": "comparator"
+            },
+            {
+              "entity_id": "cell_death",
+              "role": "context"
+            }
+          ]
+        }
+      ],
+      "uncertainties": []
+    }
+  }
+]

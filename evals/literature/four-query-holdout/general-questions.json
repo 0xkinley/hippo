@@ -1,0 +1,226 @@
+[
+  {
+    "id": "fqg-01",
+    "domain": "diagnostics",
+    "question": "If people with diabetes have photos taken of the back of their eyes, how accurately can software flag signs of eye disease serious enough for a referral, compared with an expert assessment?",
+    "fields": {
+      "population": "Adults with diabetes undergoing retinal screening",
+      "exposure": "Autonomous artificial intelligence assessment of retinal fundus photographs",
+      "comparison": "Reference grading by ophthalmologists or a trained retinal image reading center",
+      "outcomes": "Sensitivity and specificity for referral-level diabetic retinopathy",
+      "time_frame": "At the screening visit",
+      "species": "Humans",
+      "strain": "",
+      "sex": ""
+    },
+    "study_type": "clinical_retrospective"
+  },
+  {
+    "id": "fqg-02",
+    "domain": "diagnostics",
+    "question": "If someone might have coronary artery disease, how well can a calculation from their CT scan tell which narrowings limit blood flow, compared with a pressure measurement taken inside the artery?",
+    "fields": {
+      "population": "Adults evaluated for suspected or known stable coronary artery disease",
+      "exposure": "Fractional flow reserve computed from coronary CT angiography",
+      "comparison": "Fractional flow reserve measured during invasive coronary angiography",
+      "outcomes": "Diagnostic accuracy for coronary narrowing that limits blood flow, including sensitivity and specificity",
+      "time_frame": "During diagnostic work-up",
+      "species": "Humans",
+      "strain": "",
+      "sex": ""
+    },
+    "study_type": "clinical_retrospective",
+    "paraphrases": [
+      {
+        "id": "fqg-02-p1",
+        "question": "Can the numbers derived from a coronary CT angiogram identify a functionally important blockage when a catheter-based fractional flow reserve reading is used as the benchmark?",
+        "fields": {
+          "population": "Adults being investigated for possible coronary artery disease",
+          "exposure": "CT-derived coronary fractional flow reserve",
+          "comparison": "Pressure-wire fractional flow reserve obtained during catheterization",
+          "outcomes": "How well CT-based measurements identify hemodynamically important coronary stenoses",
+          "time_frame": "At diagnostic assessment",
+          "species": "Humans",
+          "strain": "",
+          "sex": ""
+        }
+      }
+    ]
+  },
+  {
+    "id": "fqg-03",
+    "domain": "therapies",
+    "question": "For adults who get migraines on some days of the month, does taking erenumab to prevent them cut the number of migraine days compared with a placebo?",
+    "fields": {
+      "population": "Adults with episodic migraine",
+      "exposure": "Erenumab for migraine prevention",
+      "comparison": "Placebo",
+      "outcomes": "Change in monthly migraine days or proportion with at least a 50% reduction",
+      "time_frame": "Over the first several months",
+      "species": "Humans",
+      "strain": "",
+      "sex": ""
+    },
+    "study_type": "clinical_retrospective"
+  },
+  {
+    "id": "fqg-04",
+    "domain": "therapies",
+    "question": "For adults who regularly struggle to sleep, do their insomnia symptoms improve more with a self-guided online course in cognitive behavioral therapy than with a website that only explains sleep and sleep habits?",
+    "fields": {
+      "population": "Adults with insomnia symptoms or insomnia disorder",
+      "exposure": "Self-guided digital cognitive behavioral therapy for insomnia",
+      "comparison": "Online sleep education or sleep hygiene education",
+      "outcomes": "Change in insomnia symptom severity",
+      "time_frame": "At the end of the program and during follow-up",
+      "species": "Humans",
+      "strain": "",
+      "sex": ""
+    },
+    "study_type": "clinical_retrospective"
+  },
+  {
+    "id": "fqg-05",
+    "domain": "epidemiology",
+    "question": "Are adults whose hearing tests show impairment more likely to develop dementia over the following years than adults who test in the normal range?",
+    "fields": {
+      "population": "Adults without dementia at baseline",
+      "exposure": "Hearing impairment identified by pure-tone audiometry or speech-in-noise testing",
+      "comparison": "Normal hearing on the same test",
+      "outcomes": "Incident all-cause dementia",
+      "time_frame": "Multi-year follow-up",
+      "species": "Humans",
+      "strain": "",
+      "sex": ""
+    },
+    "study_type": "clinical_retrospective"
+  },
+  {
+    "id": "fqg-06",
+    "domain": "epidemiology",
+    "question": "Are adults who live near more vegetation less likely to develop depression over time than adults in less green neighborhoods?",
+    "fields": {
+      "population": "Adults without depression at the start of follow-up",
+      "exposure": "Greater vegetation near the residential address",
+      "comparison": "Less vegetation near the residential address",
+      "outcomes": "New depression during follow-up",
+      "time_frame": "Multi-year follow-up",
+      "species": "Humans",
+      "strain": "",
+      "sex": ""
+    },
+    "study_type": "clinical_retrospective"
+  },
+  {
+    "id": "fqg-07",
+    "domain": "public_health",
+    "question": "When a city or country taxes sugary drinks, how does the amount people buy change after the tax comes in?",
+    "fields": {
+      "population": "Consumers in jurisdictions with newly implemented sugary-drink taxes",
+      "exposure": "Implementation of an excise tax on sugar-sweetened beverages",
+      "comparison": "Purchases before the tax or purchase trends in untaxed jurisdictions",
+      "outcomes": "Volume of sugar-sweetened beverages purchased or sold",
+      "time_frame": "After tax implementation",
+      "species": "Humans",
+      "strain": "",
+      "sex": ""
+    },
+    "study_type": "clinical_retrospective"
+  },
+  {
+    "id": "fqg-08",
+    "domain": "public_health",
+    "question": "After a state starts offering paid time off to new parents, do babies tend to be breastfed for longer than in states that do not introduce the same benefit?",
+    "fields": {
+      "population": "Infants born in states with or without paid family leave for new parents",
+      "exposure": "Introduction of state paid family leave after birth",
+      "comparison": "Births before implementation or in states without the policy",
+      "outcomes": "Duration of any or exclusive breastfeeding, including continuation through six months",
+      "time_frame": "Infancy after policy implementation",
+      "species": "Humans",
+      "strain": "",
+      "sex": ""
+    },
+    "study_type": "clinical_retrospective"
+  },
+  {
+    "id": "fqg-09",
+    "domain": "animal",
+    "question": "In mice bred to develop the amyloid plaques seen in Alzheimer’s disease, does living in a cage with extra things to explore change how much plaque builds up in the brain?",
+    "fields": {
+      "population": "Transgenic mouse models of amyloid plaque pathology in Alzheimer disease",
+      "exposure": "Environmental enrichment through more complex cage housing",
+      "comparison": "Standard cage housing",
+      "outcomes": "Brain amyloid beta plaque burden or deposition",
+      "time_frame": "After months of differential housing",
+      "species": "Mus musculus",
+      "strain": "Amyloid plaque-forming transgenic mice",
+      "sex": ""
+    },
+    "study_type": "lab_animal",
+    "paraphrases": [
+      {
+        "id": "fqg-09-p1",
+        "question": "How does brain amyloid deposition compare between transgenic Alzheimer’s-model mice kept in standard housing and those given a more stimulating environment?",
+        "fields": {
+          "population": "Amyloid-depositing transgenic mouse models of Alzheimer disease",
+          "exposure": "Enriched living conditions",
+          "comparison": "Conventional laboratory cages",
+          "outcomes": "Amount of cerebral amyloid plaque",
+          "time_frame": "After several months in the assigned housing",
+          "species": "Mice",
+          "strain": "Amyloid-depositing transgenic models",
+          "sex": ""
+        }
+      }
+    ]
+  },
+  {
+    "id": "fqg-10",
+    "domain": "animal",
+    "question": "When mice are given the hormone FGF21, does it change how much they choose a sweet drink or food over the alternatives?",
+    "fields": {
+      "population": "Laboratory mice offered a choice of sweet and nonsweet options",
+      "exposure": "Experimentally administered fibroblast growth factor 21",
+      "comparison": "Vehicle or untreated control mice",
+      "outcomes": "Sweet food or drink preference and intake",
+      "time_frame": "During controlled feeding or drinking tests",
+      "species": "Mus musculus",
+      "strain": "",
+      "sex": ""
+    },
+    "study_type": "lab_animal"
+  },
+  {
+    "id": "fqg-11",
+    "domain": "cell_molecular",
+    "question": "If erastin is causing cells from a human tumor to die in the lab, can adding ferrostatin-1 keep more of those cells alive?",
+    "fields": {
+      "population": "Cultured human cancer cell lines challenged with erastin",
+      "exposure": "Ferrostatin-1 during erastin exposure",
+      "comparison": "Erastin alone",
+      "outcomes": "Cell death or viability during ferroptosis",
+      "time_frame": "During a cell-culture assay",
+      "species": "Humans",
+      "strain": "",
+      "sex": ""
+    },
+    "study_type": "lab_animal"
+  },
+  {
+    "id": "fqg-12",
+    "domain": "cell_molecular",
+    "question": "If you grow human mesenchymal stem cells on a firmer surface, do they show more signs of turning into bone-forming cells than they do on a softer surface?",
+    "fields": {
+      "population": "Cultured human mesenchymal stem cells",
+      "exposure": "Growth on a higher-stiffness matrix or substrate",
+      "comparison": "Growth on a softer matrix or substrate",
+      "outcomes": "Osteogenic differentiation, bone-lineage gene expression or matrix mineralization",
+      "time_frame": "During in vitro differentiation",
+      "species": "Humans",
+      "strain": "",
+      "sex": ""
+    },
+    "study_type": "lab_animal"
+  }
+]

@@ -1,0 +1,26 @@
+{
+  "frozen_at_utc": "2026-11-29T09:18:39.279813+00:00",
+  "workspace_head": "a3dc070ab293d71e8b242266595bf3ab74d5f727",
+  "python": "3.13.3",
+  "prototype": "Phase 2 PubMed-only bounded adaptation, no Europe PMC",
+  "configuration": {
+    "initial_per_query": 100,
+    "initial_max_queries": 4,
+    "supplemental_per_query": 20,
+    "supplemental_max_queries": 2,
+    "presented_cap": 100,
+    "hydrated_first_page": 10
+  },
+  "files": {
+    "evolab/literature_search_plan.py": "1039343f52c8f2229cb1048a86df3fffac554a04b273925b04ed8329e4a246d8",
+    "evolab/literature_adaptive.py": "3de62023cb1914f280615c8d7189bef7c1ecae35867ac2c3751abf1c5b730a3b",
+    "evolab/literature_discovery.py": "7a87426cc451ef92ebb0c281f22dd0fb09115a4cb45c716b0e18fa4b7a7b75b2",
+    "evolab/literature_federation.py": "5c3a03e301f3dc8d5638a0a136d85770a4fbf702b266a626f4a542a9d343f71d",
+    "evolab/search_concepts.py": "d612cf15dd8ccd4dce010536f74b575af7cd63995f74ebc1ee269a97dc3d6237",
+    "evolab/pubmed_review.py": "1349797ee54c0ab8ea1a8cf234ffdf732f75626cdedc618cac9a1e42559aaf1a",
+    "evolab/literature_http.py": "28d62c7e86b2d8dafd55ef2a9e087893c4bea4128d4170bef1e464498c9ef1a2",
+    "evolab/egress.py": "b539c6fa59172169e0afb1e87bc02ed2b5481b737b35f8e10eee8eea54b0b797",
+    "evolab/ai_gateway.py": "148a838fdf0905ed260b912e69d3d963f4d168687846dd1fd77e681cc7636383",
+    "evolab/lifecycle.py": "779276a9cea98ce9e0d90049dd3e2d4b83266a63025d0d329b9bec843bc354d8"
+  }
+}

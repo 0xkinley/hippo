@@ -1,0 +1,137 @@
+{
+  "6ddfee78569b4ad": {
+    "topic": "hsreb-s04",
+    "positions": [
+      {
+        "arm": "early",
+        "rank": 1
+      }
+    ]
+  },
+  "cabe199be72b84f": {
+    "topic": "hsreb-s04",
+    "positions": [
+      {
+        "arm": "early",
+        "rank": 2
+      },
+      {
+        "arm": "final",
+        "rank": 1
+      }
+    ]
+  },
+  "dd2cd8125e224a5": {
+    "topic": "hsreb-s04",
+    "positions": [
+      {
+        "arm": "early",
+        "rank": 3
+      },
+      {
+        "arm": "final",
+        "rank": 3
+      }
+    ]
+  },
+  "90bcb41fde9a3f4": {
+    "topic": "hsreb-s04",
+    "positions": [
+      {
+        "arm": "final",
+        "rank": 2
+      }
+    ]
+  },
+  "4a2a5f249c0d3a3": {
+    "topic": "hsreb-s04",
+    "type": "interpretation"
+  },
+  "bb095030c340817": {
+    "topic": "hsreb-s05",
+    "positions": [
+      {
+        "arm": "early",
+        "rank": 1
+      },
+      {
+        "arm": "final",
+        "rank": 1
+      }
+    ]
+  },
+  "291dd33f817a8a6": {
+    "topic": "hsreb-s05",
+    "positions": [
+      {
+        "arm": "final",
+        "rank": 2
+      }
+    ]
+  },
+  "82b26d6cbdea8fc": {
+    "topic": "hsreb-s05",
+    "positions": [
+      {
+        "arm": "final",
+        "rank": 3
+      }
+    ]
+  },
+  "373fafb8a7ce500": {
+    "topic": "hsreb-s05",
+    "type": "interpretation"
+  },
+  "9c96a551fd558b6": {
+    "topic": "hsreb-s01",
+    "type": "interpretation"
+  },
+  "5c1d141adc06965": {
+    "topic": "hsreb-s03",
+    "positions": [
+      {
+        "arm": "early",
+        "rank": 1
+      },
+      {
+        "arm": "final",
+        "rank": 1
+      }
+    ]
+  },
+  "a232f3c0e28e1a5": {
+    "topic": "hsreb-s03",
+    "positions": [
+      {
+        "arm": "early",
+        "rank": 2
+      },
+      {
+        "arm": "final",
+        "rank": 3
+      }
+    ]
+  },
+  "061eef44068ced4": {
+    "topic": "hsreb-s03",
+    "positions": [
+      {
+        "arm": "early",
+        "rank": 3
+      }
+    ]
+  },
+  "991f7b8cd4f51fc": {
+    "topic": "hsreb-s03",
+    "positions": [
+      {
+        "arm": "final",
+        "rank": 2
+      }
+    ]
+  },
+  "b557aad346ef8fb": {
+    "topic": "hsreb-s03",
+    "type": "interpretation"
+  }
+}

@@ -1,0 +1,441 @@
+[
+  {
+    "id": "diagnosis-age-adjusted-pe",
+    "domain": "clinical diagnostics",
+    "question": "For outpatients being assessed for a possible lung clot, does interpreting D-dimer against an age-based cutoff spare imaging without missing clots during the next three months?",
+    "source_url": "https://academic.oup.com/eurheartj/article/41/4/543/5556136",
+    "source_note": "ESC/ERS pulmonary embolism guideline, section on age-adjusted and clinical-probability-adjusted D-dimer cutoffs. The two management strategies have different thresholds.",
+    "challenges": [
+      "lay terminology",
+      "age-dependent threshold",
+      "nearby competing strategy",
+      "follow-up window"
+    ],
+    "fields": {
+      "population": "outpatients with a possible lung clot",
+      "exposure": "age-based D-dimer cutoff",
+      "comparison": "fixed D-dimer cutoff",
+      "outcomes": "imaging avoided and missed clots",
+      "time_frame": "three months",
+      "species": "",
+      "strain": "",
+      "sex": ""
+    },
+    "references": [
+      {
+        "pmid": "24643601",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Prospective management study tested an age-adjusted D-dimer threshold and followed patients left untreated for three months."
+      },
+      {
+        "pmid": "28549662",
+        "relevance": 2,
+        "eligibility": "related",
+        "why": "YEARS also used D-dimer to avoid imaging but changed the threshold according to clinical findings rather than patient age."
+      }
+    ],
+    "split": "development"
+  },
+  {
+    "id": "diagnosis-prenatal-screen",
+    "domain": "clinical diagnostics",
+    "question": "During routine prenatal screening, how often does a maternal blood DNA test detect Down syndrome or trigger a false alarm compared with conventional screening?",
+    "source_url": "https://assets.noviams.com/novi-file-uploads/smfm/Publications_and_Guidelines/Consults/SMFM_Consult_Series_74_Cell_free_DNA_screening_for_aneuploidies_Updated_guidance.pdf",
+    "source_note": "SMFM Consult Series 74 addresses first-line screening for common aneuploidies. The question was phrased in patient-facing vocabulary.",
+    "challenges": [
+      "syndrome versus chromosome number",
+      "lay terminology",
+      "screening versus confirmation"
+    ],
+    "fields": {
+      "population": "pregnant people undergoing routine prenatal screening",
+      "exposure": "maternal blood DNA test",
+      "comparison": "conventional prenatal screening",
+      "outcomes": "Down syndrome detection and false-positive results",
+      "time_frame": "",
+      "species": "",
+      "strain": "",
+      "sex": ""
+    },
+    "references": [
+      {
+        "pmid": "25830321",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Prospective NEXT study compared cell-free DNA and standard first-trimester screening against fetal aneuploidy outcomes, including trisomy 21."
+      },
+      {
+        "pmid": "24571752",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Blinded comparison in a general obstetric population measured false positives and detection for trisomy 21 using plasma DNA sequencing and standard screening."
+      }
+    ],
+    "split": "validation"
+  },
+  {
+    "id": "diagnosis-imaging-renal-colic",
+    "domain": "clinical diagnostics",
+    "question": "In adults coming to emergency care with suspected kidney stones, does starting with a scan that uses sound waves change radiation exposure or the chance of missing a serious diagnosis compared with starting with CT?",
+    "source_url": "https://uroweb.org/guidelines/urolithiasis/chapter/guidelines",
+    "source_note": "EAU urolithiasis guideline, diagnostic imaging section. A patient-important comparison was chosen from the imaging options.",
+    "challenges": [
+      "patient-facing procedure",
+      "management-strategy outcomes",
+      "initial test versus downstream tests"
+    ],
+    "fields": {
+      "population": "adults in emergency care with suspected kidney stones",
+      "exposure": "initial scan using sound waves",
+      "comparison": "initial CT",
+      "outcomes": "radiation exposure and missed serious diagnoses",
+      "time_frame": "",
+      "species": "",
+      "strain": "",
+      "sex": ""
+    },
+    "references": [
+      {
+        "pmid": "25229916",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Multicenter pragmatic trial randomized emergency patients to ultrasound-first or CT-first strategies and tracked radiation and serious diagnoses with complications."
+      }
+    ],
+    "split": "development"
+  },
+  {
+    "id": "diagnosis-crohn-extent",
+    "domain": "clinical diagnostics",
+    "question": "When Crohn disease is first recognised or is thought to have flared, how accurately can bowel ultrasound and an MRI scan map the parts of the small intestine involved?",
+    "source_url": "https://doi.org/10.1136/gutjnl-2024-334395",
+    "source_note": "British Society of Gastroenterology adult IBD guideline discusses cross-sectional imaging and the prospective METRIC study.",
+    "challenges": [
+      "recurrent disease",
+      "anatomical extent versus presence",
+      "imaging modality aliases"
+    ],
+    "fields": {
+      "population": "people with newly recognised or suspected relapsing Crohn disease",
+      "exposure": "bowel ultrasound",
+      "comparison": "MRI scan",
+      "outcomes": "accuracy for the extent of small-intestinal involvement",
+      "time_frame": "",
+      "species": "",
+      "strain": "",
+      "sex": ""
+    },
+    "references": [
+      {
+        "pmid": "29914843",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Paired multicenter accuracy study compared MR enterography and small bowel ultrasound against a consensus reference, including disease extent."
+      },
+      {
+        "pmid": "37526665",
+        "relevance": 2,
+        "eligibility": "related",
+        "why": "METRIC substudy assessed ultrasound activity scores in terminal ileal disease; this is a related endpoint and the cohort overlaps the parent report."
+      }
+    ],
+    "split": "development"
+  },
+  {
+    "id": "surgery-antibiotic-first-appendix",
+    "domain": "surgery",
+    "question": "For adults with acute appendicitis, how often does an antibiotics-first approach avoid an operation and how do complications compare with immediate removal of the appendix?",
+    "source_url": "https://jamanetwork.com/journals/jamasurgery/article-abstract/2844195",
+    "source_note": "World Society of Emergency Surgery Jerusalem guidelines compare operative and nonoperative management and highlight variation by patient subgroup.",
+    "challenges": [
+      "treatment strategy",
+      "operation terminology",
+      "appendicolith subgroup"
+    ],
+    "fields": {
+      "population": "adults with acute appendicitis",
+      "exposure": "antibiotics-first approach",
+      "comparison": "immediate removal of the appendix",
+      "outcomes": "subsequent operation and complications",
+      "time_frame": "",
+      "species": "",
+      "strain": "",
+      "sex": ""
+    },
+    "references": [
+      {
+        "pmid": "26080338",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "APPAC randomized adults with imaging-confirmed uncomplicated appendicitis and measured subsequent appendectomy and complications."
+      },
+      {
+        "pmid": "33017106",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "CODA randomized adults to antibiotics or appendectomy and reported subsequent operations and complication rates, with appendicolith subgroup data."
+      }
+    ],
+    "split": "validation"
+  },
+  {
+    "id": "surgery-gallstone-pancreatitis",
+    "domain": "surgery",
+    "question": "After an admission for mild pancreatitis caused by gallstones, does taking out the gallbladder before discharge reduce repeat biliary events compared with arranging the operation for later?",
+    "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6567462/",
+    "source_note": "WSES pancreatitis guideline includes an explicit timing-of-cholecystectomy question for mild disease.",
+    "challenges": [
+      "etiologic terminology",
+      "procedure aliases",
+      "relative timing"
+    ],
+    "fields": {
+      "population": "people admitted with mild pancreatitis caused by gallstones",
+      "exposure": "removal of the gallbladder before discharge",
+      "comparison": "arranging the operation after discharge",
+      "outcomes": "repeat biliary events",
+      "time_frame": "before discharge versus later",
+      "species": "",
+      "strain": "",
+      "sex": ""
+    },
+    "references": [
+      {
+        "pmid": "26460661",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "PONCHO randomized patients recovering from mild gallstone pancreatitis to same-admission or interval cholecystectomy and measured recurrent gallstone events."
+      },
+      {
+        "pmid": "27517163",
+        "relevance": 2,
+        "eligibility": "related",
+        "why": "Economic evaluation from the same PONCHO participants provides related resource-use information and must not be counted as another trial."
+      }
+    ],
+    "split": "development"
+  },
+  {
+    "id": "surgery-placebo-meniscus",
+    "domain": "surgery",
+    "question": "In middle-aged people with persistent knee symptoms and a degenerative meniscal tear, does trimming the damaged tissue improve pain or daily function beyond a placebo operation?",
+    "source_url": "https://www.bmj.com/content/357/bmj.j1982",
+    "source_note": "BMJ Rapid Recommendation addresses arthroscopy in degenerative knee disease. The placebo comparator was specified to test the operative component.",
+    "challenges": [
+      "plain-language procedure",
+      "sham comparator",
+      "treatment efficacy versus acute injury"
+    ],
+    "fields": {
+      "population": "middle-aged people with persistent knee symptoms and a degenerative meniscal tear",
+      "exposure": "trimming damaged meniscal tissue",
+      "comparison": "placebo operation",
+      "outcomes": "pain or daily function",
+      "time_frame": "",
+      "species": "",
+      "strain": "",
+      "sex": ""
+    },
+    "references": [
+      {
+        "pmid": "24369076",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "FIDELITY randomized patients with degenerative medial meniscal tears to partial meniscectomy or sham surgery and assessed pain and function."
+      },
+      {
+        "pmid": "29420232",
+        "relevance": 2,
+        "eligibility": "uncertain",
+        "why": "Independent sham trial enrolled patients with persistent symptoms and MRI-confirmed medial lesions; the abstract alone does not establish the degenerative etiology for every patient."
+      }
+    ],
+    "split": "development"
+  },
+  {
+    "id": "observational-sepsis-timing",
+    "domain": "retrospective clinical",
+    "question": "In emergency department records for adults with sepsis, is a longer delay before the first antibiotic dose associated with dying during that admission?",
+    "source_url": "https://doi.org/10.1007/s00134-021-06506-y",
+    "source_note": "Surviving Sepsis Campaign discusses comparative evidence on antibiotic timing and mortality, including hour-based observational cohorts.",
+    "challenges": [
+      "time origin",
+      "bundled care versus antibiotic component",
+      "retrospective design"
+    ],
+    "fields": {
+      "population": "adults with sepsis seen in an emergency department",
+      "exposure": "longer delay before first antibiotic dose",
+      "comparison": "shorter delay before first antibiotic dose",
+      "outcomes": "death during admission",
+      "time_frame": "during admission",
+      "species": "",
+      "strain": "",
+      "sex": ""
+    },
+    "references": [
+      {
+        "pmid": "28345952",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Multihospital emergency department cohort related hours to initial antibiotics to hospital mortality across different severities of sepsis."
+      },
+      {
+        "pmid": "28528569",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Mandated emergency-care cohort quantified the association of antibiotic timing and in-hospital mortality separately from other bundle components; verify the precise clock origin when combining estimates."
+      }
+    ],
+    "split": "validation"
+  },
+  {
+    "id": "observational-acid-suppression-kidney",
+    "domain": "retrospective clinical",
+    "question": "Among people using acid-suppressing medicines, do those taking a proton pump inhibitor develop chronic kidney disease more often than those taking an H2 blocker?",
+    "source_url": "https://pubmed.ncbi.nlm.nih.gov/39061988/",
+    "source_note": "Systematic review on incident CKD includes a specific active-comparator analysis of PPIs versus H2-receptor antagonists.",
+    "challenges": [
+      "drug-class abbreviations",
+      "active comparator",
+      "incident disease versus progression"
+    ],
+    "fields": {
+      "population": "people using acid-suppressing medicines",
+      "exposure": "proton pump inhibitor use",
+      "comparison": "H2 blocker use",
+      "outcomes": "new chronic kidney disease",
+      "time_frame": "",
+      "species": "",
+      "strain": "",
+      "sex": ""
+    },
+    "references": [
+      {
+        "pmid": "26752337",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Population cohorts examined incident CKD with PPI exposure and included comparisons with histamine H2-receptor antagonists."
+      },
+      {
+        "pmid": "27080976",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Longitudinal cohort of new acid-suppression users compared PPI and H2 blocker groups and assessed incident CKD as well as subsequent renal outcomes."
+      }
+    ],
+    "split": "development"
+  },
+  {
+    "id": "pharmacology-secondary-stroke",
+    "domain": "clinical pharmacology",
+    "question": "Soon after a small ischemic stroke or high-risk transient attack, does adding clopidogrel to aspirin reduce another stroke, and what happens to bleeding risk?",
+    "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8370083/",
+    "source_note": "European Stroke Organisation expedited recommendation describes short-term dual antiplatelet therapy and the CHANCE and POINT evidence.",
+    "challenges": [
+      "abbreviations",
+      "joint exposure",
+      "competing benefit and harm outcomes"
+    ],
+    "fields": {
+      "population": "people with a small ischemic stroke or high-risk transient attack",
+      "exposure": "clopidogrel plus aspirin",
+      "comparison": "aspirin alone",
+      "outcomes": "another stroke and bleeding risk",
+      "time_frame": "soon after the qualifying event",
+      "species": "",
+      "strain": "",
+      "sex": ""
+    },
+    "references": [
+      {
+        "pmid": "23803136",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "CHANCE randomized patients soon after minor stroke or high-risk TIA and recorded recurrent stroke and hemorrhage."
+      },
+      {
+        "pmid": "29766750",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "POINT randomized patients soon after minor stroke or high-risk TIA and reported ischemic events, including recurrent stroke, and major hemorrhage."
+      }
+    ],
+    "split": "development"
+  },
+  {
+    "id": "pharmacology-asthma-reliever",
+    "domain": "clinical pharmacology",
+    "question": "For mild asthma, does using an inhaler that combines a steroid and formoterol when symptoms occur prevent severe attacks compared with a short-acting reliever alone?",
+    "source_url": "https://pubmed.ncbi.nlm.nih.gov/34282031/",
+    "source_note": "Cochrane systematic review of symptom-driven combination inhalers in mild asthma distinguishes short-acting reliever alone from regular controller therapy.",
+    "challenges": [
+      "class-to-agent mapping",
+      "as-needed dosing",
+      "clinical wording for exacerbation"
+    ],
+    "fields": {
+      "population": "people with mild asthma",
+      "exposure": "inhaled steroid plus formoterol when symptoms occur",
+      "comparison": "short-acting reliever alone",
+      "outcomes": "severe asthma attacks",
+      "time_frame": "",
+      "species": "",
+      "strain": "",
+      "sex": ""
+    },
+    "references": [
+      {
+        "pmid": "29768149",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "SYGMA 1 tested symptom-driven budesonide-formoterol against a terbutaline-only reliever arm and reported severe exacerbations."
+      },
+      {
+        "pmid": "31112386",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "Novel START compared as-needed budesonide-formoterol against albuterol in mild asthma and recorded severe exacerbations."
+      },
+      {
+        "pmid": "29768147",
+        "relevance": 2,
+        "eligibility": "related",
+        "why": "SYGMA 2 compares as-needed combination therapy with regular budesonide maintenance; it lacks the reliever-only comparison requested here."
+      }
+    ],
+    "split": "validation"
+  },
+  {
+    "id": "pharmacology-bleeding-after-birth",
+    "domain": "clinical pharmacology",
+    "question": "In women already bleeding heavily after childbirth, does early intravenous tranexamic acid added to usual care reduce deaths from bleeding?",
+    "source_url": "https://www.ncbi.nlm.nih.gov/books/NBK493076/",
+    "source_note": "WHO evidence and recommendation for treatment of postpartum hemorrhage distinguishes early treatment after clinical diagnosis from prophylaxis.",
+    "challenges": [
+      "treatment versus prophylaxis",
+      "cause-specific mortality",
+      "hemorrhage spelling"
+    ],
+    "fields": {
+      "population": "women already bleeding heavily after childbirth",
+      "exposure": "early intravenous tranexamic acid plus usual care",
+      "comparison": "usual care alone",
+      "outcomes": "death from bleeding",
+      "time_frame": "early after childbirth",
+      "species": "",
+      "strain": "",
+      "sex": ""
+    },
+    "references": [
+      {
+        "pmid": "28456509",
+        "relevance": 3,
+        "eligibility": "likely",
+        "why": "WOMAN enrolled women with diagnosed postpartum hemorrhage and tested tranexamic acid against placebo in addition to usual care, with death from bleeding reported."
+      }
+    ],
+    "split": "development"
+  }
+]

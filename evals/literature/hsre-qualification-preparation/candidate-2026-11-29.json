@@ -1,0 +1,116 @@
+{
+  "qualification_state": "prepared_awaiting_independent_curation_and_qualified_review",
+  "policy": {
+    "priority": "deterministic",
+    "evidence_mode": "query_sentences",
+    "configured_model": "gpt-4.1-mini",
+    "reuse_plan_in_warm": true,
+    "cold_only": false,
+    "cross_startup_seconds": null,
+    "cross_asset_manifest_sha256": null,
+    "max_esearch": 4,
+    "efetch_batch": 100,
+    "efetch_workers": 2,
+    "assessment_workers": 2,
+    "scientific_slate": 20,
+    "provider": "openai",
+    "pinned_model": "gpt-4.1-mini-2025-04-14",
+    "queries_per_search": 4,
+    "results_per_query": 100,
+    "sources": [
+      "PubMed"
+    ],
+    "search_sort": "PubMed Best Match",
+    "abstract_excerpt_chars": 850,
+    "full_abstract_char_cap": 12000,
+    "scientific_batch_size": 12,
+    "planning_output_tokens_per_call": 2048,
+    "planning_provider_timeout_seconds": 25,
+    "assessment_output_tokens_per_call": 1200,
+    "pointwise_provider_timeout_seconds": 30,
+    "cross_encoder_prefix": null,
+    "preserve_full_candidate_pool": true,
+    "progressive_early_page": true,
+    "ranked_page_replaces_visible_page": false,
+    "lexical_fallback": true,
+    "graph_required_for_discovery": false
+  },
+  "selection": {
+    "method": "deterministic_improved",
+    "reason": "Tied best first-page coverage at 13 of 24, retained every archived first-page hit, covered 5 of 12 surgery questions, and avoids the Cross-Encoder runtime. Its overall MRR of 0.415 trailed the Cross-assisted method at 0.462.",
+    "development_questions": 24,
+    "development_first_page_hits": 13,
+    "development_pool_hits": 17
+  },
+  "sources_sha256": {
+    "evolab/hsre_stabilized_search.py": "1ac0b460ace286540a4f341952bdb10481430058fdab68904d8a9ba2135cb7f4",
+    "evolab/hsre_abstract_evidence.py": "d0aa1ece421b83c0cc1b66a8e51eb9a09b4f0469d6687680af786fa09fb5a5ab",
+    "evolab/hsre_scientific_judging.py": "7e0041cc68fd12abf03ca0c5bdc793255829fb1d504a9a24c5fcc3d7ff8fb5fb",
+    "evolab/hsre_scientific_ranking.py": "ce9c91105314a8d2a9ef80e0568e42397662939023efdb85bcb8a330247ebc94",
+    "evolab/hsre_ranked_delivery.py": "aeccef1c4d58a4a3834a443f27d750f6d020b5826bcdab4affa9eb47ac8161c4",
+    "evolab/hsre_independent_discovery.py": "00a71c1b7484ac7d4cdf8468ac7546b3c3ce398a18f0595d7b4eaaa5c74e90ba",
+    "evolab/hsre_direct_planning.py": "9b6a4a244ea3eb958ae15af4fe53ee9b7e6dcc49ec40a09d9b77f9bedf3039d3",
+    "evolab/literature_discovery.py": "7a87426cc451ef92ebb0c281f22dd0fb09115a4cb45c716b0e18fa4b7a7b75b2",
+    "evolab/literature_budget_plan.py": "790c6675e4a432d0d0c2397f352ebf6eedf95d75b35bffebaabbcd9b48065332",
+    "evolab/literature_search_plan.py": "1039343f52c8f2229cb1048a86df3fffac554a04b273925b04ed8329e4a246d8",
+    "evolab/literature_intent.py": "1834090631b99aa43f2bee48594dfec5501d4b5a0fecb44e3b7be19ca58d98ec",
+    "evolab/literature_first_page.py": "e025fea10250ca4dd75f66a05df35cce58773d99be9f461fd394deb05f12f02e",
+    "evolab/literature_four_query.py": "f2d8c0abd4f67a97e4a54b938906e106094efd004eec7b78dd35e154909e283a",
+    "evolab/literature_adaptive.py": "3de62023cb1914f280615c8d7189bef7c1ecae35867ac2c3751abf1c5b730a3b",
+    "evolab/literature_federation.py": "5c3a03e301f3dc8d5638a0a136d85770a4fbf702b266a626f4a542a9d343f71d",
+    "evolab/hsre_discovery.py": "ab7dd92076b6a146c80d8df5e5319f777c0f859958af6801cab373986f987dfe",
+    "evolab/pubmed_review.py": "1349797ee54c0ab8ea1a8cf234ffdf732f75626cdedc618cac9a1e42559aaf1a",
+    "evolab/ai_gateway.py": "148a838fdf0905ed260b912e69d3d963f4d168687846dd1fd77e681cc7636383",
+    "evolab/data_policy.py": "6b928ba9b8d0d752da8d80803adf649fe619c35c0c5bf1ffc55707efb89f026d",
+    "evolab/egress.py": "b539c6fa59172169e0afb1e87bc02ed2b5481b737b35f8e10eee8eea54b0b797",
+    "scripts/eval_hsre_integrated_latency.py": "42fa292e4078d71d044e1ec209f6b3196e3467d90b8cfbbc3ada35698b96cb4c"
+  },
+  "development_evidence": {
+    "ranking": {
+      "path": "evals/literature/results/hsre-stabilization-ablation-2026-11-29.json",
+      "sha256": "6a372ae3b51cfdcc12039b938fd3fa7ebf65edf306e57b0c61a677715c5504bc"
+    },
+    "latency": {
+      "path": "evals/literature/results/hsre-stabilization-live-latency-2026-11-29.json",
+      "sha256": "749302ad7cd005683fdf5daa85ebfc8594cea9933dd3472d91b7cfedd659fcc0"
+    }
+  },
+  "independent_protocol": {
+    "path": "docs/reviews/hsre-independent-qualification.md",
+    "sha256": "fc46bd80abf2f8a3b1790a2a4aa3416ded3e494614a768d1a993281843fcbff9",
+    "gates_path": "evals/literature/hsre-qualification-preparation/gates.json",
+    "gates_sha256": "bb55fa9b6eaf259fae57690161c6a36d21fa3dd73b8b15dfa0913d84b6a2d59e"
+  },
+  "acceptance_criteria": {
+    "version": 1,
+    "minimum_originals": 48,
+    "minimum_surgery_originals": 12,
+    "minimum_originals_per_other_domain": 6,
+    "minimum_paraphrase_pairs_per_domain": 2,
+    "minimum_masked_adjudicated_pairs": 70,
+    "minimum_masked_adjudicated_pairs_per_domain": 10,
+    "primary_page": "first emitted scientific ranked page",
+    "missing_ranked_page": "miss",
+    "ranked_fallback_with_zero_assessed_papers": "miss",
+    "minimum_known_direct_ranked_page_overall_fraction": 0.5,
+    "minimum_known_direct_ranked_page_surgery_fraction": 0.5,
+    "required_candidate_preservation_fraction": 1.0,
+    "max_pubmed_discovery_requests_per_case": 4,
+    "max_cold_openai_calls_per_case": 3,
+    "cold_first_populated_screen_p95_seconds_target": 20,
+    "cold_ranked_page_p95_seconds_target": 60,
+    "cold_model_cost_usd_per_case_p95_target": 0.03,
+    "paraphrases_and_domain_regressions": "Report paired results. Qualified adjudication is required for regressions.",
+    "label_set": [
+      "direct",
+      "related",
+      "off_topic",
+      "insufficient_information"
+    ],
+    "independent_qualified_adjudication_required": true,
+    "holdout_inputs_must_be_sealed_after_candidate_freeze": true
+  },
+  "qualification_inputs": null,
+  "production_authorization": false,
+  "finished_at_utc": "2026-11-29T14:07:20.877759+00:00"
+}

@@ -1,0 +1,206 @@
+[
+  {
+    "case_id": "fqs-02",
+    "decision": "amend",
+    "reasons": [
+      "The question asks which treatment is more likely to provide a seizure-free year for disabling seizures. It does not posit that surgery is superior, so the outcome relation is direction-neutral and grounded in both arms."
+    ],
+    "checks": {
+      "population_and_context": "Persistent temporal-lobe seizures despite prior medicines are preserved.",
+      "arms_or_comparator": "Removal of the seizure focus and continued medication alone are distinct.",
+      "endpoints": "The outcome is a year without disabling seizures.",
+      "numeric_and_temporal_scope": "The minimum of two medicines is eligibility history, and the year is the outcome duration.",
+      "unsupported_inference": "The treatment direction comes from the answer, not the wording."
+    },
+    "question_sha256": "536137d179bf9bb3aaf6ecdf045d6956f029e3f7c98dffe3b41e128b929c3013",
+    "draft_graph_sha256": "d78330de152a6d8d49fce9ba548f534eb91115c4050ca05d8b54e4825cb8a29a",
+    "reviewed_graph_sha256": "6d6f942adb86b53e0b092b3ee451887a7c6156078d4b1693879d172eb1960cff"
+  },
+  {
+    "case_id": "fqs-12",
+    "decision": "amend",
+    "reasons": [
+      "Move the low-calcium frequency question to a descriptive frame for surgical neck exploration. The second sentence does not identify a specific arm or say whether to measure frequencies by arm."
+    ],
+    "checks": {
+      "population_and_context": "Primary hyperparathyroidism with scan localization is preserved.",
+      "arms_or_comparator": "Scan-indicated unilateral and bilateral exploration are distinct.",
+      "endpoints": "Calcium normalization is comparative. The frequency of low calcium requiring treatment has unresolved arm scope.",
+      "numeric_and_temporal_scope": "One gland is the scan finding. No calcium threshold or follow-up time is specified.",
+      "unsupported_inference": "The scan is not treated as proof of confirmed single-gland disease."
+    },
+    "question_sha256": "14df993de9ca4c0c25919e6200d83b8da004f68186b2221b39019c491a16ac8c",
+    "draft_graph_sha256": "5f49be21193031c94c02a13f3bd9af0d5f78e8223c2dd0a697be962e5be8c633",
+    "reviewed_graph_sha256": "b012c1c25878fbece0f5abb044cc244bc50a843f8f1b3e5aad168fa9720357b0"
+  },
+  {
+    "case_id": "fqs-03",
+    "decision": "amend",
+    "reasons": [
+      "Attach the two-centimeter upper bound to the lung tumor. Preserve wedge, segment, and whole-lobe resection, with uncertainty about whether the first two are analyzed together. Record that recurrence has no stated follow-up window."
+    ],
+    "checks": {
+      "population_and_context": "Peripheral non-small-cell lung cancer with no involved nodes is preserved.",
+      "arms_or_comparator": "Wedge and segment resections are distinguishable from whole-lobe resection. Their grouping is uncertain.",
+      "endpoints": "Recurrence and survival are separate outcomes.",
+      "numeric_and_temporal_scope": "The tumor diameter is at most two centimeters. Several years qualifies survival without specifying a numeric duration or fixing recurrence follow-up.",
+      "unsupported_inference": "No staging category, operative grouping, or recurrence window is inferred."
+    },
+    "question_sha256": "7e4e8ff0ea5f597ab4ac0de14d1b65c13b2e7cb745fb575412baf05221211262",
+    "draft_graph_sha256": "5118b4f191c885fd299eef0f175c6ac49cf7168c0ed2cf031016bc6fe203fe11",
+    "reviewed_graph_sha256": "6bb1641c575596927633290ddf121a780b01c9dbb903b86c36bce71a41e01d56"
+  },
+  {
+    "case_id": "fqs-07",
+    "decision": "accept",
+    "reasons": [
+      "The text contrasts initial strategies and supplies a shared qualitative horizon. The draft keeps the amputation and death concepts and explicitly records that the wording could refer to a composite endpoint."
+    ],
+    "checks": {
+      "population_and_context": "Rest pain or a wound that will not heal are preserved as alternative manifestations.",
+      "arms_or_comparator": "Bypass and treatment from inside the artery are distinct initial strategies.",
+      "endpoints": "Major amputation and death are captured. Whether evaluated separately or as a composite remains unresolved.",
+      "numeric_and_temporal_scope": "The next few years applies to the endpoint wording, with no exact duration.",
+      "unsupported_inference": "No endovascular technique or effect direction is inferred."
+    },
+    "question_sha256": "876f89989e985ee084978023780671ad995d9d20673716fe3101c1d13a2a88bb",
+    "draft_graph_sha256": "efc634b9d8b46783c524966ca4c2a10c4b59b29d9b5524ed6944cb53b8d598bc",
+    "reviewed_graph_sha256": "efc634b9d8b46783c524966ca4c2a10c4b59b29d9b5524ed6944cb53b8d598bc"
+  },
+  {
+    "case_id": "fqs-06",
+    "decision": "accept",
+    "reasons": [
+      "The draft preserves the cause and surgical relevance of mitral valve leakage, the repair-versus-replacement contrast, and both named outcomes."
+    ],
+    "checks": {
+      "population_and_context": "Loss of cardiac blood supply and valve leakage severe enough for surgery are preserved.",
+      "arms_or_comparator": "Mitral valve repair and replacement are distinct.",
+      "endpoints": "Survival and repeat valve surgery are distinct.",
+      "numeric_and_temporal_scope": "The wording gives no numeric cutoff or follow-up period.",
+      "unsupported_inference": "No repair or replacement technique or additional endpoint is inferred."
+    },
+    "question_sha256": "39542a1ba5db08d882319a83b3b56b771f2e853c394743ef51e756c6927e589b",
+    "draft_graph_sha256": "e9c7981b1bdb00c79e51ace2d781dde35fc5181a746a5e46cf21b7f8ad6cd8ee",
+    "reviewed_graph_sha256": "e9c7981b1bdb00c79e51ace2d781dde35fc5181a746a5e46cf21b7f8ad6cd8ee"
+  },
+  {
+    "case_id": "fqs-05",
+    "decision": "accept",
+    "reasons": [
+      "The draft separates the comparison of pain after waiting versus immediate repair from the frequency of later surgery during the waiting strategy."
+    ],
+    "checks": {
+      "population_and_context": "Men with a groin hernia causing little or no discomfort are preserved.",
+      "arms_or_comparator": "Waiting with symptom-triggered repair and immediate repair are distinct.",
+      "endpoints": "Pain is comparative and later operation frequency concerns the waiting strategy.",
+      "numeric_and_temporal_scope": "The one-to-two-year span modifies pain only.",
+      "unsupported_inference": "The question does not specify a follow-up window for eventual surgery."
+    },
+    "question_sha256": "1ca1d651e57e2f6aa5e427ab5fe40f5c0c67d8e8b645c0ef481af1a3feb9f51b",
+    "draft_graph_sha256": "739b1f405b2aeac515363661be833b87220fda8193ce56a4d928bc06889967f2",
+    "reviewed_graph_sha256": "739b1f405b2aeac515363661be833b87220fda8193ce56a4d928bc06889967f2"
+  },
+  {
+    "case_id": "fqs-08",
+    "decision": "amend",
+    "reasons": [
+      "Ground the five-year pressure-control scope in the full coordinated goal, and ground both outcome relations in both operations. The wording specifies the horizon but leaves the pressure measure, threshold, and assessment schedule unspecified."
+    ],
+    "checks": {
+      "population_and_context": "Glaucoma whose control with drops has failed is preserved.",
+      "arms_or_comparator": "Nonvalved tube implantation and trabeculectomy are distinct.",
+      "endpoints": "Pressure control and avoidance of further glaucoma surgery are distinct coordinated goals.",
+      "numeric_and_temporal_scope": "The full coordinated wording supports the five-year horizon for both goals.",
+      "unsupported_inference": "No pressure threshold, device model, or outcome assessment schedule is inferred."
+    },
+    "question_sha256": "8c2430ab220ef914a34e5d62fa8372c9abee2effca4ce304a238fa29eb621ba7",
+    "draft_graph_sha256": "5fb1468ce0ea7eb224855660bb05c7cbe62196a7e79effd9c22f46d2d7a4b96c",
+    "reviewed_graph_sha256": "b3c82f1def4c3fa38fce93a6dd134c79786b118faf81e610f5d248e5d3ec26f3"
+  },
+  {
+    "case_id": "fqs-09",
+    "decision": "amend",
+    "reasons": [
+      "Name the two interventions as treatment plans so the rehabilitation inclusion applies to both plans and is not interpreted as a component of the operation itself."
+    ],
+    "checks": {
+      "population_and_context": "A recent Achilles tendon tear is preserved.",
+      "arms_or_comparator": "A surgical repair plan and a nonsurgical brace plan both include rehabilitation.",
+      "endpoints": "Repeat tear frequency and functional recovery are distinct.",
+      "numeric_and_temporal_scope": "No rehabilitation schedule or outcome follow-up time is specified.",
+      "unsupported_inference": "A common requirement for rehabilitation does not establish identical protocols."
+    },
+    "question_sha256": "2b0153fac9ba0ab3446ff2574549a4603682e2276e6dc8c7593433cb591ae537",
+    "draft_graph_sha256": "54e178add632f396a6a13458662462fa72ccf90bdd167db323c2513867239c52",
+    "reviewed_graph_sha256": "438939510130d5ee2afb4c4edfedc7cb9fcb8073ab3af1388bada6cca0c79ca4"
+  },
+  {
+    "case_id": "fqg-01",
+    "decision": "amend",
+    "reasons": [
+      "Represent imaging as the method that supplies the software assessment, rather than implying the software performs photography. The expert is the stated reference and the basis of that assessment is unspecified."
+    ],
+    "checks": {
+      "population_and_context": "People with diabetes and signs of an eye disease warranting referral are preserved.",
+      "arms_or_comparator": "Software assessment on photographs is compared with expert assessment.",
+      "endpoints": "Diagnostic accuracy is requested without a named metric.",
+      "numeric_and_temporal_scope": "No referral cutoff or quantitative accuracy criterion is specified.",
+      "unsupported_inference": "The specific eye disease, referral threshold, and expert procedure remain unresolved."
+    },
+    "question_sha256": "1103e83ff04659aa2108aaf434fff699dd84906554584807c0fc980ae28dcb8d",
+    "draft_graph_sha256": "bd24114d684fd709d56bb0048fc124059e939af1cbe20ea7b098937e13f75427",
+    "reviewed_graph_sha256": "c01c55d770744d7db978dd1dad44bacd1c610cf5aabfe2f7f92d92e3e3b9216b"
+  },
+  {
+    "case_id": "fqg-05",
+    "decision": "amend",
+    "reasons": [
+      "Anchor the unspecified follow-up to hearing testing. The two hearing test groups are compared for development of dementia over the years following testing."
+    ],
+    "checks": {
+      "population_and_context": "Adults are grouped by measured hearing status.",
+      "arms_or_comparator": "Impaired and normal-range hearing test results are distinct.",
+      "endpoints": "New dementia is an association outcome with the queried direction higher.",
+      "numeric_and_temporal_scope": "The hearing test anchors follow-up without specifying the number of years.",
+      "unsupported_inference": "No causal claim, cutoff, dementia subtype, or adjustment set is inferred."
+    },
+    "question_sha256": "5278322b65cace8734478d73b18ac1130e6564e9060cbe00c5d98aaa9d04efef",
+    "draft_graph_sha256": "ca92eee0147a29b3e8e152ac2191810cf7b561c0f13e3e20622d0baa501db640",
+    "reviewed_graph_sha256": "5e28977105c3d457200c025cc057da7db4ef4b277140d661b6e30c19af14cc26"
+  },
+  {
+    "case_id": "fqg-10",
+    "decision": "amend",
+    "reasons": [
+      "Use one outcome expressing relative choice of a sweet drink or food. The wording does not require distinct food and drink outcomes or specify the baseline or control for the change."
+    ],
+    "checks": {
+      "population_and_context": "Mice are specified without a strain or sex.",
+      "arms_or_comparator": "FGF21 administration is explicit. The treatment baseline or control is unspecified.",
+      "endpoints": "Relative choice is the outcome. Drink, food, and alternative options are unresolved.",
+      "numeric_and_temporal_scope": "No FGF21 dose, administration route, or observation duration is specified.",
+      "unsupported_inference": "An effect direction or particular treatment comparator is not inferred."
+    },
+    "question_sha256": "8ad0457b6f9fddf90235c82799dbe1a8ee11dc3a628ca7e29d7020a8d3fde1c2",
+    "draft_graph_sha256": "d179150c555dd65480a5f9f8607942f30b981319d4471c8332f03d099377600d",
+    "reviewed_graph_sha256": "08b3c3bd09a0d3fee9c3390abd69d17762bd58840790f5d90ac81a0387dc06fa"
+  },
+  {
+    "case_id": "fqg-11",
+    "decision": "amend",
+    "reasons": [
+      "Separate erastin exposure shared across the comparison from the implied erastin baseline without added ferrostatin-1. Bind the premise of ongoing cell death as frame context."
+    ],
+    "checks": {
+      "population_and_context": "Human tumor-derived cells and laboratory context are preserved.",
+      "arms_or_comparator": "Ferrostatin-1 is added under erastin exposure, and the baseline is composed from the adding contrast.",
+      "endpoints": "Cell death is the conditional premise. Increased cell survival is the queried outcome.",
+      "numeric_and_temporal_scope": "No treatment amount, timing, or assay threshold is specified.",
+      "unsupported_inference": "No tumor lineage or cell death mechanism is inferred."
+    },
+    "question_sha256": "bc95b543f2e13a6f5febac215b19ba1f12c63055c21d02b26c6a70905013f3a5",
+    "draft_graph_sha256": "66f9f474125740170df4fc0786aa7af8dc7acfb8faaca5842c71b8b6ce5e8c7a",
+    "reviewed_graph_sha256": "036be16100e56d1d9b3c0e8d3af205df593433d2f298ff1c3d5976c93d200535"
+  }
+]

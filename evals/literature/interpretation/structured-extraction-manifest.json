@@ -1,0 +1,40 @@
+{
+  "method": "Blinded no-code structured model annotation with the published annotation contract",
+  "masked_id_derivation": "first eleven lowercase hex digits of SHA-256 of HSRE-independent: followed by the fixture ID",
+  "packets": {
+    "questions": {
+      "input_sha256": "b6f824911b93210ac1db8e2ca9ed65083c0676347ba6569e87fc599df09aba82",
+      "blinded_output_sha256": "6aa3eb4f69ce0b36a0848307961ce271d3b1b2608dde9ee7289221f42123c76f",
+      "fixture_ids": [
+        "int-01-a",
+        "int-01-b",
+        "int-02-a",
+        "int-03-a",
+        "int-03-b",
+        "int-04-a",
+        "int-06-a",
+        "int-08-a",
+        "int-09-a",
+        "int-10-a",
+        "int-11-a",
+        "int-16-a"
+      ]
+    },
+    "additional-questions": {
+      "input_sha256": "75595246a86eea70c40ae7d1603ba849154d5ab783ba14bf0aeb0d56ad7b5f9f",
+      "blinded_output_sha256": "13878091de19d375a53ab0637efff6c4f3026c54b20b1a16719b4f350acb01dd",
+      "fixture_ids": [
+        "int-02-b",
+        "int-05-a",
+        "int-07-a",
+        "int-08-b",
+        "int-10-b",
+        "int-12-a",
+        "int-13-a",
+        "int-14-a",
+        "int-15-a",
+        "int-15-b"
+      ]
+    }
+  }
+}

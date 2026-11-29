@@ -1,0 +1,78 @@
+[
+  {
+    "question": "A man has a groin hernia that causes little or no discomfort. If he waits and has it repaired only when it starts causing trouble, how does his pain over the next year or two compare with getting it fixed now, and how often does waiting end in an operation?",
+    "papers": [
+      {
+        "token": "2fd04405de87",
+        "title": "Case Report: Amyand's Hernia, a Rare Form of Inguinal Hernia."
+      },
+      {
+        "token": "91203b2d4ae3",
+        "title": "Inguinal Hernias: Diagnosis and Management."
+      },
+      {
+        "token": "9f280cf34a73",
+        "title": "Short-term outcomes of robotic-assisted versus laparoscopic inguinal hernia repair: a single-center retrospective study in Taiwan."
+      },
+      {
+        "token": "c3c03e77ba05",
+        "title": "Watchful waiting vs. early repair for asymptomatic and mildly symptomatic inguinal hernia - silent hernia, loud debate: a qualitative systematic review."
+      }
+    ]
+  },
+  {
+    "question": "When eye drops no longer control glaucoma, which operation keeps pressure down and avoids further glaucoma surgery over five years, implanting a nonvalved drainage tube or making a drainage opening with trabeculectomy?",
+    "papers": [
+      {
+        "token": "7620a53e5c5a",
+        "title": "The surgical management of glaucoma: A review."
+      },
+      {
+        "token": "ad03cc65f49a",
+        "title": "Six-Month Preclinical Evaluation of a Bilayered ePTFE Glaucoma Implant in Normotensive Rabbits."
+      },
+      {
+        "token": "c9497b6f6f33",
+        "title": "PreserFlo MicroShunt Outcomes in Asia: Two-Year Results with Exploratory Comparisons of Standalone and Combined Surgery from a Regional Tertiary Centre."
+      },
+      {
+        "token": "e14cc68c83a5",
+        "title": "Treatment Outcomes in the Primary Tube Versus Trabeculectomy Study after 5 Years of Follow-up."
+      }
+    ]
+  },
+  {
+    "question": "In primary hyperparathyroidism, when a scan points to one overactive gland, can the surgeon look on just that side of the neck and still bring calcium back to normal as reliably as checking both sides? How often does calcium fall low enough to need treatment?",
+    "papers": [
+      {
+        "token": "2ff64d3e4cb8",
+        "title": "The American Association of Endocrine Surgeons Guidelines for Definitive Management of Primary Hyperparathyroidism."
+      },
+      {
+        "token": "32039bfd71da",
+        "title": "Long-term follow-up revealed hypocalciuric hypercalcemia in a patient initially treated for primary hyperparathyroidism."
+      },
+      {
+        "token": "54a90d0a50b7",
+        "title": "Minimally Invasive Parathyroidectomy Versus Bilateral Neck Exploration for Primary Hyperparathyroidism."
+      },
+      {
+        "token": "8be3a076851e",
+        "title": "Gastrointestinal outcomes in primary hyperparathyroidism following parathyroidectomy."
+      }
+    ]
+  },
+  {
+    "question": "If seizures still start in the temporal lobe despite trying at least two seizure medicines, are patients more likely to go a year without disabling seizures if they have an operation to remove the focus or if they continue with medicine alone?",
+    "papers": [
+      {
+        "token": "7a93b362659a",
+        "title": "A randomized, controlled trial of surgery for temporal-lobe epilepsy."
+      },
+      {
+        "token": "85987b5e7142",
+        "title": "Interstitial Thermal Therapy in Mesial Temporal Lobe Epilepsy."
+      }
+    ]
+  }
+]

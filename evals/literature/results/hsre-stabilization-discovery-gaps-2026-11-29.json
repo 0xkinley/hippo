@@ -1,0 +1,2889 @@
+{
+  "diagnosis_sha256": "2b786d80311636f0e0d786fa690025e02a3b3c66f9d10f69ab097412b2c673e7",
+  "depth_sha256": "f1e12abf247c41037bd220c3c6c20c44ea448fcd955bcc8b518c46a770269ec8",
+  "metadata_observation_sha256": "b7fdfa2bf7ee4f8ac3623b362a59534ef8a1ec53908ccfe3e0b6476ead009603",
+  "case_count": 7,
+  "nominated_reference_count": 16,
+  "observed_current_pubmed_reference_count": 16,
+  "current_citation_status": {
+    "MEDLINE": 16
+  },
+  "references_with_abstract": 16,
+  "references_with_mesh": 16,
+  "current_metadata_requests": 1,
+  "current_esearch_requests": 0,
+  "current_response_bytes": 532559,
+  "current_metadata_elapsed_seconds": 2.21681,
+  "limits": [
+    "Exact phrase checks find literal language in titles, abstract passages and MeSH headings. They do not emulate PubMed Automatic Term Mapping, match the complete provider index, establish Boolean truth or identify a causal query rewrite.",
+    "Reference EFetch identifies current PubMed record coverage. It gives no evidence about historical indexing, records absent from the nominated set or absent public literature across other sources.",
+    "The reference-only receipt is retrospective evaluation evidence. Its IDs, terms and metadata never enter planning, candidate pools or ranks."
+  ],
+  "cases": [
+    {
+      "id": "fqs-03",
+      "domain": "surgery",
+      "question": "For someone with a non-small-cell lung cancer no more than two centimeters across near the outer edge of the lung, with no involved nodes, how do the chances of the cancer returning or of surviving several years compare if the surgeon takes a wedge or segment instead of the whole lobe?",
+      "candidate_count": 100,
+      "observable_flags": [
+        "planner_used_lexical_fallback",
+        "provider_candidate_depth_censored",
+        "at_least_one_empty_completed_route"
+      ],
+      "current_pubmed_records": [
+        {
+          "pmid": "35461558",
+          "title": "Segmentectomy versus lobectomy in small-sized peripheral non-small-cell lung cancer (JCOG0802/WJOG4607L): a multicentre, open-label, phase 3, randomised, controlled, non-inferiority trial.",
+          "citation_status": "MEDLINE",
+          "indexing_method": "Automated",
+          "date": "2022",
+          "mesh": [
+            "Carcinoma, Non-Small-Cell Lung",
+            "Humans",
+            "Lung Neoplasms",
+            "Mastectomy, Segmental",
+            "Neoplasm Recurrence, Local",
+            "Neoplasm Staging",
+            "Pneumonectomy"
+          ],
+          "abstract_available": true,
+          "record_digest": "2845c63f1acbad502aa76bdc7875d4cae8c4be349a95b322190fdd83f1b84e1b"
+        },
+        {
+          "pmid": "36780674",
+          "title": "Lobar or Sublobar Resection for Peripheral Stage IA Non-Small-Cell Lung Cancer.",
+          "citation_status": "MEDLINE",
+          "indexing_method": "Curated",
+          "date": "2023",
+          "mesh": [
+            "Humans",
+            "Carcinoma, Non-Small-Cell Lung",
+            "Disease-Free Survival",
+            "Lung Neoplasms",
+            "Neoplasm Staging",
+            "Pneumonectomy",
+            "Retrospective Studies",
+            "Neoplasm Recurrence, Local",
+            "Recurrence",
+            "Lymph Nodes"
+          ],
+          "abstract_available": true,
+          "record_digest": "1421bc12fe66fd7536221fc2d8143d5b619913d391b574019f698073fe50ec8b"
+        }
+      ],
+      "not_returned_by_current_efetch": [],
+      "known_direct_below_current_cap": [],
+      "capped_routes_replayed": 1,
+      "earlier_extra_route_control": null,
+      "routes": [
+        {
+          "name": "core",
+          "query": "((someone with a non-small-cell lung cancer no more than two centimeters across near the outer edge of the lung) AND (with no involved nodes) AND ((chances of the cancer returning) OR (of surviving several years compare if the surgeon takes a wedge) OR (segment instead of the whole lobe)))",
+          "strategy_source": "lexical",
+          "concept_groups": [
+            "population",
+            "exposure"
+          ],
+          "translation": "\"someone\"[All Fields] AND (\"carcinoma, non small cell lung\"[MeSH Terms] OR (\"carcinoma\"[All Fields] AND \"non small cell\"[All Fields] AND \"lung\"[All Fields]) OR \"non-small-cell lung carcinoma\"[All Fields] OR (\"non\"[All Fields] AND \"small\"[All Fields] AND \"cell\"[All Fields] AND \"lung\"[All Fields] AND \"cancer\"[All Fields]) OR \"non small cell lung cancer\"[All Fields]) AND \"more\"[All Fields] AND \"two\"[All Fields] AND (\"centimeter\"[All Fields] OR \"centimeters\"[All Fields] OR \"centimetre\"[All Fields] OR \"centimetres\"[All Fields]) AND \"across\"[All Fields] AND \"near\"[All Fields] AND \"outer\"[All Fields] AND \"edge\"[All Fields] AND (\"lung\"[MeSH Terms] OR \"lung\"[All Fields]) AND ((\"involve\"[All Fields] OR \"involved\"[All Fields] OR \"involvement\"[All Fields] OR \"involvements\"[All Fields] OR \"involves\"[All Fields] OR \"involving\"[All Fields] OR \"involvment\"[All Fields]) AND (\"node s\"[All Fields] OR \"nodes\"[All Fields])) AND (((\"chance\"[All Fields] OR \"chances\"[All Fields]) AND (\"cancer s\"[All Fields] OR \"cancerated\"[All Fields] OR \"canceration\"[All Fields] OR \"cancerization\"[All Fields] OR \"cancerized\"[All Fields] OR \"cancerous\"[All Fields] OR \"neoplasms\"[MeSH Terms] OR \"neoplasms\"[All Fields] OR \"cancer\"[All Fields] OR \"cancers\"[All Fields]) AND (\"return\"[All Fields] OR \"returned\"[All Fields] OR \"returning\"[All Fields] OR \"returns\"[All Fields])) OR ((\"mortality\"[MeSH Subheading] OR \"mortality\"[All Fields] OR \"survival\"[All Fields] OR \"survival\"[MeSH Terms] OR \"survivability\"[All Fields] OR \"survivable\"[All Fields] OR \"survivals\"[All Fields] OR \"survive\"[All Fields] OR \"survived\"[All Fields] OR \"survives\"[All Fields] OR \"surviving\"[All Fields]) AND \"years\"[All Fields] AND (\"compare\"[Journal] OR \"compare\"[All Fields]) AND (\"surgeon\"[Journal] OR (\"the\"[All Fields] AND \"surgeon\"[All Fields]) OR \"the surgeon\"[All Fields]) AND (\"takes\"[All Fields] OR \"taking\"[All Fields] OR \"takings\"[All Fields]) AND (\"wedge\"[All Fields] OR \"wedged\"[All Fields] OR \"wedges\"[All Fields] OR \"wedging\"[All Fields])) OR ((\"segment\"[All Fields] OR \"segment s\"[All Fields] OR \"segmental\"[All Fields] OR \"segmentally\"[All Fields] OR \"segmentals\"[All Fields] OR \"segmentation\"[All Fields] OR \"segmentation s\"[All Fields] OR \"segmentational\"[All Fields] OR \"segmentations\"[All Fields] OR \"segmented\"[All Fields] OR \"segmenter\"[All Fields] OR \"segmenters\"[All Fields] OR \"segmenting\"[All Fields] OR \"segments\"[All Fields]) AND \"instead\"[All Fields] AND (\"whole\"[All Fields] OR \"wholeness\"[All Fields] OR \"wholes\"[All Fields]) AND \"lobe\"[All Fields]))",
+          "provider_total": 0,
+          "provider_returned": 0,
+          "capped": false,
+          "status": "complete",
+          "warnings": {
+            "phrasesignored": [
+              "with",
+              "a",
+              "no",
+              "than",
+              "the",
+              "of",
+              "several",
+              "if"
+            ]
+          },
+          "title_abstract_tags": 0,
+          "translation_author_journal_tags": {
+            "journal": 2
+          },
+          "diagnostic_phrase_evidence": {
+            "35461558": [
+              {
+                "clause": "(someone with a non-small-cell lung cancer no more than two centimeters across near the outer edge of the lung)",
+                "aliases": [
+                  "someone with a non-small-cell lung cancer no more than two centimeters across near the outer edge of the lung"
+                ],
+                "exact_phrase_evidence": []
+              },
+              {
+                "clause": "(with no involved nodes)",
+                "aliases": [
+                  "with no involved nodes"
+                ],
+                "exact_phrase_evidence": []
+              },
+              {
+                "clause": "((chances of the cancer returning) OR (of surviving several years compare if the surgeon takes a wedge) OR (segment instead of the whole lobe))",
+                "aliases": [
+                  "chances of the cancer returning",
+                  "of surviving several years compare if the surgeon takes a wedge",
+                  "segment instead of the whole lobe"
+                ],
+                "exact_phrase_evidence": []
+              }
+            ],
+            "36780674": [
+              {
+                "clause": "(someone with a non-small-cell lung cancer no more than two centimeters across near the outer edge of the lung)",
+                "aliases": [
+                  "someone with a non-small-cell lung cancer no more than two centimeters across near the outer edge of the lung"
+                ],
+                "exact_phrase_evidence": []
+              },
+              {
+                "clause": "(with no involved nodes)",
+                "aliases": [
+                  "with no involved nodes"
+                ],
+                "exact_phrase_evidence": []
+              },
+              {
+                "clause": "((chances of the cancer returning) OR (of surviving several years compare if the surgeon takes a wedge) OR (segment instead of the whole lobe))",
+                "aliases": [
+                  "chances of the cancer returning",
+                  "of surviving several years compare if the surgeon takes a wedge",
+                  "segment instead of the whole lobe"
+                ],
+                "exact_phrase_evidence": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "text",
+          "query": "(\"someone with a non-small-cell lung cancer no more than two centimeters across near the outer edge of the lung\"[Title/Abstract] AND \"with no involved nodes\"[Title/Abstract] AND (\"chances of the cancer returning\"[Title/Abstract] OR \"of surviving several years compare if the surgeon takes a wedge\"[Title/Abstract] OR \"segment instead of the whole lobe\"[Title/Abstract]))",
+          "strategy_source": "lexical",
+          "concept_groups": [
+            "population",
+            "exposure"
+          ],
+          "translation": "(\"someone with a non-small-cell lung cancer no more than two centimeters across near the outer edge of the lung\"[Title/Abstract] AND \"with no involved nodes\"[Title/Abstract] AND (\"chances of the cancer returning\"[Title/Abstract] OR \"of surviving several years compare if the surgeon takes a wedge\"[Title/Abstract] OR \"segment instead of the whole lobe\"[Title/Abstract]))",
+          "provider_total": 0,
+          "provider_returned": 0,
+          "capped": false,
+          "status": "complete",
+          "warnings": {
+            "quotedphrasesnotfound": [
+              "\"someone with a non-small-cell lung cancer no more than two centimeters across near the outer edge of the lung\"[Title/Abstract]",
+              "\"with no involved nodes\"[Title/Abstract]",
+              "\"chances of the cancer returning\"[Title/Abstract]",
+              "\"of surviving several years compare if the surgeon takes a wedge\"[Title/Abstract]",
+              "\"segment instead of the whole lobe\"[Title/Abstract]"
+            ]
+          },
+          "title_abstract_tags": 5,
+          "translation_author_journal_tags": {},
+          "diagnostic_phrase_evidence": {
+            "35461558": [
+              {
+                "clause": "\"someone with a non-small-cell lung cancer no more than two centimeters across near the outer edge of the lung\"[Title/Abstract]",
+                "aliases": [
+                  "\"someone with a non-small-cell lung cancer no more than two centimeters across near the outer edge of the lung\"[Title/Abstract]"
+                ],
+                "exact_phrase_evidence": []
+              },
+              {
+                "clause": "\"with no involved nodes\"[Title/Abstract]",
+                "aliases": [
+                  "\"with no involved nodes\"[Title/Abstract]"
+                ],
+                "exact_phrase_evidence": []
+              },
+              {
+                "clause": "(\"chances of the cancer returning\"[Title/Abstract] OR \"of surviving several years compare if the surgeon takes a wedge\"[Title/Abstract] OR \"segment instead of the whole lobe\"[Title/Abstract])",
+                "aliases": [
+                  "\"chances of the cancer returning\"[Title/Abstract]",
+                  "\"of surviving several years compare if the surgeon takes a wedge\"[Title/Abstract]",
+                  "\"segment instead of the whole lobe\"[Title/Abstract]"
+                ],
+                "exact_phrase_evidence": []
+              }
+            ],
+            "36780674": [
+              {
+                "clause": "\"someone with a non-small-cell lung cancer no more than two centimeters across near the outer edge of the lung\"[Title/Abstract]",
+                "aliases": [
+                  "\"someone with a non-small-cell lung cancer no more than two centimeters across near the outer edge of the lung\"[Title/Abstract]"
+                ],
+                "exact_phrase_evidence": []
+              },
+              {
+                "clause": "\"with no involved nodes\"[Title/Abstract]",
+                "aliases": [
+                  "\"with no involved nodes\"[Title/Abstract]"
+                ],
+                "exact_phrase_evidence": []
+              },
+              {
+                "clause": "(\"chances of the cancer returning\"[Title/Abstract] OR \"of surviving several years compare if the surgeon takes a wedge\"[Title/Abstract] OR \"segment instead of the whole lobe\"[Title/Abstract])",
+                "aliases": [
+                  "\"chances of the cancer returning\"[Title/Abstract]",
+                  "\"of surviving several years compare if the surgeon takes a wedge\"[Title/Abstract]",
+                  "\"segment instead of the whole lobe\"[Title/Abstract]"
+                ],
+                "exact_phrase_evidence": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "independent_terms",
+          "query": "((someone with a non-small-cell lung cancer no more than two centimeters across near the outer edge of the lung) AND (with no involved nodes) AND (((chances) AND (cancer) AND (returning)) OR ((surviving) AND (several) AND (years) AND (compare) AND (if) AND (surgeon) AND (takes) AND (wedge)) OR ((segment) AND (instead) AND (whole) AND (lobe))))",
+          "strategy_source": "lexical",
+          "concept_groups": [
+            "population",
+            "exposure"
+          ],
+          "translation": "((someone with a non-small-cell lung cancer no more than two centimeters across near the outer edge of the lung) AND (with no involved nodes) AND (((chances) AND (cancer) AND (returning)) OR ((surviving) AND (several) AND (years) AND (compare) AND (if) AND (surgeon) AND (takes) AND (wedge)) OR ((segment) AND (instead) AND (whole) AND (lobe))))",
+          "provider_total": 0,
+          "provider_returned": 0,
+          "capped": false,
+          "status": "complete",
+          "warnings": {
+            "phrasesignored": [
+              "with",
+              "a",
+              "no",
+              "than",
+              "the",
+              "of",
+              "several",
+              "if"
+            ]
+          },
+          "title_abstract_tags": 0,
+          "translation_author_journal_tags": {},
+          "diagnostic_phrase_evidence": {
+            "35461558": [
+              {
+                "clause": "(someone with a non-small-cell lung cancer no more than two centimeters across near the outer edge of the lung)",
+                "aliases": [
+                  "someone with a non-small-cell lung cancer no more than two centimeters across near the outer edge of the lung"
+                ],
+                "exact_phrase_evidence": []
+              },
+              {
+                "clause": "(with no involved nodes)",
+                "aliases": [
+                  "with no involved nodes"
+                ],
+                "exact_phrase_evidence": []
+              },
+              {
+                "clause": "(((chances) AND (cancer) AND (returning)) OR ((surviving) AND (several) AND (years) AND (compare) AND (if) AND (surgeon) AND (takes) AND (wedge)) OR ((segment) AND (instead) AND (whole) AND (lobe)))",
+                "aliases": [
+                  "chances",
+                  "cancer",
+                  "returning",
+                  "surviving",
+                  "several",
+                  "years",
+                  "compare",
+                  "if",
+                  "surgeon",
+                  "takes",
+                  "wedge",
+                  "segment",
+                  "instead",
+                  "whole",
+                  "lobe"
+                ],
+                "exact_phrase_evidence": [
+                  "cancer",
+                  "years",
+                  "if",
+                  "wedge"
+                ]
+              }
+            ],
+            "36780674": [
+              {
+                "clause": "(someone with a non-small-cell lung cancer no more than two centimeters across near the outer edge of the lung)",
+                "aliases": [
+                  "someone with a non-small-cell lung cancer no more than two centimeters across near the outer edge of the lung"
+                ],
+                "exact_phrase_evidence": []
+              },
+              {
+                "clause": "(with no involved nodes)",
+                "aliases": [
+                  "with no involved nodes"
+                ],
+                "exact_phrase_evidence": []
+              },
+              {
+                "clause": "(((chances) AND (cancer) AND (returning)) OR ((surviving) AND (several) AND (years) AND (compare) AND (if) AND (surgeon) AND (takes) AND (wedge)) OR ((segment) AND (instead) AND (whole) AND (lobe)))",
+                "aliases": [
+                  "chances",
+                  "cancer",
+                  "returning",
+                  "surviving",
+                  "several",
+                  "years",
+                  "compare",
+                  "if",
+                  "surgeon",
+                  "takes",
+                  "wedge",
+                  "segment",
+                  "instead",
+                  "whole",
+                  "lobe"
+                ],
+                "exact_phrase_evidence": [
+                  "cancer",
+                  "years"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "anchor_exposure",
+          "query": "((chances of the cancer returning) OR (of surviving several years compare if the surgeon takes a wedge) OR (segment instead of the whole lobe))",
+          "strategy_source": "lexical",
+          "concept_groups": [
+            "exposure"
+          ],
+          "translation": "((\"chance\"[All Fields] OR \"chances\"[All Fields]) AND (\"cancer s\"[All Fields] OR \"cancerated\"[All Fields] OR \"canceration\"[All Fields] OR \"cancerization\"[All Fields] OR \"cancerized\"[All Fields] OR \"cancerous\"[All Fields] OR \"neoplasms\"[MeSH Terms] OR \"neoplasms\"[All Fields] OR \"cancer\"[All Fields] OR \"cancers\"[All Fields]) AND (\"return\"[All Fields] OR \"returned\"[All Fields] OR \"returning\"[All Fields] OR \"returns\"[All Fields])) OR ((\"mortality\"[MeSH Subheading] OR \"mortality\"[All Fields] OR \"survival\"[All Fields] OR \"survival\"[MeSH Terms] OR \"survivability\"[All Fields] OR \"survivable\"[All Fields] OR \"survivals\"[All Fields] OR \"survive\"[All Fields] OR \"survived\"[All Fields] OR \"survives\"[All Fields] OR \"surviving\"[All Fields]) AND \"years\"[All Fields] AND (\"compare\"[Journal] OR \"compare\"[All Fields]) AND (\"surgeon\"[Journal] OR (\"the\"[All Fields] AND \"surgeon\"[All Fields]) OR \"the surgeon\"[All Fields]) AND (\"takes\"[All Fields] OR \"taking\"[All Fields] OR \"takings\"[All Fields]) AND (\"wedge\"[All Fields] OR \"wedged\"[All Fields] OR \"wedges\"[All Fields] OR \"wedging\"[All Fields])) OR ((\"segment\"[All Fields] OR \"segment s\"[All Fields] OR \"segmental\"[All Fields] OR \"segmentally\"[All Fields] OR \"segmentals\"[All Fields] OR \"segmentation\"[All Fields] OR \"segmentation s\"[All Fields] OR \"segmentational\"[All Fields] OR \"segmentations\"[All Fields] OR \"segmented\"[All Fields] OR \"segmenter\"[All Fields] OR \"segmenters\"[All Fields] OR \"segmenting\"[All Fields] OR \"segments\"[All Fields]) AND \"instead\"[All Fields] AND (\"whole\"[All Fields] OR \"wholeness\"[All Fields] OR \"wholes\"[All Fields]) AND \"lobe\"[All Fields])",
+          "provider_total": 297,
+          "provider_returned": 100,
+          "capped": true,
+          "status": "complete",
+          "warnings": {
+            "phrasesignored": [
+              "of",
+              "the",
+              "several",
+              "if",
+              "a"
+            ]
+          },
+          "title_abstract_tags": 0,
+          "translation_author_journal_tags": {
+            "journal": 2
+          },
+          "diagnostic_phrase_evidence": {
+            "35461558": [
+              {
+                "clause": "(chances of the cancer returning) OR (of surviving several years compare if the surgeon takes a wedge) OR (segment instead of the whole lobe)",
+                "aliases": [
+                  "chances of the cancer returning",
+                  "of surviving several years compare if the surgeon takes a wedge",
+                  "segment instead of the whole lobe"
+                ],
+                "exact_phrase_evidence": []
+              }
+            ],
+            "36780674": [
+              {
+                "clause": "(chances of the cancer returning) OR (of surviving several years compare if the surgeon takes a wedge) OR (segment instead of the whole lobe)",
+                "aliases": [
+                  "chances of the cancer returning",
+                  "of surviving several years compare if the surgeon takes a wedge",
+                  "segment instead of the whole lobe"
+                ],
+                "exact_phrase_evidence": []
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "fqs-06",
+      "domain": "surgery",
+      "question": "When loss of blood supply to the heart has left the mitral valve leaking badly enough for surgery, how do survival and the chance of another valve operation compare if surgeons repair the valve or replace it?",
+      "candidate_count": 302,
+      "observable_flags": [
+        "provider_candidate_depth_censored"
+      ],
+      "current_pubmed_records": [
+        {
+          "pmid": "23127376",
+          "title": "Mitral valve repair or replacement for ischemic mitral regurgitation? The Italian Study on the Treatment of Ischemic Mitral Regurgitation (ISTIMIR).",
+          "citation_status": "MEDLINE",
+          "indexing_method": "Manual",
+          "date": "2013",
+          "mesh": [
+            "Aged",
+            "Chronic Disease",
+            "Female",
+            "Heart Valve Prosthesis",
+            "Heart Valve Prosthesis Implantation",
+            "Humans",
+            "Italy",
+            "Kaplan-Meier Estimate",
+            "Logistic Models",
+            "Male",
+            "Middle Aged",
+            "Mitral Valve Annuloplasty",
+            "Mitral Valve Insufficiency",
+            "Multivariate Analysis",
+            "Myocardial Ischemia",
+            "Postoperative Complications",
+            "Propensity Score",
+            "Proportional Hazards Models",
+            "Prosthesis Design",
+            "Reoperation",
+            "Retrospective Studies",
+            "Risk Assessment",
+            "Risk Factors",
+            "Stroke Volume",
+            "Time Factors",
+            "Treatment Outcome",
+            "Ventricular Function, Left"
+          ],
+          "abstract_available": true,
+          "record_digest": "4cdaa9c6cddf5183e7dee59e92a0821110630fdfaf9334649d94f3251fddb9e9"
+        },
+        {
+          "pmid": "26550689",
+          "title": "Two-Year Outcomes of Surgical Treatment of Severe Ischemic Mitral Regurgitation.",
+          "citation_status": "MEDLINE",
+          "indexing_method": "Manual",
+          "date": "2016",
+          "mesh": [
+            "Heart Failure",
+            "Heart Valve Prosthesis Implantation",
+            "Heart Ventricles",
+            "Hospitalization",
+            "Humans",
+            "Mitral Valve",
+            "Mitral Valve Insufficiency",
+            "Quality of Life",
+            "Recurrence",
+            "Reoperation",
+            "Treatment Failure",
+            "Ventricular Function, Left",
+            "Ventricular Remodeling"
+          ],
+          "abstract_available": true,
+          "record_digest": "bedf9ce626e7c9092b6d672003ceac3296eaaad20cf777eb9af8327363011223"
+        }
+      ],
+      "not_returned_by_current_efetch": [],
+      "known_direct_below_current_cap": [
+        {
+          "id": "23127376",
+          "current_source_rank": 403,
+          "classification": "below_current_prefix_with_provider_drift"
+        },
+        {
+          "id": "23127376",
+          "current_source_rank": 346,
+          "classification": "below_current_prefix_with_provider_drift"
+        },
+        {
+          "id": "26550689",
+          "current_source_rank": 591,
+          "classification": "below_current_prefix_with_provider_drift"
+        },
+        {
+          "id": "23127376",
+          "current_source_rank": 2772,
+          "classification": "below_current_prefix_with_provider_drift"
+        },
+        {
+          "id": "26550689",
+          "current_source_rank": 220,
+          "classification": "below_current_prefix_with_provider_drift"
+        },
+        {
+          "id": "23127376",
+          "current_source_rank": 1701,
+          "classification": "below_current_prefix_with_provider_drift"
+        }
+      ],
+      "capped_routes_replayed": 4,
+      "earlier_extra_route_control": null,
+      "routes": [
+        {
+          "name": "direct_1",
+          "query": "(((mitral valve regurgitation) OR (mitral valve leakage) OR (mitral valve insufficiency) OR (mitral regurgitation)) AND ((ischemic heart disease) OR (loss of blood supply to the heart) OR (coronary artery disease) OR (myocardial ischemia)) AND ((mitral valve repair) OR (valve repair surgery) OR (surgical repair of mitral valve) OR (mitral repair)) AND ((survival) OR (mortality) OR (death rate) OR (patient survival)))",
+          "strategy_source": "direct",
+          "concept_groups": [
+            1,
+            2,
+            3,
+            5
+          ],
+          "translation": "(\"mitral valve insufficiency\"[MeSH Terms] OR (\"mitral\"[All Fields] AND \"valve\"[All Fields] AND \"insufficiency\"[All Fields]) OR \"mitral valve insufficiency\"[All Fields] OR (\"mitral\"[All Fields] AND \"valve\"[All Fields] AND \"regurgitation\"[All Fields]) OR \"mitral valve regurgitation\"[All Fields] OR ((\"mitral valve\"[MeSH Terms] OR (\"mitral\"[All Fields] AND \"valve\"[All Fields]) OR \"mitral valve\"[All Fields]) AND (\"leakage\"[All Fields] OR \"leakages\"[All Fields])) OR (\"mitral valve insufficiency\"[MeSH Terms] OR (\"mitral\"[All Fields] AND \"valve\"[All Fields] AND \"insufficiency\"[All Fields]) OR \"mitral valve insufficiency\"[All Fields]) OR (\"mitral valve insufficiency\"[MeSH Terms] OR (\"mitral\"[All Fields] AND \"valve\"[All Fields] AND \"insufficiency\"[All Fields]) OR \"mitral valve insufficiency\"[All Fields] OR (\"mitral\"[All Fields] AND \"regurgitation\"[All Fields]) OR \"mitral regurgitation\"[All Fields])) AND (\"ischaemic heart disease\"[All Fields] OR \"myocardial ischemia\"[MeSH Terms] OR (\"myocardial\"[All Fields] AND \"ischemia\"[All Fields]) OR \"myocardial ischemia\"[All Fields] OR (\"ischemic\"[All Fields] AND \"heart\"[All Fields] AND \"disease\"[All Fields]) OR \"ischemic heart disease\"[All Fields] OR \"coronary artery disease\"[MeSH Terms] OR (\"coronary\"[All Fields] AND \"artery\"[All Fields] AND \"disease\"[All Fields]) OR \"coronary artery disease\"[All Fields] OR (\"loss\"[All Fields] AND (\"blood supply\"[MeSH Subheading] OR (\"blood\"[All Fields] AND \"supply\"[All Fields]) OR \"blood supply\"[All Fields]) AND to the[Author] AND (\"heart\"[MeSH Terms] OR \"heart\"[All Fields] OR \"hearts\"[All Fields] OR \"heart s\"[All Fields])) OR (\"coronary artery disease\"[MeSH Terms] OR (\"coronary\"[All Fields] AND \"artery\"[All Fields] AND \"disease\"[All Fields]) OR \"coronary artery disease\"[All Fields]) OR (\"myocardial ischaemia\"[All Fields] OR \"myocardial ischemia\"[MeSH Terms] OR (\"myocardial\"[All Fields] AND \"ischemia\"[All Fields]) OR \"myocardial ischemia\"[All Fields] OR \"coronary artery disease\"[MeSH Terms] OR (\"coronary\"[All Fields] AND \"artery\"[All Fields] AND \"disease\"[All Fields]) OR \"coronary artery disease\"[All Fields])) AND (((\"mitral valve\"[MeSH Terms] OR (\"mitral\"[All Fields] AND \"valve\"[All Fields]) OR \"mitral valve\"[All Fields]) AND (\"repairability\"[All Fields] OR \"repairable\"[All Fields] OR \"repaire\"[All Fields] OR \"repaired\"[All Fields] OR \"repairment\"[All Fields] OR \"wound healing\"[MeSH Terms] OR (\"wound\"[All Fields] AND \"healing\"[All Fields]) OR \"wound healing\"[All Fields] OR \"repair\"[All Fields] OR \"repairing\"[All Fields] OR \"repairs\"[All Fields])) OR ((\"valve\"[All Fields] OR \"valve s\"[All Fields] OR \"valved\"[All Fields] OR \"valves\"[All Fields] OR \"valving\"[All Fields]) AND (\"repairability\"[All Fields] OR \"repairable\"[All Fields] OR \"repaire\"[All Fields] OR \"repaired\"[All Fields] OR \"repairment\"[All Fields] OR \"wound healing\"[MeSH Terms] OR (\"wound\"[All Fields] AND \"healing\"[All Fields]) OR \"wound healing\"[All Fields] OR \"repair\"[All Fields] OR \"repairing\"[All Fields] OR \"repairs\"[All Fields]) AND (\"surgery\"[MeSH Subheading] OR \"surgery\"[All Fields] OR \"surgical procedures, operative\"[MeSH Terms] OR (\"surgical\"[All Fields] AND \"procedures\"[All Fields] AND \"operative\"[All Fields]) OR \"operative surgical procedures\"[All Fields] OR \"general surgery\"[MeSH Terms] OR (\"general\"[All Fields] AND \"surgery\"[All Fields]) OR \"general surgery\"[All Fields] OR \"surgery s\"[All Fields] OR \"surgerys\"[All Fields] OR \"surgeries\"[All Fields])) OR ((\"surgical procedures, operative\"[MeSH Terms] OR (\"surgical\"[All Fields] AND \"procedures\"[All Fields] AND \"operative\"[All Fields]) OR \"operative surgical procedures\"[All Fields] OR \"surgical\"[All Fields] OR \"surgically\"[All Fields] OR \"surgicals\"[All Fields]) AND (\"repairability\"[All Fields] OR \"repairable\"[All Fields] OR \"repaire\"[All Fields] OR \"repaired\"[All Fields] OR \"repairment\"[All Fields] OR \"wound healing\"[MeSH Terms] OR (\"wound\"[All Fields] AND \"healing\"[All Fields]) OR \"wound healing\"[All Fields] OR \"repair\"[All Fields] OR \"repairing\"[All Fields] OR \"repairs\"[All Fields]) AND (\"mitral valve\"[MeSH Terms] OR (\"mitral\"[All Fields] AND \"valve\"[All Fields]) OR \"mitral valve\"[All Fields])) OR ((\"mitral\"[All Fields] OR \"mitralic\"[All Fields] OR \"mitrals\"[All Fields]) AND (\"repairability\"[All Fields] OR \"repairable\"[All Fields] OR \"repaire\"[All Fields] OR \"repaired\"[All Fields] OR \"repairment\"[All Fields] OR \"wound healing\"[MeSH Terms] OR (\"wound\"[All Fields] AND \"healing\"[All Fields]) OR \"wound healing\"[All Fields] OR \"repair\"[All Fields] OR \"repairing\"[All Fields] OR \"repairs\"[All Fields]))) AND (\"mortality\"[MeSH Subheading] OR \"mortality\"[All Fields] OR \"survival\"[All Fields] OR \"survival\"[MeSH Terms] OR \"survivability\"[All Fields] OR \"survivable\"[All Fields] OR \"survivals\"[All Fields] OR \"survive\"[All Fields] OR \"survived\"[All Fields] OR \"survives\"[All Fields] OR \"surviving\"[All Fields] OR (\"mortality\"[MeSH Terms] OR \"mortality\"[All Fields] OR \"mortalities\"[All Fields] OR \"mortality\"[MeSH Subheading]) OR (\"mortality\"[MeSH Subheading] OR \"mortality\"[All Fields] OR (\"death\"[All Fields] AND \"rate\"[All Fields]) OR \"death rate\"[All Fields] OR \"mortality\"[MeSH Terms]) OR ((\"patient s\"[All Fields] OR \"patients\"[MeSH Terms] OR \"patients\"[All Fields] OR \"patient\"[All Fields] OR \"patients s\"[All Fields]) AND (\"mortality\"[MeSH Subheading] OR \"mortality\"[All Fields] OR \"survival\"[All Fields] OR \"survival\"[MeSH Terms] OR \"survivability\"[All Fields] OR \"survivable\"[All Fields] OR \"survivals\"[All Fields] OR \"survive\"[All Fields] OR \"survived\"[All Fields] OR \"survives\"[All Fields] OR \"surviving\"[All Fields])))",
+          "provider_total": 739,
+          "provider_returned": 100,
+          "capped": true,
+          "status": "complete",
+          "warnings": {
+            "phrasesignored": [
+              "of"
+            ]
+          },
+          "title_abstract_tags": 0,
+          "translation_author_journal_tags": {
+            "author": 1
+          },
+          "diagnostic_phrase_evidence": {
+            "23127376": [
+              {
+                "clause": "((mitral valve regurgitation) OR (mitral valve leakage) OR (mitral valve insufficiency) OR (mitral regurgitation))",
+                "aliases": [
+                  "mitral valve regurgitation",
+                  "mitral valve leakage",
+                  "mitral valve insufficiency",
+                  "mitral regurgitation"
+                ],
+                "exact_phrase_evidence": [
+                  "mitral valve insufficiency",
+                  "mitral regurgitation"
+                ]
+              },
+              {
+                "clause": "((ischemic heart disease) OR (loss of blood supply to the heart) OR (coronary artery disease) OR (myocardial ischemia))",
+                "aliases": [
+                  "ischemic heart disease",
+                  "loss of blood supply to the heart",
+                  "coronary artery disease",
+                  "myocardial ischemia"
+                ],
+                "exact_phrase_evidence": [
+                  "myocardial ischemia"
+                ]
+              },
+              {
+                "clause": "((mitral valve repair) OR (valve repair surgery) OR (surgical repair of mitral valve) OR (mitral repair))",
+                "aliases": [
+                  "mitral valve repair",
+                  "valve repair surgery",
+                  "surgical repair of mitral valve",
+                  "mitral repair"
+                ],
+                "exact_phrase_evidence": [
+                  "mitral valve repair"
+                ]
+              },
+              {
+                "clause": "((survival) OR (mortality) OR (death rate) OR (patient survival))",
+                "aliases": [
+                  "survival",
+                  "mortality",
+                  "death rate",
+                  "patient survival"
+                ],
+                "exact_phrase_evidence": [
+                  "survival"
+                ]
+              }
+            ],
+            "26550689": [
+              {
+                "clause": "((mitral valve regurgitation) OR (mitral valve leakage) OR (mitral valve insufficiency) OR (mitral regurgitation))",
+                "aliases": [
+                  "mitral valve regurgitation",
+                  "mitral valve leakage",
+                  "mitral valve insufficiency",
+                  "mitral regurgitation"
+                ],
+                "exact_phrase_evidence": [
+                  "mitral valve insufficiency",
+                  "mitral regurgitation"
+                ]
+              },
+              {
+                "clause": "((ischemic heart disease) OR (loss of blood supply to the heart) OR (coronary artery disease) OR (myocardial ischemia))",
+                "aliases": [
+                  "ischemic heart disease",
+                  "loss of blood supply to the heart",
+                  "coronary artery disease",
+                  "myocardial ischemia"
+                ],
+                "exact_phrase_evidence": []
+              },
+              {
+                "clause": "((mitral valve repair) OR (valve repair surgery) OR (surgical repair of mitral valve) OR (mitral repair))",
+                "aliases": [
+                  "mitral valve repair",
+                  "valve repair surgery",
+                  "surgical repair of mitral valve",
+                  "mitral repair"
+                ],
+                "exact_phrase_evidence": [
+                  "mitral valve repair"
+                ]
+              },
+              {
+                "clause": "((survival) OR (mortality) OR (death rate) OR (patient survival))",
+                "aliases": [
+                  "survival",
+                  "mortality",
+                  "death rate",
+                  "patient survival"
+                ],
+                "exact_phrase_evidence": [
+                  "survival",
+                  "mortality"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "direct_2",
+          "query": "(((mitral valve regurgitation) OR (mitral valve leakage) OR (mitral valve insufficiency) OR (mitral regurgitation)) AND ((ischemic heart disease) OR (loss of blood supply to the heart) OR (coronary artery disease) OR (myocardial ischemia)) AND ((mitral valve replacement) OR (valve replacement surgery) OR (surgical replacement of mitral valve) OR (mitral replacement)) AND ((survival) OR (mortality) OR (death rate) OR (patient survival)))",
+          "strategy_source": "direct",
+          "concept_groups": [
+            1,
+            2,
+            4,
+            5
+          ],
+          "translation": "(\"mitral valve insufficiency\"[MeSH Terms] OR (\"mitral\"[All Fields] AND \"valve\"[All Fields] AND \"insufficiency\"[All Fields]) OR \"mitral valve insufficiency\"[All Fields] OR (\"mitral\"[All Fields] AND \"valve\"[All Fields] AND \"regurgitation\"[All Fields]) OR \"mitral valve regurgitation\"[All Fields] OR ((\"mitral valve\"[MeSH Terms] OR (\"mitral\"[All Fields] AND \"valve\"[All Fields]) OR \"mitral valve\"[All Fields]) AND (\"leakage\"[All Fields] OR \"leakages\"[All Fields])) OR (\"mitral valve insufficiency\"[MeSH Terms] OR (\"mitral\"[All Fields] AND \"valve\"[All Fields] AND \"insufficiency\"[All Fields]) OR \"mitral valve insufficiency\"[All Fields]) OR (\"mitral valve insufficiency\"[MeSH Terms] OR (\"mitral\"[All Fields] AND \"valve\"[All Fields] AND \"insufficiency\"[All Fields]) OR \"mitral valve insufficiency\"[All Fields] OR (\"mitral\"[All Fields] AND \"regurgitation\"[All Fields]) OR \"mitral regurgitation\"[All Fields])) AND (\"ischaemic heart disease\"[All Fields] OR \"myocardial ischemia\"[MeSH Terms] OR (\"myocardial\"[All Fields] AND \"ischemia\"[All Fields]) OR \"myocardial ischemia\"[All Fields] OR (\"ischemic\"[All Fields] AND \"heart\"[All Fields] AND \"disease\"[All Fields]) OR \"ischemic heart disease\"[All Fields] OR \"coronary artery disease\"[MeSH Terms] OR (\"coronary\"[All Fields] AND \"artery\"[All Fields] AND \"disease\"[All Fields]) OR \"coronary artery disease\"[All Fields] OR (\"loss\"[All Fields] AND (\"blood supply\"[MeSH Subheading] OR (\"blood\"[All Fields] AND \"supply\"[All Fields]) OR \"blood supply\"[All Fields]) AND to the[Author] AND (\"heart\"[MeSH Terms] OR \"heart\"[All Fields] OR \"hearts\"[All Fields] OR \"heart s\"[All Fields])) OR (\"coronary artery disease\"[MeSH Terms] OR (\"coronary\"[All Fields] AND \"artery\"[All Fields] AND \"disease\"[All Fields]) OR \"coronary artery disease\"[All Fields]) OR (\"myocardial ischaemia\"[All Fields] OR \"myocardial ischemia\"[MeSH Terms] OR (\"myocardial\"[All Fields] AND \"ischemia\"[All Fields]) OR \"myocardial ischemia\"[All Fields] OR \"coronary artery disease\"[MeSH Terms] OR (\"coronary\"[All Fields] AND \"artery\"[All Fields] AND \"disease\"[All Fields]) OR \"coronary artery disease\"[All Fields])) AND (((\"mitral valve\"[MeSH Terms] OR (\"mitral\"[All Fields] AND \"valve\"[All Fields]) OR \"mitral valve\"[All Fields]) AND (\"replace\"[All Fields] OR \"replaceable\"[All Fields] OR \"replaced\"[All Fields] OR \"replaces\"[All Fields] OR \"replacing\"[All Fields] OR \"replacment\"[All Fields] OR \"replantation\"[MeSH Terms] OR \"replantation\"[All Fields] OR \"replacement\"[All Fields] OR \"replacements\"[All Fields])) OR ((\"valve\"[All Fields] OR \"valve s\"[All Fields] OR \"valved\"[All Fields] OR \"valves\"[All Fields] OR \"valving\"[All Fields]) AND (\"replace\"[All Fields] OR \"replaceable\"[All Fields] OR \"replaced\"[All Fields] OR \"replaces\"[All Fields] OR \"replacing\"[All Fields] OR \"replacment\"[All Fields] OR \"replantation\"[MeSH Terms] OR \"replantation\"[All Fields] OR \"replacement\"[All Fields] OR \"replacements\"[All Fields]) AND (\"surgery\"[MeSH Subheading] OR \"surgery\"[All Fields] OR \"surgical procedures, operative\"[MeSH Terms] OR (\"surgical\"[All Fields] AND \"procedures\"[All Fields] AND \"operative\"[All Fields]) OR \"operative surgical procedures\"[All Fields] OR \"general surgery\"[MeSH Terms] OR (\"general\"[All Fields] AND \"surgery\"[All Fields]) OR \"general surgery\"[All Fields] OR \"surgery s\"[All Fields] OR \"surgerys\"[All Fields] OR \"surgeries\"[All Fields])) OR ((\"surgical procedures, operative\"[MeSH Terms] OR (\"surgical\"[All Fields] AND \"procedures\"[All Fields] AND \"operative\"[All Fields]) OR \"operative surgical procedures\"[All Fields] OR \"surgical\"[All Fields] OR \"surgically\"[All Fields] OR \"surgicals\"[All Fields]) AND (\"replace\"[All Fields] OR \"replaceable\"[All Fields] OR \"replaced\"[All Fields] OR \"replaces\"[All Fields] OR \"replacing\"[All Fields] OR \"replacment\"[All Fields] OR \"replantation\"[MeSH Terms] OR \"replantation\"[All Fields] OR \"replacement\"[All Fields] OR \"replacements\"[All Fields]) AND (\"mitral valve\"[MeSH Terms] OR (\"mitral\"[All Fields] AND \"valve\"[All Fields]) OR \"mitral valve\"[All Fields])) OR ((\"mitral\"[All Fields] OR \"mitralic\"[All Fields] OR \"mitrals\"[All Fields]) AND (\"replace\"[All Fields] OR \"replaceable\"[All Fields] OR \"replaced\"[All Fields] OR \"replaces\"[All Fields] OR \"replacing\"[All Fields] OR \"replacment\"[All Fields] OR \"replantation\"[MeSH Terms] OR \"replantation\"[All Fields] OR \"replacement\"[All Fields] OR \"replacements\"[All Fields]))) AND (\"mortality\"[MeSH Subheading] OR \"mortality\"[All Fields] OR \"survival\"[All Fields] OR \"survival\"[MeSH Terms] OR \"survivability\"[All Fields] OR \"survivable\"[All Fields] OR \"survivals\"[All Fields] OR \"survive\"[All Fields] OR \"survived\"[All Fields] OR \"survives\"[All Fields] OR \"surviving\"[All Fields] OR (\"mortality\"[MeSH Terms] OR \"mortality\"[All Fields] OR \"mortalities\"[All Fields] OR \"mortality\"[MeSH Subheading]) OR (\"mortality\"[MeSH Subheading] OR \"mortality\"[All Fields] OR (\"death\"[All Fields] AND \"rate\"[All Fields]) OR \"death rate\"[All Fields] OR \"mortality\"[MeSH Terms]) OR ((\"patient s\"[All Fields] OR \"patients\"[MeSH Terms] OR \"patients\"[All Fields] OR \"patient\"[All Fields] OR \"patients s\"[All Fields]) AND (\"mortality\"[MeSH Subheading] OR \"mortality\"[All Fields] OR \"survival\"[All Fields] OR \"survival\"[MeSH Terms] OR \"survivability\"[All Fields] OR \"survivable\"[All Fields] OR \"survivals\"[All Fields] OR \"survive\"[All Fields] OR \"survived\"[All Fields] OR \"survives\"[All Fields] OR \"surviving\"[All Fields])))",
+          "provider_total": 710,
+          "provider_returned": 100,
+          "capped": true,
+          "status": "complete",
+          "warnings": {
+            "phrasesignored": [
+              "of"
+            ]
+          },
+          "title_abstract_tags": 0,
+          "translation_author_journal_tags": {
+            "author": 1
+          },
+          "diagnostic_phrase_evidence": {
+            "23127376": [
+              {
+                "clause": "((mitral valve regurgitation) OR (mitral valve leakage) OR (mitral valve insufficiency) OR (mitral regurgitation))",
+                "aliases": [
+                  "mitral valve regurgitation",
+                  "mitral valve leakage",
+                  "mitral valve insufficiency",
+                  "mitral regurgitation"
+                ],
+                "exact_phrase_evidence": [
+                  "mitral valve insufficiency",
+                  "mitral regurgitation"
+                ]
+              },
+              {
+                "clause": "((ischemic heart disease) OR (loss of blood supply to the heart) OR (coronary artery disease) OR (myocardial ischemia))",
+                "aliases": [
+                  "ischemic heart disease",
+                  "loss of blood supply to the heart",
+                  "coronary artery disease",
+                  "myocardial ischemia"
+                ],
+                "exact_phrase_evidence": [
+                  "myocardial ischemia"
+                ]
+              },
+              {
+                "clause": "((mitral valve replacement) OR (valve replacement surgery) OR (surgical replacement of mitral valve) OR (mitral replacement))",
+                "aliases": [
+                  "mitral valve replacement",
+                  "valve replacement surgery",
+                  "surgical replacement of mitral valve",
+                  "mitral replacement"
+                ],
+                "exact_phrase_evidence": [
+                  "mitral valve replacement"
+                ]
+              },
+              {
+                "clause": "((survival) OR (mortality) OR (death rate) OR (patient survival))",
+                "aliases": [
+                  "survival",
+                  "mortality",
+                  "death rate",
+                  "patient survival"
+                ],
+                "exact_phrase_evidence": [
+                  "survival"
+                ]
+              }
+            ],
+            "26550689": [
+              {
+                "clause": "((mitral valve regurgitation) OR (mitral valve leakage) OR (mitral valve insufficiency) OR (mitral regurgitation))",
+                "aliases": [
+                  "mitral valve regurgitation",
+                  "mitral valve leakage",
+                  "mitral valve insufficiency",
+                  "mitral regurgitation"
+                ],
+                "exact_phrase_evidence": [
+                  "mitral valve insufficiency",
+                  "mitral regurgitation"
+                ]
+              },
+              {
+                "clause": "((ischemic heart disease) OR (loss of blood supply to the heart) OR (coronary artery disease) OR (myocardial ischemia))",
+                "aliases": [
+                  "ischemic heart disease",
+                  "loss of blood supply to the heart",
+                  "coronary artery disease",
+                  "myocardial ischemia"
+                ],
+                "exact_phrase_evidence": []
+              },
+              {
+                "clause": "((mitral valve replacement) OR (valve replacement surgery) OR (surgical replacement of mitral valve) OR (mitral replacement))",
+                "aliases": [
+                  "mitral valve replacement",
+                  "valve replacement surgery",
+                  "surgical replacement of mitral valve",
+                  "mitral replacement"
+                ],
+                "exact_phrase_evidence": [
+                  "mitral valve replacement"
+                ]
+              },
+              {
+                "clause": "((survival) OR (mortality) OR (death rate) OR (patient survival))",
+                "aliases": [
+                  "survival",
+                  "mortality",
+                  "death rate",
+                  "patient survival"
+                ],
+                "exact_phrase_evidence": [
+                  "survival",
+                  "mortality"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "direct_3",
+          "query": "(((mitral valve regurgitation) OR (mitral valve leakage) OR (mitral valve insufficiency) OR (mitral regurgitation)) AND ((mitral valve repair) OR (valve repair surgery) OR (surgical repair of mitral valve) OR (mitral repair)) AND ((repeat valve surgery) OR (reoperation on mitral valve) OR (secondary valve surgery) OR (another valve operation)))",
+          "strategy_source": "direct",
+          "concept_groups": [
+            1,
+            3,
+            6
+          ],
+          "translation": "(\"mitral valve insufficiency\"[MeSH Terms] OR (\"mitral\"[All Fields] AND \"valve\"[All Fields] AND \"insufficiency\"[All Fields]) OR \"mitral valve insufficiency\"[All Fields] OR (\"mitral\"[All Fields] AND \"valve\"[All Fields] AND \"regurgitation\"[All Fields]) OR \"mitral valve regurgitation\"[All Fields] OR ((\"mitral valve\"[MeSH Terms] OR (\"mitral\"[All Fields] AND \"valve\"[All Fields]) OR \"mitral valve\"[All Fields]) AND (\"leakage\"[All Fields] OR \"leakages\"[All Fields])) OR (\"mitral valve insufficiency\"[MeSH Terms] OR (\"mitral\"[All Fields] AND \"valve\"[All Fields] AND \"insufficiency\"[All Fields]) OR \"mitral valve insufficiency\"[All Fields]) OR (\"mitral valve insufficiency\"[MeSH Terms] OR (\"mitral\"[All Fields] AND \"valve\"[All Fields] AND \"insufficiency\"[All Fields]) OR \"mitral valve insufficiency\"[All Fields] OR (\"mitral\"[All Fields] AND \"regurgitation\"[All Fields]) OR \"mitral regurgitation\"[All Fields])) AND (((\"mitral valve\"[MeSH Terms] OR (\"mitral\"[All Fields] AND \"valve\"[All Fields]) OR \"mitral valve\"[All Fields]) AND (\"repairability\"[All Fields] OR \"repairable\"[All Fields] OR \"repaire\"[All Fields] OR \"repaired\"[All Fields] OR \"repairment\"[All Fields] OR \"wound healing\"[MeSH Terms] OR (\"wound\"[All Fields] AND \"healing\"[All Fields]) OR \"wound healing\"[All Fields] OR \"repair\"[All Fields] OR \"repairing\"[All Fields] OR \"repairs\"[All Fields])) OR ((\"valve\"[All Fields] OR \"valve s\"[All Fields] OR \"valved\"[All Fields] OR \"valves\"[All Fields] OR \"valving\"[All Fields]) AND (\"repairability\"[All Fields] OR \"repairable\"[All Fields] OR \"repaire\"[All Fields] OR \"repaired\"[All Fields] OR \"repairment\"[All Fields] OR \"wound healing\"[MeSH Terms] OR (\"wound\"[All Fields] AND \"healing\"[All Fields]) OR \"wound healing\"[All Fields] OR \"repair\"[All Fields] OR \"repairing\"[All Fields] OR \"repairs\"[All Fields]) AND (\"surgery\"[MeSH Subheading] OR \"surgery\"[All Fields] OR \"surgical procedures, operative\"[MeSH Terms] OR (\"surgical\"[All Fields] AND \"procedures\"[All Fields] AND \"operative\"[All Fields]) OR \"operative surgical procedures\"[All Fields] OR \"general surgery\"[MeSH Terms] OR (\"general\"[All Fields] AND \"surgery\"[All Fields]) OR \"general surgery\"[All Fields] OR \"surgery s\"[All Fields] OR \"surgerys\"[All Fields] OR \"surgeries\"[All Fields])) OR ((\"surgical procedures, operative\"[MeSH Terms] OR (\"surgical\"[All Fields] AND \"procedures\"[All Fields] AND \"operative\"[All Fields]) OR \"operative surgical procedures\"[All Fields] OR \"surgical\"[All Fields] OR \"surgically\"[All Fields] OR \"surgicals\"[All Fields]) AND (\"repairability\"[All Fields] OR \"repairable\"[All Fields] OR \"repaire\"[All Fields] OR \"repaired\"[All Fields] OR \"repairment\"[All Fields] OR \"wound healing\"[MeSH Terms] OR (\"wound\"[All Fields] AND \"healing\"[All Fields]) OR \"wound healing\"[All Fields] OR \"repair\"[All Fields] OR \"repairing\"[All Fields] OR \"repairs\"[All Fields]) AND (\"mitral valve\"[MeSH Terms] OR (\"mitral\"[All Fields] AND \"valve\"[All Fields]) OR \"mitral valve\"[All Fields])) OR ((\"mitral\"[All Fields] OR \"mitralic\"[All Fields] OR \"mitrals\"[All Fields]) AND (\"repairability\"[All Fields] OR \"repairable\"[All Fields] OR \"repaire\"[All Fields] OR \"repaired\"[All Fields] OR \"repairment\"[All Fields] OR \"wound healing\"[MeSH Terms] OR (\"wound\"[All Fields] AND \"healing\"[All Fields]) OR \"wound healing\"[All Fields] OR \"repair\"[All Fields] OR \"repairing\"[All Fields] OR \"repairs\"[All Fields]))) AND (((\"repeat\"[All Fields] OR \"repeating\"[All Fields] OR \"repeats\"[All Fields]) AND (\"valve\"[All Fields] OR \"valve s\"[All Fields] OR \"valved\"[All Fields] OR \"valves\"[All Fields] OR \"valving\"[All Fields]) AND (\"surgery\"[MeSH Subheading] OR \"surgery\"[All Fields] OR \"surgical procedures, operative\"[MeSH Terms] OR (\"surgical\"[All Fields] AND \"procedures\"[All Fields] AND \"operative\"[All Fields]) OR \"operative surgical procedures\"[All Fields] OR \"general surgery\"[MeSH Terms] OR (\"general\"[All Fields] AND \"surgery\"[All Fields]) OR \"general surgery\"[All Fields] OR \"surgery s\"[All Fields] OR \"surgerys\"[All Fields] OR \"surgeries\"[All Fields])) OR ((\"reoperate\"[All Fields] OR \"reoperated\"[All Fields] OR \"reoperating\"[All Fields] OR \"reoperation\"[MeSH Terms] OR \"reoperation\"[All Fields] OR \"reoperations\"[All Fields] OR \"reoperative\"[All Fields] OR \"second look surgery\"[MeSH Terms] OR (\"second look\"[All Fields] AND \"surgery\"[All Fields]) OR \"second look surgery\"[All Fields]) AND (\"mitral valve\"[MeSH Terms] OR (\"mitral\"[All Fields] AND \"valve\"[All Fields]) OR \"mitral valve\"[All Fields])) OR ((\"neoplasm metastasis\"[MeSH Terms] OR (\"neoplasm\"[All Fields] AND \"metastasis\"[All Fields]) OR \"neoplasm metastasis\"[All Fields] OR \"secondaries\"[All Fields] OR \"secondary\"[MeSH Subheading] OR \"secondary\"[All Fields]) AND (\"valve\"[All Fields] OR \"valve s\"[All Fields] OR \"valved\"[All Fields] OR \"valves\"[All Fields] OR \"valving\"[All Fields]) AND (\"surgery\"[MeSH Subheading] OR \"surgery\"[All Fields] OR \"surgical procedures, operative\"[MeSH Terms] OR (\"surgical\"[All Fields] AND \"procedures\"[All Fields] AND \"operative\"[All Fields]) OR \"operative surgical procedures\"[All Fields] OR \"general surgery\"[MeSH Terms] OR (\"general\"[All Fields] AND \"surgery\"[All Fields]) OR \"general surgery\"[All Fields] OR \"surgery s\"[All Fields] OR \"surgerys\"[All Fields] OR \"surgeries\"[All Fields])) OR ((\"valve\"[All Fields] OR \"valve s\"[All Fields] OR \"valved\"[All Fields] OR \"valves\"[All Fields] OR \"valving\"[All Fields]) AND (\"operability\"[All Fields] OR \"operable\"[All Fields] OR \"operate\"[All Fields] OR \"operated\"[All Fields] OR \"operates\"[All Fields] OR \"operating\"[All Fields] OR \"operation s\"[All Fields] OR \"operational\"[All Fields] OR \"operative\"[All Fields] OR \"operatively\"[All Fields] OR \"operatives\"[All Fields] OR \"operator\"[All Fields] OR \"operator s\"[All Fields] OR \"operators\"[All Fields] OR \"surgery\"[MeSH Subheading] OR \"surgery\"[All Fields] OR \"operations\"[All Fields] OR \"surgical procedures, operative\"[MeSH Terms] OR (\"surgical\"[All Fields] AND \"procedures\"[All Fields] AND \"operative\"[All Fields]) OR \"operative surgical procedures\"[All Fields] OR \"operation\"[All Fields])))",
+          "provider_total": 10132,
+          "provider_returned": 100,
+          "capped": true,
+          "status": "complete",
+          "warnings": {
+            "phrasesignored": [
+              "of",
+              "on",
+              "another"
+            ]
+          },
+          "title_abstract_tags": 0,
+          "translation_author_journal_tags": {},
+          "diagnostic_phrase_evidence": {
+            "23127376": [
+              {
+                "clause": "((mitral valve regurgitation) OR (mitral valve leakage) OR (mitral valve insufficiency) OR (mitral regurgitation))",
+                "aliases": [
+                  "mitral valve regurgitation",
+                  "mitral valve leakage",
+                  "mitral valve insufficiency",
+                  "mitral regurgitation"
+                ],
+                "exact_phrase_evidence": [
+                  "mitral valve insufficiency",
+                  "mitral regurgitation"
+                ]
+              },
+              {
+                "clause": "((mitral valve repair) OR (valve repair surgery) OR (surgical repair of mitral valve) OR (mitral repair))",
+                "aliases": [
+                  "mitral valve repair",
+                  "valve repair surgery",
+                  "surgical repair of mitral valve",
+                  "mitral repair"
+                ],
+                "exact_phrase_evidence": [
+                  "mitral valve repair"
+                ]
+              },
+              {
+                "clause": "((repeat valve surgery) OR (reoperation on mitral valve) OR (secondary valve surgery) OR (another valve operation))",
+                "aliases": [
+                  "repeat valve surgery",
+                  "reoperation on mitral valve",
+                  "secondary valve surgery",
+                  "another valve operation"
+                ],
+                "exact_phrase_evidence": []
+              }
+            ],
+            "26550689": [
+              {
+                "clause": "((mitral valve regurgitation) OR (mitral valve leakage) OR (mitral valve insufficiency) OR (mitral regurgitation))",
+                "aliases": [
+                  "mitral valve regurgitation",
+                  "mitral valve leakage",
+                  "mitral valve insufficiency",
+                  "mitral regurgitation"
+                ],
+                "exact_phrase_evidence": [
+                  "mitral valve insufficiency",
+                  "mitral regurgitation"
+                ]
+              },
+              {
+                "clause": "((mitral valve repair) OR (valve repair surgery) OR (surgical repair of mitral valve) OR (mitral repair))",
+                "aliases": [
+                  "mitral valve repair",
+                  "valve repair surgery",
+                  "surgical repair of mitral valve",
+                  "mitral repair"
+                ],
+                "exact_phrase_evidence": [
+                  "mitral valve repair"
+                ]
+              },
+              {
+                "clause": "((repeat valve surgery) OR (reoperation on mitral valve) OR (secondary valve surgery) OR (another valve operation))",
+                "aliases": [
+                  "repeat valve surgery",
+                  "reoperation on mitral valve",
+                  "secondary valve surgery",
+                  "another valve operation"
+                ],
+                "exact_phrase_evidence": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "direct_4",
+          "query": "(((mitral valve regurgitation) OR (mitral valve leakage) OR (mitral valve insufficiency) OR (mitral regurgitation)) AND ((mitral valve replacement) OR (valve replacement surgery) OR (surgical replacement of mitral valve) OR (mitral replacement)) AND ((repeat valve surgery) OR (reoperation on mitral valve) OR (secondary valve surgery) OR (another valve operation)))",
+          "strategy_source": "direct",
+          "concept_groups": [
+            1,
+            4,
+            6
+          ],
+          "translation": "(\"mitral valve insufficiency\"[MeSH Terms] OR (\"mitral\"[All Fields] AND \"valve\"[All Fields] AND \"insufficiency\"[All Fields]) OR \"mitral valve insufficiency\"[All Fields] OR (\"mitral\"[All Fields] AND \"valve\"[All Fields] AND \"regurgitation\"[All Fields]) OR \"mitral valve regurgitation\"[All Fields] OR ((\"mitral valve\"[MeSH Terms] OR (\"mitral\"[All Fields] AND \"valve\"[All Fields]) OR \"mitral valve\"[All Fields]) AND (\"leakage\"[All Fields] OR \"leakages\"[All Fields])) OR (\"mitral valve insufficiency\"[MeSH Terms] OR (\"mitral\"[All Fields] AND \"valve\"[All Fields] AND \"insufficiency\"[All Fields]) OR \"mitral valve insufficiency\"[All Fields]) OR (\"mitral valve insufficiency\"[MeSH Terms] OR (\"mitral\"[All Fields] AND \"valve\"[All Fields] AND \"insufficiency\"[All Fields]) OR \"mitral valve insufficiency\"[All Fields] OR (\"mitral\"[All Fields] AND \"regurgitation\"[All Fields]) OR \"mitral regurgitation\"[All Fields])) AND (((\"mitral valve\"[MeSH Terms] OR (\"mitral\"[All Fields] AND \"valve\"[All Fields]) OR \"mitral valve\"[All Fields]) AND (\"replace\"[All Fields] OR \"replaceable\"[All Fields] OR \"replaced\"[All Fields] OR \"replaces\"[All Fields] OR \"replacing\"[All Fields] OR \"replacment\"[All Fields] OR \"replantation\"[MeSH Terms] OR \"replantation\"[All Fields] OR \"replacement\"[All Fields] OR \"replacements\"[All Fields])) OR ((\"valve\"[All Fields] OR \"valve s\"[All Fields] OR \"valved\"[All Fields] OR \"valves\"[All Fields] OR \"valving\"[All Fields]) AND (\"replace\"[All Fields] OR \"replaceable\"[All Fields] OR \"replaced\"[All Fields] OR \"replaces\"[All Fields] OR \"replacing\"[All Fields] OR \"replacment\"[All Fields] OR \"replantation\"[MeSH Terms] OR \"replantation\"[All Fields] OR \"replacement\"[All Fields] OR \"replacements\"[All Fields]) AND (\"surgery\"[MeSH Subheading] OR \"surgery\"[All Fields] OR \"surgical procedures, operative\"[MeSH Terms] OR (\"surgical\"[All Fields] AND \"procedures\"[All Fields] AND \"operative\"[All Fields]) OR \"operative surgical procedures\"[All Fields] OR \"general surgery\"[MeSH Terms] OR (\"general\"[All Fields] AND \"surgery\"[All Fields]) OR \"general surgery\"[All Fields] OR \"surgery s\"[All Fields] OR \"surgerys\"[All Fields] OR \"surgeries\"[All Fields])) OR ((\"surgical procedures, operative\"[MeSH Terms] OR (\"surgical\"[All Fields] AND \"procedures\"[All Fields] AND \"operative\"[All Fields]) OR \"operative surgical procedures\"[All Fields] OR \"surgical\"[All Fields] OR \"surgically\"[All Fields] OR \"surgicals\"[All Fields]) AND (\"replace\"[All Fields] OR \"replaceable\"[All Fields] OR \"replaced\"[All Fields] OR \"replaces\"[All Fields] OR \"replacing\"[All Fields] OR \"replacment\"[All Fields] OR \"replantation\"[MeSH Terms] OR \"replantation\"[All Fields] OR \"replacement\"[All Fields] OR \"replacements\"[All Fields]) AND (\"mitral valve\"[MeSH Terms] OR (\"mitral\"[All Fields] AND \"valve\"[All Fields]) OR \"mitral valve\"[All Fields])) OR ((\"mitral\"[All Fields] OR \"mitralic\"[All Fields] OR \"mitrals\"[All Fields]) AND (\"replace\"[All Fields] OR \"replaceable\"[All Fields] OR \"replaced\"[All Fields] OR \"replaces\"[All Fields] OR \"replacing\"[All Fields] OR \"replacment\"[All Fields] OR \"replantation\"[MeSH Terms] OR \"replantation\"[All Fields] OR \"replacement\"[All Fields] OR \"replacements\"[All Fields]))) AND (((\"repeat\"[All Fields] OR \"repeating\"[All Fields] OR \"repeats\"[All Fields]) AND (\"valve\"[All Fields] OR \"valve s\"[All Fields] OR \"valved\"[All Fields] OR \"valves\"[All Fields] OR \"valving\"[All Fields]) AND (\"surgery\"[MeSH Subheading] OR \"surgery\"[All Fields] OR \"surgical procedures, operative\"[MeSH Terms] OR (\"surgical\"[All Fields] AND \"procedures\"[All Fields] AND \"operative\"[All Fields]) OR \"operative surgical procedures\"[All Fields] OR \"general surgery\"[MeSH Terms] OR (\"general\"[All Fields] AND \"surgery\"[All Fields]) OR \"general surgery\"[All Fields] OR \"surgery s\"[All Fields] OR \"surgerys\"[All Fields] OR \"surgeries\"[All Fields])) OR ((\"reoperate\"[All Fields] OR \"reoperated\"[All Fields] OR \"reoperating\"[All Fields] OR \"reoperation\"[MeSH Terms] OR \"reoperation\"[All Fields] OR \"reoperations\"[All Fields] OR \"reoperative\"[All Fields] OR \"second look surgery\"[MeSH Terms] OR (\"second look\"[All Fields] AND \"surgery\"[All Fields]) OR \"second look surgery\"[All Fields]) AND (\"mitral valve\"[MeSH Terms] OR (\"mitral\"[All Fields] AND \"valve\"[All Fields]) OR \"mitral valve\"[All Fields])) OR ((\"neoplasm metastasis\"[MeSH Terms] OR (\"neoplasm\"[All Fields] AND \"metastasis\"[All Fields]) OR \"neoplasm metastasis\"[All Fields] OR \"secondaries\"[All Fields] OR \"secondary\"[MeSH Subheading] OR \"secondary\"[All Fields]) AND (\"valve\"[All Fields] OR \"valve s\"[All Fields] OR \"valved\"[All Fields] OR \"valves\"[All Fields] OR \"valving\"[All Fields]) AND (\"surgery\"[MeSH Subheading] OR \"surgery\"[All Fields] OR \"surgical procedures, operative\"[MeSH Terms] OR (\"surgical\"[All Fields] AND \"procedures\"[All Fields] AND \"operative\"[All Fields]) OR \"operative surgical procedures\"[All Fields] OR \"general surgery\"[MeSH Terms] OR (\"general\"[All Fields] AND \"surgery\"[All Fields]) OR \"general surgery\"[All Fields] OR \"surgery s\"[All Fields] OR \"surgerys\"[All Fields] OR \"surgeries\"[All Fields])) OR ((\"valve\"[All Fields] OR \"valve s\"[All Fields] OR \"valved\"[All Fields] OR \"valves\"[All Fields] OR \"valving\"[All Fields]) AND (\"operability\"[All Fields] OR \"operable\"[All Fields] OR \"operate\"[All Fields] OR \"operated\"[All Fields] OR \"operates\"[All Fields] OR \"operating\"[All Fields] OR \"operation s\"[All Fields] OR \"operational\"[All Fields] OR \"operative\"[All Fields] OR \"operatively\"[All Fields] OR \"operatives\"[All Fields] OR \"operator\"[All Fields] OR \"operator s\"[All Fields] OR \"operators\"[All Fields] OR \"surgery\"[MeSH Subheading] OR \"surgery\"[All Fields] OR \"operations\"[All Fields] OR \"surgical procedures, operative\"[MeSH Terms] OR (\"surgical\"[All Fields] AND \"procedures\"[All Fields] AND \"operative\"[All Fields]) OR \"operative surgical procedures\"[All Fields] OR \"operation\"[All Fields])))",
+          "provider_total": 9211,
+          "provider_returned": 100,
+          "capped": true,
+          "status": "complete",
+          "warnings": {
+            "phrasesignored": [
+              "of",
+              "on",
+              "another"
+            ]
+          },
+          "title_abstract_tags": 0,
+          "translation_author_journal_tags": {},
+          "diagnostic_phrase_evidence": {
+            "23127376": [
+              {
+                "clause": "((mitral valve regurgitation) OR (mitral valve leakage) OR (mitral valve insufficiency) OR (mitral regurgitation))",
+                "aliases": [
+                  "mitral valve regurgitation",
+                  "mitral valve leakage",
+                  "mitral valve insufficiency",
+                  "mitral regurgitation"
+                ],
+                "exact_phrase_evidence": [
+                  "mitral valve insufficiency",
+                  "mitral regurgitation"
+                ]
+              },
+              {
+                "clause": "((mitral valve replacement) OR (valve replacement surgery) OR (surgical replacement of mitral valve) OR (mitral replacement))",
+                "aliases": [
+                  "mitral valve replacement",
+                  "valve replacement surgery",
+                  "surgical replacement of mitral valve",
+                  "mitral replacement"
+                ],
+                "exact_phrase_evidence": [
+                  "mitral valve replacement"
+                ]
+              },
+              {
+                "clause": "((repeat valve surgery) OR (reoperation on mitral valve) OR (secondary valve surgery) OR (another valve operation))",
+                "aliases": [
+                  "repeat valve surgery",
+                  "reoperation on mitral valve",
+                  "secondary valve surgery",
+                  "another valve operation"
+                ],
+                "exact_phrase_evidence": []
+              }
+            ],
+            "26550689": [
+              {
+                "clause": "((mitral valve regurgitation) OR (mitral valve leakage) OR (mitral valve insufficiency) OR (mitral regurgitation))",
+                "aliases": [
+                  "mitral valve regurgitation",
+                  "mitral valve leakage",
+                  "mitral valve insufficiency",
+                  "mitral regurgitation"
+                ],
+                "exact_phrase_evidence": [
+                  "mitral valve insufficiency",
+                  "mitral regurgitation"
+                ]
+              },
+              {
+                "clause": "((mitral valve replacement) OR (valve replacement surgery) OR (surgical replacement of mitral valve) OR (mitral replacement))",
+                "aliases": [
+                  "mitral valve replacement",
+                  "valve replacement surgery",
+                  "surgical replacement of mitral valve",
+                  "mitral replacement"
+                ],
+                "exact_phrase_evidence": [
+                  "mitral valve replacement"
+                ]
+              },
+              {
+                "clause": "((repeat valve surgery) OR (reoperation on mitral valve) OR (secondary valve surgery) OR (another valve operation))",
+                "aliases": [
+                  "repeat valve surgery",
+                  "reoperation on mitral valve",
+                  "secondary valve surgery",
+                  "another valve operation"
+                ],
+                "exact_phrase_evidence": []
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "fqs-07",
+      "domain": "surgery",
+      "question": "For people with poor blood flow to the foot severe enough to cause pain at rest or a wound that will not heal, how does starting with a leg bypass instead of opening the artery from inside affect the chances of major amputation or death over the next few years?",
+      "candidate_count": 100,
+      "observable_flags": [
+        "provider_candidate_depth_censored"
+      ],
+      "current_pubmed_records": [
+        {
+          "pmid": "16325694",
+          "title": "Bypass versus angioplasty in severe ischaemia of the leg (BASIL): multicentre, randomised controlled trial.",
+          "citation_status": "MEDLINE",
+          "indexing_method": "Manual",
+          "date": "2005",
+          "mesh": [
+            "Aged",
+            "Aged, 80 and over",
+            "Amputation, Surgical",
+            "Angioplasty, Balloon",
+            "Disease-Free Survival",
+            "Female",
+            "Humans",
+            "Ischemia",
+            "Leg",
+            "Male",
+            "Time Factors"
+          ],
+          "abstract_available": true,
+          "record_digest": "6b66b1533aa7c33b31060308601971be8819df6285e2ebfa954eef7061a18331"
+        },
+        {
+          "pmid": "36342173",
+          "title": "Surgery or Endovascular Therapy for Chronic Limb-Threatening Ischemia.",
+          "citation_status": "MEDLINE",
+          "indexing_method": "Curated",
+          "date": "2022",
+          "mesh": [
+            "Humans",
+            "Chronic Limb-Threatening Ischemia",
+            "Endovascular Procedures",
+            "Limb Salvage",
+            "Retrospective Studies",
+            "Risk Factors",
+            "Treatment Outcome",
+            "Vascular Surgical Procedures",
+            "Saphenous Vein"
+          ],
+          "abstract_available": true,
+          "record_digest": "2f9b5bd2a1ba3df17c362f9ded3fd0762bd9b23c7e9c6c0fa9b1bb375777a397"
+        },
+        {
+          "pmid": "37116524",
+          "title": "A vein bypass first versus a best endovascular treatment first revascularisation strategy for patients with chronic limb threatening ischaemia who required an infra-popliteal, with or without an additional more proximal infra-inguinal revascularisation procedure to restore limb perfusion (BASIL-2): an open-label, randomised, multicentre, phase 3 trial.",
+          "citation_status": "MEDLINE",
+          "indexing_method": "Automated",
+          "date": "2023",
+          "mesh": [
+            "Male",
+            "Humans",
+            "Female",
+            "Aged",
+            "Chronic Limb-Threatening Ischemia",
+            "Ocimum basilicum",
+            "Ischemia",
+            "Angioplasty, Balloon, Coronary",
+            "Peripheral Arterial Disease",
+            "Risk Factors",
+            "Perfusion",
+            "Pain",
+            "Treatment Outcome"
+          ],
+          "abstract_available": true,
+          "record_digest": "97541e11fbcc4697076d774a34f908721a59d6c84cff40274c6ef42e27ecba39"
+        }
+      ],
+      "not_returned_by_current_efetch": [],
+      "known_direct_below_current_cap": [
+        {
+          "id": "37116524",
+          "current_source_rank": 1022,
+          "classification": "below_current_prefix_with_provider_drift"
+        },
+        {
+          "id": "36342173",
+          "current_source_rank": 1044,
+          "classification": "below_current_prefix_with_provider_drift"
+        }
+      ],
+      "capped_routes_replayed": 1,
+      "earlier_extra_route_control": {
+        "id": "fqs-07",
+        "executed_supplemental_queries": 2,
+        "base_known_direct_pool_hit": false,
+        "extended_known_direct_pool_hit": false,
+        "known_direct_papers_added": []
+      },
+      "routes": [
+        {
+          "name": "direct_1",
+          "query": "(((poor blood flow to the foot) OR (ischemia foot) OR (critical limb ischemia) OR (CLI)) AND ((major amputation) OR (above ankle amputation) OR (major limb amputation) OR (limb loss)) AND ((death) OR (mortality) OR (all-cause death) OR (fatal outcome)))",
+          "strategy_source": "direct",
+          "concept_groups": [
+            1,
+            6,
+            7
+          ],
+          "translation": "(((\"poverty\"[MeSH Terms] OR \"poverty\"[All Fields] OR \"poor\"[All Fields]) AND (\"blood circulation\"[MeSH Terms] OR (\"blood\"[All Fields] AND \"circulation\"[All Fields]) OR \"blood circulation\"[All Fields] OR (\"blood\"[All Fields] AND \"flow\"[All Fields]) OR \"blood flow\"[All Fields]) AND to the[Author] AND (\"foot\"[MeSH Terms] OR \"foot\"[All Fields])) OR ((\"ischaemia\"[All Fields] OR \"ischemia\"[MeSH Terms] OR \"ischemia\"[All Fields] OR \"ischaemias\"[All Fields] OR \"ischemias\"[All Fields]) AND (\"foot\"[MeSH Terms] OR \"foot\"[All Fields])) OR (\"critical limb ischaemia\"[All Fields] OR \"chronic limb threatening ischemia\"[MeSH Terms] OR (\"chronic\"[All Fields] AND \"limb threatening\"[All Fields] AND \"ischemia\"[All Fields]) OR \"chronic limb threatening ischemia\"[All Fields] OR (\"critical\"[All Fields] AND \"limb\"[All Fields] AND \"ischemia\"[All Fields]) OR \"critical limb ischemia\"[All Fields]) OR \"CLI\"[All Fields]) AND (((\"major\"[All Fields] OR \"majored\"[All Fields] OR \"majoring\"[All Fields] OR \"majorities\"[All Fields] OR \"majority\"[All Fields] OR \"majors\"[All Fields]) AND (\"amputate\"[All Fields] OR \"amputated\"[All Fields] OR \"amputating\"[All Fields] OR \"amputation, surgical\"[MeSH Terms] OR (\"amputation\"[All Fields] AND \"surgical\"[All Fields]) OR \"surgical amputation\"[All Fields] OR \"amputation\"[All Fields] OR \"amputations\"[All Fields] OR \"amputed\"[All Fields])) OR (\"above\"[All Fields] AND (\"ankle\"[MeSH Terms] OR \"ankle\"[All Fields] OR \"ankle joint\"[MeSH Terms] OR (\"ankle\"[All Fields] AND \"joint\"[All Fields]) OR \"ankle joint\"[All Fields] OR \"ankles\"[All Fields] OR \"ankle s\"[All Fields]) AND (\"amputate\"[All Fields] OR \"amputated\"[All Fields] OR \"amputating\"[All Fields] OR \"amputation, surgical\"[MeSH Terms] OR (\"amputation\"[All Fields] AND \"surgical\"[All Fields]) OR \"surgical amputation\"[All Fields] OR \"amputation\"[All Fields] OR \"amputations\"[All Fields] OR \"amputed\"[All Fields])) OR ((\"major\"[All Fields] OR \"majored\"[All Fields] OR \"majoring\"[All Fields] OR \"majorities\"[All Fields] OR \"majority\"[All Fields] OR \"majors\"[All Fields]) AND (\"extremities\"[MeSH Terms] OR \"extremities\"[All Fields] OR \"limb\"[All Fields]) AND (\"amputate\"[All Fields] OR \"amputated\"[All Fields] OR \"amputating\"[All Fields] OR \"amputation, surgical\"[MeSH Terms] OR (\"amputation\"[All Fields] AND \"surgical\"[All Fields]) OR \"surgical amputation\"[All Fields] OR \"amputation\"[All Fields] OR \"amputations\"[All Fields] OR \"amputed\"[All Fields])) OR (\"amputees\"[MeSH Terms] OR \"amputees\"[All Fields] OR (\"limb\"[All Fields] AND \"loss\"[All Fields]) OR \"limb loss\"[All Fields])) AND (\"death\"[MeSH Terms] OR \"death\"[All Fields] OR \"deaths\"[All Fields] OR (\"mortality\"[MeSH Terms] OR \"mortality\"[All Fields] OR \"mortalities\"[All Fields] OR \"mortality\"[MeSH Subheading]) OR (\"all-cause\"[All Fields] AND (\"death\"[MeSH Terms] OR \"death\"[All Fields] OR \"deaths\"[All Fields])) OR (\"fatal outcome\"[MeSH Terms] OR (\"fatal\"[All Fields] AND \"outcome\"[All Fields]) OR \"fatal outcome\"[All Fields]))",
+          "provider_total": 2038,
+          "provider_returned": 100,
+          "capped": true,
+          "status": "complete",
+          "warnings": {},
+          "title_abstract_tags": 0,
+          "translation_author_journal_tags": {
+            "author": 1
+          },
+          "diagnostic_phrase_evidence": {
+            "16325694": [
+              {
+                "clause": "((poor blood flow to the foot) OR (ischemia foot) OR (critical limb ischemia) OR (CLI))",
+                "aliases": [
+                  "poor blood flow to the foot",
+                  "ischemia foot",
+                  "critical limb ischemia",
+                  "CLI"
+                ],
+                "exact_phrase_evidence": []
+              },
+              {
+                "clause": "((major amputation) OR (above ankle amputation) OR (major limb amputation) OR (limb loss))",
+                "aliases": [
+                  "major amputation",
+                  "above ankle amputation",
+                  "major limb amputation",
+                  "limb loss"
+                ],
+                "exact_phrase_evidence": []
+              },
+              {
+                "clause": "((death) OR (mortality) OR (all-cause death) OR (fatal outcome))",
+                "aliases": [
+                  "death",
+                  "mortality",
+                  "all-cause death",
+                  "fatal outcome"
+                ],
+                "exact_phrase_evidence": [
+                  "death"
+                ]
+              }
+            ],
+            "36342173": [
+              {
+                "clause": "((poor blood flow to the foot) OR (ischemia foot) OR (critical limb ischemia) OR (CLI))",
+                "aliases": [
+                  "poor blood flow to the foot",
+                  "ischemia foot",
+                  "critical limb ischemia",
+                  "CLI"
+                ],
+                "exact_phrase_evidence": [
+                  "CLI"
+                ]
+              },
+              {
+                "clause": "((major amputation) OR (above ankle amputation) OR (major limb amputation) OR (limb loss))",
+                "aliases": [
+                  "major amputation",
+                  "above ankle amputation",
+                  "major limb amputation",
+                  "limb loss"
+                ],
+                "exact_phrase_evidence": []
+              },
+              {
+                "clause": "((death) OR (mortality) OR (all-cause death) OR (fatal outcome))",
+                "aliases": [
+                  "death",
+                  "mortality",
+                  "all-cause death",
+                  "fatal outcome"
+                ],
+                "exact_phrase_evidence": [
+                  "death"
+                ]
+              }
+            ],
+            "37116524": [
+              {
+                "clause": "((poor blood flow to the foot) OR (ischemia foot) OR (critical limb ischemia) OR (CLI))",
+                "aliases": [
+                  "poor blood flow to the foot",
+                  "ischemia foot",
+                  "critical limb ischemia",
+                  "CLI"
+                ],
+                "exact_phrase_evidence": []
+              },
+              {
+                "clause": "((major amputation) OR (above ankle amputation) OR (major limb amputation) OR (limb loss))",
+                "aliases": [
+                  "major amputation",
+                  "above ankle amputation",
+                  "major limb amputation",
+                  "limb loss"
+                ],
+                "exact_phrase_evidence": [
+                  "major amputation"
+                ]
+              },
+              {
+                "clause": "((death) OR (mortality) OR (all-cause death) OR (fatal outcome))",
+                "aliases": [
+                  "death",
+                  "mortality",
+                  "all-cause death",
+                  "fatal outcome"
+                ],
+                "exact_phrase_evidence": [
+                  "death"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "fqs-08",
+      "domain": "surgery",
+      "question": "When eye drops no longer control glaucoma, which operation keeps pressure down and avoids further glaucoma surgery over five years, implanting a nonvalved drainage tube or making a drainage opening with trabeculectomy?",
+      "candidate_count": 123,
+      "observable_flags": [
+        "provider_candidate_depth_censored",
+        "at_least_one_empty_completed_route"
+      ],
+      "current_pubmed_records": [
+        {
+          "pmid": "22245458",
+          "title": "Treatment outcomes in the Tube Versus Trabeculectomy (TVT) study after five years of follow-up.",
+          "citation_status": "MEDLINE",
+          "indexing_method": "Manual",
+          "date": "2012",
+          "mesh": [
+            "Adolescent",
+            "Adult",
+            "Aged",
+            "Aged, 80 and over",
+            "Alkylating Agents",
+            "Antihypertensive Agents",
+            "Cataract Extraction",
+            "Combined Modality Therapy",
+            "Female",
+            "Follow-Up Studies",
+            "Glaucoma",
+            "Glaucoma Drainage Implants",
+            "Humans",
+            "Intraocular Pressure",
+            "Lens Implantation, Intraocular",
+            "Male",
+            "Middle Aged",
+            "Mitomycin",
+            "Reoperation",
+            "Tonometry, Ocular",
+            "Trabeculectomy",
+            "Treatment Outcome",
+            "Visual Acuity"
+          ],
+          "abstract_available": true,
+          "record_digest": "d591b022aeb7fcebf2a77af8cd9c4149e406ffce735fbd666474bcf209c8c2fd"
+        },
+        {
+          "pmid": "35835337",
+          "title": "Treatment Outcomes in the Primary Tube Versus Trabeculectomy Study after 5 Years of Follow-up.",
+          "citation_status": "MEDLINE",
+          "indexing_method": "Automated",
+          "date": "2022",
+          "mesh": [
+            "Humans",
+            "Trabeculectomy",
+            "Follow-Up Studies",
+            "Glaucoma Drainage Implants",
+            "Glaucoma",
+            "Intraocular Pressure",
+            "Mitomycin",
+            "Treatment Outcome"
+          ],
+          "abstract_available": true,
+          "record_digest": "f90f978baaca87dade61d8a3cd534dba9a0ec81a0658e329b333407517d211a2"
+        }
+      ],
+      "not_returned_by_current_efetch": [],
+      "known_direct_below_current_cap": [],
+      "capped_routes_replayed": 1,
+      "earlier_extra_route_control": null,
+      "routes": [
+        {
+          "name": "direct_1",
+          "query": "(((glaucoma) OR (open-angle glaucoma) OR (ocular hypertension)) AND ((intraocular pressure control) OR (pressure reduction) OR (IOP lowering)) AND ((nonvalved drainage tube implantation) OR (non-valved glaucoma drainage device) OR (tubular implant)) AND ((long-term outcome) OR (five-year follow-up) OR (long-term efficacy)))",
+          "strategy_source": "direct",
+          "concept_groups": [
+            1,
+            3,
+            4,
+            6
+          ],
+          "translation": "(\"glaucoma\"[MeSH Terms] OR \"glaucoma\"[All Fields] OR \"glaucomas\"[All Fields] OR \"glaucoma s\"[All Fields] OR (\"glaucoma, open angle\"[MeSH Terms] OR (\"glaucoma\"[All Fields] AND \"open angle\"[All Fields]) OR \"open-angle glaucoma\"[All Fields] OR (\"open\"[All Fields] AND \"angle\"[All Fields] AND \"glaucoma\"[All Fields]) OR \"open angle glaucoma\"[All Fields]) OR (\"ocular hypertension\"[MeSH Terms] OR (\"ocular\"[All Fields] AND \"hypertension\"[All Fields]) OR \"ocular hypertension\"[All Fields])) AND (((\"intraocular pressure\"[MeSH Terms] OR (\"intraocular\"[All Fields] AND \"pressure\"[All Fields]) OR \"intraocular pressure\"[All Fields]) AND (\"controling\"[All Fields] OR \"controllability\"[All Fields] OR \"controllable\"[All Fields] OR \"controllably\"[All Fields] OR \"controller\"[All Fields] OR \"controller s\"[All Fields] OR \"controllers\"[All Fields] OR \"controlling\"[All Fields] OR \"controls\"[All Fields] OR \"prevention and control\"[MeSH Subheading] OR (\"prevention\"[All Fields] AND \"control\"[All Fields]) OR \"prevention and control\"[All Fields] OR \"control\"[All Fields] OR \"control groups\"[MeSH Terms] OR (\"control\"[All Fields] AND \"groups\"[All Fields]) OR \"control groups\"[All Fields])) OR ((\"pressure\"[MeSH Terms] OR \"pressure\"[All Fields] OR \"pressures\"[All Fields] OR \"pressure s\"[All Fields] OR \"pressurisation\"[All Fields] OR \"pressurised\"[All Fields] OR \"pressuriser\"[All Fields] OR \"pressurization\"[All Fields] OR \"pressurizations\"[All Fields] OR \"pressurize\"[All Fields] OR \"pressurized\"[All Fields] OR \"pressurizer\"[All Fields] OR \"pressurizes\"[All Fields] OR \"pressurizing\"[All Fields]) AND (\"reduction\"[All Fields] OR \"reductions\"[All Fields])) OR (\"IOP\"[All Fields] AND (\"lower\"[All Fields] OR \"lowered\"[All Fields] OR \"lowering\"[All Fields] OR \"lowerings\"[All Fields] OR \"lowers\"[All Fields]))) AND ((\"nonvalved\"[All Fields] AND (\"drainage\"[MeSH Terms] OR \"drainage\"[All Fields] OR \"drainaged\"[All Fields] OR \"drainages\"[All Fields]) AND \"tube\"[All Fields] AND (\"drug implants\"[Supplementary Concept] OR \"drug implants\"[All Fields] OR \"implant\"[All Fields] OR \"drug implants\"[MeSH Terms] OR (\"drug\"[All Fields] AND \"implants\"[All Fields]) OR \"embryo implantation\"[MeSH Terms] OR (\"embryo\"[All Fields] AND \"implantation\"[All Fields]) OR \"embryo implantation\"[All Fields] OR \"implantation\"[All Fields] OR \"implant s\"[All Fields] OR \"implantability\"[All Fields] OR \"implantable\"[All Fields] OR \"implantables\"[All Fields] OR \"implantate\"[All Fields] OR \"implantated\"[All Fields] OR \"implantates\"[All Fields] OR \"implantations\"[All Fields] OR \"implanted\"[All Fields] OR \"implanter\"[All Fields] OR \"implanters\"[All Fields] OR \"implanting\"[All Fields] OR \"implantion\"[All Fields] OR \"implantitis\"[All Fields] OR \"implants\"[All Fields])) OR (\"non-valved\"[All Fields] AND (\"glaucoma drainage implants\"[MeSH Terms] OR (\"glaucoma\"[All Fields] AND \"drainage\"[All Fields] AND \"implants\"[All Fields]) OR \"glaucoma drainage implants\"[All Fields] OR (\"glaucoma\"[All Fields] AND \"drainage\"[All Fields] AND \"device\"[All Fields]) OR \"glaucoma drainage device\"[All Fields])) OR ((\"tubular\"[All Fields] OR \"tubulars\"[All Fields]) AND (\"drug implants\"[Supplementary Concept] OR \"drug implants\"[All Fields] OR \"implant\"[All Fields] OR \"drug implants\"[MeSH Terms] OR (\"drug\"[All Fields] AND \"implants\"[All Fields]) OR \"embryo implantation\"[MeSH Terms] OR (\"embryo\"[All Fields] AND \"implantation\"[All Fields]) OR \"embryo implantation\"[All Fields] OR \"implantation\"[All Fields] OR \"implant s\"[All Fields] OR \"implantability\"[All Fields] OR \"implantable\"[All Fields] OR \"implantables\"[All Fields] OR \"implantate\"[All Fields] OR \"implantated\"[All Fields] OR \"implantates\"[All Fields] OR \"implantations\"[All Fields] OR \"implanted\"[All Fields] OR \"implanter\"[All Fields] OR \"implanters\"[All Fields] OR \"implanting\"[All Fields] OR \"implantion\"[All Fields] OR \"implantitis\"[All Fields] OR \"implants\"[All Fields]))) AND ((\"long-term\"[All Fields] AND (\"outcome\"[All Fields] OR \"outcomes\"[All Fields])) OR (\"five-year\"[All Fields] AND \"follow-up\"[All Fields]) OR (\"long-term\"[All Fields] AND (\"efficacies\"[All Fields] OR \"efficacious\"[All Fields] OR \"efficaciously\"[All Fields] OR \"efficaciousness\"[All Fields] OR \"efficacy\"[All Fields])))",
+          "provider_total": 15,
+          "provider_returned": 15,
+          "capped": false,
+          "status": "complete",
+          "warnings": {},
+          "title_abstract_tags": 0,
+          "translation_author_journal_tags": {},
+          "diagnostic_phrase_evidence": {
+            "22245458": [
+              {
+                "clause": "((glaucoma) OR (open-angle glaucoma) OR (ocular hypertension))",
+                "aliases": [
+                  "glaucoma",
+                  "open-angle glaucoma",
+                  "ocular hypertension"
+                ],
+                "exact_phrase_evidence": [
+                  "glaucoma"
+                ]
+              },
+              {
+                "clause": "((intraocular pressure control) OR (pressure reduction) OR (IOP lowering))",
+                "aliases": [
+                  "intraocular pressure control",
+                  "pressure reduction",
+                  "IOP lowering"
+                ],
+                "exact_phrase_evidence": []
+              },
+              {
+                "clause": "((nonvalved drainage tube implantation) OR (non-valved glaucoma drainage device) OR (tubular implant))",
+                "aliases": [
+                  "nonvalved drainage tube implantation",
+                  "non-valved glaucoma drainage device",
+                  "tubular implant"
+                ],
+                "exact_phrase_evidence": []
+              },
+              {
+                "clause": "((long-term outcome) OR (five-year follow-up) OR (long-term efficacy))",
+                "aliases": [
+                  "long-term outcome",
+                  "five-year follow-up",
+                  "long-term efficacy"
+                ],
+                "exact_phrase_evidence": []
+              }
+            ],
+            "35835337": [
+              {
+                "clause": "((glaucoma) OR (open-angle glaucoma) OR (ocular hypertension))",
+                "aliases": [
+                  "glaucoma",
+                  "open-angle glaucoma",
+                  "ocular hypertension"
+                ],
+                "exact_phrase_evidence": [
+                  "glaucoma"
+                ]
+              },
+              {
+                "clause": "((intraocular pressure control) OR (pressure reduction) OR (IOP lowering))",
+                "aliases": [
+                  "intraocular pressure control",
+                  "pressure reduction",
+                  "IOP lowering"
+                ],
+                "exact_phrase_evidence": []
+              },
+              {
+                "clause": "((nonvalved drainage tube implantation) OR (non-valved glaucoma drainage device) OR (tubular implant))",
+                "aliases": [
+                  "nonvalved drainage tube implantation",
+                  "non-valved glaucoma drainage device",
+                  "tubular implant"
+                ],
+                "exact_phrase_evidence": []
+              },
+              {
+                "clause": "((long-term outcome) OR (five-year follow-up) OR (long-term efficacy))",
+                "aliases": [
+                  "long-term outcome",
+                  "five-year follow-up",
+                  "long-term efficacy"
+                ],
+                "exact_phrase_evidence": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "direct_2",
+          "query": "(((glaucoma) OR (open-angle glaucoma) OR (ocular hypertension)) AND ((intraocular pressure control) OR (pressure reduction) OR (IOP lowering)) AND ((trabeculectomy) OR (trabeculectomy surgery) OR (surgical drainage opening)) AND ((long-term outcome) OR (five-year follow-up) OR (long-term efficacy)))",
+          "strategy_source": "direct",
+          "concept_groups": [
+            1,
+            3,
+            5,
+            6
+          ],
+          "translation": "(\"glaucoma\"[MeSH Terms] OR \"glaucoma\"[All Fields] OR \"glaucomas\"[All Fields] OR \"glaucoma s\"[All Fields] OR (\"glaucoma, open angle\"[MeSH Terms] OR (\"glaucoma\"[All Fields] AND \"open angle\"[All Fields]) OR \"open-angle glaucoma\"[All Fields] OR (\"open\"[All Fields] AND \"angle\"[All Fields] AND \"glaucoma\"[All Fields]) OR \"open angle glaucoma\"[All Fields]) OR (\"ocular hypertension\"[MeSH Terms] OR (\"ocular\"[All Fields] AND \"hypertension\"[All Fields]) OR \"ocular hypertension\"[All Fields])) AND (((\"intraocular pressure\"[MeSH Terms] OR (\"intraocular\"[All Fields] AND \"pressure\"[All Fields]) OR \"intraocular pressure\"[All Fields]) AND (\"controling\"[All Fields] OR \"controllability\"[All Fields] OR \"controllable\"[All Fields] OR \"controllably\"[All Fields] OR \"controller\"[All Fields] OR \"controller s\"[All Fields] OR \"controllers\"[All Fields] OR \"controlling\"[All Fields] OR \"controls\"[All Fields] OR \"prevention and control\"[MeSH Subheading] OR (\"prevention\"[All Fields] AND \"control\"[All Fields]) OR \"prevention and control\"[All Fields] OR \"control\"[All Fields] OR \"control groups\"[MeSH Terms] OR (\"control\"[All Fields] AND \"groups\"[All Fields]) OR \"control groups\"[All Fields])) OR ((\"pressure\"[MeSH Terms] OR \"pressure\"[All Fields] OR \"pressures\"[All Fields] OR \"pressure s\"[All Fields] OR \"pressurisation\"[All Fields] OR \"pressurised\"[All Fields] OR \"pressuriser\"[All Fields] OR \"pressurization\"[All Fields] OR \"pressurizations\"[All Fields] OR \"pressurize\"[All Fields] OR \"pressurized\"[All Fields] OR \"pressurizer\"[All Fields] OR \"pressurizes\"[All Fields] OR \"pressurizing\"[All Fields]) AND (\"reduction\"[All Fields] OR \"reductions\"[All Fields])) OR (\"IOP\"[All Fields] AND (\"lower\"[All Fields] OR \"lowered\"[All Fields] OR \"lowering\"[All Fields] OR \"lowerings\"[All Fields] OR \"lowers\"[All Fields]))) AND (\"trabeculectomy\"[MeSH Terms] OR \"trabeculectomy\"[All Fields] OR \"trabeculectomies\"[All Fields] OR ((\"trabeculectomy\"[MeSH Terms] OR \"trabeculectomy\"[All Fields] OR \"trabeculectomies\"[All Fields]) AND (\"surgery\"[MeSH Subheading] OR \"surgery\"[All Fields] OR \"surgical procedures, operative\"[MeSH Terms] OR (\"surgical\"[All Fields] AND \"procedures\"[All Fields] AND \"operative\"[All Fields]) OR \"operative surgical procedures\"[All Fields] OR \"general surgery\"[MeSH Terms] OR (\"general\"[All Fields] AND \"surgery\"[All Fields]) OR \"general surgery\"[All Fields] OR \"surgery s\"[All Fields] OR \"surgerys\"[All Fields] OR \"surgeries\"[All Fields])) OR ((\"surgical procedures, operative\"[MeSH Terms] OR (\"surgical\"[All Fields] AND \"procedures\"[All Fields] AND \"operative\"[All Fields]) OR \"operative surgical procedures\"[All Fields] OR \"surgical\"[All Fields] OR \"surgically\"[All Fields] OR \"surgicals\"[All Fields]) AND (\"drainage\"[MeSH Terms] OR \"drainage\"[All Fields] OR \"drainaged\"[All Fields] OR \"drainages\"[All Fields]) AND (\"opened\"[All Fields] OR \"opening\"[All Fields] OR \"openings\"[All Fields] OR \"opens\"[All Fields]))) AND ((\"long-term\"[All Fields] AND (\"outcome\"[All Fields] OR \"outcomes\"[All Fields])) OR (\"five-year\"[All Fields] AND \"follow-up\"[All Fields]) OR (\"long-term\"[All Fields] AND (\"efficacies\"[All Fields] OR \"efficacious\"[All Fields] OR \"efficaciously\"[All Fields] OR \"efficaciousness\"[All Fields] OR \"efficacy\"[All Fields])))",
+          "provider_total": 638,
+          "provider_returned": 100,
+          "capped": true,
+          "status": "complete",
+          "warnings": {},
+          "title_abstract_tags": 0,
+          "translation_author_journal_tags": {},
+          "diagnostic_phrase_evidence": {
+            "22245458": [
+              {
+                "clause": "((glaucoma) OR (open-angle glaucoma) OR (ocular hypertension))",
+                "aliases": [
+                  "glaucoma",
+                  "open-angle glaucoma",
+                  "ocular hypertension"
+                ],
+                "exact_phrase_evidence": [
+                  "glaucoma"
+                ]
+              },
+              {
+                "clause": "((intraocular pressure control) OR (pressure reduction) OR (IOP lowering))",
+                "aliases": [
+                  "intraocular pressure control",
+                  "pressure reduction",
+                  "IOP lowering"
+                ],
+                "exact_phrase_evidence": []
+              },
+              {
+                "clause": "((trabeculectomy) OR (trabeculectomy surgery) OR (surgical drainage opening))",
+                "aliases": [
+                  "trabeculectomy",
+                  "trabeculectomy surgery",
+                  "surgical drainage opening"
+                ],
+                "exact_phrase_evidence": [
+                  "trabeculectomy"
+                ]
+              },
+              {
+                "clause": "((long-term outcome) OR (five-year follow-up) OR (long-term efficacy))",
+                "aliases": [
+                  "long-term outcome",
+                  "five-year follow-up",
+                  "long-term efficacy"
+                ],
+                "exact_phrase_evidence": []
+              }
+            ],
+            "35835337": [
+              {
+                "clause": "((glaucoma) OR (open-angle glaucoma) OR (ocular hypertension))",
+                "aliases": [
+                  "glaucoma",
+                  "open-angle glaucoma",
+                  "ocular hypertension"
+                ],
+                "exact_phrase_evidence": [
+                  "glaucoma"
+                ]
+              },
+              {
+                "clause": "((intraocular pressure control) OR (pressure reduction) OR (IOP lowering))",
+                "aliases": [
+                  "intraocular pressure control",
+                  "pressure reduction",
+                  "IOP lowering"
+                ],
+                "exact_phrase_evidence": []
+              },
+              {
+                "clause": "((trabeculectomy) OR (trabeculectomy surgery) OR (surgical drainage opening))",
+                "aliases": [
+                  "trabeculectomy",
+                  "trabeculectomy surgery",
+                  "surgical drainage opening"
+                ],
+                "exact_phrase_evidence": [
+                  "trabeculectomy"
+                ]
+              },
+              {
+                "clause": "((long-term outcome) OR (five-year follow-up) OR (long-term efficacy))",
+                "aliases": [
+                  "long-term outcome",
+                  "five-year follow-up",
+                  "long-term efficacy"
+                ],
+                "exact_phrase_evidence": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "direct_3",
+          "query": "((\"nonvalved drainage tube implantation\"[Title/Abstract] OR \"non-valved glaucoma drainage device\"[Title/Abstract] OR \"tubular implant\"[Title/Abstract]) AND (\"avoidance of further glaucoma surgery\"[Title/Abstract] OR \"no reoperation\"[Title/Abstract] OR \"no additional glaucoma surgery\"[Title/Abstract]))",
+          "strategy_source": "direct",
+          "concept_groups": [
+            4,
+            7
+          ],
+          "translation": "(\"non-valved glaucoma drainage device\"[Title/Abstract] OR \"tubular implant\"[Title/Abstract]) AND \"no reoperation\"[Title/Abstract]",
+          "provider_total": 0,
+          "provider_returned": 0,
+          "capped": false,
+          "status": "complete",
+          "warnings": {
+            "quotedphrasesnotfound": [
+              "\"nonvalved drainage tube implantation\"[Title/Abstract]",
+              "\"avoidance of further glaucoma surgery\"[Title/Abstract]",
+              "\"no additional glaucoma surgery\"[Title/Abstract]"
+            ]
+          },
+          "title_abstract_tags": 6,
+          "translation_author_journal_tags": {},
+          "diagnostic_phrase_evidence": {
+            "22245458": [
+              {
+                "clause": "(\"nonvalved drainage tube implantation\"[Title/Abstract] OR \"non-valved glaucoma drainage device\"[Title/Abstract] OR \"tubular implant\"[Title/Abstract])",
+                "aliases": [
+                  "\"nonvalved drainage tube implantation\"[Title/Abstract]",
+                  "\"non-valved glaucoma drainage device\"[Title/Abstract]",
+                  "\"tubular implant\"[Title/Abstract]"
+                ],
+                "exact_phrase_evidence": []
+              },
+              {
+                "clause": "(\"avoidance of further glaucoma surgery\"[Title/Abstract] OR \"no reoperation\"[Title/Abstract] OR \"no additional glaucoma surgery\"[Title/Abstract])",
+                "aliases": [
+                  "\"avoidance of further glaucoma surgery\"[Title/Abstract]",
+                  "\"no reoperation\"[Title/Abstract]",
+                  "\"no additional glaucoma surgery\"[Title/Abstract]"
+                ],
+                "exact_phrase_evidence": []
+              }
+            ],
+            "35835337": [
+              {
+                "clause": "(\"nonvalved drainage tube implantation\"[Title/Abstract] OR \"non-valved glaucoma drainage device\"[Title/Abstract] OR \"tubular implant\"[Title/Abstract])",
+                "aliases": [
+                  "\"nonvalved drainage tube implantation\"[Title/Abstract]",
+                  "\"non-valved glaucoma drainage device\"[Title/Abstract]",
+                  "\"tubular implant\"[Title/Abstract]"
+                ],
+                "exact_phrase_evidence": []
+              },
+              {
+                "clause": "(\"avoidance of further glaucoma surgery\"[Title/Abstract] OR \"no reoperation\"[Title/Abstract] OR \"no additional glaucoma surgery\"[Title/Abstract])",
+                "aliases": [
+                  "\"avoidance of further glaucoma surgery\"[Title/Abstract]",
+                  "\"no reoperation\"[Title/Abstract]",
+                  "\"no additional glaucoma surgery\"[Title/Abstract]"
+                ],
+                "exact_phrase_evidence": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "direct_4",
+          "query": "((\"trabeculectomy\"[Title/Abstract] OR \"trabeculectomy surgery\"[Title/Abstract] OR \"surgical drainage opening\"[Title/Abstract]) AND (\"avoidance of further glaucoma surgery\"[Title/Abstract] OR \"no reoperation\"[Title/Abstract] OR \"no additional glaucoma surgery\"[Title/Abstract]))",
+          "strategy_source": "direct",
+          "concept_groups": [
+            5,
+            7
+          ],
+          "translation": "(\"trabeculectomy\"[Title/Abstract] OR \"trabeculectomy surgery\"[Title/Abstract]) AND \"no reoperation\"[Title/Abstract]",
+          "provider_total": 11,
+          "provider_returned": 11,
+          "capped": false,
+          "status": "complete",
+          "warnings": {
+            "quotedphrasesnotfound": [
+              "\"surgical drainage opening\"[Title/Abstract]",
+              "\"avoidance of further glaucoma surgery\"[Title/Abstract]",
+              "\"no additional glaucoma surgery\"[Title/Abstract]"
+            ]
+          },
+          "title_abstract_tags": 6,
+          "translation_author_journal_tags": {},
+          "diagnostic_phrase_evidence": {
+            "22245458": [
+              {
+                "clause": "(\"trabeculectomy\"[Title/Abstract] OR \"trabeculectomy surgery\"[Title/Abstract] OR \"surgical drainage opening\"[Title/Abstract])",
+                "aliases": [
+                  "\"trabeculectomy\"[Title/Abstract]",
+                  "\"trabeculectomy surgery\"[Title/Abstract]",
+                  "\"surgical drainage opening\"[Title/Abstract]"
+                ],
+                "exact_phrase_evidence": [
+                  "\"trabeculectomy\"[Title/Abstract]"
+                ]
+              },
+              {
+                "clause": "(\"avoidance of further glaucoma surgery\"[Title/Abstract] OR \"no reoperation\"[Title/Abstract] OR \"no additional glaucoma surgery\"[Title/Abstract])",
+                "aliases": [
+                  "\"avoidance of further glaucoma surgery\"[Title/Abstract]",
+                  "\"no reoperation\"[Title/Abstract]",
+                  "\"no additional glaucoma surgery\"[Title/Abstract]"
+                ],
+                "exact_phrase_evidence": []
+              }
+            ],
+            "35835337": [
+              {
+                "clause": "(\"trabeculectomy\"[Title/Abstract] OR \"trabeculectomy surgery\"[Title/Abstract] OR \"surgical drainage opening\"[Title/Abstract])",
+                "aliases": [
+                  "\"trabeculectomy\"[Title/Abstract]",
+                  "\"trabeculectomy surgery\"[Title/Abstract]",
+                  "\"surgical drainage opening\"[Title/Abstract]"
+                ],
+                "exact_phrase_evidence": [
+                  "\"trabeculectomy\"[Title/Abstract]"
+                ]
+              },
+              {
+                "clause": "(\"avoidance of further glaucoma surgery\"[Title/Abstract] OR \"no reoperation\"[Title/Abstract] OR \"no additional glaucoma surgery\"[Title/Abstract])",
+                "aliases": [
+                  "\"avoidance of further glaucoma surgery\"[Title/Abstract]",
+                  "\"no reoperation\"[Title/Abstract]",
+                  "\"no additional glaucoma surgery\"[Title/Abstract]"
+                ],
+                "exact_phrase_evidence": []
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "fqs-11",
+      "domain": "surgery",
+      "question": "When surgeons do a Whipple operation, does placing a drain beside the new pancreatic connection change how often patients develop a serious pancreatic leak or need another procedure during recovery, compared with leaving a drain out?",
+      "candidate_count": 88,
+      "observable_flags": [],
+      "current_pubmed_records": [
+        {
+          "pmid": "24374513",
+          "title": "A randomized prospective multicenter trial of pancreaticoduodenectomy with and without routine intraperitoneal drainage.",
+          "citation_status": "MEDLINE",
+          "indexing_method": "Manual",
+          "date": "2014",
+          "mesh": [
+            "Adult",
+            "Aged",
+            "Drainage",
+            "Early Termination of Clinical Trials",
+            "Female",
+            "Follow-Up Studies",
+            "Humans",
+            "Incidence",
+            "Length of Stay",
+            "Male",
+            "Middle Aged",
+            "Pancreatic Fistula",
+            "Pancreaticoduodenectomy",
+            "Postoperative Care",
+            "Postoperative Complications",
+            "Prospective Studies",
+            "Severity of Illness Index",
+            "Treatment Outcome"
+          ],
+          "abstract_available": true,
+          "record_digest": "e83c5c0265647f2c0d166a282852e869d0e06fc53bd5511f737619182123342f"
+        },
+        {
+          "pmid": "27513157",
+          "title": "No Need for Routine Drainage After Pancreatic Head Resection: The Dual-Center, Randomized, Controlled PANDRA Trial (ISRCTN04937707).",
+          "citation_status": "MEDLINE",
+          "indexing_method": "Manual",
+          "date": "2016",
+          "mesh": [
+            "Drainage",
+            "Female",
+            "Humans",
+            "Length of Stay",
+            "Male",
+            "Middle Aged",
+            "Multivariate Analysis",
+            "Operative Time",
+            "Pancreas",
+            "Pancreatic Fistula",
+            "Pancreaticoduodenectomy",
+            "Postoperative Complications",
+            "Reoperation",
+            "Risk Factors"
+          ],
+          "abstract_available": true,
+          "record_digest": "c57d7ad954c0a8ac8e6b755153f6fd96eaa220118a900e35fff7d7fadb384f00"
+        }
+      ],
+      "not_returned_by_current_efetch": [],
+      "known_direct_below_current_cap": [],
+      "capped_routes_replayed": 0,
+      "earlier_extra_route_control": {
+        "id": "fqs-11",
+        "executed_supplemental_queries": 2,
+        "base_known_direct_pool_hit": false,
+        "extended_known_direct_pool_hit": false,
+        "known_direct_papers_added": []
+      },
+      "routes": [
+        {
+          "name": "direct_1",
+          "query": "(((Whipple operation) OR (pancreaticoduodenectomy) OR (pancreaticoduodenal resection)) AND ((drain placement) OR (drain beside pancreatic anastomosis) OR (surgical drain placement)) AND ((pancreatic leak) OR (postoperative pancreatic fistula) OR (pancreatic leakage) OR (PF)))",
+          "strategy_source": "direct",
+          "concept_groups": [
+            1,
+            2,
+            3
+          ],
+          "translation": "(\"pancreaticoduodenectomy\"[MeSH Terms] OR \"pancreaticoduodenectomy\"[All Fields] OR (\"whipple\"[All Fields] AND \"operation\"[All Fields]) OR \"whipple operation\"[All Fields] OR (\"pancreaticoduodenectomy\"[MeSH Terms] OR \"pancreaticoduodenectomy\"[All Fields] OR \"pancreaticoduodenectomies\"[All Fields]) OR (\"pancreaticoduodenal\"[All Fields] AND (\"resect\"[All Fields] OR \"resectability\"[All Fields] OR \"resectable\"[All Fields] OR \"resectates\"[All Fields] OR \"resected\"[All Fields] OR \"resecting\"[All Fields] OR \"resection\"[All Fields] OR \"resectional\"[All Fields] OR \"resectioned\"[All Fields] OR \"resectioning\"[All Fields] OR \"resections\"[All Fields] OR \"resective\"[All Fields] OR \"resects\"[All Fields]))) AND (((\"drain\"[All Fields] OR \"drain s\"[All Fields] OR \"drained\"[All Fields] OR \"draining\"[All Fields] OR \"drains\"[All Fields]) AND (\"placement\"[All Fields] OR \"placements\"[All Fields])) OR ((\"drain\"[All Fields] OR \"drain s\"[All Fields] OR \"drained\"[All Fields] OR \"draining\"[All Fields] OR \"drains\"[All Fields]) AND \"beside\"[All Fields] AND (\"pancreas\"[MeSH Terms] OR \"pancreas\"[All Fields] OR \"pancreatic\"[All Fields] OR \"pancreatitides\"[All Fields] OR \"pancreatitis\"[MeSH Terms] OR \"pancreatitis\"[All Fields]) AND (\"anastomosis, surgical\"[MeSH Terms] OR (\"anastomosis\"[All Fields] AND \"surgical\"[All Fields]) OR \"surgical anastomosis\"[All Fields] OR \"anastomosis\"[All Fields])) OR ((\"surgical procedures, operative\"[MeSH Terms] OR (\"surgical\"[All Fields] AND \"procedures\"[All Fields] AND \"operative\"[All Fields]) OR \"operative surgical procedures\"[All Fields] OR \"surgical\"[All Fields] OR \"surgically\"[All Fields] OR \"surgicals\"[All Fields]) AND (\"drain\"[All Fields] OR \"drain s\"[All Fields] OR \"drained\"[All Fields] OR \"draining\"[All Fields] OR \"drains\"[All Fields]) AND (\"placement\"[All Fields] OR \"placements\"[All Fields]))) AND (((\"pancreas\"[MeSH Terms] OR \"pancreas\"[All Fields] OR \"pancreatic\"[All Fields] OR \"pancreatitides\"[All Fields] OR \"pancreatitis\"[MeSH Terms] OR \"pancreatitis\"[All Fields]) AND \"leak\"[All Fields]) OR ((\"postoperative period\"[MeSH Terms] OR (\"postoperative\"[All Fields] AND \"period\"[All Fields]) OR \"postoperative period\"[All Fields] OR \"postop\"[All Fields] OR \"postoperative\"[All Fields] OR \"postoperatively\"[All Fields] OR \"postoperatives\"[All Fields]) AND (\"pancreatic fistula\"[MeSH Terms] OR (\"pancreatic\"[All Fields] AND \"fistula\"[All Fields]) OR \"pancreatic fistula\"[All Fields])) OR ((\"pancreas\"[MeSH Terms] OR \"pancreas\"[All Fields] OR \"pancreatic\"[All Fields] OR \"pancreatitides\"[All Fields] OR \"pancreatitis\"[MeSH Terms] OR \"pancreatitis\"[All Fields]) AND (\"leakage\"[All Fields] OR \"leakages\"[All Fields])) OR (\"pharm front\"[Journal] OR \"pf\"[All Fields]))",
+          "provider_total": 65,
+          "provider_returned": 65,
+          "capped": false,
+          "status": "complete",
+          "warnings": {},
+          "title_abstract_tags": 0,
+          "translation_author_journal_tags": {
+            "journal": 1
+          },
+          "diagnostic_phrase_evidence": {
+            "24374513": [
+              {
+                "clause": "((Whipple operation) OR (pancreaticoduodenectomy) OR (pancreaticoduodenal resection))",
+                "aliases": [
+                  "Whipple operation",
+                  "pancreaticoduodenectomy",
+                  "pancreaticoduodenal resection"
+                ],
+                "exact_phrase_evidence": [
+                  "pancreaticoduodenectomy"
+                ]
+              },
+              {
+                "clause": "((drain placement) OR (drain beside pancreatic anastomosis) OR (surgical drain placement))",
+                "aliases": [
+                  "drain placement",
+                  "drain beside pancreatic anastomosis",
+                  "surgical drain placement"
+                ],
+                "exact_phrase_evidence": []
+              },
+              {
+                "clause": "((pancreatic leak) OR (postoperative pancreatic fistula) OR (pancreatic leakage) OR (PF))",
+                "aliases": [
+                  "pancreatic leak",
+                  "postoperative pancreatic fistula",
+                  "pancreatic leakage",
+                  "PF"
+                ],
+                "exact_phrase_evidence": []
+              }
+            ],
+            "27513157": [
+              {
+                "clause": "((Whipple operation) OR (pancreaticoduodenectomy) OR (pancreaticoduodenal resection))",
+                "aliases": [
+                  "Whipple operation",
+                  "pancreaticoduodenectomy",
+                  "pancreaticoduodenal resection"
+                ],
+                "exact_phrase_evidence": [
+                  "pancreaticoduodenectomy"
+                ]
+              },
+              {
+                "clause": "((drain placement) OR (drain beside pancreatic anastomosis) OR (surgical drain placement))",
+                "aliases": [
+                  "drain placement",
+                  "drain beside pancreatic anastomosis",
+                  "surgical drain placement"
+                ],
+                "exact_phrase_evidence": []
+              },
+              {
+                "clause": "((pancreatic leak) OR (postoperative pancreatic fistula) OR (pancreatic leakage) OR (PF))",
+                "aliases": [
+                  "pancreatic leak",
+                  "postoperative pancreatic fistula",
+                  "pancreatic leakage",
+                  "PF"
+                ],
+                "exact_phrase_evidence": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "direct_2",
+          "query": "(((drain placement) OR (drain beside pancreatic anastomosis) OR (surgical drain placement)) AND ((pancreatic leak) OR (postoperative pancreatic fistula) OR (pancreatic leakage) OR (PF)) AND ((reoperation) OR (repeat surgery) OR (additional procedure during recovery)))",
+          "strategy_source": "direct",
+          "concept_groups": [
+            2,
+            3,
+            4
+          ],
+          "translation": "(((\"drain\"[All Fields] OR \"drain s\"[All Fields] OR \"drained\"[All Fields] OR \"draining\"[All Fields] OR \"drains\"[All Fields]) AND (\"placement\"[All Fields] OR \"placements\"[All Fields])) OR ((\"drain\"[All Fields] OR \"drain s\"[All Fields] OR \"drained\"[All Fields] OR \"draining\"[All Fields] OR \"drains\"[All Fields]) AND \"beside\"[All Fields] AND (\"pancreas\"[MeSH Terms] OR \"pancreas\"[All Fields] OR \"pancreatic\"[All Fields] OR \"pancreatitides\"[All Fields] OR \"pancreatitis\"[MeSH Terms] OR \"pancreatitis\"[All Fields]) AND (\"anastomosis, surgical\"[MeSH Terms] OR (\"anastomosis\"[All Fields] AND \"surgical\"[All Fields]) OR \"surgical anastomosis\"[All Fields] OR \"anastomosis\"[All Fields])) OR ((\"surgical procedures, operative\"[MeSH Terms] OR (\"surgical\"[All Fields] AND \"procedures\"[All Fields] AND \"operative\"[All Fields]) OR \"operative surgical procedures\"[All Fields] OR \"surgical\"[All Fields] OR \"surgically\"[All Fields] OR \"surgicals\"[All Fields]) AND (\"drain\"[All Fields] OR \"drain s\"[All Fields] OR \"drained\"[All Fields] OR \"draining\"[All Fields] OR \"drains\"[All Fields]) AND (\"placement\"[All Fields] OR \"placements\"[All Fields]))) AND (((\"pancreas\"[MeSH Terms] OR \"pancreas\"[All Fields] OR \"pancreatic\"[All Fields] OR \"pancreatitides\"[All Fields] OR \"pancreatitis\"[MeSH Terms] OR \"pancreatitis\"[All Fields]) AND \"leak\"[All Fields]) OR ((\"postoperative period\"[MeSH Terms] OR (\"postoperative\"[All Fields] AND \"period\"[All Fields]) OR \"postoperative period\"[All Fields] OR \"postop\"[All Fields] OR \"postoperative\"[All Fields] OR \"postoperatively\"[All Fields] OR \"postoperatives\"[All Fields]) AND (\"pancreatic fistula\"[MeSH Terms] OR (\"pancreatic\"[All Fields] AND \"fistula\"[All Fields]) OR \"pancreatic fistula\"[All Fields])) OR ((\"pancreas\"[MeSH Terms] OR \"pancreas\"[All Fields] OR \"pancreatic\"[All Fields] OR \"pancreatitides\"[All Fields] OR \"pancreatitis\"[MeSH Terms] OR \"pancreatitis\"[All Fields]) AND (\"leakage\"[All Fields] OR \"leakages\"[All Fields])) OR (\"pharm front\"[Journal] OR \"pf\"[All Fields])) AND (\"reoperate\"[All Fields] OR \"reoperated\"[All Fields] OR \"reoperating\"[All Fields] OR \"reoperation\"[MeSH Terms] OR \"reoperation\"[All Fields] OR \"reoperations\"[All Fields] OR \"reoperative\"[All Fields] OR \"second look surgery\"[MeSH Terms] OR (\"second look\"[All Fields] AND \"surgery\"[All Fields]) OR \"second look surgery\"[All Fields] OR (\"second look surgery\"[MeSH Terms] OR (\"second look\"[All Fields] AND \"surgery\"[All Fields]) OR \"second look surgery\"[All Fields] OR (\"repeat\"[All Fields] AND \"surgery\"[All Fields]) OR \"repeat surgery\"[All Fields] OR \"reoperation\"[MeSH Terms] OR \"reoperation\"[All Fields]) OR ((\"addition\"[All Fields] OR \"additional\"[All Fields] OR \"additions\"[All Fields] OR \"additive\"[All Fields] OR \"additively\"[All Fields] OR \"additives\"[All Fields] OR \"additivities\"[All Fields] OR \"additivity\"[All Fields]) AND (\"methods\"[MeSH Terms] OR \"methods\"[All Fields] OR \"procedure\"[All Fields] OR \"methods\"[MeSH Subheading] OR \"procedures\"[All Fields] OR \"procedural\"[All Fields] OR \"procedurally\"[All Fields] OR \"procedure s\"[All Fields]) AND (\"recoveries\"[All Fields] OR \"recovery\"[All Fields])))",
+          "provider_total": 37,
+          "provider_returned": 37,
+          "capped": false,
+          "status": "complete",
+          "warnings": {
+            "phrasesignored": [
+              "during"
+            ]
+          },
+          "title_abstract_tags": 0,
+          "translation_author_journal_tags": {
+            "journal": 1
+          },
+          "diagnostic_phrase_evidence": {
+            "24374513": [
+              {
+                "clause": "((drain placement) OR (drain beside pancreatic anastomosis) OR (surgical drain placement))",
+                "aliases": [
+                  "drain placement",
+                  "drain beside pancreatic anastomosis",
+                  "surgical drain placement"
+                ],
+                "exact_phrase_evidence": []
+              },
+              {
+                "clause": "((pancreatic leak) OR (postoperative pancreatic fistula) OR (pancreatic leakage) OR (PF))",
+                "aliases": [
+                  "pancreatic leak",
+                  "postoperative pancreatic fistula",
+                  "pancreatic leakage",
+                  "PF"
+                ],
+                "exact_phrase_evidence": []
+              },
+              {
+                "clause": "((reoperation) OR (repeat surgery) OR (additional procedure during recovery))",
+                "aliases": [
+                  "reoperation",
+                  "repeat surgery",
+                  "additional procedure during recovery"
+                ],
+                "exact_phrase_evidence": []
+              }
+            ],
+            "27513157": [
+              {
+                "clause": "((drain placement) OR (drain beside pancreatic anastomosis) OR (surgical drain placement))",
+                "aliases": [
+                  "drain placement",
+                  "drain beside pancreatic anastomosis",
+                  "surgical drain placement"
+                ],
+                "exact_phrase_evidence": []
+              },
+              {
+                "clause": "((pancreatic leak) OR (postoperative pancreatic fistula) OR (pancreatic leakage) OR (PF))",
+                "aliases": [
+                  "pancreatic leak",
+                  "postoperative pancreatic fistula",
+                  "pancreatic leakage",
+                  "PF"
+                ],
+                "exact_phrase_evidence": []
+              },
+              {
+                "clause": "((reoperation) OR (repeat surgery) OR (additional procedure during recovery))",
+                "aliases": [
+                  "reoperation",
+                  "repeat surgery",
+                  "additional procedure during recovery"
+                ],
+                "exact_phrase_evidence": [
+                  "reoperation"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "direct_3",
+          "query": "((\"Whipple operation\"[Title/Abstract] OR \"pancreaticoduodenectomy\"[Title/Abstract] OR \"pancreaticoduodenal resection\"[Title/Abstract]) AND (\"drain placement\"[Title/Abstract] OR \"drain beside pancreatic anastomosis\"[Title/Abstract] OR \"surgical drain placement\"[Title/Abstract]))",
+          "strategy_source": "direct",
+          "concept_groups": [
+            1,
+            2
+          ],
+          "translation": "(\"Whipple operation\"[Title/Abstract] OR \"pancreaticoduodenectomy\"[Title/Abstract] OR \"pancreaticoduodenal resection\"[Title/Abstract]) AND (\"drain placement\"[Title/Abstract] OR \"surgical drain placement\"[Title/Abstract])",
+          "provider_total": 34,
+          "provider_returned": 34,
+          "capped": false,
+          "status": "complete",
+          "warnings": {
+            "quotedphrasesnotfound": [
+              "\"drain beside pancreatic anastomosis\"[Title/Abstract]"
+            ]
+          },
+          "title_abstract_tags": 6,
+          "translation_author_journal_tags": {},
+          "diagnostic_phrase_evidence": {
+            "24374513": [
+              {
+                "clause": "(\"Whipple operation\"[Title/Abstract] OR \"pancreaticoduodenectomy\"[Title/Abstract] OR \"pancreaticoduodenal resection\"[Title/Abstract])",
+                "aliases": [
+                  "\"Whipple operation\"[Title/Abstract]",
+                  "\"pancreaticoduodenectomy\"[Title/Abstract]",
+                  "\"pancreaticoduodenal resection\"[Title/Abstract]"
+                ],
+                "exact_phrase_evidence": [
+                  "\"pancreaticoduodenectomy\"[Title/Abstract]"
+                ]
+              },
+              {
+                "clause": "(\"drain placement\"[Title/Abstract] OR \"drain beside pancreatic anastomosis\"[Title/Abstract] OR \"surgical drain placement\"[Title/Abstract])",
+                "aliases": [
+                  "\"drain placement\"[Title/Abstract]",
+                  "\"drain beside pancreatic anastomosis\"[Title/Abstract]",
+                  "\"surgical drain placement\"[Title/Abstract]"
+                ],
+                "exact_phrase_evidence": []
+              }
+            ],
+            "27513157": [
+              {
+                "clause": "(\"Whipple operation\"[Title/Abstract] OR \"pancreaticoduodenectomy\"[Title/Abstract] OR \"pancreaticoduodenal resection\"[Title/Abstract])",
+                "aliases": [
+                  "\"Whipple operation\"[Title/Abstract]",
+                  "\"pancreaticoduodenectomy\"[Title/Abstract]",
+                  "\"pancreaticoduodenal resection\"[Title/Abstract]"
+                ],
+                "exact_phrase_evidence": []
+              },
+              {
+                "clause": "(\"drain placement\"[Title/Abstract] OR \"drain beside pancreatic anastomosis\"[Title/Abstract] OR \"surgical drain placement\"[Title/Abstract])",
+                "aliases": [
+                  "\"drain placement\"[Title/Abstract]",
+                  "\"drain beside pancreatic anastomosis\"[Title/Abstract]",
+                  "\"surgical drain placement\"[Title/Abstract]"
+                ],
+                "exact_phrase_evidence": []
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "fqs-12",
+      "domain": "surgery",
+      "question": "In primary hyperparathyroidism, when a scan points to one overactive gland, can the surgeon look on just that side of the neck and still bring calcium back to normal as reliably as checking both sides? How often does calcium fall low enough to need treatment?",
+      "candidate_count": 25,
+      "observable_flags": [
+        "at_least_one_empty_completed_route"
+      ],
+      "current_pubmed_records": [
+        {
+          "pmid": "12409657",
+          "title": "Unilateral versus bilateral neck exploration for primary hyperparathyroidism: a prospective randomized controlled trial.",
+          "citation_status": "MEDLINE",
+          "indexing_method": "Manual",
+          "date": "2002",
+          "mesh": [
+            "Adenoma",
+            "Aged",
+            "Female",
+            "Humans",
+            "Hyperparathyroidism",
+            "Hypocalcemia",
+            "Intraoperative Period",
+            "Male",
+            "Parathyroid Neoplasms",
+            "Parathyroidectomy",
+            "Prospective Studies"
+          ],
+          "abstract_available": true,
+          "record_digest": "a4c4f44edf4bd31896aa02a7e919db5919a5be0bdbc0983bfe74f0d479cf4397"
+        },
+        {
+          "pmid": "16392100",
+          "title": "Randomized clinical trial comparing scan-directed unilateral versus bilateral cervical exploration for primary hyperparathyroidism due to solitary adenoma.",
+          "citation_status": "MEDLINE",
+          "indexing_method": "Manual",
+          "date": "2006",
+          "mesh": [
+            "Adenoma",
+            "Adolescent",
+            "Adult",
+            "Aged",
+            "Aged, 80 and over",
+            "Female",
+            "Humans",
+            "Hyperparathyroidism",
+            "Length of Stay",
+            "Male",
+            "Middle Aged",
+            "Neck",
+            "Parathyroid Neoplasms",
+            "Preoperative Care",
+            "Radionuclide Imaging",
+            "Radiopharmaceuticals",
+            "Retrospective Studies",
+            "Technetium Tc 99m Sestamibi"
+          ],
+          "abstract_available": true,
+          "record_digest": "2da0c8f1b6a856e807beef96e763b00acbb227f58fbef1c593f20beb07f15b37"
+        }
+      ],
+      "not_returned_by_current_efetch": [],
+      "known_direct_below_current_cap": [],
+      "capped_routes_replayed": 0,
+      "earlier_extra_route_control": null,
+      "routes": [
+        {
+          "name": "direct_1",
+          "query": "(((primary hyperparathyroidism) OR (PHPT) OR (primary HPT) OR (primary hyperparathyroid disease)) AND ((single gland localization) OR (single gland scan) OR (focused gland localization) OR (unilateral gland localization)) AND ((unilateral neck exploration) OR (one side surgery) OR (focused neck surgery) OR (unilateral surgery)) AND ((postoperative calcium normalization) OR (calcium levels normal after surgery) OR (normocalcemia post-op) OR (calcium return to normal after surgery)))",
+          "strategy_source": "direct",
+          "concept_groups": [
+            1,
+            2,
+            3,
+            5
+          ],
+          "translation": "(\"hyperparathyroidism, primary\"[MeSH Terms] OR (\"hyperparathyroidism\"[All Fields] AND \"primary\"[All Fields]) OR \"primary hyperparathyroidism\"[All Fields] OR (\"primary\"[All Fields] AND \"hyperparathyroidism\"[All Fields]) OR \"PHPT\"[All Fields] OR ((\"primaries\"[All Fields] OR \"primary\"[All Fields]) AND (\"health policy technol\"[Journal] OR \"hpt\"[All Fields])) OR ((\"primaries\"[All Fields] OR \"primary\"[All Fields]) AND (\"hyperparathyroid\"[All Fields] OR \"hyperparathyroidism\"[MeSH Terms] OR \"hyperparathyroidism\"[All Fields] OR \"hyperparathyroidisms\"[All Fields]) AND (\"disease\"[MeSH Terms] OR \"disease\"[All Fields] OR \"diseases\"[All Fields] OR \"disease s\"[All Fields] OR \"diseased\"[All Fields]))) AND (((\"single person\"[MeSH Terms] OR (\"single\"[All Fields] AND \"person\"[All Fields]) OR \"single person\"[All Fields] OR \"single\"[All Fields] OR \"singles\"[All Fields]) AND (\"gland\"[All Fields] OR \"gland s\"[All Fields] OR \"glands\"[All Fields]) AND (\"focal\"[All Fields] OR \"focalities\"[All Fields] OR \"focality\"[All Fields] OR \"focalization\"[All Fields] OR \"focalized\"[All Fields] OR \"focally\"[All Fields] OR \"focals\"[All Fields] OR \"local\"[All Fields] OR \"localisation\"[All Fields] OR \"localisations\"[All Fields] OR \"localise\"[All Fields] OR \"localised\"[All Fields] OR \"localises\"[All Fields] OR \"localising\"[All Fields] OR \"localization\"[All Fields] OR \"localizations\"[All Fields] OR \"localize\"[All Fields] OR \"localized\"[All Fields] OR \"localizer\"[All Fields] OR \"localizers\"[All Fields] OR \"localizes\"[All Fields] OR \"localizing\"[All Fields] OR \"locally\"[All Fields] OR \"locals\"[All Fields])) OR ((\"single person\"[MeSH Terms] OR (\"single\"[All Fields] AND \"person\"[All Fields]) OR \"single person\"[All Fields] OR \"single\"[All Fields] OR \"singles\"[All Fields]) AND (\"gland\"[All Fields] OR \"gland s\"[All Fields] OR \"glands\"[All Fields]) AND (\"radionuclide imaging\"[MeSH Terms] OR (\"radionuclide\"[All Fields] AND \"imaging\"[All Fields]) OR \"radionuclide imaging\"[All Fields] OR \"scan\"[All Fields])) OR ((\"accommodation, ocular\"[MeSH Terms] OR (\"accommodation\"[All Fields] AND \"ocular\"[All Fields]) OR \"ocular accommodation\"[All Fields] OR \"focusing\"[All Fields] OR \"focused\"[All Fields] OR \"focuses\"[All Fields]) AND (\"gland\"[All Fields] OR \"gland s\"[All Fields] OR \"glands\"[All Fields]) AND (\"focal\"[All Fields] OR \"focalities\"[All Fields] OR \"focality\"[All Fields] OR \"focalization\"[All Fields] OR \"focalized\"[All Fields] OR \"focally\"[All Fields] OR \"focals\"[All Fields] OR \"local\"[All Fields] OR \"localisation\"[All Fields] OR \"localisations\"[All Fields] OR \"localise\"[All Fields] OR \"localised\"[All Fields] OR \"localises\"[All Fields] OR \"localising\"[All Fields] OR \"localization\"[All Fields] OR \"localizations\"[All Fields] OR \"localize\"[All Fields] OR \"localized\"[All Fields] OR \"localizer\"[All Fields] OR \"localizers\"[All Fields] OR \"localizes\"[All Fields] OR \"localizing\"[All Fields] OR \"locally\"[All Fields] OR \"locals\"[All Fields])) OR ((\"unilateral\"[All Fields] OR \"unilaterally\"[All Fields] OR \"unilaterals\"[All Fields]) AND (\"gland\"[All Fields] OR \"gland s\"[All Fields] OR \"glands\"[All Fields]) AND (\"focal\"[All Fields] OR \"focalities\"[All Fields] OR \"focality\"[All Fields] OR \"focalization\"[All Fields] OR \"focalized\"[All Fields] OR \"focally\"[All Fields] OR \"focals\"[All Fields] OR \"local\"[All Fields] OR \"localisation\"[All Fields] OR \"localisations\"[All Fields] OR \"localise\"[All Fields] OR \"localised\"[All Fields] OR \"localises\"[All Fields] OR \"localising\"[All Fields] OR \"localization\"[All Fields] OR \"localizations\"[All Fields] OR \"localize\"[All Fields] OR \"localized\"[All Fields] OR \"localizer\"[All Fields] OR \"localizers\"[All Fields] OR \"localizes\"[All Fields] OR \"localizing\"[All Fields] OR \"locally\"[All Fields] OR \"locals\"[All Fields]))) AND (((\"unilateral\"[All Fields] OR \"unilaterally\"[All Fields] OR \"unilaterals\"[All Fields]) AND (\"neck\"[MeSH Terms] OR \"neck\"[All Fields]) AND (\"exploration\"[All Fields] OR \"explorations\"[All Fields] OR \"explorative\"[All Fields] OR \"explore\"[All Fields] OR \"explored\"[All Fields] OR \"explores\"[All Fields] OR \"exploring\"[All Fields])) OR (\"one\"[All Fields] AND \"side\"[All Fields] AND (\"surgery\"[MeSH Subheading] OR \"surgery\"[All Fields] OR \"surgical procedures, operative\"[MeSH Terms] OR (\"surgical\"[All Fields] AND \"procedures\"[All Fields] AND \"operative\"[All Fields]) OR \"operative surgical procedures\"[All Fields] OR \"general surgery\"[MeSH Terms] OR (\"general\"[All Fields] AND \"surgery\"[All Fields]) OR \"general surgery\"[All Fields] OR \"surgery s\"[All Fields] OR \"surgerys\"[All Fields] OR \"surgeries\"[All Fields])) OR ((\"accommodation, ocular\"[MeSH Terms] OR (\"accommodation\"[All Fields] AND \"ocular\"[All Fields]) OR \"ocular accommodation\"[All Fields] OR \"focusing\"[All Fields] OR \"focused\"[All Fields] OR \"focuses\"[All Fields]) AND (\"neck\"[MeSH Terms] OR \"neck\"[All Fields]) AND (\"surgery\"[MeSH Subheading] OR \"surgery\"[All Fields] OR \"surgical procedures, operative\"[MeSH Terms] OR (\"surgical\"[All Fields] AND \"procedures\"[All Fields] AND \"operative\"[All Fields]) OR \"operative surgical procedures\"[All Fields] OR \"general surgery\"[MeSH Terms] OR (\"general\"[All Fields] AND \"surgery\"[All Fields]) OR \"general surgery\"[All Fields] OR \"surgery s\"[All Fields] OR \"surgerys\"[All Fields] OR \"surgeries\"[All Fields])) OR ((\"unilateral\"[All Fields] OR \"unilaterally\"[All Fields] OR \"unilaterals\"[All Fields]) AND (\"surgery\"[MeSH Subheading] OR \"surgery\"[All Fields] OR \"surgical procedures, operative\"[MeSH Terms] OR (\"surgical\"[All Fields] AND \"procedures\"[All Fields] AND \"operative\"[All Fields]) OR \"operative surgical procedures\"[All Fields] OR \"general surgery\"[MeSH Terms] OR (\"general\"[All Fields] AND \"surgery\"[All Fields]) OR \"general surgery\"[All Fields] OR \"surgery s\"[All Fields] OR \"surgerys\"[All Fields] OR \"surgeries\"[All Fields]))) AND (((\"postoperative period\"[MeSH Terms] OR (\"postoperative\"[All Fields] AND \"period\"[All Fields]) OR \"postoperative period\"[All Fields] OR \"postop\"[All Fields] OR \"postoperative\"[All Fields] OR \"postoperatively\"[All Fields] OR \"postoperatives\"[All Fields]) AND (\"calcium\"[Supplementary Concept] OR \"calcium\"[All Fields] OR \"calcium\"[MeSH Terms] OR \"calciums\"[All Fields] OR \"calcium s\"[All Fields]) AND (\"normal\"[All Fields] OR \"normalisation\"[All Fields] OR \"normalisations\"[All Fields] OR \"normalise\"[All Fields] OR \"normalised\"[All Fields] OR \"normalises\"[All Fields] OR \"normalising\"[All Fields] OR \"normalization\"[All Fields] OR \"normalizations\"[All Fields] OR \"normalize\"[All Fields] OR \"normalized\"[All Fields] OR \"normalizer\"[All Fields] OR \"normalizers\"[All Fields] OR \"normalizes\"[All Fields] OR \"normalizing\"[All Fields] OR \"normally\"[All Fields] OR \"normals\"[All Fields])) OR ((\"calcium\"[Supplementary Concept] OR \"calcium\"[All Fields] OR \"calcium\"[MeSH Terms] OR \"calciums\"[All Fields] OR \"calcium s\"[All Fields]) AND (\"level\"[All Fields] OR \"levels\"[All Fields]) AND (\"normal\"[All Fields] OR \"normalisation\"[All Fields] OR \"normalisations\"[All Fields] OR \"normalise\"[All Fields] OR \"normalised\"[All Fields] OR \"normalises\"[All Fields] OR \"normalising\"[All Fields] OR \"normalization\"[All Fields] OR \"normalizations\"[All Fields] OR \"normalize\"[All Fields] OR \"normalized\"[All Fields] OR \"normalizer\"[All Fields] OR \"normalizers\"[All Fields] OR \"normalizes\"[All Fields] OR \"normalizing\"[All Fields] OR \"normally\"[All Fields] OR \"normals\"[All Fields]) AND (\"postoperative period\"[MeSH Terms] OR (\"postoperative\"[All Fields] AND \"period\"[All Fields]) OR \"postoperative period\"[All Fields] OR (\"after\"[All Fields] AND \"surgery\"[All Fields]) OR \"after surgery\"[All Fields])) OR (\"normocalcemia\"[All Fields] AND \"post-op\"[All Fields]) OR ((\"calcium\"[Supplementary Concept] OR \"calcium\"[All Fields] OR \"calcium\"[MeSH Terms] OR \"calciums\"[All Fields] OR \"calcium s\"[All Fields]) AND (\"return\"[All Fields] OR \"returned\"[All Fields] OR \"returning\"[All Fields] OR \"returns\"[All Fields]) AND (\"normal\"[All Fields] OR \"normalisation\"[All Fields] OR \"normalisations\"[All Fields] OR \"normalise\"[All Fields] OR \"normalised\"[All Fields] OR \"normalises\"[All Fields] OR \"normalising\"[All Fields] OR \"normalization\"[All Fields] OR \"normalizations\"[All Fields] OR \"normalize\"[All Fields] OR \"normalized\"[All Fields] OR \"normalizer\"[All Fields] OR \"normalizers\"[All Fields] OR \"normalizes\"[All Fields] OR \"normalizing\"[All Fields] OR \"normally\"[All Fields] OR \"normals\"[All Fields]) AND (\"postoperative period\"[MeSH Terms] OR (\"postoperative\"[All Fields] AND \"period\"[All Fields]) OR \"postoperative period\"[All Fields] OR (\"after\"[All Fields] AND \"surgery\"[All Fields]) OR \"after surgery\"[All Fields])))",
+          "provider_total": 16,
+          "provider_returned": 16,
+          "capped": false,
+          "status": "complete",
+          "warnings": {
+            "phrasesignored": [
+              "to"
+            ]
+          },
+          "title_abstract_tags": 0,
+          "translation_author_journal_tags": {
+            "journal": 1
+          },
+          "diagnostic_phrase_evidence": {
+            "12409657": [
+              {
+                "clause": "((primary hyperparathyroidism) OR (PHPT) OR (primary HPT) OR (primary hyperparathyroid disease))",
+                "aliases": [
+                  "primary hyperparathyroidism",
+                  "PHPT",
+                  "primary HPT",
+                  "primary hyperparathyroid disease"
+                ],
+                "exact_phrase_evidence": [
+                  "primary hyperparathyroidism"
+                ]
+              },
+              {
+                "clause": "((single gland localization) OR (single gland scan) OR (focused gland localization) OR (unilateral gland localization))",
+                "aliases": [
+                  "single gland localization",
+                  "single gland scan",
+                  "focused gland localization",
+                  "unilateral gland localization"
+                ],
+                "exact_phrase_evidence": []
+              },
+              {
+                "clause": "((unilateral neck exploration) OR (one side surgery) OR (focused neck surgery) OR (unilateral surgery))",
+                "aliases": [
+                  "unilateral neck exploration",
+                  "one side surgery",
+                  "focused neck surgery",
+                  "unilateral surgery"
+                ],
+                "exact_phrase_evidence": [
+                  "unilateral neck exploration"
+                ]
+              },
+              {
+                "clause": "((postoperative calcium normalization) OR (calcium levels normal after surgery) OR (normocalcemia post-op) OR (calcium return to normal after surgery))",
+                "aliases": [
+                  "postoperative calcium normalization",
+                  "calcium levels normal after surgery",
+                  "normocalcemia post-op",
+                  "calcium return to normal after surgery"
+                ],
+                "exact_phrase_evidence": []
+              }
+            ],
+            "16392100": [
+              {
+                "clause": "((primary hyperparathyroidism) OR (PHPT) OR (primary HPT) OR (primary hyperparathyroid disease))",
+                "aliases": [
+                  "primary hyperparathyroidism",
+                  "PHPT",
+                  "primary HPT",
+                  "primary hyperparathyroid disease"
+                ],
+                "exact_phrase_evidence": [
+                  "primary hyperparathyroidism"
+                ]
+              },
+              {
+                "clause": "((single gland localization) OR (single gland scan) OR (focused gland localization) OR (unilateral gland localization))",
+                "aliases": [
+                  "single gland localization",
+                  "single gland scan",
+                  "focused gland localization",
+                  "unilateral gland localization"
+                ],
+                "exact_phrase_evidence": []
+              },
+              {
+                "clause": "((unilateral neck exploration) OR (one side surgery) OR (focused neck surgery) OR (unilateral surgery))",
+                "aliases": [
+                  "unilateral neck exploration",
+                  "one side surgery",
+                  "focused neck surgery",
+                  "unilateral surgery"
+                ],
+                "exact_phrase_evidence": [
+                  "unilateral neck exploration"
+                ]
+              },
+              {
+                "clause": "((postoperative calcium normalization) OR (calcium levels normal after surgery) OR (normocalcemia post-op) OR (calcium return to normal after surgery))",
+                "aliases": [
+                  "postoperative calcium normalization",
+                  "calcium levels normal after surgery",
+                  "normocalcemia post-op",
+                  "calcium return to normal after surgery"
+                ],
+                "exact_phrase_evidence": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "direct_2",
+          "query": "(((primary hyperparathyroidism) OR (PHPT) OR (primary HPT) OR (primary hyperparathyroid disease)) AND ((single gland localization) OR (single gland scan) OR (focused gland localization) OR (unilateral gland localization)) AND ((bilateral neck exploration) OR (both sides surgery) OR (standard bilateral surgery)) AND ((postoperative calcium normalization) OR (calcium levels normal after surgery) OR (normocalcemia post-op) OR (calcium return to normal after surgery)))",
+          "strategy_source": "direct",
+          "concept_groups": [
+            1,
+            2,
+            4,
+            5
+          ],
+          "translation": "(\"hyperparathyroidism, primary\"[MeSH Terms] OR (\"hyperparathyroidism\"[All Fields] AND \"primary\"[All Fields]) OR \"primary hyperparathyroidism\"[All Fields] OR (\"primary\"[All Fields] AND \"hyperparathyroidism\"[All Fields]) OR \"PHPT\"[All Fields] OR ((\"primaries\"[All Fields] OR \"primary\"[All Fields]) AND (\"health policy technol\"[Journal] OR \"hpt\"[All Fields])) OR ((\"primaries\"[All Fields] OR \"primary\"[All Fields]) AND (\"hyperparathyroid\"[All Fields] OR \"hyperparathyroidism\"[MeSH Terms] OR \"hyperparathyroidism\"[All Fields] OR \"hyperparathyroidisms\"[All Fields]) AND (\"disease\"[MeSH Terms] OR \"disease\"[All Fields] OR \"diseases\"[All Fields] OR \"disease s\"[All Fields] OR \"diseased\"[All Fields]))) AND (((\"single person\"[MeSH Terms] OR (\"single\"[All Fields] AND \"person\"[All Fields]) OR \"single person\"[All Fields] OR \"single\"[All Fields] OR \"singles\"[All Fields]) AND (\"gland\"[All Fields] OR \"gland s\"[All Fields] OR \"glands\"[All Fields]) AND (\"focal\"[All Fields] OR \"focalities\"[All Fields] OR \"focality\"[All Fields] OR \"focalization\"[All Fields] OR \"focalized\"[All Fields] OR \"focally\"[All Fields] OR \"focals\"[All Fields] OR \"local\"[All Fields] OR \"localisation\"[All Fields] OR \"localisations\"[All Fields] OR \"localise\"[All Fields] OR \"localised\"[All Fields] OR \"localises\"[All Fields] OR \"localising\"[All Fields] OR \"localization\"[All Fields] OR \"localizations\"[All Fields] OR \"localize\"[All Fields] OR \"localized\"[All Fields] OR \"localizer\"[All Fields] OR \"localizers\"[All Fields] OR \"localizes\"[All Fields] OR \"localizing\"[All Fields] OR \"locally\"[All Fields] OR \"locals\"[All Fields])) OR ((\"single person\"[MeSH Terms] OR (\"single\"[All Fields] AND \"person\"[All Fields]) OR \"single person\"[All Fields] OR \"single\"[All Fields] OR \"singles\"[All Fields]) AND (\"gland\"[All Fields] OR \"gland s\"[All Fields] OR \"glands\"[All Fields]) AND (\"radionuclide imaging\"[MeSH Terms] OR (\"radionuclide\"[All Fields] AND \"imaging\"[All Fields]) OR \"radionuclide imaging\"[All Fields] OR \"scan\"[All Fields])) OR ((\"accommodation, ocular\"[MeSH Terms] OR (\"accommodation\"[All Fields] AND \"ocular\"[All Fields]) OR \"ocular accommodation\"[All Fields] OR \"focusing\"[All Fields] OR \"focused\"[All Fields] OR \"focuses\"[All Fields]) AND (\"gland\"[All Fields] OR \"gland s\"[All Fields] OR \"glands\"[All Fields]) AND (\"focal\"[All Fields] OR \"focalities\"[All Fields] OR \"focality\"[All Fields] OR \"focalization\"[All Fields] OR \"focalized\"[All Fields] OR \"focally\"[All Fields] OR \"focals\"[All Fields] OR \"local\"[All Fields] OR \"localisation\"[All Fields] OR \"localisations\"[All Fields] OR \"localise\"[All Fields] OR \"localised\"[All Fields] OR \"localises\"[All Fields] OR \"localising\"[All Fields] OR \"localization\"[All Fields] OR \"localizations\"[All Fields] OR \"localize\"[All Fields] OR \"localized\"[All Fields] OR \"localizer\"[All Fields] OR \"localizers\"[All Fields] OR \"localizes\"[All Fields] OR \"localizing\"[All Fields] OR \"locally\"[All Fields] OR \"locals\"[All Fields])) OR ((\"unilateral\"[All Fields] OR \"unilaterally\"[All Fields] OR \"unilaterals\"[All Fields]) AND (\"gland\"[All Fields] OR \"gland s\"[All Fields] OR \"glands\"[All Fields]) AND (\"focal\"[All Fields] OR \"focalities\"[All Fields] OR \"focality\"[All Fields] OR \"focalization\"[All Fields] OR \"focalized\"[All Fields] OR \"focally\"[All Fields] OR \"focals\"[All Fields] OR \"local\"[All Fields] OR \"localisation\"[All Fields] OR \"localisations\"[All Fields] OR \"localise\"[All Fields] OR \"localised\"[All Fields] OR \"localises\"[All Fields] OR \"localising\"[All Fields] OR \"localization\"[All Fields] OR \"localizations\"[All Fields] OR \"localize\"[All Fields] OR \"localized\"[All Fields] OR \"localizer\"[All Fields] OR \"localizers\"[All Fields] OR \"localizes\"[All Fields] OR \"localizing\"[All Fields] OR \"locally\"[All Fields] OR \"locals\"[All Fields]))) AND (((\"bilateral\"[All Fields] OR \"bilaterally\"[All Fields] OR \"bilaterals\"[All Fields]) AND (\"neck\"[MeSH Terms] OR \"neck\"[All Fields]) AND (\"exploration\"[All Fields] OR \"explorations\"[All Fields] OR \"explorative\"[All Fields] OR \"explore\"[All Fields] OR \"explored\"[All Fields] OR \"explores\"[All Fields] OR \"exploring\"[All Fields])) OR ((\"side s\"[All Fields] OR \"sided\"[All Fields] OR \"sides\"[All Fields]) AND (\"surgery\"[MeSH Subheading] OR \"surgery\"[All Fields] OR \"surgical procedures, operative\"[MeSH Terms] OR (\"surgical\"[All Fields] AND \"procedures\"[All Fields] AND \"operative\"[All Fields]) OR \"operative surgical procedures\"[All Fields] OR \"general surgery\"[MeSH Terms] OR (\"general\"[All Fields] AND \"surgery\"[All Fields]) OR \"general surgery\"[All Fields] OR \"surgery s\"[All Fields] OR \"surgerys\"[All Fields] OR \"surgeries\"[All Fields])) OR ((\"reference standards\"[MeSH Terms] OR (\"reference\"[All Fields] AND \"standards\"[All Fields]) OR \"reference standards\"[All Fields] OR \"standardization\"[All Fields] OR \"standard\"[All Fields] OR \"standard s\"[All Fields] OR \"standardisation\"[All Fields] OR \"standardisations\"[All Fields] OR \"standardise\"[All Fields] OR \"standardised\"[All Fields] OR \"standardises\"[All Fields] OR \"standardising\"[All Fields] OR \"standardization s\"[All Fields] OR \"standardizations\"[All Fields] OR \"standardize\"[All Fields] OR \"standardized\"[All Fields] OR \"standardizes\"[All Fields] OR \"standardizing\"[All Fields] OR \"standards\"[MeSH Subheading] OR \"standards\"[All Fields]) AND (\"bilateral\"[All Fields] OR \"bilaterally\"[All Fields] OR \"bilaterals\"[All Fields]) AND (\"surgery\"[MeSH Subheading] OR \"surgery\"[All Fields] OR \"surgical procedures, operative\"[MeSH Terms] OR (\"surgical\"[All Fields] AND \"procedures\"[All Fields] AND \"operative\"[All Fields]) OR \"operative surgical procedures\"[All Fields] OR \"general surgery\"[MeSH Terms] OR (\"general\"[All Fields] AND \"surgery\"[All Fields]) OR \"general surgery\"[All Fields] OR \"surgery s\"[All Fields] OR \"surgerys\"[All Fields] OR \"surgeries\"[All Fields]))) AND (((\"postoperative period\"[MeSH Terms] OR (\"postoperative\"[All Fields] AND \"period\"[All Fields]) OR \"postoperative period\"[All Fields] OR \"postop\"[All Fields] OR \"postoperative\"[All Fields] OR \"postoperatively\"[All Fields] OR \"postoperatives\"[All Fields]) AND (\"calcium\"[Supplementary Concept] OR \"calcium\"[All Fields] OR \"calcium\"[MeSH Terms] OR \"calciums\"[All Fields] OR \"calcium s\"[All Fields]) AND (\"normal\"[All Fields] OR \"normalisation\"[All Fields] OR \"normalisations\"[All Fields] OR \"normalise\"[All Fields] OR \"normalised\"[All Fields] OR \"normalises\"[All Fields] OR \"normalising\"[All Fields] OR \"normalization\"[All Fields] OR \"normalizations\"[All Fields] OR \"normalize\"[All Fields] OR \"normalized\"[All Fields] OR \"normalizer\"[All Fields] OR \"normalizers\"[All Fields] OR \"normalizes\"[All Fields] OR \"normalizing\"[All Fields] OR \"normally\"[All Fields] OR \"normals\"[All Fields])) OR ((\"calcium\"[Supplementary Concept] OR \"calcium\"[All Fields] OR \"calcium\"[MeSH Terms] OR \"calciums\"[All Fields] OR \"calcium s\"[All Fields]) AND (\"level\"[All Fields] OR \"levels\"[All Fields]) AND (\"normal\"[All Fields] OR \"normalisation\"[All Fields] OR \"normalisations\"[All Fields] OR \"normalise\"[All Fields] OR \"normalised\"[All Fields] OR \"normalises\"[All Fields] OR \"normalising\"[All Fields] OR \"normalization\"[All Fields] OR \"normalizations\"[All Fields] OR \"normalize\"[All Fields] OR \"normalized\"[All Fields] OR \"normalizer\"[All Fields] OR \"normalizers\"[All Fields] OR \"normalizes\"[All Fields] OR \"normalizing\"[All Fields] OR \"normally\"[All Fields] OR \"normals\"[All Fields]) AND (\"postoperative period\"[MeSH Terms] OR (\"postoperative\"[All Fields] AND \"period\"[All Fields]) OR \"postoperative period\"[All Fields] OR (\"after\"[All Fields] AND \"surgery\"[All Fields]) OR \"after surgery\"[All Fields])) OR (\"normocalcemia\"[All Fields] AND \"post-op\"[All Fields]) OR ((\"calcium\"[Supplementary Concept] OR \"calcium\"[All Fields] OR \"calcium\"[MeSH Terms] OR \"calciums\"[All Fields] OR \"calcium s\"[All Fields]) AND (\"return\"[All Fields] OR \"returned\"[All Fields] OR \"returning\"[All Fields] OR \"returns\"[All Fields]) AND (\"normal\"[All Fields] OR \"normalisation\"[All Fields] OR \"normalisations\"[All Fields] OR \"normalise\"[All Fields] OR \"normalised\"[All Fields] OR \"normalises\"[All Fields] OR \"normalising\"[All Fields] OR \"normalization\"[All Fields] OR \"normalizations\"[All Fields] OR \"normalize\"[All Fields] OR \"normalized\"[All Fields] OR \"normalizer\"[All Fields] OR \"normalizers\"[All Fields] OR \"normalizes\"[All Fields] OR \"normalizing\"[All Fields] OR \"normally\"[All Fields] OR \"normals\"[All Fields]) AND (\"postoperative period\"[MeSH Terms] OR (\"postoperative\"[All Fields] AND \"period\"[All Fields]) OR \"postoperative period\"[All Fields] OR (\"after\"[All Fields] AND \"surgery\"[All Fields]) OR \"after surgery\"[All Fields])))",
+          "provider_total": 20,
+          "provider_returned": 20,
+          "capped": false,
+          "status": "complete",
+          "warnings": {
+            "phrasesignored": [
+              "both",
+              "to"
+            ]
+          },
+          "title_abstract_tags": 0,
+          "translation_author_journal_tags": {
+            "journal": 1
+          },
+          "diagnostic_phrase_evidence": {
+            "12409657": [
+              {
+                "clause": "((primary hyperparathyroidism) OR (PHPT) OR (primary HPT) OR (primary hyperparathyroid disease))",
+                "aliases": [
+                  "primary hyperparathyroidism",
+                  "PHPT",
+                  "primary HPT",
+                  "primary hyperparathyroid disease"
+                ],
+                "exact_phrase_evidence": [
+                  "primary hyperparathyroidism"
+                ]
+              },
+              {
+                "clause": "((single gland localization) OR (single gland scan) OR (focused gland localization) OR (unilateral gland localization))",
+                "aliases": [
+                  "single gland localization",
+                  "single gland scan",
+                  "focused gland localization",
+                  "unilateral gland localization"
+                ],
+                "exact_phrase_evidence": []
+              },
+              {
+                "clause": "((bilateral neck exploration) OR (both sides surgery) OR (standard bilateral surgery))",
+                "aliases": [
+                  "bilateral neck exploration",
+                  "both sides surgery",
+                  "standard bilateral surgery"
+                ],
+                "exact_phrase_evidence": [
+                  "bilateral neck exploration"
+                ]
+              },
+              {
+                "clause": "((postoperative calcium normalization) OR (calcium levels normal after surgery) OR (normocalcemia post-op) OR (calcium return to normal after surgery))",
+                "aliases": [
+                  "postoperative calcium normalization",
+                  "calcium levels normal after surgery",
+                  "normocalcemia post-op",
+                  "calcium return to normal after surgery"
+                ],
+                "exact_phrase_evidence": []
+              }
+            ],
+            "16392100": [
+              {
+                "clause": "((primary hyperparathyroidism) OR (PHPT) OR (primary HPT) OR (primary hyperparathyroid disease))",
+                "aliases": [
+                  "primary hyperparathyroidism",
+                  "PHPT",
+                  "primary HPT",
+                  "primary hyperparathyroid disease"
+                ],
+                "exact_phrase_evidence": [
+                  "primary hyperparathyroidism"
+                ]
+              },
+              {
+                "clause": "((single gland localization) OR (single gland scan) OR (focused gland localization) OR (unilateral gland localization))",
+                "aliases": [
+                  "single gland localization",
+                  "single gland scan",
+                  "focused gland localization",
+                  "unilateral gland localization"
+                ],
+                "exact_phrase_evidence": []
+              },
+              {
+                "clause": "((bilateral neck exploration) OR (both sides surgery) OR (standard bilateral surgery))",
+                "aliases": [
+                  "bilateral neck exploration",
+                  "both sides surgery",
+                  "standard bilateral surgery"
+                ],
+                "exact_phrase_evidence": [
+                  "bilateral neck exploration"
+                ]
+              },
+              {
+                "clause": "((postoperative calcium normalization) OR (calcium levels normal after surgery) OR (normocalcemia post-op) OR (calcium return to normal after surgery))",
+                "aliases": [
+                  "postoperative calcium normalization",
+                  "calcium levels normal after surgery",
+                  "normocalcemia post-op",
+                  "calcium return to normal after surgery"
+                ],
+                "exact_phrase_evidence": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "direct_3",
+          "query": "((\"primary hyperparathyroidism\"[Title/Abstract] OR \"PHPT\"[Title/Abstract] OR \"primary HPT\"[Title/Abstract] OR \"primary hyperparathyroid disease\"[Title/Abstract]) AND (\"unilateral neck exploration\"[Title/Abstract] OR \"one side surgery\"[Title/Abstract] OR \"focused neck surgery\"[Title/Abstract] OR \"unilateral surgery\"[Title/Abstract]) AND (\"hypocalcemia requiring treatment\"[Title/Abstract] OR \"low calcium post surgery needing therapy\"[Title/Abstract] OR \"post-op hypocalcemia treatment\"[Title/Abstract] OR \"symptomatic hypocalcemia after surgery\"[Title/Abstract]))",
+          "strategy_source": "direct",
+          "concept_groups": [
+            1,
+            3,
+            6
+          ],
+          "translation": "(\"primary hyperparathyroidism\"[Title/Abstract] OR \"PHPT\"[Title/Abstract] OR \"primary HPT\"[Title/Abstract] OR \"primary hyperparathyroid disease\"[Title/Abstract]) AND (\"unilateral neck exploration\"[Title/Abstract] OR \"unilateral surgery\"[Title/Abstract]) AND \"hypocalcemia requiring treatment\"[Title/Abstract]",
+          "provider_total": 0,
+          "provider_returned": 0,
+          "capped": false,
+          "status": "complete",
+          "warnings": {
+            "quotedphrasesnotfound": [
+              "\"one side surgery\"[Title/Abstract]",
+              "\"focused neck surgery\"[Title/Abstract]",
+              "\"low calcium post surgery needing therapy\"[Title/Abstract]",
+              "\"post-op hypocalcemia treatment\"[Title/Abstract]",
+              "\"symptomatic hypocalcemia after surgery\"[Title/Abstract]"
+            ]
+          },
+          "title_abstract_tags": 12,
+          "translation_author_journal_tags": {},
+          "diagnostic_phrase_evidence": {
+            "12409657": [
+              {
+                "clause": "(\"primary hyperparathyroidism\"[Title/Abstract] OR \"PHPT\"[Title/Abstract] OR \"primary HPT\"[Title/Abstract] OR \"primary hyperparathyroid disease\"[Title/Abstract])",
+                "aliases": [
+                  "\"primary hyperparathyroidism\"[Title/Abstract]",
+                  "\"PHPT\"[Title/Abstract]",
+                  "\"primary HPT\"[Title/Abstract]",
+                  "\"primary hyperparathyroid disease\"[Title/Abstract]"
+                ],
+                "exact_phrase_evidence": [
+                  "\"primary hyperparathyroidism\"[Title/Abstract]"
+                ]
+              },
+              {
+                "clause": "(\"unilateral neck exploration\"[Title/Abstract] OR \"one side surgery\"[Title/Abstract] OR \"focused neck surgery\"[Title/Abstract] OR \"unilateral surgery\"[Title/Abstract])",
+                "aliases": [
+                  "\"unilateral neck exploration\"[Title/Abstract]",
+                  "\"one side surgery\"[Title/Abstract]",
+                  "\"focused neck surgery\"[Title/Abstract]",
+                  "\"unilateral surgery\"[Title/Abstract]"
+                ],
+                "exact_phrase_evidence": [
+                  "\"unilateral neck exploration\"[Title/Abstract]"
+                ]
+              },
+              {
+                "clause": "(\"hypocalcemia requiring treatment\"[Title/Abstract] OR \"low calcium post surgery needing therapy\"[Title/Abstract] OR \"post-op hypocalcemia treatment\"[Title/Abstract] OR \"symptomatic hypocalcemia after surgery\"[Title/Abstract])",
+                "aliases": [
+                  "\"hypocalcemia requiring treatment\"[Title/Abstract]",
+                  "\"low calcium post surgery needing therapy\"[Title/Abstract]",
+                  "\"post-op hypocalcemia treatment\"[Title/Abstract]",
+                  "\"symptomatic hypocalcemia after surgery\"[Title/Abstract]"
+                ],
+                "exact_phrase_evidence": []
+              }
+            ],
+            "16392100": [
+              {
+                "clause": "(\"primary hyperparathyroidism\"[Title/Abstract] OR \"PHPT\"[Title/Abstract] OR \"primary HPT\"[Title/Abstract] OR \"primary hyperparathyroid disease\"[Title/Abstract])",
+                "aliases": [
+                  "\"primary hyperparathyroidism\"[Title/Abstract]",
+                  "\"PHPT\"[Title/Abstract]",
+                  "\"primary HPT\"[Title/Abstract]",
+                  "\"primary hyperparathyroid disease\"[Title/Abstract]"
+                ],
+                "exact_phrase_evidence": [
+                  "\"primary hyperparathyroidism\"[Title/Abstract]"
+                ]
+              },
+              {
+                "clause": "(\"unilateral neck exploration\"[Title/Abstract] OR \"one side surgery\"[Title/Abstract] OR \"focused neck surgery\"[Title/Abstract] OR \"unilateral surgery\"[Title/Abstract])",
+                "aliases": [
+                  "\"unilateral neck exploration\"[Title/Abstract]",
+                  "\"one side surgery\"[Title/Abstract]",
+                  "\"focused neck surgery\"[Title/Abstract]",
+                  "\"unilateral surgery\"[Title/Abstract]"
+                ],
+                "exact_phrase_evidence": [
+                  "\"unilateral neck exploration\"[Title/Abstract]"
+                ]
+              },
+              {
+                "clause": "(\"hypocalcemia requiring treatment\"[Title/Abstract] OR \"low calcium post surgery needing therapy\"[Title/Abstract] OR \"post-op hypocalcemia treatment\"[Title/Abstract] OR \"symptomatic hypocalcemia after surgery\"[Title/Abstract])",
+                "aliases": [
+                  "\"hypocalcemia requiring treatment\"[Title/Abstract]",
+                  "\"low calcium post surgery needing therapy\"[Title/Abstract]",
+                  "\"post-op hypocalcemia treatment\"[Title/Abstract]",
+                  "\"symptomatic hypocalcemia after surgery\"[Title/Abstract]"
+                ],
+                "exact_phrase_evidence": []
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "fqg-06",
+      "domain": "epidemiology",
+      "question": "Are adults who live near more vegetation less likely to develop depression over time than adults in less green neighborhoods?",
+      "candidate_count": 1,
+      "observable_flags": [
+        "at_least_one_empty_completed_route",
+        "at_least_one_incomplete_route"
+      ],
+      "current_pubmed_records": [
+        {
+          "pmid": "30735068",
+          "title": "Greenness and Depression Incidence among Older Women.",
+          "citation_status": "MEDLINE",
+          "indexing_method": "Manual",
+          "date": "2019",
+          "mesh": [
+            "Aged",
+            "Aged, 80 and over",
+            "Cross-Sectional Studies",
+            "Depression",
+            "Environment",
+            "Female",
+            "Humans",
+            "Incidence",
+            "Middle Aged",
+            "Proportional Hazards Models",
+            "Self Report",
+            "United States"
+          ],
+          "abstract_available": true,
+          "record_digest": "3add70e87efbd896d7c626ce985044d22f6c6a7fb3473a2a9d398431469884c6"
+        },
+        {
+          "pmid": "34914979",
+          "title": "Association of residential greenness and incident depression: Investigating the mediation and interaction effects of particulate matter.",
+          "citation_status": "MEDLINE",
+          "indexing_method": "Automated",
+          "date": "2022",
+          "mesh": [
+            "Air Pollution",
+            "Depression",
+            "Humans",
+            "Longitudinal Studies",
+            "Particulate Matter",
+            "Prospective Studies"
+          ],
+          "abstract_available": true,
+          "record_digest": "126a94140df3c11bf0d390251398c75513d9c6a09c31fccfac11caf2561b461c"
+        },
+        {
+          "pmid": "38885140",
+          "title": "Association of Residential Greenness Exposure with Depression Incidence in Adults 50 Years of Age and Older: Findings from the Cohort Study on Global AGEing and Adult Health (SAGE) in China.",
+          "citation_status": "MEDLINE",
+          "indexing_method": "Automated",
+          "date": "2024",
+          "mesh": [
+            "Humans",
+            "China",
+            "Incidence",
+            "Aged",
+            "Depression",
+            "Male",
+            "Middle Aged",
+            "Female",
+            "Cohort Studies",
+            "Environmental Exposure",
+            "Aged, 80 and over",
+            "Residence Characteristics"
+          ],
+          "abstract_available": true,
+          "record_digest": "356ed706a96afaddccac2d2227a59cfa5efe16ef93b77d4bc31f6f1e428f8179"
+        }
+      ],
+      "not_returned_by_current_efetch": [],
+      "known_direct_below_current_cap": [],
+      "capped_routes_replayed": 0,
+      "earlier_extra_route_control": {
+        "id": "fqg-06",
+        "executed_supplemental_queries": 2,
+        "base_known_direct_pool_hit": false,
+        "extended_known_direct_pool_hit": false,
+        "known_direct_papers_added": []
+      },
+      "routes": [
+        {
+          "name": "direct_1",
+          "query": "(((residential proximity to vegetation) OR (near vegetation) OR (living close to green spaces) OR (vegetation exposure)) AND ((depression) OR (major depressive disorder) OR (depressive symptoms) OR (clinical depression)) AND ((neighborhood green level comparison) OR (more vegetation vs less vegetation neighborhoods) OR (high vs low greenness areas) OR (more green vs less green neighborhoods)))",
+          "strategy_source": "direct",
+          "concept_groups": [
+            2,
+            3,
+            4
+          ],
+          "translation": "(((\"residential\"[All Fields] OR \"residentially\"[All Fields]) AND (\"proximities\"[All Fields] OR \"proximity\"[All Fields]) AND (\"vegetated\"[All Fields] OR \"vegetating\"[All Fields] OR \"vegetation\"[All Fields] OR \"vegetation s\"[All Fields] OR \"vegetational\"[All Fields] OR \"vegetations\"[All Fields])) OR (\"near\"[All Fields] AND (\"vegetated\"[All Fields] OR \"vegetating\"[All Fields] OR \"vegetation\"[All Fields] OR \"vegetation s\"[All Fields] OR \"vegetational\"[All Fields] OR \"vegetations\"[All Fields])) OR ((\"lived\"[All Fields] OR \"lives\"[All Fields] OR \"living\"[All Fields] OR \"livings\"[All Fields]) AND (\"close\"[All Fields] OR \"closed\"[All Fields] OR \"closely\"[All Fields] OR \"closeness\"[All Fields] OR \"closes\"[All Fields] OR \"closing\"[All Fields] OR \"closings\"[All Fields]) AND green, to[Author] AND (\"space\"[All Fields] OR \"space s\"[All Fields] OR \"spaces\"[All Fields])) OR ((\"vegetated\"[All Fields] OR \"vegetating\"[All Fields] OR \"vegetation\"[All Fields] OR \"vegetation s\"[All Fields] OR \"vegetational\"[All Fields] OR \"vegetations\"[All Fields]) AND (\"exposure\"[All Fields] OR \"exposure s\"[All Fields] OR \"exposured\"[All Fields] OR \"exposures\"[All Fields] OR \"exposuring\"[All Fields]))) AND (\"depressed\"[All Fields] OR \"depression\"[MeSH Terms] OR \"depression\"[All Fields] OR \"depressions\"[All Fields] OR \"depression s\"[All Fields] OR \"depressive disorder\"[MeSH Terms] OR (\"depressive\"[All Fields] AND \"disorder\"[All Fields]) OR \"depressive disorder\"[All Fields] OR \"depressivity\"[All Fields] OR \"depressive\"[All Fields] OR \"depressively\"[All Fields] OR \"depressiveness\"[All Fields] OR \"depressives\"[All Fields] OR (\"major depressive disorder\"[MeSH Terms] OR (\"major\"[All Fields] AND \"depressive\"[All Fields] AND \"disorder\"[All Fields]) OR \"major depressive disorder\"[All Fields]) OR (\"depression\"[MeSH Terms] OR \"depression\"[All Fields] OR (\"depressive\"[All Fields] AND \"symptoms\"[All Fields]) OR \"depressive symptoms\"[All Fields]) OR (\"major depressive disorder\"[MeSH Terms] OR (\"major\"[All Fields] AND \"depressive\"[All Fields] AND \"disorder\"[All Fields]) OR \"major depressive disorder\"[All Fields] OR (\"clinical\"[All Fields] AND \"depression\"[All Fields]) OR \"clinical depression\"[All Fields])) AND (((\"neighborhood s\"[All Fields] OR \"neighbourhood\"[All Fields] OR \"residence characteristics\"[MeSH Terms] OR (\"residence\"[All Fields] AND \"characteristics\"[All Fields]) OR \"residence characteristics\"[All Fields] OR \"neighborhood\"[All Fields] OR \"neighbourhood s\"[All Fields] OR \"neighbourhoods\"[All Fields] OR \"neighborhoods\"[All Fields]) AND (\"green\"[All Fields] OR \"greened\"[All Fields] OR \"greening\"[All Fields] OR \"greenness\"[All Fields] OR \"greens\"[All Fields]) AND (\"level\"[All Fields] OR \"levels\"[All Fields]) AND (\"comparison\"[All Fields] OR \"comparisons\"[All Fields])) OR (\"more\"[All Fields] AND (\"vegetated\"[All Fields] OR \"vegetating\"[All Fields] OR \"vegetation\"[All Fields] OR \"vegetation s\"[All Fields] OR \"vegetational\"[All Fields] OR \"vegetations\"[All Fields]) AND \"vs\"[All Fields] AND \"less\"[All Fields] AND (\"vegetated\"[All Fields] OR \"vegetating\"[All Fields] OR \"vegetation\"[All Fields] OR \"vegetation s\"[All Fields] OR \"vegetational\"[All Fields] OR \"vegetations\"[All Fields]) AND (\"neighborhood s\"[All Fields] OR \"neighbourhood\"[All Fields] OR \"residence characteristics\"[MeSH Terms] OR (\"residence\"[All Fields] AND \"characteristics\"[All Fields]) OR \"residence characteristics\"[All Fields] OR \"neighborhood\"[All Fields] OR \"neighbourhood s\"[All Fields] OR \"neighbourhoods\"[All Fields] OR \"neighborhoods\"[All Fields])) OR (\"high\"[All Fields] AND \"vs\"[All Fields] AND \"low\"[All Fields] AND (\"green\"[All Fields] OR \"greened\"[All Fields] OR \"greening\"[All Fields] OR \"greenness\"[All Fields] OR \"greens\"[All Fields]) AND (\"area s\"[All Fields] OR \"areas\"[All Fields])) OR (\"more\"[All Fields] AND (green, vs[Author] OR green vs[Author]) AND \"less\"[All Fields] AND (\"green\"[All Fields] OR \"greened\"[All Fields] OR \"greening\"[All Fields] OR \"greenness\"[All Fields] OR \"greens\"[All Fields]) AND (\"neighborhood s\"[All Fields] OR \"neighbourhood\"[All Fields] OR \"residence characteristics\"[MeSH Terms] OR (\"residence\"[All Fields] AND \"characteristics\"[All Fields]) OR \"residence characteristics\"[All Fields] OR \"neighborhood\"[All Fields] OR \"neighbourhood s\"[All Fields] OR \"neighbourhoods\"[All Fields] OR \"neighborhoods\"[All Fields])))",
+          "provider_total": 0,
+          "provider_returned": 0,
+          "capped": false,
+          "status": "complete",
+          "warnings": {
+            "phrasesignored": [
+              "to"
+            ]
+          },
+          "title_abstract_tags": 0,
+          "translation_author_journal_tags": {
+            "author": 3
+          },
+          "diagnostic_phrase_evidence": {
+            "30735068": [
+              {
+                "clause": "((residential proximity to vegetation) OR (near vegetation) OR (living close to green spaces) OR (vegetation exposure))",
+                "aliases": [
+                  "residential proximity to vegetation",
+                  "near vegetation",
+                  "living close to green spaces",
+                  "vegetation exposure"
+                ],
+                "exact_phrase_evidence": []
+              },
+              {
+                "clause": "((depression) OR (major depressive disorder) OR (depressive symptoms) OR (clinical depression))",
+                "aliases": [
+                  "depression",
+                  "major depressive disorder",
+                  "depressive symptoms",
+                  "clinical depression"
+                ],
+                "exact_phrase_evidence": [
+                  "depression"
+                ]
+              },
+              {
+                "clause": "((neighborhood green level comparison) OR (more vegetation vs less vegetation neighborhoods) OR (high vs low greenness areas) OR (more green vs less green neighborhoods))",
+                "aliases": [
+                  "neighborhood green level comparison",
+                  "more vegetation vs less vegetation neighborhoods",
+                  "high vs low greenness areas",
+                  "more green vs less green neighborhoods"
+                ],
+                "exact_phrase_evidence": []
+              }
+            ],
+            "34914979": [
+              {
+                "clause": "((residential proximity to vegetation) OR (near vegetation) OR (living close to green spaces) OR (vegetation exposure))",
+                "aliases": [
+                  "residential proximity to vegetation",
+                  "near vegetation",
+                  "living close to green spaces",
+                  "vegetation exposure"
+                ],
+                "exact_phrase_evidence": []
+              },
+              {
+                "clause": "((depression) OR (major depressive disorder) OR (depressive symptoms) OR (clinical depression))",
+                "aliases": [
+                  "depression",
+                  "major depressive disorder",
+                  "depressive symptoms",
+                  "clinical depression"
+                ],
+                "exact_phrase_evidence": [
+                  "depression"
+                ]
+              },
+              {
+                "clause": "((neighborhood green level comparison) OR (more vegetation vs less vegetation neighborhoods) OR (high vs low greenness areas) OR (more green vs less green neighborhoods))",
+                "aliases": [
+                  "neighborhood green level comparison",
+                  "more vegetation vs less vegetation neighborhoods",
+                  "high vs low greenness areas",
+                  "more green vs less green neighborhoods"
+                ],
+                "exact_phrase_evidence": []
+              }
+            ],
+            "38885140": [
+              {
+                "clause": "((residential proximity to vegetation) OR (near vegetation) OR (living close to green spaces) OR (vegetation exposure))",
+                "aliases": [
+                  "residential proximity to vegetation",
+                  "near vegetation",
+                  "living close to green spaces",
+                  "vegetation exposure"
+                ],
+                "exact_phrase_evidence": []
+              },
+              {
+                "clause": "((depression) OR (major depressive disorder) OR (depressive symptoms) OR (clinical depression))",
+                "aliases": [
+                  "depression",
+                  "major depressive disorder",
+                  "depressive symptoms",
+                  "clinical depression"
+                ],
+                "exact_phrase_evidence": [
+                  "depression"
+                ]
+              },
+              {
+                "clause": "((neighborhood green level comparison) OR (more vegetation vs less vegetation neighborhoods) OR (high vs low greenness areas) OR (more green vs less green neighborhoods))",
+                "aliases": [
+                  "neighborhood green level comparison",
+                  "more vegetation vs less vegetation neighborhoods",
+                  "high vs low greenness areas",
+                  "more green vs less green neighborhoods"
+                ],
+                "exact_phrase_evidence": []
+              }
+            ]
+          }
+        },
+        {
+          "name": "direct_2",
+          "query": "((\"adults\"[Title/Abstract] OR \"adult population\"[Title/Abstract] OR \"grown-ups\"[Title/Abstract] OR \"mature individuals\"[Title/Abstract]) AND (\"residential proximity to vegetation\"[Title/Abstract] OR \"near vegetation\"[Title/Abstract] OR \"living close to green spaces\"[Title/Abstract] OR \"vegetation exposure\"[Title/Abstract]) AND (\"depression\"[Title/Abstract] OR \"major depressive disorder\"[Title/Abstract] OR \"depressive symptoms\"[Title/Abstract] OR \"clinical depression\"[Title/Abstract]))",
+          "strategy_source": "direct",
+          "concept_groups": [
+            1,
+            2,
+            3
+          ],
+          "translation": "(\"adults\"[Title/Abstract] OR \"adult population\"[Title/Abstract] OR \"grown-ups\"[Title/Abstract] OR \"mature individuals\"[Title/Abstract]) AND \"vegetation exposure\"[Title/Abstract] AND (\"depression\"[Title/Abstract] OR \"major depressive disorder\"[Title/Abstract] OR \"depressive symptoms\"[Title/Abstract] OR \"clinical depression\"[Title/Abstract])",
+          "provider_total": 0,
+          "provider_returned": 0,
+          "capped": false,
+          "status": "complete",
+          "warnings": {
+            "quotedphrasesnotfound": [
+              "\"residential proximity to vegetation\"[Title/Abstract]",
+              "\"near vegetation\"[Title/Abstract]",
+              "\"living close to green spaces\"[Title/Abstract]"
+            ]
+          },
+          "title_abstract_tags": 12,
+          "translation_author_journal_tags": {},
+          "diagnostic_phrase_evidence": {
+            "30735068": [
+              {
+                "clause": "(\"adults\"[Title/Abstract] OR \"adult population\"[Title/Abstract] OR \"grown-ups\"[Title/Abstract] OR \"mature individuals\"[Title/Abstract])",
+                "aliases": [
+                  "\"adults\"[Title/Abstract]",
+                  "\"adult population\"[Title/Abstract]",
+                  "\"grown-ups\"[Title/Abstract]",
+                  "\"mature individuals\"[Title/Abstract]"
+                ],
+                "exact_phrase_evidence": []
+              },
+              {
+                "clause": "(\"residential proximity to vegetation\"[Title/Abstract] OR \"near vegetation\"[Title/Abstract] OR \"living close to green spaces\"[Title/Abstract] OR \"vegetation exposure\"[Title/Abstract])",
+                "aliases": [
+                  "\"residential proximity to vegetation\"[Title/Abstract]",
+                  "\"near vegetation\"[Title/Abstract]",
+                  "\"living close to green spaces\"[Title/Abstract]",
+                  "\"vegetation exposure\"[Title/Abstract]"
+                ],
+                "exact_phrase_evidence": []
+              },
+              {
+                "clause": "(\"depression\"[Title/Abstract] OR \"major depressive disorder\"[Title/Abstract] OR \"depressive symptoms\"[Title/Abstract] OR \"clinical depression\"[Title/Abstract])",
+                "aliases": [
+                  "\"depression\"[Title/Abstract]",
+                  "\"major depressive disorder\"[Title/Abstract]",
+                  "\"depressive symptoms\"[Title/Abstract]",
+                  "\"clinical depression\"[Title/Abstract]"
+                ],
+                "exact_phrase_evidence": [
+                  "\"depression\"[Title/Abstract]"
+                ]
+              }
+            ],
+            "34914979": [
+              {
+                "clause": "(\"adults\"[Title/Abstract] OR \"adult population\"[Title/Abstract] OR \"grown-ups\"[Title/Abstract] OR \"mature individuals\"[Title/Abstract])",
+                "aliases": [
+                  "\"adults\"[Title/Abstract]",
+                  "\"adult population\"[Title/Abstract]",
+                  "\"grown-ups\"[Title/Abstract]",
+                  "\"mature individuals\"[Title/Abstract]"
+                ],
+                "exact_phrase_evidence": []
+              },
+              {
+                "clause": "(\"residential proximity to vegetation\"[Title/Abstract] OR \"near vegetation\"[Title/Abstract] OR \"living close to green spaces\"[Title/Abstract] OR \"vegetation exposure\"[Title/Abstract])",
+                "aliases": [
+                  "\"residential proximity to vegetation\"[Title/Abstract]",
+                  "\"near vegetation\"[Title/Abstract]",
+                  "\"living close to green spaces\"[Title/Abstract]",
+                  "\"vegetation exposure\"[Title/Abstract]"
+                ],
+                "exact_phrase_evidence": []
+              },
+              {
+                "clause": "(\"depression\"[Title/Abstract] OR \"major depressive disorder\"[Title/Abstract] OR \"depressive symptoms\"[Title/Abstract] OR \"clinical depression\"[Title/Abstract])",
+                "aliases": [
+                  "\"depression\"[Title/Abstract]",
+                  "\"major depressive disorder\"[Title/Abstract]",
+                  "\"depressive symptoms\"[Title/Abstract]",
+                  "\"clinical depression\"[Title/Abstract]"
+                ],
+                "exact_phrase_evidence": [
+                  "\"depression\"[Title/Abstract]"
+                ]
+              }
+            ],
+            "38885140": [
+              {
+                "clause": "(\"adults\"[Title/Abstract] OR \"adult population\"[Title/Abstract] OR \"grown-ups\"[Title/Abstract] OR \"mature individuals\"[Title/Abstract])",
+                "aliases": [
+                  "\"adults\"[Title/Abstract]",
+                  "\"adult population\"[Title/Abstract]",
+                  "\"grown-ups\"[Title/Abstract]",
+                  "\"mature individuals\"[Title/Abstract]"
+                ],
+                "exact_phrase_evidence": [
+                  "\"adults\"[Title/Abstract]"
+                ]
+              },
+              {
+                "clause": "(\"residential proximity to vegetation\"[Title/Abstract] OR \"near vegetation\"[Title/Abstract] OR \"living close to green spaces\"[Title/Abstract] OR \"vegetation exposure\"[Title/Abstract])",
+                "aliases": [
+                  "\"residential proximity to vegetation\"[Title/Abstract]",
+                  "\"near vegetation\"[Title/Abstract]",
+                  "\"living close to green spaces\"[Title/Abstract]",
+                  "\"vegetation exposure\"[Title/Abstract]"
+                ],
+                "exact_phrase_evidence": []
+              },
+              {
+                "clause": "(\"depression\"[Title/Abstract] OR \"major depressive disorder\"[Title/Abstract] OR \"depressive symptoms\"[Title/Abstract] OR \"clinical depression\"[Title/Abstract])",
+                "aliases": [
+                  "\"depression\"[Title/Abstract]",
+                  "\"major depressive disorder\"[Title/Abstract]",
+                  "\"depressive symptoms\"[Title/Abstract]",
+                  "\"clinical depression\"[Title/Abstract]"
+                ],
+                "exact_phrase_evidence": [
+                  "\"depression\"[Title/Abstract]"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "direct_3",
+          "query": "(((residential proximity to vegetation) OR (near vegetation) OR (living close to green spaces) OR (vegetation exposure)) AND ((depression) OR (major depressive disorder) OR (depressive symptoms) OR (clinical depression)))",
+          "strategy_source": "direct",
+          "concept_groups": [
+            2,
+            3
+          ],
+          "translation": "",
+          "provider_total": null,
+          "provider_returned": 0,
+          "capped": null,
+          "status": "failed",
+          "warnings": {},
+          "title_abstract_tags": 0,
+          "translation_author_journal_tags": {},
+          "diagnostic_phrase_evidence": {
+            "30735068": [
+              {
+                "clause": "((residential proximity to vegetation) OR (near vegetation) OR (living close to green spaces) OR (vegetation exposure))",
+                "aliases": [
+                  "residential proximity to vegetation",
+                  "near vegetation",
+                  "living close to green spaces",
+                  "vegetation exposure"
+                ],
+                "exact_phrase_evidence": []
+              },
+              {
+                "clause": "((depression) OR (major depressive disorder) OR (depressive symptoms) OR (clinical depression))",
+                "aliases": [
+                  "depression",
+                  "major depressive disorder",
+                  "depressive symptoms",
+                  "clinical depression"
+                ],
+                "exact_phrase_evidence": [
+                  "depression"
+                ]
+              }
+            ],
+            "34914979": [
+              {
+                "clause": "((residential proximity to vegetation) OR (near vegetation) OR (living close to green spaces) OR (vegetation exposure))",
+                "aliases": [
+                  "residential proximity to vegetation",
+                  "near vegetation",
+                  "living close to green spaces",
+                  "vegetation exposure"
+                ],
+                "exact_phrase_evidence": []
+              },
+              {
+                "clause": "((depression) OR (major depressive disorder) OR (depressive symptoms) OR (clinical depression))",
+                "aliases": [
+                  "depression",
+                  "major depressive disorder",
+                  "depressive symptoms",
+                  "clinical depression"
+                ],
+                "exact_phrase_evidence": [
+                  "depression"
+                ]
+              }
+            ],
+            "38885140": [
+              {
+                "clause": "((residential proximity to vegetation) OR (near vegetation) OR (living close to green spaces) OR (vegetation exposure))",
+                "aliases": [
+                  "residential proximity to vegetation",
+                  "near vegetation",
+                  "living close to green spaces",
+                  "vegetation exposure"
+                ],
+                "exact_phrase_evidence": []
+              },
+              {
+                "clause": "((depression) OR (major depressive disorder) OR (depressive symptoms) OR (clinical depression))",
+                "aliases": [
+                  "depression",
+                  "major depressive disorder",
+                  "depressive symptoms",
+                  "clinical depression"
+                ],
+                "exact_phrase_evidence": [
+                  "depression"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "direct_4",
+          "query": "(((adults) OR (adult population) OR (grown-ups) OR (mature individuals)) AND ((depression) OR (major depressive disorder) OR (depressive symptoms) OR (clinical depression)) AND ((neighborhood green level comparison) OR (more vegetation vs less vegetation neighborhoods) OR (high vs low greenness areas) OR (more green vs less green neighborhoods)))",
+          "strategy_source": "direct",
+          "concept_groups": [
+            1,
+            3,
+            4
+          ],
+          "translation": "(\"adult\"[MeSH Terms] OR \"adult\"[All Fields] OR \"adults\"[All Fields] OR \"adult s\"[All Fields] OR ((\"adult\"[MeSH Terms] OR \"adult\"[All Fields] OR \"adults\"[All Fields] OR \"adult s\"[All Fields]) AND (\"populate\"[All Fields] OR \"populated\"[All Fields] OR \"populates\"[All Fields] OR \"populating\"[All Fields] OR \"population\"[MeSH Terms] OR \"population\"[All Fields] OR \"population groups\"[MeSH Terms] OR (\"population\"[All Fields] AND \"groups\"[All Fields]) OR \"population groups\"[All Fields] OR \"populations\"[All Fields] OR \"population s\"[All Fields] OR \"populational\"[All Fields] OR \"populous\"[All Fields])) OR \"grown-ups\"[All Fields] OR ((\"maturate\"[All Fields] OR \"maturated\"[All Fields] OR \"maturating\"[All Fields] OR \"maturation\"[All Fields] OR \"maturational\"[All Fields] OR \"maturations\"[All Fields] OR \"maturative\"[All Fields] OR \"mature\"[All Fields] OR \"matured\"[All Fields] OR \"maturer\"[All Fields] OR \"maturers\"[All Fields] OR \"matures\"[All Fields] OR \"maturing\"[All Fields] OR \"maturities\"[All Fields] OR \"maturity\"[All Fields]) AND (\"individual s\"[All Fields] OR \"individualisation\"[All Fields] OR \"individualise\"[All Fields] OR \"individualised\"[All Fields] OR \"individualising\"[All Fields] OR \"individualism\"[All Fields] OR \"individualisms\"[All Fields] OR \"individualities\"[All Fields] OR \"individuality\"[MeSH Terms] OR \"individuality\"[All Fields] OR \"individualization\"[All Fields] OR \"individualize\"[All Fields] OR \"individualized\"[All Fields] OR \"individualizes\"[All Fields] OR \"individualizing\"[All Fields] OR \"individually\"[All Fields] OR \"individuals\"[All Fields] OR \"individuate\"[All Fields] OR \"individuated\"[All Fields] OR \"individuates\"[All Fields] OR \"individuating\"[All Fields] OR \"individuation\"[MeSH Terms] OR \"individuation\"[All Fields] OR \"individuations\"[All Fields] OR \"persons\"[MeSH Terms] OR \"persons\"[All Fields] OR \"individual\"[All Fields]))) AND (\"depressed\"[All Fields] OR \"depression\"[MeSH Terms] OR \"depression\"[All Fields] OR \"depressions\"[All Fields] OR \"depression s\"[All Fields] OR \"depressive disorder\"[MeSH Terms] OR (\"depressive\"[All Fields] AND \"disorder\"[All Fields]) OR \"depressive disorder\"[All Fields] OR \"depressivity\"[All Fields] OR \"depressive\"[All Fields] OR \"depressively\"[All Fields] OR \"depressiveness\"[All Fields] OR \"depressives\"[All Fields] OR (\"major depressive disorder\"[MeSH Terms] OR (\"major\"[All Fields] AND \"depressive\"[All Fields] AND \"disorder\"[All Fields]) OR \"major depressive disorder\"[All Fields]) OR (\"depression\"[MeSH Terms] OR \"depression\"[All Fields] OR (\"depressive\"[All Fields] AND \"symptoms\"[All Fields]) OR \"depressive symptoms\"[All Fields]) OR (\"major depressive disorder\"[MeSH Terms] OR (\"major\"[All Fields] AND \"depressive\"[All Fields] AND \"disorder\"[All Fields]) OR \"major depressive disorder\"[All Fields] OR (\"clinical\"[All Fields] AND \"depression\"[All Fields]) OR \"clinical depression\"[All Fields])) AND (((\"neighborhood s\"[All Fields] OR \"neighbourhood\"[All Fields] OR \"residence characteristics\"[MeSH Terms] OR (\"residence\"[All Fields] AND \"characteristics\"[All Fields]) OR \"residence characteristics\"[All Fields] OR \"neighborhood\"[All Fields] OR \"neighbourhood s\"[All Fields] OR \"neighbourhoods\"[All Fields] OR \"neighborhoods\"[All Fields]) AND (\"green\"[All Fields] OR \"greened\"[All Fields] OR \"greening\"[All Fields] OR \"greenness\"[All Fields] OR \"greens\"[All Fields]) AND (\"level\"[All Fields] OR \"levels\"[All Fields]) AND (\"comparison\"[All Fields] OR \"comparisons\"[All Fields])) OR (\"more\"[All Fields] AND (\"vegetated\"[All Fields] OR \"vegetating\"[All Fields] OR \"vegetation\"[All Fields] OR \"vegetation s\"[All Fields] OR \"vegetational\"[All Fields] OR \"vegetations\"[All Fields]) AND \"vs\"[All Fields] AND \"less\"[All Fields] AND (\"vegetated\"[All Fields] OR \"vegetating\"[All Fields] OR \"vegetation\"[All Fields] OR \"vegetation s\"[All Fields] OR \"vegetational\"[All Fields] OR \"vegetations\"[All Fields]) AND (\"neighborhood s\"[All Fields] OR \"neighbourhood\"[All Fields] OR \"residence characteristics\"[MeSH Terms] OR (\"residence\"[All Fields] AND \"characteristics\"[All Fields]) OR \"residence characteristics\"[All Fields] OR \"neighborhood\"[All Fields] OR \"neighbourhood s\"[All Fields] OR \"neighbourhoods\"[All Fields] OR \"neighborhoods\"[All Fields])) OR (\"high\"[All Fields] AND \"vs\"[All Fields] AND \"low\"[All Fields] AND (\"green\"[All Fields] OR \"greened\"[All Fields] OR \"greening\"[All Fields] OR \"greenness\"[All Fields] OR \"greens\"[All Fields]) AND (\"area s\"[All Fields] OR \"areas\"[All Fields])) OR (\"more\"[All Fields] AND (green, vs[Author] OR green vs[Author]) AND \"less\"[All Fields] AND (\"green\"[All Fields] OR \"greened\"[All Fields] OR \"greening\"[All Fields] OR \"greenness\"[All Fields] OR \"greens\"[All Fields]) AND (\"neighborhood s\"[All Fields] OR \"neighbourhood\"[All Fields] OR \"residence characteristics\"[MeSH Terms] OR (\"residence\"[All Fields] AND \"characteristics\"[All Fields]) OR \"residence characteristics\"[All Fields] OR \"neighborhood\"[All Fields] OR \"neighbourhood s\"[All Fields] OR \"neighbourhoods\"[All Fields] OR \"neighborhoods\"[All Fields])))",
+          "provider_total": 1,
+          "provider_returned": 1,
+          "capped": false,
+          "status": "complete",
+          "warnings": {},
+          "title_abstract_tags": 0,
+          "translation_author_journal_tags": {
+            "author": 2
+          },
+          "diagnostic_phrase_evidence": {
+            "30735068": [
+              {
+                "clause": "((adults) OR (adult population) OR (grown-ups) OR (mature individuals))",
+                "aliases": [
+                  "adults",
+                  "adult population",
+                  "grown-ups",
+                  "mature individuals"
+                ],
+                "exact_phrase_evidence": []
+              },
+              {
+                "clause": "((depression) OR (major depressive disorder) OR (depressive symptoms) OR (clinical depression))",
+                "aliases": [
+                  "depression",
+                  "major depressive disorder",
+                  "depressive symptoms",
+                  "clinical depression"
+                ],
+                "exact_phrase_evidence": [
+                  "depression"
+                ]
+              },
+              {
+                "clause": "((neighborhood green level comparison) OR (more vegetation vs less vegetation neighborhoods) OR (high vs low greenness areas) OR (more green vs less green neighborhoods))",
+                "aliases": [
+                  "neighborhood green level comparison",
+                  "more vegetation vs less vegetation neighborhoods",
+                  "high vs low greenness areas",
+                  "more green vs less green neighborhoods"
+                ],
+                "exact_phrase_evidence": []
+              }
+            ],
+            "34914979": [
+              {
+                "clause": "((adults) OR (adult population) OR (grown-ups) OR (mature individuals))",
+                "aliases": [
+                  "adults",
+                  "adult population",
+                  "grown-ups",
+                  "mature individuals"
+                ],
+                "exact_phrase_evidence": []
+              },
+              {
+                "clause": "((depression) OR (major depressive disorder) OR (depressive symptoms) OR (clinical depression))",
+                "aliases": [
+                  "depression",
+                  "major depressive disorder",
+                  "depressive symptoms",
+                  "clinical depression"
+                ],
+                "exact_phrase_evidence": [
+                  "depression"
+                ]
+              },
+              {
+                "clause": "((neighborhood green level comparison) OR (more vegetation vs less vegetation neighborhoods) OR (high vs low greenness areas) OR (more green vs less green neighborhoods))",
+                "aliases": [
+                  "neighborhood green level comparison",
+                  "more vegetation vs less vegetation neighborhoods",
+                  "high vs low greenness areas",
+                  "more green vs less green neighborhoods"
+                ],
+                "exact_phrase_evidence": []
+              }
+            ],
+            "38885140": [
+              {
+                "clause": "((adults) OR (adult population) OR (grown-ups) OR (mature individuals))",
+                "aliases": [
+                  "adults",
+                  "adult population",
+                  "grown-ups",
+                  "mature individuals"
+                ],
+                "exact_phrase_evidence": [
+                  "adults"
+                ]
+              },
+              {
+                "clause": "((depression) OR (major depressive disorder) OR (depressive symptoms) OR (clinical depression))",
+                "aliases": [
+                  "depression",
+                  "major depressive disorder",
+                  "depressive symptoms",
+                  "clinical depression"
+                ],
+                "exact_phrase_evidence": [
+                  "depression"
+                ]
+              },
+              {
+                "clause": "((neighborhood green level comparison) OR (more vegetation vs less vegetation neighborhoods) OR (high vs low greenness areas) OR (more green vs less green neighborhoods))",
+                "aliases": [
+                  "neighborhood green level comparison",
+                  "more vegetation vs less vegetation neighborhoods",
+                  "high vs low greenness areas",
+                  "more green vs less green neighborhoods"
+                ],
+                "exact_phrase_evidence": []
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

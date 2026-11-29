@@ -1,0 +1,72 @@
+[
+  {
+    "token": "2fd04405de87",
+    "grade": "related",
+    "reason": "Inguinal hernia case report about a rare subtype, without the management comparison."
+  },
+  {
+    "token": "91203b2d4ae3",
+    "grade": "related",
+    "reason": "General inguinal hernia management title without a primary comparison."
+  },
+  {
+    "token": "9f280cf34a73",
+    "grade": "related",
+    "reason": "Compares two repair techniques for inguinal hernia."
+  },
+  {
+    "token": "c3c03e77ba05",
+    "grade": "related",
+    "reason": "Matches the population and comparison and is a systematic review."
+  },
+  {
+    "token": "7620a53e5c5a",
+    "grade": "related",
+    "reason": "Review of glaucoma surgery broadly."
+  },
+  {
+    "token": "ad03cc65f49a",
+    "grade": "off_topic",
+    "reason": "Preclinical implant evaluation in normotensive rabbits."
+  },
+  {
+    "token": "c9497b6f6f33",
+    "grade": "related",
+    "reason": "Clinical outcomes for a different drainage procedure, compared by surgical setting."
+  },
+  {
+    "token": "e14cc68c83a5",
+    "grade": "plausibly_direct",
+    "reason": "Five-year primary study follow-up directly compares tube surgery and trabeculectomy."
+  },
+  {
+    "token": "2ff64d3e4cb8",
+    "grade": "related",
+    "reason": "Management guidelines for the condition provide secondary evidence."
+  },
+  {
+    "token": "32039bfd71da",
+    "grade": "off_topic",
+    "reason": "Diagnostic case follow-up concerns a different cause of hypercalcemia."
+  },
+  {
+    "token": "54a90d0a50b7",
+    "grade": "uncertain",
+    "reason": "Names the condition and relevant surgical approaches, but leaves study design unresolved."
+  },
+  {
+    "token": "8be3a076851e",
+    "grade": "related",
+    "reason": "Same condition and surgery, with gastrointestinal outcomes."
+  },
+  {
+    "token": "7a93b362659a",
+    "grade": "plausibly_direct",
+    "reason": "A randomized trial of surgery for temporal-lobe epilepsy suggests a usual-care control."
+  },
+  {
+    "token": "85987b5e7142",
+    "grade": "related",
+    "reason": "Addresses the same epilepsy location with thermal therapy."
+  }
+]

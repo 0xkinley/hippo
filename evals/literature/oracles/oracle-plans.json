@@ -1,0 +1,146 @@
+[
+  {
+    "id": "fqs-05",
+    "concepts": {
+      "population": ["men with minimally symptomatic inguinal hernia", "asymptomatic inguinal hernia", "groin hernia"],
+      "exposure": ["watchful waiting", "observation", "deferred repair"],
+      "comparison": ["immediate hernia repair", "elective herniorrhaphy", "inguinal hernia surgery"],
+      "outcome": ["pain", "crossover to surgery", "subsequent hernia repair"],
+      "species": ["human"]
+    },
+    "links": [["population","managed_with","exposure"],["exposure","compares_with","comparison"],["exposure","evaluates","outcome"]],
+    "constraints": ["adult men", "minimal or no symptoms at enrollment", "repair in the observation arm if symptoms warrant", "pain assessment over one to two years"],
+    "strategies": [
+      "\"Hernia, Inguinal\"[MeSH Terms] AND (\"watchful waiting\"[Title/Abstract] OR observation[Title/Abstract]) AND (repair[Title/Abstract] OR herniorrhaphy[Title/Abstract])",
+      "(inguinal hernia OR groin hernia) AND (asymptomatic OR minimally symptomatic OR oligosymptomatic) AND (randomized controlled trial[Publication Type] OR random*[Title/Abstract])",
+      "(inguinal[Title/Abstract] OR groin[Title/Abstract]) AND hernia*[Title/Abstract] AND (watchful waiting OR conservative management) AND (pain OR crossover OR progression)",
+      "\"Hernia, Inguinal\"[MeSH Terms] AND (\"Herniorrhaphy\"[MeSH Terms] OR elective repair) AND (defer* OR nonoperative OR \"watchful waiting\") AND (men OR male)"
+    ]
+  },
+  {
+    "id": "fqs-08",
+    "concepts": {
+      "population": ["medically uncontrolled glaucoma", "refractory glaucoma", "glaucoma"],
+      "exposure": ["nonvalved glaucoma drainage implant", "glaucoma tube shunt", "Baerveldt implant"],
+      "comparison": ["trabeculectomy", "glaucoma filtration surgery"],
+      "outcome": ["intraocular pressure", "glaucoma reoperation", "surgical failure"],
+      "species": ["human"]
+    },
+    "links": [["population","treated_with","exposure"],["exposure","compares_with","comparison"],["exposure","evaluates","outcome"]],
+    "constraints": ["insufficient pressure control with drops", "nonvalved tube", "five-year assessment"],
+    "strategies": [
+      "\"Glaucoma\"[MeSH Terms] AND \"Trabeculectomy\"[MeSH Terms] AND (\"Glaucoma Drainage Implants\"[MeSH Terms] OR tube shunt[Title/Abstract])",
+      "trabeculectomy[Title/Abstract] AND (Baerveldt[Title/Abstract] OR nonvalved[Title/Abstract] OR non-valved[Title/Abstract]) AND (five-year[Title/Abstract] OR 5-year[Title/Abstract] OR reoperation[Title/Abstract])",
+      "(refractory glaucoma OR uncontrolled glaucoma) AND (drainage implant OR tube shunt) AND (trabeculectomy OR filtration surgery) AND (intraocular pressure OR surgical failure)",
+      "trabeculectomy AND (tube shunt OR glaucoma drainage device OR Baerveldt implant) AND (randomized controlled trial[Publication Type] OR comparative study[Publication Type] OR \"Treatment Outcome\"[MeSH Terms])"
+    ]
+  },
+  {
+    "id": "fqs-12",
+    "concepts": {
+      "population": ["primary hyperparathyroidism", "localized parathyroid adenoma", "single-gland parathyroid disease"],
+      "exposure": ["unilateral neck exploration", "focused parathyroidectomy", "image-guided parathyroidectomy"],
+      "comparison": ["bilateral neck exploration", "four-gland exploration", "bilateral parathyroid exploration"],
+      "outcome": ["normocalcemia", "postoperative hypocalcemia", "calcium supplementation"],
+      "species": ["human"]
+    },
+    "links": [["population","treated_with","exposure"],["exposure","compares_with","comparison"],["exposure","evaluates","outcome"]],
+    "constraints": ["preoperative imaging localizes one suspected overactive gland", "hypocalcemia severe enough to require treatment"],
+    "strategies": [
+      "(\"Hyperparathyroidism, Primary\"[MeSH Terms] OR primary hyperparathyroidism[Title/Abstract]) AND (unilateral[Title/Abstract] OR focused[Title/Abstract]) AND (bilateral[Title/Abstract] OR four-gland[Title/Abstract])",
+      "(parathyroidectomy OR parathyroid exploration) AND (bilateral neck exploration OR conventional exploration) AND (focused OR unilateral OR minimally invasive) AND (normocalcemia OR cure OR hypocalcemia)",
+      "(primary hyperparathyroidism OR parathyroid adenoma) AND (sestamibi OR localization OR image-guided) AND (unilateral exploration OR focused parathyroidectomy) AND (bilateral OR comparative study[Publication Type])",
+      "\"Parathyroidectomy\"[MeSH Terms] AND (\"Hypocalcemia\"[MeSH Terms] OR calcium supplementation[Title/Abstract]) AND (unilateral[Title/Abstract] OR minimally invasive[Title/Abstract]) AND (randomized controlled trial[Publication Type] OR bilateral[Title/Abstract])"
+    ]
+  },
+  {
+    "id": "fqs-02",
+    "concepts": {
+      "population": ["drug-resistant temporal lobe epilepsy", "refractory temporal lobe epilepsy", "medically intractable temporal lobe epilepsy"],
+      "exposure": ["temporal lobe resection", "anterior temporal lobectomy", "epilepsy surgery"],
+      "comparison": ["continued antiseizure medication", "medical management alone", "antiseizure drug therapy"],
+      "outcome": ["freedom from disabling seizures", "seizure freedom", "seizure remission"],
+      "species": ["human"]
+    },
+    "links": [["population","treated_with","exposure"],["exposure","compares_with","comparison"],["exposure","evaluates","outcome"]],
+    "constraints": ["persistent seizures despite at least two antiseizure medicines", "seizure freedom sustained for one year"],
+    "strategies": [
+      "\"Epilepsy, Temporal Lobe/surgery\"[MeSH Terms] AND (randomized controlled trial[Publication Type] OR random*[Title/Abstract])",
+      "(temporal lobe epilepsy OR mesial temporal epilepsy) AND (temporal lobectomy OR surgical resection OR epilepsy surgery) AND (medical therapy OR medical treatment OR antiseizure medication)",
+      "(drug-resistant[Title/Abstract] OR refractory[Title/Abstract] OR intractable[Title/Abstract]) AND temporal lobe epilepsy AND (seizure freedom OR disabling seizures OR seizure remission) AND (surgery OR lobectomy)",
+      "(temporal lobe epilepsy OR TLE[Title/Abstract]) AND (epilepsy surgery OR \"Neurosurgical Procedures\"[MeSH Terms]) AND (medical management OR antiepileptic drugs OR surgery versus medication) AND (one-year OR 12-month OR outcome)"
+    ]
+  },
+  {
+    "id": "fqg-02",
+    "concepts": {
+      "population": ["suspected coronary artery disease", "coronary stenosis", "possible coronary atherosclerosis"],
+      "exposure": ["CT-derived fractional flow reserve", "FFR-CT", "computed tomography fractional flow reserve"],
+      "comparison": ["invasive fractional flow reserve", "pressure-wire fractional flow reserve", "hyperemic coronary pressure measurement"],
+      "outcome": ["hemodynamically significant stenosis", "lesion-specific ischemia", "diagnostic accuracy"],
+      "species": ["human"]
+    },
+    "links": [["exposure","evaluates","outcome"],["exposure","uses_reference_standard","comparison"],["outcome","occurs_in","population"]],
+    "constraints": ["suspected coronary artery disease", "classification of flow-limiting coronary lesions against an invasive pressure reference"],
+    "strategies": [
+      "\"Fractional Flow Reserve, Myocardial\"[MeSH Terms] AND (\"Computed Tomography Angiography\"[MeSH Terms] OR coronary CT angiography[Title/Abstract]) AND (diagnostic accuracy OR \"Sensitivity and Specificity\"[MeSH Terms])",
+      "(\"FFRCT\"[Title/Abstract] OR \"FFR-CT\"[Title/Abstract] OR \"CT-FFR\"[Title/Abstract] OR \"CT-derived fractional flow reserve\"[Title/Abstract]) AND (invasive[Title/Abstract] OR pressure wire[Title/Abstract])",
+      "(coronary stenosis OR suspected coronary artery disease) AND (computed tomography OR CCTA) AND fractional flow reserve AND (ischemia OR hemodynamic significance)",
+      "(noninvasive[Title/Abstract] OR computed[Title/Abstract]) AND fractional flow reserve[Title/Abstract] AND (lesion-specific[Title/Abstract] OR vessel-specific[Title/Abstract] OR diagnostic performance[Title/Abstract])"
+    ]
+  },
+  {
+    "id": "fqg-08",
+    "concepts": {
+      "population": ["new parents and infants", "postpartum mothers and infants", "mother-infant dyads"],
+      "exposure": ["state paid family leave", "paid parental leave policy", "state-mandated paid leave"],
+      "comparison": ["states without paid family leave", "no policy adoption", "states without paid parental leave"],
+      "outcome": ["breastfeeding duration", "continued breastfeeding", "breastfeeding continuation"],
+      "species": ["human"]
+    },
+    "links": [["population","exposed_to","exposure"],["exposure","compares_with","comparison"],["exposure","associated_with","outcome"]],
+    "constraints": ["state introduction of paid leave for new parents", "comparison states do not adopt the same benefit"],
+    "strategies": [
+      "\"Breast Feeding\"[MeSH Terms] AND (\"paid family leave\"[Title/Abstract] OR \"paid parental leave\"[Title/Abstract])",
+      "(\"paid family leave\" OR \"paid maternity leave\") AND (breastfeeding duration OR breastfeeding continuation OR breastfeeding at six months) AND (state OR states OR United States)",
+      "(breastfeed*[Title/Abstract] OR breast-feed*[Title/Abstract]) AND (paid parental leave OR paid family leave OR family leave policy) AND (policy implementation OR difference-in-differences OR policy change)",
+      "(\"Parental Leave\"[MeSH Terms] OR paid leave[Title/Abstract]) AND (breastfeeding[Title/Abstract] OR breast feeding[Title/Abstract]) AND (state policy OR natural experiment OR policy adoption)"
+    ]
+  },
+  {
+    "id": "fqg-09",
+    "concepts": {
+      "population": ["transgenic mouse models of Alzheimer disease", "amyloid plaque-forming mice", "amyloidogenic mice"],
+      "exposure": ["environmental enrichment", "enriched housing", "cage enrichment"],
+      "comparison": ["standard housing", "standard cages", "nonenriched environment"],
+      "outcome": ["cerebral amyloid plaque burden", "amyloid beta deposition", "brain amyloid plaques"],
+      "species": ["mouse", "mice", "mus musculus"]
+    },
+    "links": [["population","exposed_to","exposure"],["exposure","compares_with","comparison"],["exposure","evaluates","outcome"]],
+    "constraints": ["mouse model develops Alzheimer-type amyloid plaques", "enrichment provides items to explore", "endpoint is brain plaque burden"],
+    "strategies": [
+      "\"Environmental Enrichment\"[MeSH Terms] AND \"Mice, Transgenic\"[MeSH Terms] AND (\"Amyloid beta-Peptides\"[MeSH Terms] OR \"Alzheimer Disease\"[MeSH Terms])",
+      "(\"environmental enrichment\"[Title/Abstract] OR \"enriched environment\"[Title/Abstract] OR \"enriched housing\"[Title/Abstract]) AND (mice[Title/Abstract] OR mouse[Title/Abstract]) AND (amyloid[Title/Abstract] OR plaque*[Title/Abstract])",
+      "(Alzheimer disease OR amyloidosis) AND (transgenic mice OR APP mice) AND (housing enrichment OR enriched cages OR environmental enrichment) AND (amyloid deposition OR plaque burden)",
+      "(standard housing OR home cage OR enriched environment) AND (amyloid beta OR amyloid pathology OR senile plaques) AND (enrichment OR enriched housing) AND (mice OR mouse)"
+    ]
+  },
+  {
+    "id": "fqg-12",
+    "concepts": {
+      "population": ["human mesenchymal stem cells", "human mesenchymal stromal cells", "human MSCs"],
+      "exposure": ["stiff culture substrate", "high matrix stiffness", "higher substrate elastic modulus"],
+      "comparison": ["soft culture substrate", "compliant matrix", "lower substrate stiffness"],
+      "outcome": ["osteogenic differentiation", "osteogenic markers", "osteoblast lineage commitment"],
+      "species": ["human"]
+    },
+    "links": [["population","cultured_on","exposure"],["exposure","compares_with","comparison"],["exposure","evaluates","outcome"]],
+    "constraints": ["human cells in culture", "relatively firmer versus softer substrate", "outcomes indicate osteogenic lineage"],
+    "strategies": [
+      "\"Mesenchymal Stem Cells\"[MeSH Terms] AND (\"Cell Differentiation\"[MeSH Terms] OR osteogenic differentiation[Title/Abstract]) AND (stiffness[Title/Abstract] OR elasticity[Title/Abstract])",
+      "(human mesenchymal stem cells OR human mesenchymal stromal cells OR hMSC*[Title/Abstract]) AND (substrate stiffness OR matrix elasticity OR substrate rigidity) AND (osteogen*[Title/Abstract] OR osteoblast*[Title/Abstract])",
+      "(mesenchymal stem cell OR mesenchymal stromal cell) AND (matrix stiffness OR substrate mechanics OR elastic modulus) AND (lineage specification OR lineage commitment OR cell fate) AND (human OR humans[MeSH Terms])",
+      "(mesenchymal stem cells OR hMSCs) AND (stiff OR rigid OR soft OR compliant) AND (substrate OR hydrogel OR matrix) AND (osteogenesis OR alkaline phosphatase OR RUNX2)"
+    ]
+  }
+]
