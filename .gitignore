@@ -6,3 +6,5 @@ __pycache__/
 design/backup*
 /evolab/ui/vendor/pyodide/
 /tests/browser/node_modules/
+/evals/literature/results/**/*.json
+/evals/literature/results/**/*.tar.gz

@@ -28,7 +28,7 @@ Using the same directory again resumes completed PubMed requests. In that run, e
 
 ## Full live results
 
-The paired run completed all 62 inputs on 29 November 2026. Both exact-query controls returned zero. Every requested strategy finished successfully. PubMed limited at least one strategy on 23 of 48 original research questions. In those cases, all returned IDs are available and the run records partial coverage. PubMed's translation warnings remain attached to individual queries. The offline replay corrected a classification error that conflated those warnings with failed retrieval. The replay verified identical queries, returned IDs, ranking, and recall scores before preserving the original request counts and timings. [Per-question results and query receipts](../../evals/literature/results/phase1-2026-11-29.json)
+The paired run completed all 62 inputs on 29 November 2026. Both exact-query controls returned zero. Every requested strategy finished successfully. PubMed limited at least one strategy on 23 of 48 original research questions. In those cases, all returned IDs are available and the run records partial coverage. PubMed's translation warnings remain attached to individual queries. The offline replay corrected a classification error that conflated those warnings with failed retrieval. The replay verified identical queries, returned IDs, ranking, and recall scores before preserving the original request counts and timings. [Per-question results and query receipts](../../evals/literature/results/README.md) (`phase1-2026-11-29.json`)
 
 | Metric | Exact query with Best Match | Phase 1 with rank fusion |
 | --- | ---: | ---: |

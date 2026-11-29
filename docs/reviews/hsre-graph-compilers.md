@@ -32,7 +32,7 @@ All 117 PubMed searches completed without a transport or query failure. Nine que
 | Typed with term mapping | 9 / 12 | 6 / 8 | 0 / 12 | 38 | 5.06 / 6.23 s |
 | Typed title and abstract | 2 / 12 | 1 / 8 | 0 / 12 | 38 | 4.80 / 5.44 s |
 
-No arm recovered a known direct citation at any scored depth. The result also holds at common per-question request prefixes. Untagged typed routes gave more questions a candidate pool even though the flat arm spent more requests overall. In the same-route rendering control, field tags sharply reduced coverage. Candidate coverage alone cannot select a relevance winner. [Scored receipts](../../evals/literature/results/graph-compilers-2026-11-29.json)
+No arm recovered a known direct citation at any scored depth. The result also holds at common per-question request prefixes. Untagged typed routes gave more questions a candidate pool even though the flat arm spent more requests overall. In the same-route rendering control, field tags sharply reduced coverage. Candidate coverage alone cannot select a relevance winner. [Scored receipts](../../evals/literature/results/README.md) (`graph-compilers-2026-11-29.json`)
 
 The masked reviewer graded 10 unique titles and abstracts drawn from the first three positions on three surgery topics selected by fixed hash. The typed term-mapping arm contributed five related and three off-topic positions. The typed title-and-abstract arm contributed one direct, one related and one off-topic position. The direct result was outside the reference set. The flat arm contributed one related and two off-topic positions. The sample is small, and articles can occupy positions in more than one arm. [Review judgments and rank key](../../evals/literature/graph-compiler/)
 

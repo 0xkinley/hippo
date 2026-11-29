@@ -38,6 +38,7 @@ RUNTIME_FILES = (
     "scripts/eval_hsre_integrated_latency.py",
 )
 GATES = "evals/literature/hsre-qualification-preparation/gates.json"
+RESULTS = Path("evals/literature/results")
 
 
 def _code_hashes(paths):
@@ -125,7 +126,11 @@ def verify(args):
             or _read(ROOT / protocol["gates_path"]) != candidate["acceptance_criteria"]):
         raise ValueError("Qualification acceptance criteria changed after the freeze.")
     for name, evidence in candidate["development_evidence"].items():
-        if digest(ROOT / evidence["path"]) != evidence["sha256"]:
+        path = Path(evidence["path"])
+        artifact = args.results_dir / path.relative_to(RESULTS) if args.results_dir else ROOT / path
+        if not artifact.is_file():
+            raise ValueError(f"The frozen development {name} receipt is missing. Pass its archive with --results-dir.")
+        if digest(artifact) != evidence["sha256"]:
             raise ValueError(f"The frozen development {name} evidence changed.")
     print(json.dumps({"runtime_files": len(expected), "policy": candidate["policy"],
                       "qualification_state": candidate["qualification_state"]}, indent=2))
@@ -141,6 +146,7 @@ def main():
     build.set_defaults(action=freeze)
     check = commands.add_parser("verify")
     check.add_argument("--candidate", required=True, type=Path)
+    check.add_argument("--results-dir", type=Path, help="directory containing the archived development receipts")
     check.set_defaults(action=verify)
     args = parser.parse_args()
     args.action(args)

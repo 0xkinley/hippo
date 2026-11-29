@@ -1,6 +1,6 @@
 # HSRE archived failure analysis
 
-The four-query prototype lost most known direct papers before ranking. On the latest exposed benchmark, 15 of its 18 structured first-screen misses had no known direct paper in any captured provider list. Surgery accounted for nine of those pre-pool misses and one later placement miss. Both question-only arms missed all 24 original questions before fusion. The primary constraint in these runs was coverage of relevant candidates. [Per-question causal ledger](../../evals/literature/results/architecture-causal-ledger-2026-11-29.json)
+The four-query prototype lost most known direct papers before ranking. On the latest exposed benchmark, 15 of its 18 structured first-screen misses had no known direct paper in any captured provider list. Surgery accounted for nine of those pre-pool misses and one later placement miss. Both question-only arms missed all 24 original questions before fusion. The primary constraint in these runs was coverage of relevant candidates. [Per-question causal ledger](../../evals/literature/results/README.md) (`architecture-causal-ledger-2026-11-29.json`)
 
 ## Scope and evidence
 

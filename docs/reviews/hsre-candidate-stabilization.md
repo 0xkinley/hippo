@@ -6,7 +6,7 @@ The development comparisons reuse the sealed direct-search discovery receipt, in
 
 The original head-and-tail excerpt could omit a decisive statement in the middle of an otherwise suitable abstract. The earlier molecular miss illustrates the effect. The old excerpt omitted the compound studied, and the classifier treated the paper as background. The new selector uses generic question terms and sentence positions. It restores selected sentences to source order, distinguishes a complete abstract from a partial representation, and preserves an explicit omission marker. The shared experimental instruction keeps unreported details uncertain, including details potentially omitted during excerpting. Bibliographic identifiers and the existing model-egress checks are handled separately from selection.
 
-An offline sweep across 461 staged-slate paper occurrences retained 67.4% of normalized question terms in old excerpts, 97.9% in bounded full abstracts, 95.9% with query-aware sentences, and 90.2% with surrounding-context excerpts. These are lexical measurements. Both query-aware variants restored the previously omitted compound without using a paper-specific rule. [Offline evidence preservation](/Users/aliceho/Desktop/YTD/evals/literature/results/hsre-abstract-offline-evidence-2026-11-29.json)
+An offline sweep across 461 staged-slate paper occurrences retained 67.4% of normalized question terms in old excerpts, 97.9% in bounded full abstracts, 95.9% with query-aware sentences, and 90.2% with surrounding-context excerpts. These are lexical measurements. Both query-aware variants restored the previously omitted compound without using a paper-specific rule. [Offline evidence preservation](../../evals/literature/results/README.md) (`hsre-abstract-offline-evidence-2026-11-29.json`)
 
 The live representation experiment holds the slate, paper aliases, assessment model, rank policy, and labels fixed within each question. Its ten public originals span seven domains. Surgery, epidemiology, and cell and molecular research contribute two questions each. The four modes run in salted, question-specific order. Fixed excerpts use the same explicit omission instruction as the three alternatives, so that this comparison isolates representation from instruction changes. The final ranking comparison separately retains the earlier production-candidate-style staged result as its archived baseline.
 
@@ -23,7 +23,7 @@ For the molecular regression, the old staged run put a nominated paper at rank 1
 
 Query-aware sentences advanced because they matched the best page coverage and direct agreement, had the highest exact agreement, and used 46.1% fewer input tokens than full abstracts. There was no page-coverage gain within this held-slate experiment.
 
-[Abstract comparison scores](../../evals/literature/results/hsre-stabilization-evidence-2026-11-29.json)
+[Abstract comparison scores](../../evals/literature/results/README.md) (`hsre-stabilization-evidence-2026-11-29.json`)
 
 ## Final ranking comparison
 
@@ -42,7 +42,7 @@ C and D shared 52 successful new OpenAI calls on the original questions. Those c
 
 D advances with deterministic full-pool priority and query-aware OpenAI assessment. It matched the best observed first-page coverage and avoided losing a previously successful question. The prior measured local Cross-Encoder added a median 4.74 seconds of CPU inference at depth 50, with 1.38 GB peak process RSS and 4.41 seconds of model startup. C's advantage in MRR warrants recording alongside those tradeoffs.
 
-[Final frozen-pool scores](../../evals/literature/results/hsre-stabilization-ablation-2026-11-29.json)
+[Final frozen-pool scores](../../evals/literature/results/README.md) (`hsre-stabilization-ablation-2026-11-29.json`)
 
 ## Live delivery measurement
 
@@ -66,24 +66,26 @@ Cold execution made 32 discovery and 37 metadata requests. Warm execution repeat
 
 The queries agreed in all eight pairs. PubMed returned identical pool membership in two pairs and changed candidate order in all eight. The median pairwise pool overlap was 96.3%. For the two pairs with matching membership, median ranked delivery was 24.17 seconds cold and 13.17 seconds warm. These measurements capture the whole warm path, including provider variation. A nominated paper appeared on the ranked page of five questions in each arm. A nominated paper appeared in the pool for seven cold questions and eight warm questions. This is a development latency measurement on a small, exposed sample.
 
-[Live timing receipt and scores](../../evals/literature/results/hsre-stabilization-live-latency-2026-11-29.json)
+[Live timing receipt and scores](../../evals/literature/results/README.md) (`hsre-stabilization-live-latency-2026-11-29.json`)
 
 ## Discovery misses
 
-One metadata-only PubMed request returned all 16 nominated papers missing from the seven development pools. Every returned record was marked MEDLINE and had an abstract and MeSH headings. This establishes current PubMed coverage of those nominated papers. The earlier deeper replay recovered nominated direct papers below the original 100-candidate cutoff on two questions, with provider-order drift recorded. Five cases remain unexplained by that probe. Their receipts show a mix of literal terminology mismatches, empty or incomplete routes, and one lexical fallback. Those are indications that help prioritize a future investigation. The evidence does not isolate which rewrite would retrieve an absent paper or establish historical indexing. The audit ran no new query variants and made no change to the general query budget. [Bounded discovery audit](/Users/aliceho/Desktop/YTD/evals/literature/results/hsre-stabilization-discovery-gaps-2026-11-29.json)
+One metadata-only PubMed request returned all 16 nominated papers missing from the seven development pools. Every returned record was marked MEDLINE and had an abstract and MeSH headings. This establishes current PubMed coverage of those nominated papers. The earlier deeper replay recovered nominated direct papers below the original 100-candidate cutoff on two questions, with provider-order drift recorded. Five cases remain unexplained by that probe. Their receipts show a mix of literal terminology mismatches, empty or incomplete routes, and one lexical fallback. Those are indications that help prioritize a future investigation. The evidence does not isolate which rewrite would retrieve an absent paper or establish historical indexing. The audit ran no new query variants and made no change to the general query budget. [Bounded discovery audit](../../evals/literature/results/README.md) (`hsre-stabilization-discovery-gaps-2026-11-29.json`)
 
 ## Engineering replay
 
-Run these checks from the repository root with its Python dependencies configured. The replay scores the actual sealed receipts locally, without contacting OpenAI or PubMed.
+Run these checks from the repository root with its Python dependencies configured. Set the results directory to the [verified local archive](../../evals/literature/results/README.md). The replay scores the sealed receipts locally. The candidate manifest describes the runtime that produced those measurements. Verification flags any later runtime changes.
 
 ```sh
 python -B -m unittest discover -s tests -p 'test_hsre_*.py'
+hsre_results_dir=../hippo-hsre-results-2026-11-29
 python -B -m scripts.freeze_hsre_qualification_candidate verify \
-  --candidate evals/literature/hsre-qualification-preparation/candidate-2026-11-29.json
+  --candidate evals/literature/hsre-qualification-preparation/candidate-2026-11-29.json \
+  --results-dir "$hsre_results_dir"
 
 hsre_replay=$(mktemp -d)
-tar -xzf evals/literature/results/hsre-ranking-replay-2026-11-29.tar.gz -C "$hsre_replay"
-tar -xzf evals/literature/results/hsre-stabilization-replay-2026-11-29.tar.gz -C "$hsre_replay"
+tar -xzf "$hsre_results_dir/hsre-ranking-replay-2026-11-29.tar.gz" -C "$hsre_replay"
+tar -xzf "$hsre_results_dir/hsre-stabilization-replay-2026-11-29.tar.gz" -C "$hsre_replay"
 python -B -m scripts.eval_hsre_stabilization score \
   --ranking-root "$hsre_replay" --observations "$hsre_replay/evidence.json" \
   --out "$hsre_replay/evidence-score.json"

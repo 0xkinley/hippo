@@ -2,7 +2,7 @@
 
 The ranking experiment reuses the direct OpenAI planner's sealed search, covering 24 exposed original questions and four paraphrases. The original wording, planner and compiler hashes, four-query cap, exact queries, provider positions, fusion order, and every candidate ID are frozen. Ranking and relevance assessment receive no reference IDs or relevance judgments. Labels enter only after collection is sealed.
 
-PubMed EFetch returned metadata for all 4,887 distinct candidates and abstracts for 4,664. The 49 metadata requests transferred 85.95 MB in 32.85 seconds across the complete batch. Titles, abstracts, journals, and publication dates agreed wherever the earlier delivered records could be compared. No ESearch ran during metadata collection. [Frozen metadata provenance](/Users/aliceho/Desktop/YTD/evals/literature/results/hsre-ranking-metadata-2026-11-29.json)
+PubMed EFetch returned metadata for all 4,887 distinct candidates and abstracts for 4,664. The 49 metadata requests transferred 85.95 MB in 32.85 seconds across the complete batch. Titles, abstracts, journals, and publication dates agreed wherever the earlier delivered records could be compared. No ESearch ran during metadata collection. [Frozen metadata provenance](../../evals/literature/results/README.md) (`hsre-ranking-metadata-2026-11-29.json`)
 
 ## Why known papers missed page one
 
@@ -11,13 +11,13 @@ The direct planner's original pages contained a known direct paper for 8 of 24 q
 - Four questions had every known direct paper outside the 32-paper legacy reranking window. Across all nine questions, 11 known direct papers were outside it.
 - The other five questions had at least one known direct paper in the window. All six known direct papers inside the window scored zero on the legacy content-relevance calculation. In 40 of 50 scored comparisons where a displayed competitor still ranked ahead, the fusion-position prior supplied the largest advantage. Legacy content relevance supplied the largest advantage in the other 10.
 
-Per-paper traces preserve the discovering queries, source ranks, fusion and legacy ranks, evidence availability, and score components. [Nine-question failure analysis](/Users/aliceho/Desktop/YTD/evals/literature/results/hsre-ranking-diagnostics-2026-11-29.json)
+Per-paper traces preserve the discovering queries, source ranks, fusion and legacy ranks, evidence availability, and score components. [Nine-question failure analysis](../../evals/literature/results/README.md) (`hsre-ranking-diagnostics-2026-11-29.json`)
 
 ## Independent discovery diagnosis
 
 The seven questions with no known direct paper in their frozen pools were excluded from ranking-failure attribution and counted in all end-to-end ranking denominators. A separate diagnostic reran only the seven already executed PubMed Best Match queries that were capped across four of those questions. It used PubMed's existing allowed depth parameter and did not add query formulations.
 
-On those reruns, the top 100 contained zero nominated direct papers. At 500, two appeared for one question. At the deepest observed cutoff, four appeared across two questions. The first 100 changed order on all seven reruns, so this demonstrates a current provider-depth effect on two cases. The archived order below position 100 remains unknown. All ranking arms still use the original pools. [Separate depth experiment](/Users/aliceho/Desktop/YTD/evals/literature/results/hsre-discovery-depth-2026-11-29.json)
+On those reruns, the top 100 contained zero nominated direct papers. At 500, two appeared for one question. At the deepest observed cutoff, four appeared across two questions. The first 100 changed order on all seven reruns, so this demonstrates a current provider-depth effect on two cases. The archived order below position 100 remains unknown. All ranking arms still use the original pools. [Separate depth experiment](../../evals/literature/results/README.md) (`hsre-discovery-depth-2026-11-29.json`)
 
 ## Comparison design
 
@@ -59,7 +59,7 @@ The 20-paper fusion prefix contained a known direct paper on just 9/24 questions
 
 The Cross-Encoder ran offline on CPU in the existing reviewed runtime using NCBI-aligned weights at the approved revision and strict weights-only loading. The seven verified assets totaled 438,933,088 bytes. It assessed 5,177 question–paper pairs with 447 batches at zero API inference cost. Peak measured RSS was approximately 1.38 GB, and the initial local load took 4.41 seconds. Depth-specific latency comes from the accumulated inference batches through each prefix and excludes model startup. Fusion of Cross-Encoder and BM25 peaked at 9/24. Independent MedCPT retrieval was outside this ranking comparison. [Official pinned NCBI Cross-Encoder revision](https://huggingface.co/ncbi/MedCPT-Cross-Encoder/tree/71caf65d4927987813984f54c284405a13fcca49)
 
-The separate automated masked review graded 130 previously unjudged question–paper pairs as 35 direct, 24 near-direct, 21 related, 15 background, 27 off-topic, and eight uncertain. Among sampled papers on the staged replay's pages, three of 46 were rated off-topic, compared with 10 of 44 on the original pages. Graded nDCG@10 with the pooled automated labels rose from 0.166 to 0.305. No page had judgments on all ten papers, so full-page precision@10 is unresolved. The review was blinded to paper ID, source, and rank and used a separate OpenAI request. Qualified human adjudication remains open. [Full scored methods, per-domain results, and review receipts](/Users/aliceho/Desktop/YTD/evals/literature/results/hsre-scientific-ranking-2026-11-29.json)
+The separate automated masked review graded 130 previously unjudged question–paper pairs as 35 direct, 24 near-direct, 21 related, 15 background, 27 off-topic, and eight uncertain. Among sampled papers on the staged replay's pages, three of 46 were rated off-topic, compared with 10 of 44 on the original pages. Graded nDCG@10 with the pooled automated labels rose from 0.166 to 0.305. No page had judgments on all ten papers, so full-page precision@10 is unresolved. The review was blinded to paper ID, source, and rank and used a separate OpenAI request. Qualified human adjudication remains open. [Full scored methods, per-domain results, and review receipts](../../evals/literature/results/README.md) (`hsre-scientific-ranking-2026-11-29.json`)
 
 ## Isolated delivery and selection
 
@@ -73,7 +73,7 @@ Verification passed all 974 Python tests, including 100 focused HSRE tests. The 
 
 ## Reproduce the comparison
 
-The local archive includes the frozen discovery and metadata snapshots, all method and grading receipts, standalone and delivery timings, and their seals. It includes the Cross-Encoder preparation receipt. [Local reproducibility archive](/Users/aliceho/Desktop/YTD/evals/literature/results/hsre-ranking-replay-2026-11-29.tar.gz)
+The local archive includes the frozen discovery and metadata snapshots, all method and grading receipts, standalone and delivery timings, and their seals. It includes the Cross-Encoder preparation receipt. [Local reproducibility archive](../../evals/literature/results/README.md) (`hsre-ranking-replay-2026-11-29.tar.gz`)
 
 After unpacking to a new isolated directory, run:
 

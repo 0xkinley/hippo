@@ -82,7 +82,7 @@ The alternate wording changed whether results were empty on 5 of 12 pairs. The r
 | Genomic medicine | 8 | 5 | 0 → 0 |
 | Molecular oncology | 10 | 8 | 2 → 2 |
 
-Surgery and epidemiology had no retrieved papers. Genomic medicine has three nonempty results and no known direct reference in those results. These are small groups. Keep all of them in the next evaluation. [Per-question baseline](../../evals/literature/results/baseline-2026-11-29.json) · [Matched rank comparison](../../evals/literature/results/best-match-2026-11-29.json)
+Surgery and epidemiology had no retrieved papers. Genomic medicine has three nonempty results and no known direct reference in those results. These are small groups. Keep all of them in the next evaluation. [Per-question baseline](../../evals/literature/results/README.md) (`baseline-2026-11-29.json`) · [Matched rank comparison](../../evals/literature/results/README.md) (`best-match-2026-11-29.json`)
 
 Verification passed 790 Python tests, 188 JavaScript tests, and all three existing Search Strategist replays. Four evaluator tests cover faithful rank capture, direct-reference scoring, distinguishing zero from a capped or failed request, and reporting paraphrases separately. The original regression replays exercise recorded provider responses. The new live benchmark compares the production compiler and PubMed ID retrieval using public data.
 
