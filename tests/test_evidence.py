@@ -295,6 +295,81 @@ class EvidenceTests(unittest.TestCase):
         self.assertIn("different directions for the same comparison", repaired["reason"])
         self.assertEqual(repaired["findings"], [{**FINDING, "direction": "unclear"}])
 
+    def test_sglt2_39284334_keeps_verified_results_when_a_summary_uses_an_unnamed_endpoint(self):
+        # Short excerpts from the two result contexts in the saved live PubMed record.
+        outcomes = ("Clinical outcomes of interest included three-point major adverse cardiovascular events "
+                    "(non-fatal acute myocardial infarction, non-fatal stroke, and fatal cardiovascular disease), "
+                    "all-cause mortality, hospitalisation for heart failure, dialysis or renal transplant, severe "
+                    "diabetic foot complications, retinopathy, hospitalisation for severe hyperglycaemia, and "
+                    "hospitalisation for severe hypoglycaemia.")
+        results = ("All clinical outcomes were comparable between users of GLP-1 receptor agonists and SGLT2 "
+                   "inhibitors among each frailty subgroup, except for a higher risk of hospitalisation for severe "
+                   "hyperglycaemia with GLP-1 receptor agonists than with SGLT2 inhibitors in the mild frailty "
+                   "subgroup (subdistribution hazard ratio 1·25 [95% CI 1·13-1·38]; p<0·0001) and a higher risk "
+                   "of dialysis or renal transplant with GLP-1 receptor agonists than with SGLT2 inhibitors in "
+                   "the fit (2·43 [1·82-3·23]; p<0·0001), mild frailty (3·93 [3·03 -5·09]; p<0·0001), and moderate "
+                   "or severe frailty (2·60 [2·03-3·31]; p<0·0001) subgroups.")
+        source = {**RECORD, "pmid": "39284334", "title": "Effect of frailty on effectiveness and safety of GLP-1 "
+                  "receptor agonists versus SGLT2 inhibitors in people with type 2 diabetes in Taiwan",
+                  "abstract": [outcomes, results]}
+        comparison = {**FINDING, "species": "human", "intervention": "GLP-1 receptor agonist",
+                      "comparator": "SGLT2 inhibitor", "time_point": "", "quote": 3}
+        draft = {**OUTPUT, "species": "human", "n": None, "key_numbers": [3], "findings": [
+            {**comparison, "endpoint": "hospitalization for severe hyperglycemia", "direction": "increase"},
+            {**comparison, "endpoint": "hospitalization for heart failure", "direction": "no clear difference"},
+        ]}
+        retries = []
+        row = evidence.extract_record(source, fake(draft), on_retry=retries.append)
+        self.assertTrue(evidence.usable(row), row.get("reason"))
+        self.assertEqual(retries, [])
+        self.assertEqual(row["key_numbers"], [results])
+        self.assertEqual([item["direction"] for item in row["findings"]], ["increase", "unclear"])
+        self.assertEqual([item["quote"] for item in row["findings"]], [results, results])
+        rejected = "findings[1].quote: choose a passage naming the measured endpoint."
+        evidence.save_record(self.folder, {**row, "status": "needs attention", "by": "unverified",
+                                          "key_numbers": [outcomes], "reason": rejected,
+                                          "extraction_validation": 3, "partial_fields": ["key_numbers"]})
+        resumed = evidence.save_record(self.folder, row)
+        self.assertTrue(evidence.usable(resumed), resumed.get("reason"))
+        self.assertEqual(resumed["previous_incomplete"]["reason"], rejected)
+
+    def test_doxorubicin_42977987_keeps_the_dose_and_named_result_when_a_quote_is_ambiguous(self):
+        dose = ("Twelve-week-old tumor-free male C57BL/6 N mice were administered 3 doses of DOX "
+                "(8 mg/kg/week) or vehicle in the presence/absence of CSS for 26 days.")
+        results = ("However, the combination of CSS and DOX led to both systolic and diastolic dysfunction "
+                   "and increased mortality.")
+        source = {**RECORD, "pmid": "42977987", "title": "Psychosocial stress exacerbates doxorubicin-induced "
+                  "cardiotoxicity in adult C57BL/6N mice.", "abstract": [dose, results]}
+        comparison = {**FINDING, "intervention": "DOX (8 mg/kg/week) + CSS",
+                      "comparator": "DOX alone", "time_point": "", "quote": 3}
+        draft = {**OUTPUT, "n": None, "key_numbers": [2], "findings": [
+            {**comparison, "endpoint": "deaths"},
+            {**comparison, "endpoint": "echocardiographic dysfunction"},
+        ]}
+        retries = []
+        row = evidence.extract_record(source, fake(draft), on_retry=retries.append)
+        self.assertTrue(evidence.usable(row), row.get("reason"))
+        self.assertEqual(retries, [])
+        self.assertEqual(row["key_numbers"], [dose])
+        self.assertEqual([item["direction"] for item in row["findings"]], ["increase", "unclear"])
+        self.assertEqual([item["quote"] for item in row["findings"]], [results, results])
+
+    def test_finding_quote_keeps_defined_abbreviations_and_adjacent_results(self):
+        cases = (
+            ("Reactive oxygen species (ROS) were measured.", "ROS levels fell by 5%.",
+             "reactive oxygen species level", False),
+            ("Walking distance was the primary outcome.", "It fell by 5%.", "gait distance", True),
+        )
+        for context, result, endpoint, include_context in cases:
+            with self.subTest(endpoint=endpoint):
+                source = {**RECORD, "abstract": [context, result]}
+                draft = {**OUTPUT, "n": None, "key_numbers": [3], "findings": [
+                    {**FINDING, "endpoint": endpoint, "direction": "decrease", "quote": 3}]}
+                row = evidence.extract_record(source, fake(draft))
+                self.assertTrue(evidence.usable(row), row.get("reason"))
+                self.assertEqual(row["findings"][0]["direction"], "decrease")
+                self.assertEqual(row["findings"][0]["quote"], f"{context} {result}" if include_context else result)
+
     def test_unstated_cell_identity_does_not_block_a_source_checked_finding(self):
         dose = "Cell growth increased after exposure."
         record = {**RECORD, "abstract": [dose]}

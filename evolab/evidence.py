@@ -5,7 +5,7 @@ import textwrap
 from collections import defaultdict
 from itertools import combinations, islice
 
-from . import ai_gateway, openai_review
+from . import ai_gateway, evidence_grounding, openai_review
 from .public_errors import PublicValidationError, validation_message
 from .review_plan import CITATION_ID
 from .storage import file_lock, read_json, utc_now, write_json
@@ -17,7 +17,7 @@ CONFIDENCE = ("low", "medium", "high")
 CONTEXT = ("intervention", "comparator", "time_point", "species", "cell_system")
 TEXT = {"type": "string", "maxLength": 400}
 UNVERIFIED_N = "not verified"
-EXTRACTION_VALIDATION = 2
+EXTRACTION_VALIDATION = 4
 
 
 def _object(fields):
@@ -53,7 +53,8 @@ For combined interventions, separate the component names with " + ".
 Name the comparator if identifiable. Direction means increase/decrease of the measured variable in the
 intervention group relative to that comparator. Use unclear if the comparison or its result is unclear.
 Use 'no clear difference' only for an explicitly reported null comparison. Set quote to the ID of the source
-passage that best supports this specific measured finding. Keep each finding's species specific to that comparison.
+passage that best supports this measured finding. It may use the source's name, synonym, or abbreviation for
+the endpoint, or report the result in the sentence immediately after naming it. Keep species specific to the comparison.
 For cell culture set species to cells and copy the specific cell line or primary cell name into cell_system.
 Leave cell_system empty for other populations or when the specific system is absent. Set the paper's
 species to mixed when it contains multiple study systems. Do not invent findings or sample sizes.
@@ -519,7 +520,8 @@ def extract_record(record, send=None, *, on_retry=None):
     try:
         if not abstract.strip():
             raise ValueError("No abstract is available.")
-        fields, model, details = _from_passages(source, _passages(base["title"], abstract), send, on_retry)
+        passages = _passages(base["title"], abstract)
+        fields, model, details = _from_passages(source, passages, send, on_retry)
         if "reason" in details:
             reason = details["reason"]
             if fields:
@@ -528,7 +530,12 @@ def extract_record(record, send=None, *, on_retry=None):
             if fields:
                 row["partial_fields"] = list(fields)
             return row
-        return {**base, **fields, **details, "producer": "hippo extraction", "n_context": _n_context(source, fields["n"]),
+        findings = evidence_grounding.clarify(fields["findings"], passages, source,
+                                             first_abstract_id=len(_passages(base["title"], "")) + 1)
+        if any(old["direction"] != new["direction"] for old, new in zip(fields["findings"], findings, strict=True)):
+            details.setdefault("extraction_notice",
+                               "Hippo kept the source passages. Review findings with unclear direction against the abstract.")
+        return {**base, **fields, **details, "findings": findings, "producer": "hippo extraction", "n_context": _n_context(source, fields["n"]),
                 "status": "extracted", "by": openai_review.by(model)}
     except ai_gateway.GatewayRefused as error:
         if error.part_index is not None:
