@@ -28,6 +28,7 @@ CONTENT_SECURITY_POLICY = (
     "font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
 )
 _KNOW_PURPOSES = ("Screen published paper", "Extract published evidence")
+_DISCOVERY_PURPOSES = ("Plan scientific literature search", "Assess scientific search relevance")
 _STUDY_PURPOSES = ("Select prediction experiment", "Suggest prediction feature", "Review prediction study",
                    "hypothesis generation", "experiment code generation")
 _AI_ACTIONS = {
@@ -35,6 +36,10 @@ _AI_ACTIONS = {
     "/api/research-projects/{id}/agents/start": ("Run research agent",),
     "/api/research-projects/{id}/ask/rerun": _KNOW_PURPOSES,
     "/api/research-projects/{id}/know/start": _KNOW_PURPOSES,
+    "/api/research-projects/{id}/know/discovery/start": _DISCOVERY_PURPOSES,
+    "/api/research-projects/{id}/know/discovery/resume": _DISCOVERY_PURPOSES,
+    "/api/research-projects/{id}/know/screening": ("Screen published paper",),
+    "/api/research-projects/{id}/know/extraction": ("Extract published evidence",),
     "/api/research-projects/{id}/design/propose": ("Propose study designs",),
     "/api/research-projects/{id}/gap/phrase": ("Phrase evidence gap",),
     "/api/research-projects/{id}/frame/suggest": ("Run research agent",),
@@ -53,6 +58,9 @@ _LITERATURE_SEARCH_ACTIONS = {
     ("POST", "/api/research-projects/{id}/evidence/full-text"),
     ("POST", "/api/research-projects/{id}/ask/rerun"),
     ("POST", "/api/research-projects/{id}/know/start"),
+    ("POST", "/api/research-projects/{id}/know/discovery/start"),
+    ("POST", "/api/research-projects/{id}/know/discovery/resume"),
+    ("POST", "/api/research-projects/{id}/know/extraction"),
     ("POST", "/api/research/review-plans/{id}/pubmed"),
     ("GET", "/api/research/review-plans/{id}/trials"),
 }
@@ -83,6 +91,7 @@ STATIC.update({
     "/icons/lucide.svg": ("vendor/lucide/lucide.svg", "image/svg+xml"),
     "/icons/LICENSE": ("vendor/lucide/LICENSE", "text/plain"),
     "/icons/manifest.json": ("vendor/lucide/manifest.json", "application/json"),
+    "/know-discovery.js": ("know_discovery.js", "text/javascript"),
     "/clinical-worker.js": ("clinical-worker.js", "text/javascript"),
     "/py/evolab_clinical.zip": ("py/evolab_clinical.zip", "application/zip"),
     "/py/manifest.json": ("py/manifest.json", "application/json"),
@@ -615,10 +624,13 @@ def serve(store, port, *, hosting_options=None):
             elif action == ["ask", "confirm"] and method == "POST":
                 result = lifecycle.present(self.store, lifecycle.confirm(self.store, identifier, payload))
             elif action == ["ask", "rerun"] and method == "POST":
-                from . import know_job
+                from . import know_job, know_operations
 
-                self.json_response(know_job.start(self.store, identifier, rerun=payload), HTTPStatus.ACCEPTED)
-                return
+                if know_operations.pilot_enabled() or know_operations.started(lifecycle.evidence_dir(self.store, project)):
+                    result = lifecycle.present(self.store, know_operations.prepare_version(self.store, identifier, payload))
+                else:
+                    self.json_response(know_job.start(self.store, identifier, rerun=payload), HTTPStatus.ACCEPTED)
+                    return
             elif action == ["pieces"] and method == "POST":
                 project = lifecycle.add_piece(self.store, identifier, payload.get("kind"), payload.get("id"))
                 result = lifecycle.present(self.store, project)
@@ -629,6 +641,36 @@ def serve(store, port, *, hosting_options=None):
                                                 include=payload.get("include"), note=payload.get("note", ""),
                                                 manual_status=payload.get("status"), previous_status=payload.get("previous_status"),
                                                 expected_review=payload.get("review_id"))
+            elif len(action) >= 2 and action[0] == "know" and action[1] in ("discovery", "screening", "extraction"):
+                from . import know_operations
+
+                if not know_operations.enabled(self.store, project):
+                    raise FileNotFoundError(self.path)
+                kind = action[1]
+                if len(action) == 2 and method == "GET":
+                    if kind == "discovery":
+                        query = parse_qs(urlsplit(self.path).query, max_num_fields=3)
+                        result = know_operations.discovery_page(
+                            self.store, project, page=int(query.get("page", ["1"])[0]),
+                            page_size=int(query.get("page_size", ["10"])[0]),
+                            view=query.get("view", [None])[0])
+                    else:
+                        result = know_operations.review_status(self.store, project, kind)
+                elif (method == "POST" and
+                      (len(action) == 2 and kind != "discovery" or
+                       kind == "discovery" and action[2:] in (["start"], ["resume"]))):
+                    resume = action[2:] == ["resume"] or payload.get("resume", False)
+                    if type(resume) is not bool:
+                        raise ValueError("Choose whether to resume the saved operation.")
+                    self.json_response(know_operations.start(self.store, identifier, kind, payload, resume=resume),
+                                       HTTPStatus.ACCEPTED)
+                    return
+                elif method == "POST" and action[2:] == ["stop"]:
+                    if "search_id" in payload and payload["search_id"] != project["review_id"]:
+                        raise ValueError("The search changed. Reopen Know to pause the current version.")
+                    result = know_operations.stop(self.store, project, kind)
+                else:
+                    raise FileNotFoundError(self.path)
             elif action in (["know"], ["know", "start"], ["know", "stop"], ["resources"]):
                 from . import know_job
 

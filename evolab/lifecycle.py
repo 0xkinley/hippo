@@ -67,19 +67,23 @@ def create(store, question, study_type=study_types.DEFAULT):
 
 
 def present(store, project):
-    from . import frame, journey, journey_changes, journey_paper
+    from . import frame, journey, journey_changes, journey_paper, know_operations
 
     flow = study_types.project_flow(project)
     connection = journey.present(store, project)
     connection["paper"] = journey_paper.meter(project, connection)
     connection["guard"] = journey_changes.guard(project)
     stages = {stage: project["stages"][stage] for stage in flow["stages"]}
+    if know_operations.started(evidence_dir(store, project)):
+        state = know_operations.evidence_status(store, project)
+        stages["know"] = {"status": "done" if state["status"] == "done" else "in progress", "summary": state["message"]}
     if stages["frame"]["status"] == "not started" and frame.has_shortlist(store, project):
         stages["frame"] = {"status": "in progress", "summary": "Review your shortlist and choose an idea to frame."}
     for stage, state in connection["staleness"].items():
         if state["stale"]:
             stages[stage] = {**stages[stage], "status": "needs attention", "summary": state["because"]}
-    data = {**project, "stages": stages, "study_flow": flow, "journey": connection}
+    data = {**project, "stages": stages, "study_flow": flow, "journey": connection,
+            "know_discovery_enabled": know_operations.enabled(store, project)}
     if fields := project.get("question_structured"):
         corrected = _split_exposures(project, fields)
         if corrected != fields:
@@ -88,6 +92,8 @@ def present(store, project):
 
 
 def update_stage(store, identifier, stage, payload, *, manual=False):
+    from . import know_operations
+
     if stage not in STAGES or payload.get("status") not in STATUSES:
         raise ValueError("Choose a valid stage and status.")
     summary = text_field(payload.get("summary", ""), "Stage summary", 1000)
@@ -109,7 +115,9 @@ def update_stage(store, identifier, stage, payload, *, manual=False):
             if payload["status"] == "done" or project.get("experiment_design"):
                 raise ValueError("Use the Design or Simulate stage to update its verified work.")
         if manual and stage in ("ask", "know"):
-            owned = project.get("confirmed_at") if stage == "ask" else (evidence_dir(store, project) / "know-job.json").is_file()
+            know_folder = evidence_dir(store, project)
+            owned = (project.get("confirmed_at") if stage == "ask" else
+                     know_operations.started(know_folder) or (know_folder / "know-job.json").is_file())
             if owned or payload["status"] == "done":
                 raise ValueError("Confirm Ask or run Know to update this stage and its evidence.")
         project["stages"][stage] = {"status": payload["status"], "summary": summary}
@@ -220,10 +228,13 @@ def confirm(store, identifier, payload):
 
 def save_search(store, project, payload, *, rerun=False):
     """Save confirmed terms under the project lock and, for a new version, the prior worker lock."""
+    from . import know_operations
+
     fields = validate_fields(payload.get("fields"), project)
     query = text_field(payload.get("query"), "PubMed query", 1000, 1)
     unchanged = project["question_structured"] == fields and project["query"] == query
     previous = evidence_dir(store, project)
+    started = know_operations.started(previous) or (previous / "know-job.json").is_file()
     version = project.get("search_version", 1)
     history = list(project.get("search_history", []))
     if rerun:
@@ -232,20 +243,24 @@ def save_search(store, project, payload, *, rerun=False):
             if unchanged and history and expected == history[-1]["review_id"]:
                 return project
             raise ValueError("Your search terms changed in another view. Reopen Ask and review the active version.")
-        if not expected or not (previous / "know-job.json").is_file():
-            raise ValueError("Run the first evidence search from Know before creating another version.")
+        if not expected or not started:
+            raise ValueError("Run the first search from Know before creating another version.")
     elif unchanged:
         return project
     elif payload.get("review_id", project["review_id"]) != project["review_id"]:
         raise ValueError("Your search terms changed in another view. Reopen Ask and review the active version.")
-    elif (previous / "know-job.json").is_file():
+    elif started:
         raise ValueError("This search already uses its saved terms. Choose Re-run search with these terms to create another version.")
 
     new_version = bool(project["confirmed_at"])
     if new_version:
-        history.append({"version": version, "review_id": project["review_id"], "query": project["query"],
-                        "fields": project["question_structured"], "confirmed_at": project["confirmed_at"],
-                        "by": project["question_by"], "status": project["stages"]["know"]["status"]})
+        historical = {"version": version, "review_id": project["review_id"], "query": project["query"],
+                      "fields": project["question_structured"], "confirmed_at": project["confirmed_at"],
+                      "by": project["question_by"], "status": project["stages"]["know"]["status"]}
+        if know_operations.started(previous):
+            historical["discovery"] = True
+            historical["status"] = know_operations.evidence_status(store, project)["status"]
+        history.append(historical)
         version += 1
 
     plan = review_plan.draft(store, {"question": project["question"], "terms": query}, research_project=project["id"],

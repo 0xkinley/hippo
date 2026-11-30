@@ -122,6 +122,11 @@ button.lc-intake-card:is(:hover,:focus-visible) { background:var(--soft); }
 .lc-list { padding:0; margin:4px 0; list-style:none; }
 .lc-list li { padding:10px 0; line-height:1.5; overflow-wrap:anywhere; }
 .lc-list li + li { border-top:1px dashed var(--muted); }
+.lc-discovery-papers { padding-inline-start:24px; margin-block:12px; }
+.lc-discovery-papers > li { padding:12px 0; overflow-wrap:anywhere; }
+.lc-discovery-papers > li + li { border-top:1px solid var(--muted); }
+.lc-discovery-papers h3 { font-size:var(--type-18); margin:0; }
+[data-know-discovery] nav { align-items:center; }
 .lc-tag,.lc-cite { display:inline-block; padding:2px 7px; margin:2px; border:1px solid var(--ink); border-radius:6px; font:500 var(--type-12)/1.4 var(--font-mono); color:var(--ink); background:var(--soft); }
 .lc-tag { font-family:var(--font-text); font-weight:600; }
 .lc-cite { border-radius:99px; text-decoration:underline; text-underline-offset:2px; }

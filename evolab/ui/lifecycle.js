@@ -627,9 +627,10 @@ function lcClinicalAnalysisJourney(p, runId) {
 function lcAskVersion(p, source, title) {
   const fields = Object.entries(p.study_flow.question_fields).filter(([key]) => source.fields?.[key]).map(([key, label]) =>
     '<dt>' + escapeHTML(label) + '</dt><dd>' + escapeHTML(source.fields[key]) + '</dd>').join("");
+  const queryLabel = source.discovery ? "Saved query preview" : "Exact PubMed query";
   return '<section class="lc-ask-version"><h3>' + escapeHTML(title) + '</h3>' +
     (source.by ? '<p class="lc-by">' + escapeHTML(source.by) + '</p>' : '') +
-    '<dl>' + fields + '<dt>Exact PubMed query</dt><dd class="lc-source-text">' + escapeHTML(source.query) + '</dd></dl></section>';
+    '<dl>' + fields + '<dt>' + queryLabel + '</dt><dd class="lc-source-text">' + escapeHTML(source.query) + '</dd></dl></section>';
 }
 
 function lcArchivedAsk(p, version) {
@@ -642,7 +643,7 @@ function lcArchivedAsk(p, version) {
 }
 
 function askView(p, job) {
-  const locked = ["running", "stopping"].includes(job.status);
+  const locked = job.operation_active || ["running", "stopping"].includes(job.status);
   const rerun = job.status !== "idle" && !locked;
   const correction = locked ? null : p.ask_correction;
   const draft = p.question_draft || {}, fields = correction?.fields || p.question_structured || draft.fields || {};
@@ -665,7 +666,8 @@ function askView(p, job) {
     '<p>' + (locked ? 'Pause the active search in Know before using different terms.' : rerun ?
       'A new search version keeps the previous search and its evidence in this project.' :
       'Fill in what you know. Leave unknown details blank.') + '</p>' +
-    (versioned ? lcAskVersion(p, {fields:p.question_structured, query:p.query, by:p.question_by}, 'Search version ' + version) +
+    (versioned ? lcAskVersion(p, {fields:p.question_structured, query:p.query, by:p.question_by,
+      discovery:p.know_discovery_enabled}, 'Search version ' + version) +
       '<button type="button" class="secondary" data-lc="edit-question">Edit (creates version ' + (version + 1) + ')</button>' :
       p.confirmed_at ? '<p>Search version ' + version + '</p>' : '') +
     (correction ? '<p>Hippo separated the stated exposures from the outcome. Check the suggestion before searching again.</p>' : '') +
@@ -675,12 +677,15 @@ function askView(p, job) {
     '<form id="lc-ask" data-rerun="' + rerun + '"' + (versioned ? ' hidden' : '') + '><div class="lc-fields">' + primary.map(field).join("") + '</div>' + outcomeOption +
     (extras.length ? '<details class="lc-disclosure"><summary>Add detail</summary><div class="lc-fields">' +
       extras.map(field).join("") + '</div></details>' : '') +
-    '<details class="lc-query lc-disclosure" data-ask-query><summary>Show search query</summary><label>Exact PubMed query' +
+    '<details class="lc-query lc-disclosure" data-ask-query><summary>Show search query</summary><label>' +
+    (p.know_discovery_enabled ? 'Saved query preview' : 'Exact PubMed query') +
     '<textarea rows="3" name="query" maxlength="1000"' + readOnly + '>' + escapeHTML(correction?.query || p.query || draft.query || "") +
     '</textarea></label>' + (locked ? '' : '<button type="button" class="secondary" data-lc="query">Build query from these fields</button>') +
+    (p.know_discovery_enabled ? '<p>Know plans its search using your original question and confirmed fields.</p>' : '') +
     '</details><p id="lc-query-help" role="status"></p><p class="form-error" role="alert"></p><div class="split-line">' +
     (locked ? '<a class="primary" href="' + lcHref(p.id, "know") + '">Open Know</a>' :
-      '<button class="primary" type="submit">' + (rerun ? 'Re-run search with these terms' : 'Confirm question and continue') +
+      '<button class="primary" type="submit">' + (rerun ?
+        (p.know_discovery_enabled ? 'Save new search version' : 'Re-run search with these terms') : 'Confirm question and continue') +
       '</button>') + '</div></form>' + history);
 }
 
@@ -804,6 +809,7 @@ function jobPanel(p, job) {
 
 function updateJobPanel(p, job) {
   const host = document.querySelector("#lc-job");
+  if (!host) return;
   if ((job.status === "done") !== Boolean(host.querySelector(".lc-search-history"))) {
     const hadFocus = host.contains(document.activeElement);
     host.innerHTML = jobPanel(p, job);
@@ -844,8 +850,8 @@ function screeningControls(row, busy) {
     (undo ? 'Undo inclusion' : 'Include in this review') + '</button><p class="form-error" role="alert"></p></div>';
 }
 
-function screeningView(review, job, archived = false) {
-  const busy = ["running","stopping"].includes(job.status);
+function screeningView(review, job, archived = false, separated = false) {
+  const busy = job.operation_active || ["running","stopping"].includes(job.status);
   const extraction = job.phases?.find(phase => phase.name === "Extraction");
   const remaining = (extraction?.total || 0) - (extraction?.done || 0);
   let next = "";
@@ -853,7 +859,7 @@ function screeningView(review, job, archived = false) {
   else if (busy) {
     next = '<p>The evidence search is active. You can change a screening decision once the search pauses or finishes.</p>' +
       '<button class="secondary" type="button" data-lc="reload-screening">Refresh decisions</button>';
-  } else if (remaining > 0 && job.status !== "done") {
+  } else if (!separated && remaining > 0 && job.status !== "done") {
     const otherWork = review.counts?.pending > 0 || job.phases.some(phase => phase.name !== "Extraction" && phase.state !== "done");
     next = '<div class="lc-screen-action"><p>' + remaining + (remaining === 1 ? ' included paper needs' : ' included papers need') +
       ' a validated extraction. ' + (otherWork ? 'Resuming also finishes pending searches and screening. ' : '') +
@@ -864,9 +870,11 @@ function screeningView(review, job, archived = false) {
   }
   if (!archived && !busy && review.screening_notice) {
     next = '<p>' + escapeHTML(review.screening_notice) + ' You can read each abstract and record its eligibility.</p>' + next +
-      (remaining === 0 && review.counts.pending ? '<button class="secondary" data-lc="start-extraction">Retry AI screening</button>' : '');
+      (!separated && remaining === 0 && review.counts.pending ? '<button class="secondary" data-lc="start-extraction">Retry AI screening</button>' : '');
   }
-  return lcPanel("Which papers counted?", '<p class="lc-source-text">' + escapeHTML(review.query) + '</p><p>' +
+  const querySummary = review.discovery_id ? '<p>These papers came from the saved Know discovery.</p>' :
+    '<p class="lc-source-text">' + escapeHTML(review.query) + '</p>';
+  return lcPanel("Which papers counted?", querySummary + '<p>' +
     escapeHTML(review.criteria) + '</p>' + (review.agreement ? screeningAgreement(review.agreement) : '') +
     (review.searched_at ? '<p>' + review.total + ' literature records · ' +
     review.counts.included + ' included · ' + review.counts.excluded + ' excluded · ' +
@@ -898,7 +906,7 @@ async function changeInclusion(button, p) {
     }
     if (!panel.isConnected) return;
     knowJob = job;
-    panel.innerHTML = screeningView(review, job);
+    panel.innerHTML = screeningView(review, job, false, p.know_discovery_enabled);
     const row = [...panel.querySelectorAll("[data-screen-pmid]")].find(el => el.dataset.screenPmid === pmid);
     for (const group of panel.querySelectorAll("[data-screen-group]")) {
       group.open = openGroups.includes(group.dataset.screenGroup) || group.contains(row);
@@ -947,8 +955,16 @@ async function openLifecycle(id, stage) {
       const review = await api("/api/research/review-plans/" + encodeURIComponent(archived?.review_id || p.review_id) + "/pubmed");
       if (live()) content.innerHTML = lcHeader(p, archived ? "Screening decisions from search version " + archived.version : "Screening decisions", "screening") +
         '<a class="secondary" href="' + lcHref(p.id, archived ? "ask" : "know") + '">' +
-        (archived ? "Back to Ask" : "Back to the evidence map") + '</a><div id="lc-screening">' +
-        screeningView(review, job, Boolean(archived)) + '</div>';
+        (archived ? "Back to Ask" : p.know_discovery_enabled ? "Back to literature discovery" : "Back to the evidence map") +
+        '</a><div id="lc-screening">' + screeningView(review, job, Boolean(archived), p.know_discovery_enabled) + '</div>';
+      if (live() && routeParts[3] === "paper") {
+        const row = [...content.querySelectorAll("[data-screen-pmid]")].find(item => item.dataset.screenPmid === routeParts[4]);
+        if (row) {
+          row.closest("details[data-screen-group]").open = true;
+          row.tabIndex = -1;
+          row.focus();
+        }
+      }
     }
     else if (p.study_type === "clinical_retrospective" && stage === "simulate") await openClinicalExpected(p, live);
     else if (p.study_type === "clinical_retrospective" && stage === "analyse") await openClinicalAnalyse(p, live, hash.split("/")[3]);
@@ -962,21 +978,27 @@ async function openLifecycle(id, stage) {
     else if (stage === "design") await openDesignStage(p, live, hash.split("/")[3]);
     else if (stage === "simulate" && hash.split("/")[3] === "dose-response") await openDoxEF(p,live);
     else if (stage === "simulate") await openSimulationStage(p, live, hash.split("/")[3] === "playback");
+    else if (stage === "know" && p.know_discovery_enabled) {
+      if (routeParts[3]) {
+        content.innerHTML = lcHeader(p, "Explore the verified evidence.", "know") +
+          '<div class="split-line"><a class="secondary" href="' + lcHref(p.id, "know") +
+          '">Back to literature discovery</a></div>' +
+          (p.study_type === "clinical_retrospective" ? '<div data-clinical-know></div>' : '') + '<div id="lc-results"></div>';
+        await openKnowMap(p, live, routeParts[3]);
+      } else {
+        content.innerHTML = lcHeader(p, "Find scientific literature.", "know") + knowDiscoveryShell(p) +
+          (p.study_type === "clinical_retrospective" ? '<div data-clinical-know></div>' : '');
+        const discovery = content.querySelector("[data-know-discovery]");
+        if (discovery) mountKnowDiscovery(p, discovery, live);
+        if (p.study_type === "clinical_retrospective") mountClinicalKnow(p, live);
+      }
+    }
     else if (stage === 'know') {
       content.innerHTML = lcHeader(p, "Find out what the research says.", "know") + '<div id="lc-job">' + jobPanel(p, job) +
         '</div>' + (p.study_type === "clinical_retrospective" ? '<div data-clinical-know></div>' : '') + '<div id="lc-results"></div>';
       if (p.study_type === "clinical_retrospective" && job.status === "idle") mountClinicalKnow(p, live);
       if (job.status !== "idle") {
-        try {
-          await loadMap(p, live);
-          const planId = hash.split("/")[3];
-          if (live() && planId === "matrix") content.querySelector('[data-map-view="matrix"]')?.click();
-          else if (planId && live()) openComparisonById(planId);
-        }
-        catch (error) {
-          if (live()) document.querySelector("#lc-results").innerHTML = '<p role="alert">The evidence map could not load. ' + escapeHTML(error.message) +
-            '</p><button class="secondary" data-lc="reload-map">Reload evidence map</button>';
-        }
+        await openKnowMap(p, live, routeParts[3]);
         if (live() && ["running","stopping"].includes(job.status)) pollKnow(p, live);
       }
     } else if (stage === "analyse" && p.study_flow.analyse_available) {
@@ -1007,6 +1029,17 @@ async function openLifecycle(id, stage) {
     }
   } catch (error) {
     if (live()) content.innerHTML = '<p class="form-error" role="alert">' + escapeHTML(error.message) + '</p><a href="#home">Back to my research</a>';
+  }
+}
+
+async function openKnowMap(p, live, planId) {
+  try {
+    await loadMap(p, live);
+    if (live() && planId === "matrix") content.querySelector('[data-map-view="matrix"]')?.click();
+    else if (planId && live()) openComparisonById(planId);
+  } catch (error) {
+    if (live()) document.querySelector("#lc-results").innerHTML = '<p role="alert">The evidence map could not load. ' +
+      escapeHTML(error.message) + '</p><button class="secondary" data-lc="reload-map">Reload evidence map</button>';
   }
 }
 
@@ -1382,12 +1415,16 @@ function sampleSizePanel(row) {
 
 function evidenceRow(row) {
   const detail = [row.species, row.strain, row.sex, row.age, row.model].filter(Boolean).join(" · ");
+  const pmcid = row.full_text_source?.pmcid;
+  const fullText = /^PMC\d+$/.test(pmcid || "") ? '<p>Source for this extraction · <a href="https://pmc.ncbi.nlm.nih.gov/articles/' +
+    pmcid + '/" target="_blank" rel="noopener noreferrer">Public full text (' + pmcid + ')</a></p>' : '';
   return '<details class="lc-record"><summary>' + escapeHTML(row.title || "PMID " + row.pmid) + '</summary>' +
     (row.screening_exception ? '<p class="lc-exception-note"><strong>Included by researcher.</strong> Original screening decision · ' +
       escapeHTML(row.screening_exception.original_status) + '.</p>' : '') +
     '<p class="lc-by">' + escapeHTML(row.by || "unverified") + (row.original_by ? ' · Originally ' + escapeHTML(row.original_by) : '') + '</p>' +
     (row.digest ? '<p class="lc-technical">Source digest <code>' + escapeHTML(row.digest) + '</code></p>' : '') +
     '<p>' + citationChips([row.pmid]) + ' · ' + escapeHTML(row.confidence || "unspecified") + ' confidence</p>' +
+    fullText +
     (row.reason || row.extraction_notice ? '<p>' + escapeHTML(row.reason || row.extraction_notice) + '</p>' : '') +
     '<p>' + escapeHTML(detail) + '</p>' +
     sampleSizePanel(row) + (row.n_context ? '<blockquote>' + escapeHTML(row.n_context) + '</blockquote>' : '') +
@@ -1416,7 +1453,8 @@ function reviewFindings(map, rows, partial, summary = {}, coverage = null) {
   const assessedSource = summary.appraisal?.studies.find(paper => paper.pmid === finding?.pmid);
   const limitation = assessedSource?.judgements.find(judgement => judgement.risk === assessedSource.risk);
   const agreement = map.established?.[0], dispute = map.disagree?.[0];
-  let comparisonScope = partial ? '<p>' + (coverage ? 'Some included papers still need an extraction review.' :
+  let comparisonScope = partial ? '<p>' + (coverage?.review_scope ? 'This comparison uses verified findings from the current review.' :
+    coverage ? 'Some included papers still need an extraction review.' :
     'Screening and extraction are still in progress.') + '</p>' : '<p>This review found no pair of papers with opposing results for the same comparison.</p>';
   if (dispute) comparisonScope = '<p>Papers disagree about ' + escapeHTML(dispute.endpoint) + ' under comparable conditions.</p>';
   else if (agreement) comparisonScope = '<p>At least two papers reported the same direction for ' + escapeHTML(agreement.endpoint) + ' under comparable conditions.</p>';

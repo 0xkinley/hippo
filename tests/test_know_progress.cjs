@@ -35,6 +35,8 @@ test("saved evidence distinguishes unreported and unverified samples and offers 
     {location:"Methods", value:"218", quote:"We included 218 patients."}]}});
   assert.match(reread, /PMC123[\s\S]*Candidate n · 218[\s\S]*Methods[\s\S]*218 patients/);
   assert.doesNotMatch(reread, /extract-full-text/);
+  const fullText = context.evidenceRow({...row, n:218, full_text_source:{pmcid:"PMC123"}});
+  assert.match(fullText, /Source for this extraction · <a href="https:\/\/pmc.ncbi.nlm.nih.gov\/articles\/PMC123\/"/);
 });
 
 function panel(status, step, phases, other = {}) {

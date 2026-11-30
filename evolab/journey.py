@@ -80,17 +80,18 @@ def _question(project, search):
 
 
 def _evidence(store, project, search, question):
-    from . import evidence, full_text_evidence, know_job, screening
+    from . import evidence, full_text_evidence, know_job, know_operations, screening
 
     if not question or not search.get("review_id"):
         return None
     snapshot = {**project, "search_version": search["version"], "review_id": search["review_id"]}
     folder = lifecycle.evidence_dir(store, snapshot)
-    saved = know_job._read_job(folder)
+    separate = know_operations.started(folder)
+    saved = (know_operations.evidence_status(store, snapshot) if separate else know_job._read_job(folder))
     if (saved["status"] not in ("done", "needs attention")
             or saved.get("review_id", search["review_id"]) != search["review_id"]):
         return None
-    state = know_job._details(store, snapshot, folder, saved)
+    state = saved if separate else know_job._details(store, snapshot, folder, saved)
     review = store.root / "review-plans" / search["review_id"]
     coverage = state.get("coverage")
     if state["status"] != "done" and not coverage:
@@ -120,8 +121,11 @@ def _evidence(store, project, search, question):
         citations = [row for row in citations if row["pmid"] in verified]
         payload.update(rows=rows, full_text=citations, unverified=sorted(included.keys() - verified))
         details["coverage"] = coverage
-        summary = (f"Evidence verified for {coverage['verified']} of {coverage['included']} included papers. "
-                   "The remaining papers are still listed in Know for review.")
+        if separate:
+            payload["review_scope"] = coverage
+        else:
+            summary = (f"Evidence verified for {coverage['verified']} of {coverage['included']} included papers. "
+                       "The remaining papers are still listed in Know for review.")
     timestamps = [saved.get("updated"), snapshot_index.get("searched_at"), search.get("confirmed_at")]
     timestamps.extend(row.get("checked_at") for row in rows)
     timestamps.extend(row.get("updated", row.get("created")) for row in citations)

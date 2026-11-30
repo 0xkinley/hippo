@@ -129,6 +129,8 @@ def _render(expression, provider):
         return f'"{text}"'
     if provider == "pubmed_text":
         return f'"{text}"[Title/Abstract]'
+    if provider == "pubmed_title":
+        return f'"{text}"[Title]'
     # Keep terms untagged for PubMed's automatic subject and MeSH mappings.
     return "(" + text + ")"
 

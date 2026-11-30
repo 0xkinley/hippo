@@ -221,7 +221,7 @@ def _reconcile_checked(previous, current):
     return merged, " ".join(issues)
 
 
-def _from_passages(source, passages, send, on_retry=None):
+def _from_passages(source, passages, send, on_retry=None, *, full_text=False):
     ids = list(passages)
     number_ids = [i for i, passage in passages.items() if _has_reported_quantity(passage)]
     # Strict structured output makes free-text quotations and unknown source IDs impossible.
@@ -230,7 +230,11 @@ def _from_passages(source, passages, send, on_retry=None):
     schema = _object({**SCHEMA["properties"],
                       "key_numbers": {"type": "array", "items": {"type": "integer", "enum": number_ids or [0]}},
                       "findings": {"type": "array", "items": finding}})
-    prompt = PROMPT + "\nEligible IDs for key_numbers: " + str(number_ids)
+    prompt = PROMPT
+    if full_text:
+        prompt = prompt.replace("title and abstract", "title and supplied full-text excerpts").replace(
+            "the abstract supports", "the supplied excerpts support")
+    prompt += "\nEligible IDs for key_numbers: " + str(number_ids)
     # Check the original text before splitting it: a table or identifier can span passages.
     # Keeping numbered passages as separate strings avoids making prose look like CSV rows.
     ai_gateway.check_agent_data([{"class": "public", "text": source}])
@@ -282,7 +286,8 @@ def _from_passages(source, passages, send, on_retry=None):
             message, flags = _shared_interruption(error)
             return retained, retained_model, {**flags, "extraction_notice" if sample_only else "reason": message}
         except ai_gateway.ProviderContentRefused as error:
-            return retained, retained_model, {"extraction_notice" if sample_only else "reason": str(error)}
+            return retained, retained_model, {"extraction_notice" if sample_only else "reason": str(error),
+                                              "ai_refusal": "provider_content"}
         except ai_gateway.OutputTokenLimit as error:
             message = str(error)
             max_output_tokens = 4096
@@ -512,16 +517,20 @@ def prepare_manual(folder, records):
             write_json(folder / "evidence.json", {"rows": list(rows.values())})
 
 
-def extract_record(record, send=None, *, on_retry=None):
+def extract_record(record, send=None, *, on_retry=None, full_text=None):
     """An unsuccessful extraction leaves an editable, visibly incomplete row with its source."""
     base = {**_source_record(record), "extracted_at": utc_now(), "extraction_validation": EXTRACTION_VALIDATION}
-    abstract = base["abstract"]
-    source = "\n".join([base["title"], *(record.get("abstract") or [])])
+    published = record.get("abstract") or []
+    if full_text:
+        base["full_text_source"] = full_text
+        published = [passage["text"] for passage in full_text["passages"]]
+    body = ("\n" if full_text else " ").join(published)
+    source = "\n".join([base["title"], *published])
     try:
-        if not abstract.strip():
-            raise ValueError("No abstract is available.")
-        passages = _passages(base["title"], abstract)
-        fields, model, details = _from_passages(source, passages, send, on_retry)
+        if not body.strip():
+            return _pending(base, "No full-text excerpts are available." if full_text else "No abstract is available.")
+        passages = _passages(base["title"], body)
+        fields, model, details = _from_passages(source, passages, send, on_retry, full_text=bool(full_text))
         if "reason" in details:
             reason = details["reason"]
             if fields:
@@ -531,10 +540,11 @@ def extract_record(record, send=None, *, on_retry=None):
                 row["partial_fields"] = list(fields)
             return row
         findings = evidence_grounding.clarify(fields["findings"], passages, source,
-                                             first_abstract_id=len(_passages(base["title"], "")) + 1)
+                                             first_abstract_id=len(_passages(base["title"], "")) + 1,
+                                             adjacent=not full_text)
         if any(old["direction"] != new["direction"] for old, new in zip(fields["findings"], findings, strict=True)):
             details.setdefault("extraction_notice",
-                               "Hippo kept the source passages. Review findings with unclear direction against the abstract.")
+                               "Hippo kept the source passages. Review findings with unclear direction against the source.")
         return {**base, **fields, **details, "findings": findings, "producer": "hippo extraction", "n_context": _n_context(source, fields["n"]),
                 "status": "extracted", "by": openai_review.by(model)}
     except ai_gateway.GatewayRefused as error:
@@ -545,6 +555,41 @@ def extract_record(record, send=None, *, on_retry=None):
         return {**_pending(base, reason), **flags}
     except (ValueError, TypeError, OSError, KeyError, AttributeError) as error:
         return _pending(base, validation_message(error, "Evidence extraction could not finish. Review the source or retry."))
+
+
+def recover_from_full_text(store, project, record, abstract_row):
+    """Use the approved open-access source when an abstract could not yield checked findings."""
+    from .agents import literature
+    from .agents.contracts import ToolContext
+
+    try:
+        pmcid, sections = literature.article_sections(ToolContext(store, project), record["pmid"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return {**abstract_row, "full_text_status": "unavailable"}
+    passages = []
+    remaining = 12000
+    substantive = [section for section in sections
+                   if not re.search(r"\b(?:references|acknowledg\w*|competing interests)\b", section["location"], re.I)]
+    # Preserve space for methods and results before reading other parts of the article.
+    ordered = sorted(substantive, key=lambda section: not re.search(r"\b(?:results?|methods?)\b", section["location"], re.I))
+    for section in ordered:
+        entries = [{"location": section["location"], "text": section["text"]}, *section["cells"]]
+        for entry in entries:
+            if not remaining:
+                break
+            text = entry["text"].strip()
+            if text:
+                excerpt = text[:remaining]
+                passages.append({"location": entry["location"], "text": excerpt})
+                remaining -= len(excerpt)
+        if not remaining:
+            break
+    if not passages:
+        return {**abstract_row, "full_text_status": "unavailable"}
+    result = extract_record(record, full_text={"pmcid": pmcid, "passages": passages})
+    if not usable(result) and not result.get("extraction_scope"):
+        return {**abstract_row, "full_text_status": "needs attention"}
+    return {**result, "full_text_status": "verified" if usable(result) else "needs attention"}
 
 
 def load_rows(folder):
@@ -593,7 +638,9 @@ def save_record(folder, row):
                 row = {**row, "previous_incomplete": previous["previous_incomplete"]}
             if previous.get("partial_fields"):
                 prior = {k: previous[k] for k in previous["partial_fields"] if k in SCHEMA["properties"]}
-                if (row.get("extraction_validation") == EXTRACTION_VALIDATION
+                if previous.get("full_text_source") != row.get("full_text_source"):
+                    row = {**row, "previous_incomplete": {"fields": prior, "reason": previous.get("reason", "")}}
+                elif (row.get("extraction_validation") == EXTRACTION_VALIDATION
                         and previous.get("extraction_validation") != EXTRACTION_VALIDATION):
                     # Old incomplete drafts could treat identifiers as amounts and accumulate paraphrased findings.
                     # Preserve that draft without merging it into an extraction under the new rules.
@@ -638,14 +685,16 @@ def correct(folder, pmid, edits, expected_digest=None):
         retain_unverified = fields["n"] == UNVERIFIED_N and candidate["n"] == UNVERIFIED_N
         if retain_unverified:
             candidate["n"] = None
-        validated = _validate(candidate, SCHEMA, row["title"] + "\n" + row["abstract"], "extraction")
+        source = row["title"] + "\n" + (row["abstract"] if "full_text_source" not in row else
+                                       "\n".join(item["text"] for item in row["full_text_source"]["passages"]))
+        validated = _validate(candidate, SCHEMA, source, "extraction")
         if retain_unverified:
             validated["n"] = UNVERIFIED_N
         if "original" not in row:
             row["original"] = fields
             row["original_by"] = row["by"] if usable(row) else "unverified"
         row.update(validated, by="checked by researcher", producer="hippo researcher edit", status="checked", checked_at=utc_now(),
-                   n_context=_n_context(row["title"] + "\n" + row["abstract"], validated["n"]))
+                   n_context=_n_context(source, validated["n"]))
         for flag in ("reason", "ai_refusal", "extraction_scope", "extraction_notice", "awaiting_manual", "partial_fields"):
             row.pop(flag, None)
         write_json(folder / "evidence.json", {"rows": rows})

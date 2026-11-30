@@ -115,7 +115,7 @@ def _select(options, limit, *, used=()):
     return list(selected.values())
 
 
-def initial(fields, question="", *, exact_query=None):
+def initial(fields, question="", *, exact_query=None, field_mode=None):
     """Return at most two starting strategies, or a single verbatim expert query."""
     if exact_query is not None:
         return search.plan(fields, question, exact_query=exact_query)
@@ -125,18 +125,22 @@ def initial(fields, question="", *, exact_query=None):
     specificity = (*core, "outcomes") if focused["outcomes"] and "outcomes" not in core else core
     comparison_subjects = ("population", "comparison") if groups["population"] else ("comparison",)
     comparison = _with_species(groups, comparison_subjects)
+    primary = ("Search the primary subjects in the chosen citation fields." if field_mode else
+               "Search the primary subjects using PubMed term mapping.")
+    text = ("Match the primary concepts as phrases in the chosen citation fields." if field_mode else
+            "Match the primary concepts as phrases in titles and abstracts.")
     return _select((
-        _variant("core", "core", groups, core, "Search the primary subjects using PubMed term mapping."),
+        _variant("core", "core", groups, core, primary, mode=field_mode or "pubmed"),
         _variant("focused", "focused", focused, specificity,
-                 "Require the stated outcome and retain timing alongside the primary subjects."),
+                 "Require the stated outcome and retain timing alongside the primary subjects.", mode=field_mode or "pubmed"),
         _variant("comparison", "focused", focused, comparison,
-                 "Search for evidence using the stated comparator in the research context."),
+                 "Search for evidence using the stated comparator in the research context.", mode=field_mode or "pubmed"),
         _variant("text", "free_text", groups, core,
-                 "Match the primary concepts as phrases in titles and abstracts.", mode="pubmed_text"),
+                 text, mode=field_mode or "pubmed_text"),
     ), _PASS_QUERIES)
 
 
-def supplement(fields, question="", *, receipts=(), exact_query=None):
+def supplement(fields, question="", *, receipts=(), exact_query=None, field_mode=None):
     """Choose complementary strategies from the PubMed receipts and remaining budget."""
     receipts = tuple(receipts)
     signals = adaptive._signals(receipts)
@@ -145,30 +149,31 @@ def supplement(fields, question="", *, receipts=(), exact_query=None):
     if reason in {"exact_query", "provider_unavailable", "sufficient"}:
         return result
 
-    first = initial(fields, question)
+    first = initial(fields, question, field_mode=field_mode)
     limit = min(_PASS_QUERIES, MAX_QUERIES - max(len(first), len(receipts)))
     if limit <= 0:
         return result
     groups = _groups(fields, question)
     split = {field: _rewrite(expression, _word_term) for field, expression in groups.items()}
     core = _core(groups)
+    mode = field_mode or "pubmed"
     open_core = _variant("independent_terms", "adaptive", split, core,
-                         "Search the primary concept words independently when phrase mapping limits coverage.")
+                         "Search the primary concept words independently when phrase mapping limits coverage.", mode=mode)
     alternate = [
         _variant(f"{field}_outcome", "adaptive", groups, _with_species(groups, (field, "outcomes")),
-                 "Use the stated outcome and one subject as a complementary point of entry.")
+                 "Use the stated outcome and one subject as a complementary point of entry.", mode=mode)
         for field in _SUBJECTS
     ]
     alternate.append(_variant("context_comparison", "adaptive", groups,
                               _with_species(groups, ("population", "comparison")),
-                              "Look for papers grounded in the stated comparator and population."))
+                              "Look for papers grounded in the stated comparator and population.", mode=mode))
     if reason in {"empty", "sparse", "phrase_translation"}:
         alternate.insert(0, open_core)
     else:
         alternate.append(open_core)
     if signals["candidate_count"] < 5:
         alternate.extend(_variant(f"anchor_{field}", "adaptive", groups, _with_species(groups, (field,)),
-                                  "Recover candidates using one stated subject anchor.")
+                                  "Recover candidates using one stated subject anchor.", mode=mode)
                          for field in ("exposure", "population", "outcomes"))
     used = [variant["query"] for variant in first] + [receipt.get("query") for receipt in receipts]
     result["variants"] = _select(alternate, limit, used=used)

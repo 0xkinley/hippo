@@ -94,7 +94,7 @@ def _clauses(quote):
         yield clause[start:]
 
 
-def clarify(findings, passages, source, first_abstract_id):
+def clarify(findings, passages, source, first_abstract_id, *, adjacent=True):
     """Retain verified passages and expose weak directional support as unclear."""
     normalized = " ".join(source.casefold().split())
     definitions = _definitions(source)
@@ -113,7 +113,7 @@ def clarify(findings, passages, source, first_abstract_id):
 
         # A result sentence can refer back to the endpoint without repeating its name.
         index = positions.get(quote)
-        for start in (index - 1, index) if index is not None and not states else ():
+        for start in (index - 1, index) if adjacent and index is not None and not states else ():
             endpoint_text, result_text = passages.get(start, ""), passages.get(start + 1, "")
             pair = f"{endpoint_text} {result_text}"
             if (start >= first_abstract_id and _REFERS_BACK.match(result_text)

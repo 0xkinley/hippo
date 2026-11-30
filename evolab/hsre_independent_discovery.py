@@ -125,7 +125,8 @@ def _rank_and_page(fused, known, intent, receipts, get, pace):
 def search_question(question, *, planner=hsre_direct_planning.plan_routes, interpret=None, graph_routes=None,
                     dense=None, rank_intent=None, get=None, pace=sleep, on_first_page=None,
                     europe=False, citations=False, fallback=True, graph_wait_seconds=0.0,
-                    planner_wait_seconds=25.0, dense_wait_seconds=5.0):
+                    planner_wait_seconds=25.0, dense_wait_seconds=5.0, fields=None, field_mode=None,
+                    pubmed_retrieval=None, freeze_followup=None):
     """Search under one four-ESearch budget shared by direct and graph routes.
 
     A planner accepts the original question and returns a status and compiled
@@ -139,7 +140,8 @@ def search_question(question, *, planner=hsre_direct_planning.plan_routes, inter
         raise ValueError("Enter a nonempty research question of at most 8000 characters.")
     start = perf_counter()
     get = get or _get_once
-    lexical = literature_intent.interpret(question)
+    retrieve = pubmed_retrieval if pubmed_retrieval is not None else _pubmed
+    lexical = literature_intent.interpret(question, fields)
     intent = {**(rank_intent if rank_intent is not None else lexical), "question": question}
     graph_job = _start(interpret, question)
     dense_job = _start(_optional, "Dense", dense, question) if dense is not None else None
@@ -174,8 +176,8 @@ def search_question(question, *, planner=hsre_direct_planning.plan_routes, inter
         planning = {**planning, "status": "invalid", "reason": "no_valid_routes"}
     use_lexical = planner is None or (not direct and fallback)
     initial = (direct[:2] if direct or not use_lexical else
-               _routes(literature_budget_plan.initial(lexical["fields"], question), "lexical"))
-    initial_receipts = _pubmed(initial, get, pace)
+               _routes(literature_budget_plan.initial(lexical["fields"], question, field_mode=field_mode), "lexical"))
+    initial_receipts = retrieve(initial, get, pace)
     dense_result = _observe(dense_job, 0) if dense_result is None and dense_job and dense_job.done() else dense_result
     ready_dense = dense_result or {}
     early_ids = literature_discovery.merge_ranked([{"ids": literature_discovery.merge_ranked(initial_receipts)},
@@ -183,14 +185,17 @@ def search_question(question, *, planner=hsre_direct_planning.plan_routes, inter
     preview(early_ids, initial_receipts, {**metadata, **_metadata(ready_dense)})
 
     if use_lexical:
-        decision = literature_budget_plan.supplement(lexical["fields"], question, receipts=initial_receipts)
+        decision = literature_budget_plan.supplement(lexical["fields"], question, receipts=initial_receipts,
+                                                     field_mode=field_mode)
         reason = decision["reason"]
         remaining = _routes(decision["variants"], "lexical", used=initial, limit=MAX_PUBMED_SEARCHES - len(initial))
     else:
         reason, remaining = _next_pass(initial_receipts, direct[2:])
     interpretation = _interpretation(graph_job, graph_wait_seconds if graph_routes and remaining else 0, question)
     remaining, graph_strategy = _graph_expansion(interpretation, graph_routes, initial, remaining)
-    additional_receipts = _pubmed(remaining, get, pace)
+    if freeze_followup is not None:
+        reason, remaining = freeze_followup(reason, remaining, initial_receipts)
+    additional_receipts = retrieve(remaining, get, pace)
     pubmed = initial_receipts + additional_receipts
     pubmed_ids = literature_discovery.merge_ranked(pubmed)
     europe_query = next((route["europe_pmc_query"] for route in [*initial, *remaining]

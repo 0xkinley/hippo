@@ -12,6 +12,7 @@ import json
 import re
 
 from . import ai_gateway, openai_review, review_plan
+from .public_errors import validation_message
 from .storage import file_lock, read_json, utc_now, write_json
 
 STATUSES = ["included", "excluded", "uncertain"]
@@ -42,6 +43,7 @@ DEFAULT_CRITERIA = ("Include original studies (human, animal or lab) whose resul
                     "Exclude reviews, commentaries, guidelines and studies on a different topic. "
                     "Mark as needing the full text when the abstract doesn't say enough to decide.")
 SCREENING_HOLD_NOTICE = "Review the flagged papers manually or resume to retry screening."
+_MANUAL_HOLD_NOTICE = "Review the flagged papers manually in Screening decisions and citations."
 
 
 # Existing workspaces retain these producer keys in saved screening decisions.
@@ -73,7 +75,8 @@ def _outdated_rule_decision(row):
 def is_decision(row, is_author=None):
     row = current_labels(row)
     if row.get("producer") == MANUAL:
-        return (row.get("status") in STATUSES and row.get("by") == "Screened by researcher"
+        author = "Selected by researcher" if row.get("selection_only") else "Screened by researcher"
+        return (row.get("status") in STATUSES and row.get("by") == author
                 and row.get("version") in (2, VERSION) and bool(row.get("digest") and row.get("changed_at")))
     if row.get("producer") == RESEARCHER_PRODUCER:
         original = row.get("original_decision")
@@ -125,7 +128,7 @@ def pending_reason(state, pmid, digest):
     return ""
 
 
-def manual_decision(store, review_id, pmid, *, digest, status, previous_status):
+def manual_decision(store, review_id, pmid, *, digest, status, previous_status, evidence_selection=False):
     """A human may screen a pending citation or revise their own decision. Never dispatch AI."""
     if status not in {*STATUSES, "pending"} or previous_status not in {*STATUSES, "pending"}:
         raise ValueError("Choose a screening decision for the current paper.")
@@ -154,9 +157,14 @@ def manual_decision(store, review_id, pmid, *, digest, status, previous_status):
                                "status": status, "by": "Screened by researcher", "producer": MANUAL,
                                "version": VERSION, "changed_at": utc_now(), "digest": digest,
                                "reason": "Eligibility recorded by the researcher.", "design": "", "population": ""}
+            if evidence_selection:
+                decisions[pmid].update(selection_only=True,
+                                       by="Selected by researcher",
+                                       reason="The researcher selected this paper for evidence extraction.")
         partials = state.get("screening_in_progress", {})
         partials.pop(pmid, None)
-        if state.get("screening_notice") == SCREENING_HOLD_NOTICE and not any(p.get("ai_refusal") for p in partials.values()):
+        if (state.get("screening_notice") in {SCREENING_HOLD_NOTICE, _MANUAL_HOLD_NOTICE}
+                and not any(p.get("ai_refusal") for p in partials.values())):
             state.pop("screening_notice", None)
         _clear_summary(state)
         write_json(path, state)
@@ -496,7 +504,7 @@ def synthesize(question, included, send=None):
 
 
 def run(store, identifier, send=None, *, progress=None, before_record=None, summarize=True, ask=None, by=None,
-        is_author=None, species="", concepts=None):
+        is_author=None, species="", concepts=None, paper_ids=None, on_failure=None):
     """Screen every unscreened record, then redraft the summary. Returns nothing; read the review view."""
     plan = review_plan.load(store, identifier)
     folder = store.root / "review-plans" / plan.get("protocol_id", identifier)
@@ -517,9 +525,14 @@ def run(store, identifier, send=None, *, progress=None, before_record=None, summ
         screening["method"] = ("Two independent eligibility assessments per paper, with strong-model adjudication "
                                "on disagreement. Unresolved decisions go to the researcher.")
         decisions = screening.setdefault("decisions", {})
-        pending = [r for r in search["records"] if decisions.get(r["pmid"], {}).get("digest") != r["digest"]
-                   or not is_decision(decisions[r["pmid"]], is_author)]
-        count = len(search["records"])
+        records = search["records"]
+        if paper_ids is not None:
+            by_id = {record["pmid"]: record for record in records}
+            records = [by_id[pmid] for pmid in paper_ids]
+        pending = [r for r in records if decisions.get(r["pmid"], {}).get("digest") != r["digest"]
+                   or not is_decision(decisions[r["pmid"]], is_author)
+                   or (paper_ids is not None and decisions[r["pmid"]].get("selection_only"))]
+        count = len(records)
         # Older cached summaries have no fingerprint. Retain them on an unchanged
         # review only if every saved decision still matches the current snapshot.
         prior = screening.get("summary_fingerprint")
@@ -531,6 +544,10 @@ def run(store, identifier, send=None, *, progress=None, before_record=None, summ
         for record in pending:
             if before_record:
                 before_record(record)
+            if on_failure and (hold := pending_reason(screening, record["pmid"], record["digest"])):
+                screening["screening_notice"] = _MANUAL_HOLD_NOTICE
+                on_failure(record, hold, manual_review=True)
+                continue
             partial = screening.setdefault("screening_in_progress", {}).setdefault(record["pmid"], {})
             partial.pop("ai_refusal", None)
             try:
@@ -551,15 +568,23 @@ def run(store, identifier, send=None, *, progress=None, before_record=None, summ
                     if not summarize:
                         raise
                     return
-                screening["screening_notice"] = SCREENING_HOLD_NOTICE
+                screening["screening_notice"] = _MANUAL_HOLD_NOTICE if on_failure else SCREENING_HOLD_NOTICE
                 write_json(path, screening)
+                if on_failure:
+                    on_failure(record, pending_reason(screening, record["pmid"], record["digest"]), manual_review=True)
+                continue
+            except (OSError, ValueError, TypeError) as error:
+                if on_failure is None:
+                    raise
+                write_json(path, screening)
+                on_failure(record, validation_message(error, "This paper could not be screened. Resume to retry it."))
                 continue
             decisions[record["pmid"]] = decision
             write_json(path, screening)
             completed += 1
             if progress:
                 progress(completed, count)
-        if not summarize or completed < count:
+        if not summarize or paper_ids is not None or completed < count:
             write_json(path, screening)
             return
         included = [{**record, **decisions[record["pmid"]]} for record in search["records"]

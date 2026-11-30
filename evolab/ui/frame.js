@@ -125,6 +125,15 @@ function frameIdeaForm(project, lens) {
 
 function frameCoverageView(coverage) {
   if (!coverage) return '';
+  if (coverage.review_scope === "exploratory" || coverage.review_scope === "comprehensive") {
+    const scope = coverage.review_scope === "exploratory" ? "Exploratory review." : "Comprehensive screening of the retrieved pool.";
+    const screened = Number.isInteger(coverage.screened) && Number.isInteger(coverage.discovered) ?
+      ' Eligibility decisions cover ' + escapeHTML(coverage.screened) + ' of ' + escapeHTML(coverage.discovered) + ' discovered papers.' : '';
+    const capped = coverage.provider_capped ? ' The provider reported additional matches beyond the retrieved pool.' : '';
+    return '<p class="lc-partial-map"><strong>' + scope + '</strong>' + screened + capped +
+      ' Frame uses ' + escapeHTML(coverage.verified) + ' verified extractions from ' + escapeHTML(coverage.included) +
+      ' included papers.</p>';
+  }
   return '<p class="lc-partial-map">Frame uses ' + escapeHTML(coverage.verified) + ' verified extractions from ' +
     escapeHTML(coverage.included) + ' included papers. Later extractions may change these opportunities.</p>';
 }

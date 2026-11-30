@@ -54,8 +54,12 @@ def _details(store, project, folder, state):
 
 
 def status(store, identifier):
+    from . import know_operations
+
     project = lifecycle.load(store, identifier)
     folder = lifecycle.evidence_dir(store, project)
+    if know_operations.started(folder):
+        return know_operations.evidence_status(store, project)
     state = _read_job(folder)
     if state["status"] in ACTIVE:
         try:
@@ -81,7 +85,7 @@ def resources(store, identifier, *, project=None):
 
 
 def start(store, identifier, *, rerun=None):
-    from . import journey_history
+    from . import journey_history, know_operations
 
     project_folder = lifecycle.project_dir(store, identifier)
     owner = ExitStack()
@@ -90,6 +94,8 @@ def start(store, identifier, *, rerun=None):
             project = lifecycle.load(store, identifier)
             if not project.get("confirmed_at") or not project.get("review_id"):
                 raise ValueError("Confirm the question and search terms in Ask first.")
+            if know_operations.enabled(store, project):
+                raise ValueError("Use the separate discovery, screening and extraction actions in Know.")
             if rerun is not None and rerun.get("review_id") == project["review_id"]:
                 previous = lifecycle.evidence_dir(store, project)
                 try:
@@ -152,7 +158,7 @@ def _reconcile(store, project, folder, **changes):
 def set_inclusion(store, identifier, pmid, *, digest, include=None, note="", expected_review=None,
                   manual_status=None, previous_status=None):
     """Save a screening exception and reconcile the local queue without starting a search."""
-    from . import journey_history
+    from . import journey_history, know_operations
 
     project = lifecycle.load(store, identifier)
     folder = lifecycle.evidence_dir(store, project)
@@ -173,6 +179,8 @@ def set_inclusion(store, identifier, pmid, *, digest, include=None, note="", exp
                                                   previous_status=previous_status)
                 if manual_status == "included":
                     evidence.prepare_manual(folder, [paper])
+            if know_operations.started(folder):
+                return know_operations.evidence_status(store, project)
             review = store.root / "review-plans" / review_id
             state = _read_job(folder)
             resolved = manual_status in screening.STATUSES and state.get("failed_paper", {}).get("pmid") == pmid

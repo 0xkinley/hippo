@@ -110,7 +110,7 @@ def _cross_order(question, pool, metadata, scorer):
 def search(question, *, evidence_mode=None, priority="deterministic", cross_scores=None,
            planner=hsre_direct_planning.plan_routes, assess_batch=hsre_scientific_judging.assess_batch,
            get=literature_four_query._get_once, metadata_cache=None, plan_receipt=None,
-           pacer=None, model_slot=nullcontext, publish=None):
+           pacer=None, model_slot=nullcontext, publish=None, discover=None):
     """Execute the isolated staged pipeline. The caller owns the governed AI/literature scope.
 
     A warm caller can keep the case's MetadataCache and optionally its direct plan. ESearch
@@ -192,7 +192,8 @@ def search(question, *, evidence_mode=None, priority="deterministic", cross_scor
         if not events:
             emit("first_page", page["first_page"], replace_visible_page=False)
 
-    answer = hsre_independent_discovery.search_question(
+    discovery = hsre_independent_discovery.search_question if discover is None else discover
+    answer = discovery(
         question, planner=lambda _: plan, get=cached_get, pace=lambda _: None, on_first_page=first,
     )
     if not events:

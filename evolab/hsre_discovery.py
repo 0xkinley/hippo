@@ -20,11 +20,14 @@ MAX_PUBMED_SEARCHES = 4
 _PAGE = 10
 
 
-def _pubmed(routes, get, pace):
+def _pubmed(routes, get, pace, *, checkpoint_for=None, check_stop=None):
     receipts = []
     for route in routes:
+        if check_stop is not None:
+            check_stop()
         try:
-            answer = literature_discovery.discover([route], get=get, limit=100, sleeper=pace)
+            checkpoint = checkpoint_for(route) if checkpoint_for is not None else None
+            answer = literature_discovery.discover([route], get=get, limit=100, sleeper=pace, checkpoint=checkpoint)
             receipts.extend(answer["variants"])
         except (egress.EgressBlocked, data_policy.PolicyViolation):
             receipts.append({**route, "provider": "PubMed", "status": "denied", "ids": [],

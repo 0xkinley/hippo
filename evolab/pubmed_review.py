@@ -95,6 +95,8 @@ def view(store, identifier):
     if not path.exists():
         return {**base, "searched_at": None}
     search = read_json(path)
+    if search.get("discovery_id"):
+        base["discovery_id"] = search["discovery_id"]
     managed = review_plan.managed_by_know(store, plan)
     rows, counts = [], dict(included=0, excluded=0, uncertain=0, pending=0)
     for record in search["records"]:
